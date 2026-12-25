@@ -1251,7 +1251,9 @@
     "passive": {
       "name": "Suspended Sentence",
       "image": "https://statz.gg/images/predecessor/hero-image-data/Riktor_passive.webp",
-      "hint": "Pause enemy cooldowns while your abilities silence or immobilize them."
+      "hint": "Pause enemy cooldowns while your abilities silence or immobilize them.",
+      "mechanic": "The pause lasts as long as the crowd control. This replaced the old health-based shield.",
+      "reference": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes"
     },
     "basic": {
       "name": "Whip",

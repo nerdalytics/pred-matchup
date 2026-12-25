@@ -12,7 +12,11 @@ Select **Heroes** to view a player’s build or **Browse heroes** to experiment 
 
 An item preview shows the current value, the result and the net change. Replacing Tainted Rounds with Demolisher adds 10 physical power and costs 30 percentage points of attack speed. Both grant 20% crit chance, so crit stays out of the preview.
 
-Estimates use [level-scaled base stats](data/hero-stats.md) and [listed item bonuses](data/item-stats.md). The [calculator](stats.js) adds regeneration and movement bonuses as percentages of the level’s base value. Mana bonuses are ignored on heroes with no mana pool. The numbers exclude caps, named passives, stacking effects, Eternals and temporary buffs. See [ability references](data/abilities.md) for all six slots, control mappings and source differences.
+Open **Scaling by stat** to see which abilities use each attribute. Set ability ranks and health percentages to compare builds. A leading **+** marks a partial value. Search **Patch history** by slot, attribute or version to trace the numbers back to Omeda.
+
+Try [Murdock](https://nerdalytics.github.io/pred-matchup/#heroes/murdock) with Plasma Blade to see how physical and magical power combine. Try [Grux](https://nerdalytics.github.io/pred-matchup/#heroes/grux) with Double Pain at rank five and 50% health. Compare Stonewall to see the gain in healing. [Worked examples](data/examples.md) explain the arithmetic.
+
+Estimates combine [base stats](data/hero-stats.md), [gear](data/item-stats.md), selected [item effects](data/modifiers.md) and [ability formulas](data/scaling.md). These are raw values before defenses. Most triggered effects, stacks, Eternals and augments are excluded. [Patch history](data/patch-history.md) covers selected numeric changes. Some [ability slots](data/abilities.md) only have a partial formula or a description.
 
 ## Recommendations
 

@@ -511,11 +511,14 @@ dialog.wide[open] {
   font-weight: 600;
 }
 .panel .row a:hover, .source:hover { text-decoration: underline }
-.skill {
+.skill-title {
   display: flex;
   align-items: center;
-  gap: clamp(.7rem,2vw,1.1rem);
-  padding-block: .85rem;
+  gap: clamp(.5rem,2vw,.9rem);
+  margin-bottom: .5rem;
+}
+.skill {
+  padding-block: 1.15rem;
   border-bottom: 1px solid var(--line);
 }
 .skill .art { width: clamp(3rem, 7vw, 3.75rem); aspect-ratio: 1; border-radius: .65rem; border: 1px solid var(--line) }
@@ -571,3 +574,65 @@ dialog > .estimate { padding: .65rem 1rem }
 .recent { margin-top: .8rem }
 .recent small { display: block; margin-bottom: .35rem; color: var(--gold) }
 .recent .changes { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); column-gap: 1.5rem }
+
+/* Ability calculations, rank controls and patch notes */
+.profile-actions { margin-top: .5rem; gap: .75rem }
+.profile-actions a { margin-inline: 0 auto }
+.scenario { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; padding-bottom: .7rem }
+.scenario label, .scenario span, .rules, .revision, .timing { color: #b7c8da; font-size: .82rem }
+.scenario label, .rank { display: inline-flex; gap: .35rem; align-items: center }
+.rank { color: var(--muted); font-size: .78rem; margin-left: auto }
+.rank select, .scenario input, #history-slot {
+  appearance: auto;
+  background-color: #080f1c;
+  border-radius: .5rem;
+  padding-inline: .5rem;
+  border: 1px solid #ffffff36;
+  color: var(--gold);
+  font-size: 1rem;
+  font-weight: 600;
+  min-height: var(--tap);
+}
+#history-slot { font-size: .85rem }
+.scenario input { width: 5.4rem; text-align: center }
+.skill-title > div { min-width: 0; overflow-wrap: anywhere }
+.timing { display: flex; flex-wrap: wrap; gap: .12rem .85rem; margin-top: .55rem; font-variant-numeric: tabular-nums }
+.timing a, .equation a { display: inline-block; font-size: .7rem; color: #adc5e0; text-decoration: none; padding-inline: .1rem }
+.equation {
+  background: #070f1caa;
+  padding: .6rem .75rem;
+  margin-top: .48rem;
+  border-radius: .5rem;
+  border-left: .16rem solid #809ab8;
+  font-variant-numeric: tabular-nums;
+}
+.equation[data-output=magical] { border-color: #b693ff }
+.equation[data-output=physical] { border-color: #ff9a79 }
+.equation[data-output=heal], .equation[data-output=shield] { border-color: #7de6bd }
+.equation > div, .ratios > div > div { display: flex; gap: .6rem; justify-content: space-between; align-items: baseline; font-size: .83rem }
+.equation b { color: white; font-size: 1rem }
+.equation p, .unverified { margin-top: .2rem; color: #b7c8da; font-size: .77rem }
+.unverified { font-style: italic }
+.bonus-event { color: var(--gold); font-size: .85rem; margin-block: .6rem }
+.rules { border-top: 1px solid var(--line); padding-bottom: .1rem; margin-top: .25rem }
+.rules summary { cursor: pointer; color: var(--gold); font-weight: 600; padding-block: .8rem; min-height: var(--tap) }
+.rules p, .info .rules p { margin: 0 0 .65rem; line-height: 1.5 }
+.rules h3 { font-weight: 600; font-size: .94rem; color: white; margin-bottom: .4rem }
+.rules h3:first-letter { text-transform: uppercase }
+.rules[open] { padding-bottom: .75rem }
+.ratios { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap: .75rem 1rem }
+.ratios > div { padding: .7rem; border-radius: .5rem; background: #060c1680 }
+.ratios b { flex: none; color: var(--blue); font-variant-numeric: tabular-nums }
+.ratios span { overflow-wrap: anywhere }
+.skill-changes { display: flex; grid-column: 1/-1; gap: .23rem .85rem; flex-wrap: wrap; font-size: .76rem; font-weight: 400; color: #c2d1e4; margin-block: .25rem }
+.skill-changes b { white-space: nowrap; font-variant-numeric: tabular-nums }
+.info > .skill-changes { margin-block: -.35rem 1.1rem }
+.list button:has(.skill-changes) { content-visibility: auto; contain-intrinsic-block-size: auto 13rem }
+.revision { padding-block: .4rem 1rem }
+.revision h3 { color: #93a6bc; font-size: .85rem; padding-block: .5rem }
+.revision h3 a { margin-right: .4rem }
+.revision > div { display: flex; justify-content: space-between; gap: .18rem 1rem; border-top: 1px solid var(--line); flex-wrap: wrap; padding-block: .45rem; overflow-wrap: anywhere }
+.revision > div span:last-child { color: #92a4bc; font-variant-numeric: tabular-nums }
+.revision b { color: #f3f6fc }
+.history { word-break: normal }
+.history p { padding-block: .75rem }

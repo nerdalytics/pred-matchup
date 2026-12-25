@@ -1,0 +1,107 @@
+import {abilities, buildStats, replaced} from './stats.js'
+
+export const attributes = {
+  power:'total physical power', bonusPower:'bonus physical power', magicalPower:'magical power',
+  health:'max health', bonusHealth:'bonus health', missingHealth:'missing health', healthRegen:'health regen',
+  targetHealth:'target max health', targetMissingHealth:'target missing health', targetCurrentHealth:'target current health',
+  bonusPhysicalArmor:'bonus physical armor', bonusMagicalArmor:'bonus magical armor',
+  physicalArmor:'physical armor', magicalArmor:'magical armor',
+  physicalPenetration:'physical penetration', magicalPenetration:'magical penetration',
+  mana:'max mana', bonusMana:'bonus mana', abilityHaste:'ability haste',
+  attackSpeed:'attack speed', bonusAttackSpeed:'bonus attack speed', critChance:'crit chance'
+}
+export const outputs = {
+  physical:'Physical damage', magical:'Magical damage', true:'True damage', damage:'Damage',
+  heal:'Healing', shield:'Shield', buff:'Effect'
+}
+
+export function remainingArmor(shreds) {
+  return shreds.reduce((remaining, rate) => remaining * (1 - rate / 100), 1)
+}
+
+export function ratingPercent(rating) {
+  return 100 * rating / (100 + rating)
+}
+
+export function maxRank(db, hero, slot) {
+  if (slot === 'basic' || slot === 'passive') return 1
+  const rows = db.scaling[hero]?.[slot] ?? []
+  const timing = db.timings.heroes?.[hero]?.[slot]
+  const series = rows.flatMap(r => [r.base,...Object.values(r.terms)])
+  return Math.max(1, timing?.cooldown?.values.length ?? 1, timing?.cost?.values.length ?? 1,
+    ...series.map(value => Array.isArray(value) ? value.length : 1))
+}
+
+function inputs(p, {base, total, manaFromItems}) {
+  const bonus = key => (total[key] ?? 0) - (base[key] ?? 0)
+  return {...total, power:total.physicalPower, bonusPower:bonus('physicalPower'),
+    bonusHealth:bonus('health'), missingHealth:total.health * (100 - p.hp) / 100,
+    bonusPhysicalArmor:bonus('physicalArmor'), bonusMagicalArmor:bonus('magicalArmor'),
+    bonusMana:p.hero === 'scarlett' ? manaFromItems : bonus('mana'), bonusAttackSpeed:bonus('attackSpeed'),
+    targetHealth:p.targetMax, targetCurrentHealth:p.targetMax * p.targetHp / 100,
+    targetMissingHealth:p.targetMax * (100 - p.targetHp) / 100}
+}
+
+const at = (value, rank) => Array.isArray(value) ? value[Math.min(rank, value.length) - 1] : value
+const active = ['primary','secondary','alternative','ultimate']
+
+// A formula describes one event. Separate hits, damage types, buffs and heals
+// must not inherit each other's multipliers. Uncertain bases stay unknown.
+export function calculate(db, p, build = buildStats(db,p)) {
+  const hero = db.scaling[p.hero]
+  if (!hero) return []
+  const {base, total, effects} = build
+  const values = inputs(p, build)
+  const rows = []
+  for (const slot of Object.keys(abilities)) {
+    const rank = Math.min(p.ranks[slot] ?? 1, maxRank(db,p.hero,slot))
+    for (const row of hero[slot] ?? []) {
+      const index = row.levels ? row.levels.filter(level => level <= p.level).length :
+        row.rankSlot ? p.ranks[row.rankSlot] ?? 1 : rank
+      const start = row.base === 'basePower' ? base.physicalPower :
+        row.base == null ? null : at(row.base, index) + (p.level - 1) * (row.perLevel ?? 0)
+      const terms = Object.entries(row.terms).map(([field, ratios]) => {
+        const rate = at(ratios, index)
+        const input = values[field] ?? 0
+        return {field, rate, input, amount:row.step ? Math.floor(input / row.step) : input * rate / 100}
+      })
+      const raw = terms.reduce((sum,t) => sum + t.amount, start ?? 0)
+      const damage = ['physical','magical','damage'].includes(row.kind)
+      const factors = damage ? effects.filter(r => r.scope === slot && r.multiplier) : []
+      // Omeda documents the individual boosts but not their combined order.
+      const factor = factors.length === 1 ? factors[0].multiplier : 1
+      const healing = ['heal','shield'].includes(row.kind) ? 1 + (total.healShieldPower ?? 0) / 100 : 1
+      rows.push({...row, start, slot, rank:index, terms, raw, factors, factor:factor * healing,
+        value:raw * factor * healing, partial:start === null || !!row.partial, damage})
+    }
+    const time = db.timings.heroes?.[p.hero]?.[slot]?.cooldown
+    if (time && active.includes(slot)) {
+      const start = at(time.values, rank)
+      const haste = (total.abilityHaste ?? 0) + (slot === 'ultimate' ? total.ultimateHaste ?? 0 : 0)
+      rows.push({slot, rank, kind:'cooldown', label:'Cooldown', start, haste,
+        value:start * 100 / (100 + haste), source:time.version})
+    }
+  }
+  return rows
+}
+
+// Keep extra hits and unknown interpolation ranges outside the ability's
+// damage total. One spell can have many ticks but only one eligible trigger.
+export function specialEffects(build) {
+  return build.effects.filter(r => r.scope === 'ability' && (r.flat != null || r.minMultiplier)).map(r => ({
+    ...r, amount:r.flat == null ? null : r.flat + r.ratio * (build.total[r.from] ?? 0)
+  }))
+}
+
+export function compareSkills(db, player, slot, id, current = calculate(db,player)) {
+  if (!current.length) return []
+  const after = calculate(db,replaced(player,slot,id))
+  return current.flatMap((row,i) => {
+    const next = after[i]
+    if (row.factors?.length > 1 || next.factors?.length > 1) return []
+    if (row.partial && row.factor !== next.factor) return []
+    if (row.value.toFixed(2) === next.value.toFixed(2)) return []
+    return [{slot:row.slot, label:row.label, kind:row.kind, partial:row.partial,
+      from:row.value, to:next.value}]
+  })
+}

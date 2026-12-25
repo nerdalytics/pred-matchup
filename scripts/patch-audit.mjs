@@ -71,6 +71,14 @@ export function audit(archive, evidence, ...histories) {
 if (import.meta.main) {
   const data = files.map(read)
   const report = audit(...data)
+  const references = read('live-articles')
+  const keys = Object.keys(data[1])
+  assert.deepEqual(
+    new Set(Object.keys(references)),
+    new Set(keys),
+    'Missing or stale live article references',
+  )
+  for (const key of keys) assert.match(references[key], /^[a-f0-9]{64}$/, key)
   const hashes = Object.fromEntries(
     files.map((file, i) => [file, createHash('sha256').update(JSON.stringify(data[i])).digest('hex')]),
   )

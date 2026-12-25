@@ -40,11 +40,12 @@ function articleCard(a) {
 }
 
 function numberCard({ article: a, row: [line, group, subject, stat, tokens, from, to] }) {
+  const target = from && to ? `${a.url}#:~:text=${encodeURIComponent(`from ${from} to ${to}`)}` : a.url
   const pair = from && to ? `<div class="values"><div><b>${esc(from)} → ${esc(to)}</b></div></div>` : ''
   return card(
     `${group} · Extract L${line}`,
     [subject, stat].filter(Boolean).join(' · ') || 'Unlabelled number',
-    `${pair}<p>Numbers found · ${esc(tokens)}</p><div class="resources">${source(a.url, version(a))} 
+    `${pair}<p>Numbers found · ${esc(tokens)}</p><div class="resources">${source(target, version(a))} 
       <p>${esc(a.kind)} · ${a.kind === 'parody' ? 'April Fools fiction' : 'Machine-extracted candidate'}</p></div>`,
   )
 }
@@ -72,7 +73,7 @@ function issueCard(issue, names, abilities) {
     reason + rankText,
     `${name} · ${stat}`,
     `<p>${esc(context)}${nonHero ? ' · Machine-extracted candidate' : ''}</p>
-    <div class="values">${value(issue.previousUrl, previousVersion, 'Result', previousAfter)}
+    <div class="values">${value(issue.previousUrl, previousVersion, issue.withinRow ? 'Starting value' : 'Result', previousAfter)}
     ${value(issue.url, version, compareEnd ? 'Result' : 'Starting value', compareEnd ? after : before)}</div>
     ${!compareEnd ? `<p>New result · ${esc(after ?? 'Unspecified')}</p>` : ''}`,
     true,

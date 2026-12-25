@@ -30,6 +30,7 @@ The checker orders versions numerically and compares each prior result with the 
 | Reason | What to check |
 | --- | --- |
 | Value mismatch | [Faith’s launch](https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19) lists 1.4 attack speed growth. The [hotfix](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.19.1) starts from 1.6. For Murdock, compare Buckshot’s fifth rank in [1.15.3](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15.3) and [1.17](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17). |
+| Unequal lists in one change | The starting and ending lists within a single record have different lengths. The checker allows a single shared value. |
 | Unit mismatch | The recorded units differ. Check the original description before interpreting a bare number as a percentage. |
 | Rank count changed | Check for a missing separator, a new rank progression or a value that applies at every rank. |
 | Format changed | At least one value includes an expression or qualifier. Read both records in context. |

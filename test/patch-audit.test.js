@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { extract, dictionary, numericTokens } from '../scripts/extract.mjs'
+import { articleLines, asFile } from '../scripts/import-evidence.mjs'
 import { audit } from '../scripts/patch-audit.mjs'
 import { records } from '../history.js'
 
@@ -90,4 +91,17 @@ test('record all numeric tokens, separate inline changes, keep the unit and rese
   assert.equal(rows[5][2], 'Murdock · Buckshot')
   assert.equal(rows[5][5], '60/85/110/135/160')
   assert.deepEqual(numericTokens('1.25s at 70%, 18,000 units'), ['1.25s', '70%', '18000'])
+})
+
+test('live article extracts preserve headings and ordered measurements without navigation or scripts', () => {
+  const text =
+    '<html><nav>99</nav><h1>Update</h1><h2>Items</h2><h3>Stonewall</h3><li>Cost changed from 2500 to 2600.</li><img src="placeholder"><p>Health changed from 40 to 50.</p><script>23</script><footer>2025</footer></html>'
+  const lines = articleLines(text)
+  const candidate = extract(lines, names)
+  assert.equal(candidate.rows.length, 2)
+  assert.equal(candidate.rows[0][2], 'Stonewall')
+  assert.equal(candidate.rows[1][2], '')
+  assert.equal(candidate.rows[0][6], '2600')
+  assert.deepEqual(JSON.parse(asFile([['article', candidate]])), { article: candidate })
+  assert.throws(() => articleLines('<h1>Partial</h1>'), /incomplete/)
 })

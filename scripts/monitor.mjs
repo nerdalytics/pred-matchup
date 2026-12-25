@@ -10,7 +10,7 @@ const slug = (url) => url.split('/').at(-1)
 const path = /^\/(?:en-US\/)?news\/(?:patch-notes|announcements)\/[\w.-]+\/?$/
 const maxBytes = 12 * 1024 * 1024
 
-function visible(html) {
+export function visible(html) {
   // Ignore embedded hydration data. Preserve split inline spans and whitespace
   // boundaries between blocks, including two list items rendered on one line.
   return html
@@ -140,7 +140,7 @@ export function comparePage(html, evidence, reference) {
   }
 }
 
-async function download(url, request, pause) {
+export async function download(url, request = fetch, pause = delay) {
   const approved = new URL(url)
   if (approved.origin !== origin || (url !== index && !path.test(approved.pathname)))
     throw new Error('Unexpected origin or path')

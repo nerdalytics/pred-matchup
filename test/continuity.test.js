@@ -138,3 +138,13 @@ test('flag the published Faith, Buckshot and Crushing Maw discrepancies with sou
   assert.deepEqual(maw.ranks, [1, 2, 3, 4, 5])
   assert.ok(!issues.some((x) => x.hero === 'gadget' && x.stat === 'Physical Armor' && x.version === '1.4'))
 })
+
+test('flag inconsistent lists in the first recorded change without treating a shared value as missing ranks', () => {
+  const flags = discontinuities(
+    history(row('0.1', 'Damage', '1/2/3', '3/4'), row('0.2', 'Damage', '3/4', '8')),
+  )
+  assert.equal(flags.length, 1)
+  assert.equal(flags[0].withinRow, true)
+  assert.equal(flags[0].previousAfter, '1/2/3')
+  assert.equal(flags[0].after, '3/4')
+})

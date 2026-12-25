@@ -8,6 +8,9 @@ on:
       - scripts/monitor.mjs
       - data/archive.json
       - data/evidence.json
+      - data/live-articles.json
+      - scripts/extract.mjs
+      - scripts/import-evidence.mjs
   workflow_dispatch:
   push:
     branches: [main]

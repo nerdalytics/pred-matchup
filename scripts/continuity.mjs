@@ -88,8 +88,8 @@ function finding(previous, current, reason) {
     after,
     reason,
     ranks,
-    ...(current.source && {source: current.source}),
-    ...(previous.source && {previousSource: previous.source}),
+    ...(current.source && { source: current.source }),
+    ...(previous.source && { previousSource: previous.source }),
     previousVersion: previous.version,
     previousSlot: previous.slot,
     previousStat: previous.stat,
@@ -106,6 +106,17 @@ function inspectSeries(rows, issues) {
     for (const row of byVersion.get(version)) {
       if (!changes.some((r) => !difference(r.start, row.start) && !difference(r.end, row.end)))
         changes.push(row)
+    }
+    for (const row of changes) {
+      const oldSize = row.start?.numbers?.length
+      const newSize = row.end?.numbers?.length
+      // A single value can be shared by all ranks. Two unequal arrays need review.
+      if (oldSize > 1 && newSize > 1 && oldSize !== newSize) {
+        issues.push({
+          ...finding({ ...row, end: row.start, after: row.before }, row, 'Unequal lists in one change'),
+          withinRow: true,
+        })
+      }
     }
     const [first, ...rest] = changes
     if (previous && first.start) {

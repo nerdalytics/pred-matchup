@@ -41,7 +41,7 @@ Omeda documents [mirror picks](https://www.predecessorgame.com/en-US/news/patch-
 
 ## Reviewing balance changes
 
-[Open the patch archive](https://nerdalytics.github.io/pred-matchup/patches.html) to search the articles, check numeric observations or compare flagged changes. Use **Heroes → Patch history → Review gaps** for one hero. Each finding links to both sources. A highlighted position shows where the values diverge.
+[Open the patch archive](https://nerdalytics.github.io/pred-matchup/patches.html) to search the articles, look up individual hero changes, inspect numeric observations or compare flagged changes. Use **Heroes → Patch history → Review gaps** for one hero. Each finding links to both sources. A highlighted position shows where the values diverge.
 
 [How to audit an update](data/archive.md) · [Continuity rules](data/continuity.md)
 

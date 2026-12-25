@@ -32,6 +32,10 @@ function review(row, issues) {
       issue.after !== row.after
     )
       continue
+    if (issue.withinRow) {
+      notes.push(esc(issue.reason))
+      continue
+    }
     const ranks = issue.ranks.length ? ` · position ${issue.ranks.join(', ')}` : ''
     notes.push(
       `${esc(issue.reason)}${ranks}. <a href="${esc(issue.previousUrl)}" rel="noopener" target="_blank">${esc(issue.previousVersion)} ↗</a> reported ${esc(issue.previousAfter ?? 'removal')}.`,

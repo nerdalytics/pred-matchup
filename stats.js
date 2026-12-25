@@ -3,14 +3,15 @@ import {activeRules} from './loadout.js'
 export const stats = {
   health: 'Health', mana: 'Mana',
   physicalPower: 'Physical power', magicalPower: 'Magical power',
-  attackSpeed: 'Attack speed', critChance: 'Crit chance', abilityHaste: 'Ability haste',
+  attackSpeed: 'Attack speed', basicAttackTime: 'BAT · Basic attack timer', attackRate: 'Attacks per second',
+  critChance: 'Crit chance', abilityHaste: 'Ability haste',
   ultimateHaste: 'Ultimate haste', physicalArmor: 'Physical armor', magicalArmor: 'Magical armor',
   tenacity: 'Tenacity', physicalPenetration: 'Physical pen.', magicalPenetration: 'Magical pen.',
   hybridPenetration: 'Hybrid pen.', lifesteal: 'Lifesteal', magicalLifesteal: 'Magic lifesteal',
   omnivamp: 'Omnivamp', healShieldPower: 'Heal & shield power',
   healthRegen: 'Health regen/s', manaRegen: 'Mana regen/s',
   movementSpeed: 'Move speed', attackRange: 'Attack range',
-  basicAttackTime: 'Base attack time', cleave: 'Cleave', goldPerSecond: 'Bonus gold/s',
+  cleave: 'Cleave', goldPerSecond: 'Bonus gold/s',
   healthRegenPercent: 'Health regen bonus', manaRegenPercent: 'Mana regen bonus',
   movementSpeedPercent: 'Move speed bonus'
 }
@@ -25,7 +26,7 @@ const percent = new Set(['attackSpeed', 'critChance', 'lifesteal', 'magicalLifes
   'omnivamp', 'healShieldPower', 'cleave'])
 
 export function format(key, number, signed = false) {
-  const value = Number(number.toFixed(2))
+  const value = Number(number.toFixed(key==='basicAttackTime' ? 3 : 2))
   const unit = key.endsWith('Percent') || percent.has(key) ? '%' : key === 'basicAttackTime' ? 's' : ''
   return (value < 0 ? '−' : signed && value ? '+' : '') + Math.abs(value) + unit
 }
@@ -94,8 +95,19 @@ function conditionalStats(p, base, total, add) {
   return beforeUltimate
 }
 
+// Estimated attacks per second during uninterrupted fire. A chain, reload or
+// ability can change actual timing. See data/bat.md for sources and exceptions.
+export function attackRate(player,values,ring=false) {
+  const timer = values.basicAttackTime
+  if (!(timer > 0) || !Number.isFinite(values.attackSpeed)) return
+  if (player.hero==='eden') return player.conditions?.melee ? undefined : 8
+  if (player.hero==='legion' || player.hero==='revenant') return 1/timer
+  return Math.min(ring ? 4 : 3, values.attackSpeed/100/timer)
+}
+
 export function buildStats(db, player) {
   const base = baseStats(db.heroStats[player.hero], player.level)
+  if (player.hero==='revenant' && base.basicAttackTime) base.basicAttackTime -= .006*(player.level-1)
   const total = {...base}
   const rules = activeRules(db,player)
   const c = player.conditions ?? {}
@@ -165,6 +177,11 @@ export function buildStats(db, player) {
   if (player.hero==='revenant') total.physicalPower *= 1+(3+.5*(player.level-1)+.1*(total.critChance??0)+.2*speed)/100
   if (player.hero==='gideon' && total.magicalPower) total.mana *= 1 + Math.floor(total.magicalPower / 20) / 100
   if (player.minors?.includes('broken-wings') && base.movementSpeed) total.movementSpeed=base.movementSpeed
+  const rate = attackRate(player,total,player.items.includes('cursed-ring'))
+  if (rate!=null) {
+    base.attackRate=attackRate(player,base)
+    total.attackRate=rate
+  }
   return {base,total,effects,manaFromItems,armorBasis,beforeUltimate}
 }
 

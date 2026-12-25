@@ -71,7 +71,7 @@ function heroPicks(db, m) {
         <span class="reason">${esc(reason)}</span>
       </button>`).join('')}
     </div>
-    ${!picks.length ? '<p>No eligible picks for this role. Browse all heroes or change your role.</p>' : ''}
+    ${!picks.length && !full ? '<p>No eligible picks for this role. Browse all heroes or change your role.</p>' : ''}
   </section>`
 }
 
@@ -93,24 +93,32 @@ function equipment(db, m, recent) {
 
 function itemPicks(db, m) {
   const name = db.heroes.get(m.players[0].hero)?.name
-  const picks = sortedPicks(db, suggestItems(db, m),m.shop)
-  const limit = m.showAll ? picks.length : 6
+  const all = suggestItems(db,m)
+  const picks = sortedPicks(db,all,m.shop)
   const full = m.players[0].items.every(Boolean)
-  const heading = name ? 'Items for ' + name : m.role + ' items'
+  const heading = full ? 'Swaps for ' + (name || m.role) : name ? 'Items for ' + name : m.role + ' items'
+  const recommended = picks.filter(pick=>pick.swap)
+  const shortlist = recommended.length ? recommended : picks
+  const shown = m.showAll ? picks : shortlist.slice(0,6)
+  const guidance = !all.some(p=>p.swap) ? 'Keep your build. No clear upgrade for this matchup. These are comparisons only.' :
+    recommended.length ? 'Your six slots are full. Each swap is a separate option. Tap one to compare what you gain and lose.' :
+    'No recommended swaps match these filters. Clear the filters to see suggested replacements.'
   return `<section class="suggest">
     <div class="row">${title('shop', heading)}
     ${m.view === 'Draft' ? control(name ? 'Change hero' : 'Pick hero', 'heroes') : control('Your build', 'mine')}</div>
-    ${full ? '<p class="note">Your build is full. Select an item to compare replacements.</p>' : ''}
+    ${full ? `<p class="note" data-full-build>${guidance}</p>` : ''}
     ${shopFilters(db,'suggested',m.shop)}
     ${!picks.length ? '<p class="reason">No suggestions match. Clear the filters or choose an inventory slot to browse all items.</p>' : ''}
-    <div class="items">${picks.slice(0,limit).map(({entry, reason, kind}) => `
+    <div class="items">${shown.map(({entry, reason, kind, swap}) => `
       <button class="item-card" data-details="${entry.id}">
         ${art(entry)}
         <span class="item-text"><span class="item-meta"><small class="${kind}">${kind}</small><span class="cost">${icon('coin', 14)}${entry.cost}</span></span>
-        <strong>${esc(entry.name)}</strong><span class="reason">${esc(reason)}</span></span>
+        <strong>${esc(entry.name)}</strong>
+        ${full ? `<span class="swap-label ${swap?'':'compare-only'}">${swap ? 'Replace #'+(swap.slot+1)+' · '+esc(swap.old.name) : 'Compare only'}</span>` : ''}
+        <span class="reason">${esc(reason)}</span></span>
       </button>`).join('')}
     </div>
-    ${picks.length>6 ? control(m.showAll?'Show top six':'Show all ' + picks.length + ' suggestions','moreItems') : ''}
+    ${picks.length>Math.min(6,shortlist.length) ? control(m.showAll?'Show shortlist':'Show all ' + picks.length + (full?' comparisons':' suggestions'),'moreItems') : ''}
   </section>`
 }
 
@@ -193,6 +201,7 @@ export function results(db, m, target, query, filter, shop = {}) {
     const searchable = hero ? name : name + ' ' + searchText([entry.hint, ...entry.tags, ...bonuses, ...effects].join(' '))
     if (!terms.every(s => searchable.includes(s))) continue
     const unavailable = type === 'browse' ? '' : hero ? blocked(m, entry.id, seat, type === 'ban') :
+      type==='item' && p.hero==='phase' && entry.id==='warp-stream' ? 'Unavailable to Phase' :
       type === 'item' && conflicts(db, p, entry, slot) ? 'Already equipped or conflicts' : ''
     const attrs = `data-value="${entry.id}" ${unavailable ? 'disabled' : ''}`
     const content = hero ?
@@ -205,13 +214,33 @@ export function results(db, m, target, query, filter, shop = {}) {
   return rows.sort((a,b) => a.score - b.score || compareItems(a.entry,b.entry,shop.order)).map(row => row.content).join('') || '<p>No matches. Try another name or filter.</p>'
 }
 
+function compareSwap(db,p,id,option,first) {
+  const {slot,old,lost,protectedItem,component}=option
+  const highlight=first && option.recommend
+  const message = lost.length ? 'Lose ' + lost.join(', ') + '.' :
+    protectedItem ? 'Selling gives up an evolution or earned stacks.' :
+    component ? 'This slot holds unfinished gear.' :
+    highlight ? 'Keeps your other counters for the recorded threats.' : ''
+  return `<details class="swap-option ${highlight?'preferred':''}" ${first?'open':''}>
+    <summary>${art(old)}<span>${highlight?'<small>Suggested swap</small>':''}
+      <strong>#${slot+1} · ${esc(old.name)}</strong>
+      ${message?`<span class="reason ${lost.length || protectedItem?'loss':''}">${esc(message)}</span>`:''}
+    </span>${icon('down',16)}</summary>
+    <div class="tradeoff"><span class="reason">You give up · ${esc(old.hint)}</span>
+      ${comparison(db,p,slot,id)}
+      <button class="${highlight?'primary':'secondary'}" data-buy="${slot}">Replace ${esc(old.name)}</button>
+    </div>
+  </details>`
+}
+
 export function details(db, m, id) {
-  const {entry, reason, kind} = suggestItems(db, m).find(r => r.entry.id === id)
+  const {entry, reason, kind, swaps, swap} = suggestItems(db, m).find(r => r.entry.id === id)
   const p = against(db,m,0)
   const free = p.items.indexOf('')
   const action = free >= 0 ? `${comparison(db,p,free,id)}<button class="primary" data-buy="${free}">${icon('plus')}Add to your build</button>` :
-    `<p>Replace one of your items</p><div class="list">${p.items.map((old, i) =>
-      `<button data-buy="${i}">${art(db.items.get(old))}${esc(db.items.get(old).name)}${comparison(db,p,i,id)}</button>`).join('')}</div>`
+    `<p class="swap-explainer">${swap ? 'Compare this swap with keeping your build. Other slots are listed below.' :
+        'Comparison only. There’s no clear reason to sell an item for this one.'} Prices exclude resale gold.</p>
+    ${swaps.map((option,i)=>compareSwap(db,p,id,option,i===0)).join('')}`
   return dialogHead(entry.name) + `<div class="info"><div class="current">${art(entry)}<span><span class="cost">${icon('coin', 16)}${entry.cost} gold</span>
     <p>${esc(entry.hint)}</p></span></div>
     ${kind === 'Core' ? '' : `<p><b>${kind}</b> · ${esc(reason)}</p>`}${gearEffects(db,[id])}${estimate(db, p)}${action}</div>`

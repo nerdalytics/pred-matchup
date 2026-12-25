@@ -1,6 +1,6 @@
 import {against} from './targets.js'
 import {changeChoice,prune} from './loadout.js'
-import {catalog, newMatch, restore, mirrors, player, owner, selectedSeat} from './match.js'
+import {catalog, newMatch, restore, mirrors, player, owner, selectedSeat, conflicts} from './match.js'
 import {render, picker, results, dialogHead, details} from './view.js'
 import {abilityChanges} from './ability-view.js'
 import {showHistory} from './history.js'
@@ -87,10 +87,17 @@ function chooseHero(seat, id) {
   finishPick(seat,id)
 }
 
+function clearUnavailableGear(p) {
+  if (p.hero!=='phase' || !p.items.includes('warp-stream')) return false
+  p.items[p.items.indexOf('warp-stream')]=''
+  return true
+}
+
 function finishPick(seat,id) {
+  const removed = clearUnavailableGear(match.players[seat])
   const draft = match.view==='Draft'
   if (draft) match.draftSeat = id ? seat : Math.max(0,match.players.findIndex(row=>row.hero))
-  update(id ? db.heroes.get(id).name + ' selected' : 'Hero removed', `[data-seat="${seat}"]`)
+  update(removed ? 'Phase selected · Warp Stream unavailable' : id ? db.heroes.get(id).name + ' selected' : 'Hero removed', `[data-seat="${seat}"]`)
   if (draft && id) app.querySelector('[data-loadout]')?.scrollIntoView({block:'nearest'})
 }
 
@@ -118,7 +125,7 @@ function assign(id) {
       match.trial.hero = id
       prune(db,match.trial)
     }
-    return update('', '[data-do="browse"]')
+    return update(clearUnavailableGear(match.trial) ? 'Warp Stream is unavailable to Phase' : '', '[data-do="browse"]')
   }
   const p = owner(match, seat)
   if (type === 'item' || type === 'crest') {
@@ -141,11 +148,11 @@ function help() {
     <p>Ranked tracks two confirmed bans per team and blocks mirror picks. Standard and Other allow opposing teams to share a hero and have no bans.</p>
     <h3>In game</h3><p>Select a player to edit their Eternal, crest and items. You can fill in equipment even before you know the hero. Open an item slot to filter by tier, class, stat or effect. Sort by name or cost. Tap a suggested item to see its effect and add it to your build.</p>
     <h3>Heroes</h3><p>Browse any hero to try gear without changing the match. Your test items stay equipped when you switch heroes. Select a player to edit their match build instead.</p>
-    <p>Set the hero level to estimate base stats. Each item shows the change from the current build, including any stats lost in a swap. Percent stats show changes in percentage points. Change an ability’s rank to see its ratios. Open Patch history for the original changes.</p>
+    <p>BAT means Basic Attack Timer. Your attack speed affects how often most heroes attack. See Movement &amp; Blink for jump stats and ability distances. Set the hero level to estimate base stats. Each item shows the change from the current build, including any stats lost in a swap. Percent stats show changes in percentage points. Change an ability’s rank to see its ratios. Open Patch history for the original changes.</p>
     <p>Ability target follows the opposing hero with the highest max HP. Choose a specific opponent or compare the opposing team at level 18. Open Highest opposing stats to see who leads each stat.</p>
     <p>Estimates include gear and supported loadout effects. Open Stacks &amp; active effects to record temporary bonuses and stacks. Descriptions can include effects the estimates leave out.</p>
     <h3>Why these picks?</h3><p>Suggestions start with your role. Your hero sets the build type. Enemy healing, armor and other threats raise matching counters. Ally abilities and purchases affect which gaps to fill. No other player’s role is assumed.</p>
-    <p>These are tactical suggestions, not win-rate predictions. Check item conditions before buying. Gold is the full shop price.</p>
+    <p>With six items, a suggested swap names the slot to replace. It adds a counter or replaces unfinished gear while preserving other counters. “Compare only” shows alternatives when keeping your build makes sense. The weights reflect matchup priorities. Check lost passives and the full price before buying.</p>
     <h3>Match data</h3><p>This browser saves your match locally. Some images load from external sites. Use Reset to start over.</p>
     <p>Unofficial fan project. Predecessor and game art belong to their respective owners. No affiliation with Omeda Studios.</p>
     <a target="_blank" rel="noopener" href="https://github.com/nerdalytics/pred-matchup/tree/main/data">View data and sources ↗</a></div>`)
@@ -319,16 +326,19 @@ dialog.addEventListener('click', event => {
   }
   if (data.value != null) return assign(data.value)
   if (data.buy != null) {
-    const recent = equip(match.players[0], +data.buy, target.id)
+    const slot = Number(data.buy)
+    const me = match.players[0]
+    if (!Number.isInteger(slot) || slot<0 || slot>=me.items.length || conflicts(db,me,db.items.get(target.id),slot)) return
+    const recent = equip(me,slot,target.id)
     match.active = 0
     match.view = 'In game'
-    update(db.items.get(target.id).name + ' added to your build', `[data-slot="${data.buy}"]`, recent)
+    update(recent.label, `[data-slot="${data.buy}"]`, recent)
     app.querySelector('.equipment').scrollIntoView({block:'nearest'})
   }
 })
 
 async function start() {
-  const data = await Promise.all(['heroes', 'items', 'eternals', 'strategy', 'hero-stats', 'item-stats', 'abilities', 'scaling', 'modifiers', 'timings', 'blessings', 'augments'].map(async name => {
+  const data = await Promise.all(['heroes', 'items', 'eternals', 'strategy', 'hero-stats', 'item-stats', 'abilities', 'scaling', 'modifiers', 'timings', 'blessings', 'augments', 'bat', 'movement', 'mobility'].map(async name => {
     const response = await fetch('./data/' + name + '.json')
     if (!response.ok) throw new Error('Failed to load ' + name)
     return response.json()
@@ -337,7 +347,7 @@ async function start() {
   let saved
   try { saved = JSON.parse(localStorage.getItem(storageKey)) } catch { /* Use an empty match. */ }
   match = restore(db, saved)
-  if (['#heroes','#stats','#abilities'].includes(location.hash)) match.view = 'Heroes'
+  if (['#heroes','#stats','#abilities','#movement','#bat'].includes(location.hash)) match.view = 'Heroes'
   const hero = location.hash.match(/^#heroes\/([a-z0-9-]+)$/)?.[1]
   if (hero && db.heroes.has(hero)) {
     match.view = 'Heroes'
@@ -345,6 +355,7 @@ async function start() {
     match.trial = player(hero)
   }
   draw()
+  if (['#stats','#abilities','#movement','#bat'].includes(location.hash)) document.getElementById(location.hash.slice(1))?.scrollIntoView()
 }
 
 start().catch(error => {

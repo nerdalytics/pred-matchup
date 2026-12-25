@@ -1,3 +1,4 @@
+import {attackTiming,movementPanel} from './movement.js'
 import {against,targetPanel} from './targets.js'
 import {loadout,conditions} from './loadout-view.js'
 import {selectedSeat} from './match.js'
@@ -54,6 +55,7 @@ function statTable(db, p, recent) {
   return `<section class="panel" id="stats">
     <div class="row">${title('In game','Hero stats')}<a href="#abilities">Abilities ↓</a></div>
     <p class="reason">Level ${p.level} estimates include gear and modeled loadout effects. Set stacks above for conditional bonuses.</p>
+    ${attackTiming(db,p,total)}
     <table aria-label="Hero stats at level ${p.level}"><thead><tr>
       <th scope="col">Stat</th><th scope="col">Base</th><th scope="col">Bonus</th><th scope="col">Total</th>
     </tr></thead><tbody>
@@ -93,5 +95,5 @@ export function profile(db, m, recent) {
     ${scaleSummary(db, p)}
     ${conditions(db,p)}
   </section>
-  <div class="profile-grid">${statTable(db, p, recent)}${kit(db, p)}</div>`
+  <div class="profile-grid"><div class="attributes">${statTable(db, p, recent)}${movementPanel(db,p)}</div>${kit(db, p)}</div>`
 }

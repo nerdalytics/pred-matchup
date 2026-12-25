@@ -106,8 +106,11 @@ function usable(entry, hero, strategy) {
   return !allowed || allowed.heroes.includes(hero.id)
 }
 
-export function suggestItems(db, match) {
-  const me = match.players[0]
+// Evaluate purchases and the outgoing item against the same retained gear.
+function evaluateItems(db, match, slot = -1) {
+  const owner = match.players[0]
+  const outgoing = owner.items[slot]
+  const me = slot < 0 ? owner : {...owner, items:owner.items.map((id,i)=>i===slot ? '' : id)}
   const hero = db.heroes.get(me.hero)
   const build = hero?.build ?? db.strategy.roleBuild[match.role]
   const core = db.strategy.core[build]
@@ -118,11 +121,14 @@ export function suggestItems(db, match) {
     items: me.items.filter(id => db.items.get(id)?.tier === 'complete')}])
   const candidates = []
   for (const entry of db.items.values()) {
-    if (entry.tier !== 'complete' || entry.evolvesFrom || conflicts(db, me, entry)) continue
-    if (!usable(entry, hero, db.strategy)) continue
-    if (entry.tags.some(tag => ['antiheal','antiShield','antiCrit','physicalPen','magicPen'].includes(tag) && finished(tag).count)) continue
+    const held = entry.id === outgoing
     const index = core.indexOf(entry.id)
-    if (!entry.builds.includes(build) && index < 0) continue
+    if (!held) {
+      if (entry.tier !== 'complete' || entry.evolvesFrom || conflicts(db, me, entry)) continue
+      if (!usable(entry, hero, db.strategy)) continue
+      if (!entry.builds.includes(build) && index < 0) continue
+      if (slot < 0 && duplicateCounter(entry,finished)) continue
+    }
     const has = tag => entry.tags.includes(tag)
     let base = index < 0 ? 0 : (core.length - index) * 0.6
     const answers = []
@@ -131,7 +137,7 @@ export function suggestItems(db, match) {
     }
     for (const [threat, response, weight, action] of reactions) {
       const source = enemy(threat)
-      if (!has(response) || !source.count) continue
+      if (!has(response) || !source.count || (slot>=0 && threat==='scaling')) continue
       if (response === 'cleanse' && finished(response).count) continue
       if (response === 'antiheal' && entry.id === 'tainted-guard' && !enemy('attacks').count) continue
       if (response === 'antiheal' && entry.id === 'tainted-bastion' && !enemy('magical').count) continue
@@ -176,14 +182,83 @@ export function suggestItems(db, match) {
     answers.sort((a, b) => b.weight - a.weight)
     const best = answers[0] ?? {kind: 'Core', key: '', reason: entry.hint, weight: 0}
     const bonus = new Set(answers.map(x => x.key)).size
-    candidates.push({entry, ...best, score: base + best.weight + Math.min(3, bonus) * 0.45})
+    candidates.push({entry, ...best, answers, base, score: base + best.weight + Math.min(3, bonus) * 0.45})
   }
+  return candidates
+}
+
+function duplicateCounter(entry,finished) {
+  return entry.tags.some(tag => ['antiheal','antiShield','antiCrit','physicalPen','magicPen'].includes(tag) && finished(tag).count)
+}
+
+const answerNames = {
+  antiheal:'anti-heal', antiShield:'anti-shield', antiCrit:'crit protection',
+  antiAttack:'basic attack protection', physicalPen:'physical penetration', magicPen:'magic penetration',
+  antiHealth:'damage against high HP', cleanse:'cleanse', tenacity:'tenacity', peel:'peel',
+  shield:'shielding', heal:'sustain', armor:'physical armor', magicResist:'magical armor'
+}
+
+// Compare coverage left after a sale. Count each answer once, even if several
+// enemies trigger it. Core and synergy weights help choose between similar slots.
+function contribution(pick,retained) {
+  const unique = new Map()
+  for (const answer of pick.answers) {
+    if (answer.kind==='Counter' && !retained(answer.key).count && !unique.has(answer.key)) unique.set(answer.key,answer)
+  }
+  const synergy = pick.answers.find(a=>a.kind==='Synergy')
+  const complete = pick.entry.tier==='complete'
+  const value = complete ? pick.base + (synergy?.weight ?? 0) + [...unique.values()].reduce((v,a)=>v+a.weight,0) : 0
+  return {unique,value}
+}
+
+function swapOptions(db,match) {
+  const me = match.players[0]
+  const equipped = signals(db,[{...me,hero:'',eternal:'',items:me.items.filter(id=>db.items.get(id).tier==='complete')}])
+  const swaps = new Map()
+  for (const [slot,id] of me.items.entries()) {
+    const choices = evaluateItems(db,match,slot)
+    const old = choices.find(c=>c.entry.id===id)
+    const retained = signals(db,[{...me,hero:'',items:me.items.filter((item,i)=>i!==slot && db.items.get(item).tier==='complete')}])
+    const current = contribution(old,retained)
+    for (const pick of choices) {
+      if (pick===old || me.items.includes(pick.entry.id) || old.entry.evolvesFrom===pick.entry.id ||
+          duplicateCounter(pick.entry,equipped)) continue
+      const next = contribution(pick,retained)
+      const gained = [...next.unique.values()].filter(a=>!current.unique.has(a.key))
+      const lost = [...current.unique.keys()].filter(k=>!next.unique.has(k)).map(k=>answerNames[k])
+      const gain = next.value-current.value
+      const component = old.entry.tier!=='complete'
+      const protectedItem = old.entry.evolvesFrom || (id==='overlord' && me.conditions?.overlord)
+      const recommend = !protectedItem && !lost.length && gain>0 && (component || gained.length>0)
+      const option = {slot,old:old.entry,gain,lost,component,protectedItem:Boolean(protectedItem),recommend,
+        reason:gained[0]?.reason ?? pick.reason,kind:gained[0]?.kind ?? pick.kind,key:gained[0]?.key ?? pick.key}
+      if (!swaps.has(pick.entry.id)) swaps.set(pick.entry.id,{...pick,swaps:[]})
+      swaps.get(pick.entry.id).swaps.push(option)
+    }
+  }
+  for (const pick of swaps.values()) {
+    pick.swaps.sort((a,b)=>Number(b.recommend)-Number(a.recommend) || Number(b.component)-Number(a.component) ||
+      a.lost.length-b.lost.length || b.gain-a.gain || a.slot-b.slot)
+    const best=pick.swaps[0]
+    pick.swap=best.recommend ? best : null
+    pick.reason=best.reason
+    pick.kind=best.kind
+    pick.key=best.key
+    pick.score=Math.max(0,best.gain)
+  }
+  return [...swaps.values()]
+}
+
+export function suggestItems(db, match) {
+  const full = match.players[0].items.every(Boolean)
+  const candidates = full ? swapOptions(db,match) : evaluateItems(db,match)
   // Lead with different answers instead of filling the list with one effect.
   const seen = new Set()
-  const sorted = candidates.sort(rank)
+  const order = (a,b) => Number(!!b.swap)-Number(!!a.swap) || rank(a,b)
+  const sorted = candidates.sort(order)
   for (const pick of sorted) {
     if (pick.key && seen.has(pick.key)) pick.score *= 0.28
     seen.add(pick.key)
   }
-  return sorted.sort(rank)
+  return sorted.sort(order)
 }

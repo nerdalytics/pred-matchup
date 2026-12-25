@@ -462,7 +462,7 @@
       "manaRegen": 1.4,
       "movementSpeed": 705,
       "attackRange": 300,
-      "basicAttackTime": 1.2,
+      "basicAttackTime": 1.1,
       "cleave": 20
     },
     "growth": {

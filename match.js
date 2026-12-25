@@ -5,9 +5,9 @@ export const roles = ['Offlane', 'Jungle', 'Midlane', 'Carry', 'Support']
 export const modes = ['Ranked', 'Standard', 'Other']
 export const teamName = ['Your team', 'Enemy team']
 
-export function catalog(heroes, items, eternals, strategy, heroStats = {}, itemStats = {}, abilities = {}, scaling = {}, modifiers = {}, timings = {}, blessings = {}, augments = {}) {
+export function catalog(heroes, items, eternals, strategy, heroStats = {}, itemStats = {}, abilities = {}, scaling = {}, modifiers = {}, timings = {}, blessings = {}, augments = {}, bat = {}, movement = {}, mobility = {}) {
   const index = rows => new Map(rows.map(row => [row.id, row]))
-  return {heroes: index(heroes), items: index(items), eternals: index(eternals), strategy, heroStats, itemStats, abilities, scaling, modifiers, timings, blessings, augments}
+  return {heroes: index(heroes), items: index(items), eternals: index(eternals), strategy, heroStats, itemStats, abilities, scaling, modifiers, timings, blessings, augments, bat, movement, mobility}
 }
 
 export function player(hero = '') {
@@ -46,6 +46,7 @@ export function mirrors(match) {
 }
 
 export function conflicts(db, owner, item, slot = -1) {
+  if (owner.hero==='phase' && item.id==='warp-stream') return true
   return owner.items.some((id, i) => {
     if (!id || slot === i) return false
     const owned = db.items.get(id)

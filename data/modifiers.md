@@ -8,7 +8,7 @@ Each item ID maps to an array. Every record has an effect name, a short descript
 
 The scope tells readers where to look for an interaction. For example, an ability can deal physical damage, trigger a separate on-hit effect and grant a shield. Those are different events. A bonus to ability damage does not automatically increase the shield, the on-hit effect or healing. Passive triggers, cooldowns and stacks are mentioned where relevant. These summaries omit some secondary mechanics and are not a full combat simulation.
 
-There are 25 records on 19 items with numeric fields for specific calculations. The other records explain effects in words. Never infer a multiplier from the scope alone.
+There are 25 records on 19 items with numeric fields for specific calculations. The other records explain effects in words. The [target calculations](targets.md) also model specific item interactions and active effects by item ID. Never infer a multiplier from the scope alone.
 
 | Fields | Meaning |
 | --- | --- |

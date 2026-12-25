@@ -1,16 +1,17 @@
+import {changeChoice,prune} from './loadout.js'
 import {maxLevel} from './stats.js'
 
 export const roles = ['Offlane', 'Jungle', 'Midlane', 'Carry', 'Support']
 export const modes = ['Ranked', 'Standard', 'Other']
 export const teamName = ['Your team', 'Enemy team']
 
-export function catalog(heroes, items, eternals, strategy, heroStats = {}, itemStats = {}, abilities = {}, scaling = {}, modifiers = {}, timings = {}) {
+export function catalog(heroes, items, eternals, strategy, heroStats = {}, itemStats = {}, abilities = {}, scaling = {}, modifiers = {}, timings = {}, blessings = {}, augments = {}) {
   const index = rows => new Map(rows.map(row => [row.id, row]))
-  return {heroes: index(heroes), items: index(items), eternals: index(eternals), strategy, heroStats, itemStats, abilities, scaling, modifiers, timings}
+  return {heroes: index(heroes), items: index(items), eternals: index(eternals), strategy, heroStats, itemStats, abilities, scaling, modifiers, timings, blessings, augments}
 }
 
 export function player(hero = '') {
-  return {hero, level: 1, ranks: {}, hp: 100, targetHp: 100, targetMax: 2000, eternal: '', crest: '', items: Array(6).fill('')}
+  return {hero, level: 1, ranks: {}, hp: 100, targetHp: 100, targetMax: 2000, opponent:'max', peak:false, eternal: '', minors:['',''], augment:'', conditions:{}, crest: '', items: Array(6).fill('')}
 }
 
 export function owner(m, seat) {
@@ -24,7 +25,7 @@ export function selectedSeat(m) {
 export function newMatch() {
   return {
     mode: 'Ranked', role: 'Carry', view: 'Draft', active: 0,
-    trial: player('murdock'), trying: false,
+    trial: player('murdock'), trying: false, draftSeat: 0,
     players: Array.from({length: 10}, () => player()),
     bans: ['', '', '', '']
   }
@@ -63,6 +64,7 @@ export function restore(db, data) {
   if (['In game','Heroes'].includes(data.view)) m.view = data.view
   m.trying = data.trying === true
   if (Number.isInteger(data.active) && m.players[data.active]) m.active = data.active
+  if (Number.isInteger(data.draftSeat) && m.players[data.draftSeat]) m.draftSeat=data.draftSeat
   for (const i of [...m.players.keys(), 'trial']) {
     const p = owner(m, i)
     const raw = i === 'trial' ? data.trial : data.players?.[i]
@@ -78,11 +80,17 @@ export function restore(db, data) {
       if (Number.isInteger(rank) && rank >= 1 && rank <= 6) p.ranks[slot] = rank
     }
     if (db.eternals.has(raw.eternal)) p.eternal = raw.eternal
+    if (raw.opponent === 'manual' || (db.heroes.has(raw.opponent) && typeof raw.opponent==='string')) p.opponent=raw.opponent
+    p.peak = raw.peak === true
+    changeChoice(db,p,'first',raw.minors?.[0] ?? '')
+    changeChoice(db,p,'second',raw.minors?.[1] ?? '')
+    changeChoice(db,p,'augment',raw.augment ?? '')
     if (db.items.get(raw.crest)?.tier === 'crest') p.crest = raw.crest
     for (const j of p.items.keys()) {
       const item = db.items.get(raw.items?.[j])
       if (item && item.tier !== 'crest' && !conflicts(db, p, item)) p.items[j] = item.id
     }
+    prune(db,p,raw.conditions)
   }
   if (m.mode === 'Ranked') {
     for (const i of m.bans.keys()) {

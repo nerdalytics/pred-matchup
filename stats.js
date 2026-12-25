@@ -1,3 +1,4 @@
+import {activeRules} from './loadout.js'
 // Stat keys use the units in data/hero-stats.md and data/item-stats.md.
 export const stats = {
   health: 'Health', mana: 'Mana',
@@ -39,53 +40,132 @@ export function baseStats(row, level) {
   return result
 }
 
+function conditionalStats(p, base, total, add) {
+  const c = p.conditions ?? {}
+  const armor = n => {add('physicalArmor', n); add('magicalArmor', n)}
+  const rank = Math.min(3,p.ranks.ultimate ?? 1)-1
+  if (p.hero === 'sevarog' && c.souls) {
+    // Tier grants accumulate. Keep soul stacks separate from temporary HP.
+    const tier = Math.min(4,Math.floor(c.souls / 40))
+    add('health',2*c.souls + [0,40,120,300,650][tier])
+    if (tier) add('omnivamp',5)
+  }
+  if (p.hero === 'terra' && (c.terraLearned || c.unyielding)) {
+    armor([6,9,12][rank])
+    if (c.unyielding) {
+      armor([16,30,44][rank])
+      add('tenacity',[50,100,150][rank])
+    }
+  }
+  if (p.hero === 'greystone') add('physicalArmor',(4+.5*(p.level-1))*(2-p.hp/100))
+  if (p.hero === 'gadget' && c.fda) add('magicalPower',Math.floor(c.fda/6))
+  if (p.hero === 'narbash' && c.nearby) {
+    const gain = c.nearby * (2 + 0.5*(p.level-1))
+    add('physicalPower',gain)
+    armor(gain)
+  }
+  if (p.hero === 'wraith' && c.drone) {add('magicalPower',20); add('abilityHaste',10)}
+  if (p.hero === 'lt-belica') {
+    for (const [slot,level] of Object.entries(p.ranks)) if (level === (slot==='ultimate'?3:5)) add('abilityHaste',8)
+  }
+  if (p.eternal==='nihil' && c.doom) {
+    const grant=c.doom*(1+.175*(p.level-1+(c.takedowns??0)))
+    add('physicalPower',grant)
+    add('magicalPower',2*grant)
+    armor(grant)
+  }
+  if (p.items.includes('overlord') && c.overlord) add('health',c.overlord+(c.overlord>=100?125:0))
+  if (p.items.includes('forticus') && c.forticus) add('health',.005*base.health*c.forticus)
+  if (p.items.includes('citadel')) add('physicalArmor',5*Math.max(c.citadel??0,c.intimidation??0))
+  if (p.items.includes('golems-gift') && c.golem) {
+    add('magicalPower',4*c.golem)
+    add('physicalArmor',4*c.golem)
+  }
+  if (p.items.includes('mistmeadow-buckler') && c.mistwood) add('magicalArmor',15)
+  if (p.items.includes('transference') && c.ionizing) add('movementSpeedPercent',8)
+  if (p.items.includes('crystalline-cuirass')) {
+    add('magicalArmor',5*(c.cuirass??0))
+    if (c.cuirass===5) add('movementSpeedPercent',12)
+  }
+  if (p.crest==='saphirs-mantle') add('health',c.saphirHealth)
+  add('health',c.extraHealth)
+  const beforeUltimate=total.health
+  if (p.hero==='rampage' && c.behemoth) add('health',[200,450,700][rank])
+  return beforeUltimate
+}
+
 export function buildStats(db, player) {
   const base = baseStats(db.heroStats[player.hero], player.level)
   const total = {...base}
-  for (const id of [player.crest, ...player.items]) {
-    if (!id) continue
-    for (const [key, amount] of Object.entries(db.itemStats[id] ?? {})) {
-      if (player.hero && !base.mana && (key === 'mana' || key === 'manaRegenPercent')) continue
-      // A bonus to base regeneration or move speed is a percentage of the
-      // unmodified stat. Keep percentages visible when the hero isn't known.
-      const source = key.endsWith('Percent') ? key.slice(0, -7) : ''
-      if (source && source in base) total[source] += base[source] * amount / 100
-      else total[key] = (total[key] ?? 0) + amount
+  const rules = activeRules(db,player)
+  const c = player.conditions ?? {}
+  const itemBonus = rules.find(r=>r.itemMultiplier)?.itemMultiplier ?? 1
+  const ids = [player.crest, ...player.items].filter(Boolean)
+  const effects = [...ids.flatMap(id=>db.modifiers?.[id] ?? []), ...rules]
+  const statRules = effects.filter(r=>r.stat && r.scope!=='target')
+  const add = (key,n) => {
+    if (!n || (player.hero && !base.mana && ['mana','manaRegen','manaRegenPercent'].includes(key))) return
+    const source = key.endsWith('Percent') ? key.slice(0,-7) : ''
+    if (source && source in base) total[source] += base[source] * n / 100
+    else total[key] = (total[key] ?? 0) + n
+  }
+  let manaFromItems=0
+  for (const id of ids) {
+    const scale = id === player.crest ? 1 : itemBonus
+    for (const [key,amount] of Object.entries(db.itemStats[id] ?? {})) {
+      add(key,amount*scale)
+      if (key==='mana') manaFromItems += amount*scale
     }
   }
-  const ids = [player.crest, ...player.items].filter(Boolean)
-  const effects = ids.flatMap(id => db.modifiers?.[id] ?? [])
-  const statRules = effects.filter(effect => effect.stat)
-  const add = (key, n) => { if (n) total[key] = (total[key] ?? 0) + n }
-  const manaFromItems = ids.reduce((n,id) => n + (db.itemStats[id]?.mana ?? 0), 0)
-
-  // Apply fixed and level grants first. Every conversion reads one shared snapshot so
-  // changing inventory order never changes cross-stat effects.
+  const itemAbilityHaste=total.abilityHaste
   for (const rule of statRules) {
-    if (rule.flat != null) add(rule.stat, rule.flat)
+    if (rule.set!=null) total[rule.stat] = rule.set
+    add(rule.stat,rule.flat)
     if (rule.from === 'level' && player.hero) add(rule.stat, player.level * rule.ratio)
   }
-  const inputs = {
-    bonusHealth: (total.health ?? 0) - (base.health ?? 0),
-    maxMana:total.mana, itemAbilityHaste:total.abilityHaste, physicalPenetration:total.physicalPenetration
+  const beforeUltimate=conditionalStats(player,base,total,add)
+  if (player.crest==='saphirs-mantle' && c.saphir) total.health *= 1.1
+  for (const r of statRules) if (r.stat==='health' && r.multiplier && total.health) total.health*=r.multiplier
+
+  // Conversions share a single snapshot. Changing inventory order cannot
+  // produce additional health, armor or power through a conversion loop.
+  const bonus = key => (total[key] ?? 0) - (base[key] ?? 0)
+  const inputs = {...total, bonusHealth:bonus('health'), maxMana:total.mana,
+    bonusMana:bonus('mana'), bonusManaRegen:bonus('manaRegen'), itemAbilityHaste}
+  for (const rule of statRules) {
+    if (!rule.from || rule.from==='level') continue
+    const grant=(inputs[rule.from]??0)*rule.ratio
+    add(rule.stat,rule.roundDown ? Math.floor(grant) : grant)
+    if (rule.consume) total[rule.from]=0
   }
   for (const rule of statRules) {
-    if (rule.from && rule.from !== 'level') add(rule.stat, (inputs[rule.from] ?? 0) * rule.ratio)
-  }
-  for (const rule of statRules) {
-    if (!rule.multiplier || !total[rule.stat]) continue
-    const factor = ids.includes('aegis-of-agawar') && rule.name === 'Agawar’s Protection' && player.hp < 40
-      ? 1.2 : rule.multiplier
+    if (rule.stat==='health' || !rule.multiplier || !total[rule.stat]) continue
+    const factor = rule.name === 'Agawar’s Protection' && player.hp < 40 ? 1.2 : rule.multiplier
     total[rule.stat] *= factor
   }
-  if (player.hero === 'scarlett') add('physicalPower', Math.floor(manaFromItems / 40))
-  const speed = (total.attackSpeed ?? 0) - (base.attackSpeed ?? 0)
-  if (player.hero === 'legion') add('abilityHaste', 0.7 * speed)
-  if (player.hero === 'eden') add('physicalPower', 0.6 * speed)
-  if (player.hero === 'gideon' && total.magicalPower) {
-    total.mana *= 1 + Math.floor(total.magicalPower / 20) / 100
+  const armorBuffs = []
+  if (player.crest==='razorback' && c.razorback) armorBuffs.push(1.2)
+  if (player.hero==='terra' && c.tower) armorBuffs.push(1.1)
+  if (player.items.includes('transference') && c.ionizing) armorBuffs.push(1.1)
+  if (player.items.includes('unbroken-will') && c.undying) armorBuffs.push(1.25)
+  if (player.items.includes('vainglory') && c.pride) armorBuffs.push(1+.005*c.pride+(c.pride===10 ? .12 : 0))
+  for (const factor of armorBuffs) {
+    for (const key of ['physicalArmor','magicalArmor']) total[key]=(total[key]??0)*factor
   }
-  return {base, total, effects, manaFromItems}
+  const armorBasis={bonusPhysicalArmor:bonus('physicalArmor'),bonusMagicalArmor:bonus('magicalArmor')}
+  if (player.hero==='steel') {
+    add('physicalArmor',.1*armorBasis.bonusMagicalArmor)
+    add('magicalArmor',.1*armorBasis.bonusPhysicalArmor)
+  }
+  if (player.hero==='rampage') add('healthRegen',total.health*(.001+.00015*(player.level-1))*(c.jungle?2:1))
+  if (player.hero==='scarlett') add('physicalPower',Math.floor(manaFromItems / 40))
+  const speed = bonus('attackSpeed')
+  if (player.hero==='legion') add('abilityHaste', 0.7 * speed)
+  if (player.hero==='eden') add('physicalPower', 0.6 * speed)
+  if (player.hero==='revenant') total.physicalPower *= 1+(3+.5*(player.level-1)+.1*(total.critChance??0)+.2*speed)/100
+  if (player.hero==='gideon' && total.magicalPower) total.mana *= 1 + Math.floor(total.magicalPower / 20) / 100
+  if (player.minors?.includes('broken-wings') && base.movementSpeed) total.movementSpeed=base.movementSpeed
+  return {base,total,effects,manaFromItems,armorBasis,beforeUltimate}
 }
 
 export function replaced(player, slot, id) {

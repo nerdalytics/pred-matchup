@@ -25,4 +25,11 @@ The build, tags and hint are editorial judgments about each kit. The build choos
 
 Check new abilities and reworks against [Omeda’s patch notes](https://www.predecessorgame.com/en-US/news/patch-notes). The recent additions were [Ikra](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15), [Scarlett](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16), [Valmont](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17), [Kaelen](https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18) and [Faith](https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19). Compare older ability interactions with the [wiki’s hero data](https://predecessor.wiki.gg/wiki/Module%3AHeroes/data) and check the latest balance changes before adjusting a tag.
 
-Portraits are Omeda Studios artwork. Each `image` identifies its source via [Pred.gg](https://pred.gg/heroes) or MOBAStats ([Iggy & Scorch](https://mobastats.com/predecessor/heroes/iggy-scorch) and [Yurei](https://mobastats.com/predecessor/heroes/yurei)).
+## Portraits
+
+Portraits are Omeda Studios artwork. Most `image` values link to [Pred.gg](https://pred.gg/heroes). Two use local 128 × 128 WebP files because their original MOBAStats links returned HTTP 403. The paths resolve relative to the site’s `index.html`.
+
+| Hero | Local portrait | Original source | Alternate portraits |
+| --- | --- | --- | --- |
+| Iggy & Scorch | [iggy-scorch.webp](../assets/iggy-scorch.webp) | [MOBAStats](https://mobastats.com/api/hero-image/iggy-scorch?v=2026-08-14-r14) | [Pred.gg](https://pred.gg/assets/c49959a70fecd799_128.webp) · [StatZ](https://statz.gg/images/predecessor/hero-image-data/Iggy-&-Scorch.webp) |
+| Yurei | [yurei.webp](../assets/yurei.webp) | [MOBAStats](https://mobastats.com/api/hero-image/yurei?v=2026-08-14-r14) | [Pred.gg](https://pred.gg/assets/560e3142d6c0cd39_128.webp) · [StatZ](https://statz.gg/images/predecessor/hero-image-data/Yurei.webp) |

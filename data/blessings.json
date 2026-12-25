@@ -1,0 +1,1681 @@
+{
+  "patch": "1.19.1",
+  "sources": {
+    "1.19.1": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.19.1",
+    "1.19": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19",
+    "1.18.2": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.18.2",
+    "1.18": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18",
+    "1.17.2": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17.2",
+    "1.17": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17",
+    "1.16.4": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4",
+    "1.16": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16",
+    "1.15.3": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15.3",
+    "1.15": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15",
+    "1.14.4": "https://www.predecessorgame.com/en-US/news/patch-notes/v1.14.4_Patch_Notes",
+    "1.14": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14"
+  },
+  "stacks": {
+    "aionCasts": "Active casts",
+    "riverBuffs": "River buff kills",
+    "currentMana": "Current mana %",
+    "manaCharges": "Mana gained",
+    "glacier": "Gold earned ÷ 300 (whole)",
+    "rust": "Active Rust stacks",
+    "krixHits": "Krix activations",
+    "takedowns": "Takedowns",
+    "nearbyHeroes": "Nearby enemy heroes",
+    "lotusHealth": "Lotus health rolls",
+    "lotusHaste": "Lotus haste rolls",
+    "lotusSpeed": "Lotus speed rolls",
+    "masterpiece": "Active Masterpiece stacks",
+    "bloodBank": "Charges ÷ 100 (whole)",
+    "minutes": "Match minutes",
+    "physicalPlating": "Physical armor stacks",
+    "magicalPlating": "Magical armor stacks",
+    "convection": "Nearby Pilow stacks",
+    "fearless": "Fearless stacks",
+    "ferocity": "Seconds in hero combat",
+    "unitKills": "Unit kills"
+  },
+  "eternals": {
+    "aion": {
+      "group": "Anomalies",
+      "text": "Each cast adds 1 mana regen/s for 8s, up to 5 stacks. Damaging enemy heroes with abilities also earns 5% of that damage as gold.",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18",
+      "versions": [
+        "1.14",
+        "1.15",
+        "1.16",
+        "1.18"
+      ],
+      "rules": [
+        {
+          "stat": "manaRegen",
+          "perStack": 1,
+          "stack": "aionCasts",
+          "maxStacks": 5
+        }
+      ],
+      "minor": [
+        [
+          {
+            "id": "philosopher",
+            "name": "Philosopher",
+            "text": "Gain 3.5 gold every 10s. Ability haste shortens the interval.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18",
+            "versions": [
+              "1.14",
+              "1.17.2",
+              "1.18"
+            ]
+          },
+          {
+            "id": "sacrifice",
+            "name": "Sacrifice",
+            "text": "Ability hits on heroes restore 3% of missing mana over 5s. Killing a hero restores 25% of missing mana over 5s.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.18.2",
+            "versions": [
+              "1.14",
+              "1.16",
+              "1.16.4",
+              "1.18.2"
+            ]
+          },
+          {
+            "id": "bottomless-vial",
+            "name": "Bottomless Vial",
+            "text": "Each river buff kill refills one potion charge and gives 5 permanent magical power.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/v1.14.4_Patch_Notes",
+            "versions": [
+              "1.14",
+              "1.14.4"
+            ],
+            "rules": [
+              {
+                "stat": "magicalPower",
+                "perStack": 5,
+                "stack": "riverBuffs"
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "id": "arcane-resonance",
+            "name": "Arcane Resonance",
+            "text": "Each point of mana regen speeds up basic ability cooldowns and Philosopher by 0.6%, capped at 50%.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18",
+            "versions": [
+              "1.14",
+              "1.15",
+              "1.18"
+            ]
+          },
+          {
+            "id": "perfection",
+            "name": "Perfection",
+            "text": "Gain 25 ability haste above 85% health.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18",
+            "versions": [
+              "1.14",
+              "1.14.4",
+              "1.18"
+            ],
+            "rules": [
+              {
+                "stat": "abilityHaste",
+                "flat": 25,
+                "aboveHp": 85
+              }
+            ]
+          },
+          {
+            "id": "runic-focus",
+            "name": "Runic Focus",
+            "text": "Each 1% of mana remaining increases magical power by 0.15%.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15.3",
+            "versions": [
+              "1.14",
+              "1.14.4",
+              "1.15.3"
+            ],
+            "rules": [
+              {
+                "stat": "magicalPower",
+                "stack": "currentMana",
+                "multiplierPerStack": 0.0015,
+                "maxStacks": 100
+              }
+            ]
+          }
+        ]
+      ]
+    },
+    "demiurge": {
+      "group": "Anomalies",
+      "text": "Gain 10% more listed item stats and deal 10% more item effect damage. The stat bonus excludes crests and passive effects.",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15",
+      "versions": [
+        "1.14",
+        "1.15"
+      ],
+      "rules": [
+        {
+          "itemMultiplier": 1.1,
+          "itemDamageMultiplier": 1.1
+        }
+      ],
+      "minor": [
+        [
+          {
+            "id": "tri-core",
+            "name": "Tri-Core",
+            "text": "Basic hits add 5% damage. Each attack randomly deals this bonus as physical, magical or true damage.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15",
+            "versions": [
+              "1.14",
+              "1.15"
+            ]
+          },
+          {
+            "id": "construct",
+            "name": "Construct",
+            "text": "Each level grants 10 health and 0.75 ability haste.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18",
+            "versions": [
+              "1.14.4",
+              "1.15.3",
+              "1.18"
+            ],
+            "rules": [
+              {
+                "stat": "health",
+                "perLevel": 10
+              },
+              {
+                "stat": "abilityHaste",
+                "perLevel": 0.75
+              }
+            ]
+          },
+          {
+            "id": "bio-mechanical-fusion",
+            "name": "Bio-Mechanical Fusion",
+            "text": "Gain 1 physical power for each 8 magical power.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14",
+            "versions": [
+              "1.14"
+            ],
+            "rules": [
+              {
+                "stat": "physicalPower",
+                "from": "magicalPower",
+                "ratio": 0.125,
+                "roundDown": true
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "id": "cursed-corrupted",
+            "name": "Cursed Corrupted",
+            "text": "Convert every percentage point of crit chance into 0.8 ability haste, consuming the crit chance.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15",
+            "versions": [
+              "1.14",
+              "1.15"
+            ],
+            "rules": [
+              {
+                "stat": "abilityHaste",
+                "from": "critChance",
+                "ratio": 0.8,
+                "consume": true
+              }
+            ]
+          },
+          {
+            "id": "memory-leak",
+            "name": "Memory Leak",
+            "text": "Permanently gain 4% of mana spent casting abilities as max mana, up to 400. At the cap, gain 4% movement speed.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18",
+            "versions": [
+              "1.14",
+              "1.15",
+              "1.18"
+            ],
+            "rules": [
+              {
+                "stat": "mana",
+                "stack": "manaCharges",
+                "perStack": 1,
+                "maxStacks": 400
+              },
+              {
+                "stat": "movementSpeed",
+                "stack": "manaCharges",
+                "minStacks": 400,
+                "maxStacks": 400,
+                "multiplier": 1.04
+              }
+            ]
+          },
+          {
+            "id": "bloatware",
+            "name": "Bloatware",
+            "text": "Each owned item increases damage dealt by 0.5% and reduces damage taken by 0.75%.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15.3",
+            "versions": [
+              "1.14",
+              "1.14.4",
+              "1.15.3"
+            ]
+          }
+        ]
+      ]
+    },
+    "exarch": {
+      "group": "Divines",
+      "text": "Your heals and shields grant their recipient 10% total attack speed and 10% bonus magical damage on hit for 4s. Self-casts count.",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14",
+      "versions": [
+        "1.14",
+        "1.14.4"
+      ],
+      "minor": [
+        [
+          {
+            "id": "illumination",
+            "name": "Illumination",
+            "text": "Gain health regen equal to bonus mana regen.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14",
+            "versions": [
+              "1.14"
+            ],
+            "rules": [
+              {
+                "stat": "healthRegen",
+                "from": "bonusManaRegen",
+                "ratio": 1
+              }
+            ]
+          },
+          {
+            "id": "preservation",
+            "name": "Preservation",
+            "text": "Receive 10% stronger heals and shields.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15.3",
+            "versions": [
+              "1.14",
+              "1.15",
+              "1.15.3"
+            ]
+          },
+          {
+            "id": "revelation",
+            "name": "Revelation",
+            "text": "Casting an ability removes 0.3s from your current basic ability cooldowns.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14",
+            "versions": [
+              "1.14"
+            ]
+          }
+        ],
+        [
+          {
+            "id": "fervour",
+            "name": "Fervour",
+            "text": "Basic hits on heroes heal you and allies within 1,000 units for 2 + 0.5 per level + 5% magical power.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15",
+            "versions": [
+              "1.14",
+              "1.15"
+            ]
+          },
+          {
+            "id": "omnipresent",
+            "name": "Omnipresent",
+            "text": "Move 7% faster outside combat.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15",
+            "versions": [
+              "1.14",
+              "1.15"
+            ],
+            "rules": [
+              {
+                "stat": "movementSpeed",
+                "multiplier": 1.07,
+                "conditional": true
+              }
+            ]
+          },
+          {
+            "id": "delayed-fate",
+            "name": "Delayed Fate",
+            "text": "Take 20% of incoming ability damage over 3s instead of immediately.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15",
+            "versions": [
+              "1.14",
+              "1.15"
+            ]
+          }
+        ]
+      ],
+      "rules": [
+        {
+          "stat": "attackSpeed",
+          "multiplier": 1.1,
+          "conditional": true
+        }
+      ]
+    },
+    "idrisil": {
+      "group": "Dreadnoughts",
+      "text": "While ready and above 30% health, gain 15% physical and magical armor. Dropping below 30% consumes the bonus and shields you for 150% of combined armor for 4s. Cooldown 75–32.5s.",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14",
+      "versions": [
+        "1.14",
+        "1.14.4"
+      ],
+      "rules": [
+        {
+          "stat": "physicalArmor",
+          "multiplier": 1.15,
+          "aboveHp": 30,
+          "requiresReady": true
+        },
+        {
+          "stat": "magicalArmor",
+          "multiplier": 1.15,
+          "aboveHp": 30,
+          "requiresReady": true
+        }
+      ],
+      "minor": [
+        [
+          {
+            "id": "cold-hearted",
+            "name": "Cold Hearted",
+            "text": "A hero who hits you with a basic attack is slowed by 3% for 2s, up to 4 stacks.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4",
+            "versions": [
+              "1.14",
+              "1.16.4"
+            ]
+          },
+          {
+            "id": "mending",
+            "name": "Mending",
+            "text": "After a hero damages you, recover 2.5/3.5/4.5/5.5% of missing health over 3s at levels 1/6/11/16.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.18.2",
+            "versions": [
+              "1.14",
+              "1.14.4",
+              "1.15",
+              "1.15.3",
+              "1.18.2"
+            ]
+          },
+          {
+            "id": "frost-snap",
+            "name": "Frost Snap",
+            "text": "Deal 10% more damage to immobilized targets.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14",
+            "versions": [
+              "1.14"
+            ]
+          }
+        ],
+        [
+          {
+            "id": "icy-touch",
+            "name": "Icy Touch",
+            "text": "Basic attacks reduce a hero’s attack speed by 3% for 3s, up to 4 stacks.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14",
+            "versions": [
+              "1.14"
+            ]
+          },
+          {
+            "id": "glacier",
+            "name": "Glacier",
+            "text": "Permanently gain 1 magical armor for each 300 gold earned.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14",
+            "versions": [
+              "1.14"
+            ],
+            "rules": [
+              {
+                "stat": "magicalArmor",
+                "perStack": 1,
+                "stack": "glacier"
+              }
+            ]
+          },
+          {
+            "id": "diamond-tip",
+            "name": "Diamond Tip",
+            "text": "Each finished item increases physical and magical penetration by 4%.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14",
+            "versions": [
+              "1.14"
+            ]
+          }
+        ]
+      ]
+    },
+    "knell": {
+      "group": "Dreadnoughts",
+      "text": "Basic and ability hits on heroes apply Rust for 4s. Each stack shreds 2% + 0.2% per level of both armors, up to 4 stacks. You gain 70% of the armor removed.",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19",
+      "versions": [
+        "1.16",
+        "1.16.4",
+        "1.19"
+      ],
+      "minor": [
+        [
+          {
+            "id": "frequency",
+            "name": "Frequency",
+            "text": "Each active stack of Rust grants 2% total attack speed and 2 ability haste.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16",
+            "versions": [
+              "1.16"
+            ],
+            "rules": [
+              {
+                "stat": "attackSpeed",
+                "multiplierPerStack": 0.02,
+                "stack": "rust"
+              },
+              {
+                "stat": "abilityHaste",
+                "perStack": 2,
+                "stack": "rust"
+              }
+            ]
+          },
+          {
+            "id": "patina",
+            "name": "Patina",
+            "text": "After 10s without taking damage, gain a shield worth 30 at level 1, adding 10 per level thereafter. Move 3% faster while shielded.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19",
+            "versions": [
+              "1.16",
+              "1.16.4",
+              "1.17.2",
+              "1.18",
+              "1.18.2",
+              "1.19"
+            ],
+            "rules": [
+              {
+                "stat": "movementSpeed",
+                "multiplier": 1.03,
+                "conditional": true
+              }
+            ]
+          },
+          {
+            "id": "dampening",
+            "name": "Dampening",
+            "text": "Take 10% less damage from enemies more than 1,100 units away.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17.2",
+            "versions": [
+              "1.16",
+              "1.17.2"
+            ]
+          }
+        ],
+        [
+          {
+            "id": "peal",
+            "name": "Peal",
+            "text": "Gain 15 ultimate haste. For 4s after casting your ultimate, hits apply maximum Rust. Cooldown 20s.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17",
+            "versions": [
+              "1.16",
+              "1.16.4",
+              "1.17"
+            ],
+            "rules": [
+              {
+                "stat": "ultimateHaste",
+                "flat": 15
+              }
+            ]
+          },
+          {
+            "id": "fracture",
+            "name": "Fracture",
+            "text": "At full Rust stacks, a target takes 3% + 0.2% per level more damage from you.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.18.2",
+            "versions": [
+              "1.16",
+              "1.16.4",
+              "1.18",
+              "1.18.2"
+            ]
+          },
+          {
+            "id": "resonant-repair",
+            "name": "Resonant Repair",
+            "text": "Being immobilized restores 3.5% max health over 4s and grants 20 tenacity for 4s.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18",
+            "versions": [
+              "1.16",
+              "1.16.4",
+              "1.18",
+              "1.18.2"
+            ],
+            "rules": [
+              {
+                "stat": "tenacity",
+                "flat": 20,
+                "conditional": true
+              }
+            ]
+          }
+        ]
+      ]
+    },
+    "krix": {
+      "group": "Dreadnoughts",
+      "text": "A basic hit on a hero adds 5 max health and deals 2% of your max health as bonus true damage, with a 10–60 minimum. Heal for the damage dealt. Ranged heroes get 40% of the damage and health gain. Cooldown 8–4s per hero.",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19",
+      "versions": [
+        "1.19"
+      ],
+      "rules": [
+        {
+          "stat": "health",
+          "stack": "krixHits",
+          "perStack": 5,
+          "rangedPerStack": 2
+        }
+      ],
+      "minor": [
+        [
+          {
+            "id": "voracity",
+            "name": "Voracity",
+            "text": "Killing an enemy unit grants 2 extra gold and restores 0.75% of max health.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4",
+            "versions": [
+              "1.14",
+              "1.14.4",
+              "1.15.3",
+              "1.16.4"
+            ]
+          },
+          {
+            "id": "bulk",
+            "name": "Bulk",
+            "text": "Increase max health by 3% + 0.2% per level. Gain size equal to 0.5% of max health.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19",
+            "versions": [
+              "1.19"
+            ],
+            "rules": [
+              {
+                "stat": "health",
+                "multiplier": 1.03,
+                "multiplierPerLevel": 0.002
+              }
+            ]
+          },
+          {
+            "id": "festering-wounds",
+            "name": "Festering Wounds",
+            "text": "Immobilizing an enemy hero or dealing ability damage over time reduces their healing by 45% for 3s.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4",
+            "versions": [
+              "1.14",
+              "1.15",
+              "1.16.4"
+            ]
+          }
+        ],
+        [
+          {
+            "id": "cannibalism",
+            "name": "Cannibalism",
+            "text": "Each takedown permanently adds 25 max health.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17.2",
+            "versions": [
+              "1.14",
+              "1.14.4",
+              "1.16.4",
+              "1.17.2"
+            ],
+            "rules": [
+              {
+                "stat": "health",
+                "stack": "takedowns",
+                "perStack": 25
+              }
+            ]
+          },
+          {
+            "id": "feeding-frenzy",
+            "name": "Feeding Frenzy",
+            "text": "Gain 10% attack speed per enemy hero within 1,200 units.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17.2",
+            "versions": [
+              "1.14",
+              "1.16",
+              "1.17.2"
+            ],
+            "rules": [
+              {
+                "stat": "attackSpeed",
+                "stack": "nearbyHeroes",
+                "perStack": 10,
+                "maxStacks": 5
+              }
+            ]
+          },
+          {
+            "id": "thick-hide",
+            "name": "Thick Hide",
+            "text": "Take 5 + 1 per level less damage from enemy hero basic attacks and abilities, once per ability.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19",
+            "versions": [
+              "1.19"
+            ]
+          }
+        ]
+      ]
+    },
+    "lotus": {
+      "group": "Divines",
+      "text": "Every 2 minutes and on each takedown, randomly gain 1% damage, 4 ability haste, 0.75% movement speed or 1.25% max health.",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17.2",
+      "versions": [
+        "1.14",
+        "1.14.4",
+        "1.15",
+        "1.17.2"
+      ],
+      "rules": [
+        {
+          "stat": "health",
+          "stack": "lotusHealth",
+          "multiplierPerStack": 0.0125
+        },
+        {
+          "stat": "abilityHaste",
+          "stack": "lotusHaste",
+          "perStack": 4
+        },
+        {
+          "stat": "movementSpeed",
+          "stack": "lotusSpeed",
+          "multiplierPerStack": 0.0075
+        }
+      ],
+      "minor": [
+        [
+          {
+            "id": "early-bloom",
+            "name": "Early Bloom",
+            "text": "Gain an extra level on reaching level 12.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/v1.14.4_Patch_Notes",
+            "versions": [
+              "1.14",
+              "1.14.4"
+            ]
+          },
+          {
+            "id": "flawless",
+            "name": "Flawless",
+            "text": "Once per cast, damaging a hero with an ability heals you and allies within 1,000 units for 8 + 10% magical power.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14",
+            "versions": [
+              "1.14"
+            ]
+          },
+          {
+            "id": "masterpiece",
+            "name": "Masterpiece",
+            "text": "Takedowns add 4% damage and 5% movement speed for 12s, up to 5 stacks.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16",
+            "versions": [
+              "1.14",
+              "1.15",
+              "1.16"
+            ],
+            "rules": [
+              {
+                "stat": "movementSpeed",
+                "stack": "masterpiece",
+                "multiplierPerStack": 0.05,
+                "maxStacks": 5
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "id": "immaculate",
+            "name": "Immaculate",
+            "text": "Take 10% less damage above 85% health.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17.2",
+            "versions": [
+              "1.14",
+              "1.14.4",
+              "1.15.3",
+              "1.16",
+              "1.17.2"
+            ]
+          },
+          {
+            "id": "prima-donna",
+            "name": "Prima Donna",
+            "text": "Deal 10% more damage to heroes and take 6% more damage.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15.3",
+            "versions": [
+              "1.14",
+              "1.15",
+              "1.15.3"
+            ]
+          },
+          {
+            "id": "fragrance",
+            "name": "Fragrance",
+            "text": "Deal 12% more true damage and 4% more magical damage to enemy heroes within 800 units.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15",
+            "versions": [
+              "1.14",
+              "1.14.4",
+              "1.15"
+            ]
+          }
+        ]
+      ]
+    },
+    "marrow": {
+      "group": "Harbingers",
+      "text": "Heal for 6/7/8/9% of damage dealt to heroes, rising to 15/20/25/30% with missing health. Area attacks have 65% effectiveness and monsters 15%.",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16",
+      "versions": [
+        "1.16"
+      ],
+      "minor": [
+        [
+          {
+            "id": "leech",
+            "name": "Leech",
+            "text": "Steal 200% of the base health regen of enemy heroes within 550 units.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/v1.14.4_Patch_Notes",
+            "versions": [
+              "1.14",
+              "1.14.4"
+            ]
+          },
+          {
+            "id": "blood-bank",
+            "name": "Blood Bank",
+            "text": "Damage dealt to heroes becomes charges lasting 3s. Gain 0.75% lifesteal per 100 charges.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/v1.14.4_Patch_Notes",
+            "versions": [
+              "1.14",
+              "1.14.4"
+            ],
+            "rules": [
+              {
+                "stat": "lifesteal",
+                "stack": "bloodBank",
+                "perStack": 0.75
+              }
+            ]
+          },
+          {
+            "id": "taste-of-iron",
+            "name": "Taste of Iron",
+            "text": "Damaging an enemy hero over time increases your damage by 6% for 3s.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14",
+            "versions": [
+              "1.14"
+            ]
+          }
+        ],
+        [
+          {
+            "id": "roses",
+            "name": "Roses",
+            "text": "Takedowns grant 20 bonus gold per previous takedown, up to 100. Hero kills strengthen Marrow’s healing by 50% for 8s.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16",
+            "versions": [
+              "1.14",
+              "1.16"
+            ]
+          },
+          {
+            "id": "jealousy",
+            "name": "Jealousy",
+            "text": "Gain 1–8% damage as your health falls from 100% to 20%.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15",
+            "versions": [
+              "1.14",
+              "1.15"
+            ]
+          },
+          {
+            "id": "the-maw",
+            "name": "The Maw",
+            "text": "Basic attacks deal an extra 10% true damage to targets below 45% health.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18",
+            "versions": [
+              "1.14",
+              "1.14.4",
+              "1.15",
+              "1.18"
+            ]
+          }
+        ]
+      ]
+    },
+    "nihil": {
+      "group": "Primarchs",
+      "text": "Damage a hero to start or refresh 3s of Doom. Every 3s it lasts, gain 1 physical power, 2 magical power and 1 of each armor. Each level gained and takedown increases these grants by 17.5%.",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.18.2",
+      "versions": [
+        "1.14",
+        "1.15",
+        "1.16",
+        "1.18.2"
+      ],
+      "minor": [
+        [
+          {
+            "id": "growing-threat",
+            "name": "Growing Threat",
+            "text": "At 16 minutes, gain 12% damage and 5% omnivamp for the rest of the match.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4",
+            "versions": [
+              "1.14",
+              "1.14.4",
+              "1.16.4"
+            ],
+            "rules": [
+              {
+                "stat": "omnivamp",
+                "stack": "minutes",
+                "minStacks": 16,
+                "flat": 5
+              }
+            ]
+          },
+          {
+            "id": "from-the-abyss",
+            "name": "From the Abyss",
+            "text": "In hero combat or hidden from enemy vision, restore 0.2/0.4/0.6/0.8% of max health per second at levels 1/6/11/16.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.18.2",
+            "versions": [
+              "1.14",
+              "1.14.4",
+              "1.18.2"
+            ]
+          },
+          {
+            "id": "mana-siphon",
+            "name": "Mana Siphon",
+            "text": "Each ability hit on an enemy hero steals 10 mana plus 1% of their max mana.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14",
+            "versions": [
+              "1.14"
+            ]
+          }
+        ],
+        [
+          {
+            "id": "adaptive-plating",
+            "name": "Adaptive Plating",
+            "text": "Taking physical or magical damage increases the matching armor by 1%. Each stacks up to 10 times until hero combat ends.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4",
+            "versions": [
+              "1.14",
+              "1.16.4"
+            ],
+            "rules": [
+              {
+                "stat": "physicalArmor",
+                "stack": "physicalPlating",
+                "multiplierPerStack": 0.01,
+                "maxStacks": 10
+              },
+              {
+                "stat": "magicalArmor",
+                "stack": "magicalPlating",
+                "multiplierPerStack": 0.01,
+                "maxStacks": 10
+              }
+            ]
+          },
+          {
+            "id": "inescapable",
+            "name": "Inescapable",
+            "text": "Enemy heroes who dash, leap or blink within 800 units are slowed by 25% for 1.75s.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4",
+            "versions": [
+              "1.14",
+              "1.16.4"
+            ]
+          },
+          {
+            "id": "terror",
+            "name": "Terror",
+            "text": "Take 30% less damage from minions and monsters and 25% less from towers.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4",
+            "versions": [
+              "1.14",
+              "1.16.4"
+            ]
+          }
+        ]
+      ]
+    },
+    "pilow": {
+      "group": "Divines",
+      "text": "Shrink by 10%. Casting an ability makes enemy heroes within 650 units deal 4% less damage for 3.5s, up to 3 stacks per hero.",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.18.2",
+      "versions": [
+        "1.16",
+        "1.18.2"
+      ],
+      "minor": [
+        [
+          {
+            "id": "bioluminescence",
+            "name": "Bioluminescence",
+            "text": "Damaging an enemy reveals them and increases the damage they take by 3% for 4s.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16",
+            "versions": [
+              "1.16"
+            ]
+          },
+          {
+            "id": "harmonic-currents",
+            "name": "Harmonic Currents",
+            "text": "Casting an ability restores 2.5% of missing health and missing mana over 3s.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4",
+            "versions": [
+              "1.16",
+              "1.16.4"
+            ]
+          },
+          {
+            "id": "diffusion",
+            "name": "Diffusion",
+            "text": "Increase the radius of Pilow’s pulse by 50% and its effect duration by 1.5s.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16",
+            "versions": [
+              "1.16"
+            ]
+          }
+        ],
+        [
+          {
+            "id": "neurotoxin",
+            "name": "Neurotoxin",
+            "text": "Enemies take 1.5% more damage per stack of Pilow.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4",
+            "versions": [
+              "1.16",
+              "1.16.4"
+            ]
+          },
+          {
+            "id": "convection",
+            "name": "Convection",
+            "text": "Each active stack of Pilow on nearby enemy heroes adds 4 physical and 4 magical armor.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16",
+            "versions": [
+              "1.16"
+            ],
+            "rules": [
+              {
+                "stat": "physicalArmor",
+                "perStack": 4,
+                "stack": "convection",
+                "maxStacks": 15
+              },
+              {
+                "stat": "magicalArmor",
+                "perStack": 4,
+                "stack": "convection",
+                "maxStacks": 15
+              }
+            ]
+          },
+          {
+            "id": "lil-sucker",
+            "name": "Lil Sucker",
+            "text": "Basic attacks steal 2% of the target’s movement speed for 3s, up to 3 stacks.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16",
+            "versions": [
+              "1.16"
+            ]
+          }
+        ]
+      ]
+    },
+    "satariel": {
+      "group": "Anomalies",
+      "text": "Lose 6% max health and gain 4% physical power, magical power and attack speed. Each takedown adds 4% to those stats but costs 6.5% more max health for melee or 7.5% for ranged heroes. Up to 6 Fearless stacks, lost on death.",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17",
+      "versions": [
+        "1.16",
+        "1.16.4",
+        "1.17"
+      ],
+      "rules": [
+        {
+          "stat": "health",
+          "multiplier": 0.94,
+          "multiplierPerStack": -0.065,
+          "rangedMultiplierPerStack": -0.075,
+          "stack": "fearless",
+          "maxStacks": 6
+        },
+        {
+          "stat": "physicalPower",
+          "multiplier": 1.04,
+          "multiplierPerStack": 0.04,
+          "stack": "fearless",
+          "maxStacks": 6
+        },
+        {
+          "stat": "magicalPower",
+          "multiplier": 1.04,
+          "multiplierPerStack": 0.04,
+          "stack": "fearless",
+          "maxStacks": 6
+        },
+        {
+          "stat": "attackSpeed",
+          "multiplier": 1.04,
+          "multiplierPerStack": 0.04,
+          "stack": "fearless",
+          "maxStacks": 6
+        }
+      ],
+      "minor": [
+        [
+          {
+            "id": "demonic-bargain",
+            "name": "Demonic Bargain",
+            "text": "Gain 350 bonus gold at levels 1 and 10.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17",
+            "versions": [
+              "1.16",
+              "1.17"
+            ]
+          },
+          {
+            "id": "risen",
+            "name": "Risen",
+            "text": "Gain 15% omnivamp while you have at least 3 Fearless stacks.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4",
+            "versions": [
+              "1.16",
+              "1.16.4"
+            ],
+            "rules": [
+              {
+                "stat": "omnivamp",
+                "flat": 15,
+                "stack": "fearless",
+                "minStacks": 3,
+                "maxStacks": 6
+              }
+            ]
+          },
+          {
+            "id": "hellfire-strikes",
+            "name": "Hellfire Strikes",
+            "text": "Basic hits add 1.5 + 1.25 per level as true damage.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17",
+            "versions": [
+              "1.16",
+              "1.17"
+            ]
+          }
+        ],
+        [
+          {
+            "id": "broken-wings",
+            "name": "Broken Wings",
+            "text": "Items and abilities cannot change your movement speed.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16",
+            "versions": [
+              "1.16",
+              "1.16.4",
+              "1.18.2",
+              "1.19"
+            ]
+          },
+          {
+            "id": "rite",
+            "name": "Rite",
+            "text": "Gain 15 + 1 per level ability haste. Each ability costs an extra 5 + 2.5 per level health.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16",
+            "versions": [
+              "1.16"
+            ],
+            "rules": [
+              {
+                "stat": "abilityHaste",
+                "flat": 15,
+                "perLevel": 1
+              }
+            ]
+          },
+          {
+            "id": "psychosis",
+            "name": "Psychosis",
+            "text": "Deal 3% + 0.3% per level more damage to the nearest enemy hero and 10% less to other enemy heroes.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4",
+            "versions": [
+              "1.16",
+              "1.16.4"
+            ]
+          }
+        ]
+      ]
+    },
+    "thraex": {
+      "group": "Primarchs",
+      "text": "Basic attacks mark the last hero hit for 3s. Deal 3% + 0.4% per level more damage to that hero and take 1.5% + 0.35% per level less from them.",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15",
+      "versions": [
+        "1.14",
+        "1.15"
+      ],
+      "minor": [
+        [
+          {
+            "id": "alphas-court",
+            "name": "Alpha’s Court",
+            "text": "Deal 6% more damage with no allied hero within 800 units.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14",
+            "versions": [
+              "1.14"
+            ]
+          },
+          {
+            "id": "savage-strikes",
+            "name": "Savage Strikes",
+            "text": "Basic hits add 1.5 physical damage at level 1, plus 0.4 per additional level. Heal for that damage. Hitting a hero boosts the effect by 100% for 3s, up to 3 stacks.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4",
+            "versions": [
+              "1.14",
+              "1.15.3",
+              "1.16.4"
+            ]
+          },
+          {
+            "id": "the-king",
+            "name": "The King",
+            "text": "Gain 6 gold when your basic attack hits an enemy hero.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16",
+            "versions": [
+              "1.14",
+              "1.16"
+            ]
+          }
+        ],
+        [
+          {
+            "id": "ferocity",
+            "name": "Ferocity",
+            "text": "Each second in hero combat increases total attack speed by 1%. All stacks expire when you leave hero combat.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16",
+            "versions": [
+              "1.14",
+              "1.15",
+              "1.16"
+            ],
+            "rules": [
+              {
+                "stat": "attackSpeed",
+                "multiplierPerStack": 0.01,
+                "stack": "ferocity"
+              }
+            ]
+          },
+          {
+            "id": "rallying-roar",
+            "name": "Rallying Roar",
+            "text": "Gain 10 ultimate haste. Casting your ultimate grants 25% movement speed for 4s to you and allies within 1,500 units. Cooldown 20s.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17",
+            "versions": [
+              "1.14",
+              "1.14.4",
+              "1.15.3",
+              "1.17"
+            ],
+            "rules": [
+              {
+                "stat": "ultimateHaste",
+                "flat": 10
+              },
+              {
+                "stat": "movementSpeed",
+                "multiplier": 1.25,
+                "conditional": true
+              }
+            ]
+          },
+          {
+            "id": "golden-mane",
+            "name": "Golden Mane",
+            "text": "Take 8% less damage from non-area attacks.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/v1.14.4_Patch_Notes",
+            "versions": [
+              "1.14",
+              "1.14.4"
+            ]
+          }
+        ]
+      ]
+    },
+    "vermis": {
+      "group": "Harbingers",
+      "text": "Hit the same enemy hero with 3 basic attacks within 2.5s to deal an extra 25 + 7 per level physical damage on hit.",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19",
+      "versions": [
+        "1.14",
+        "1.15",
+        "1.15.3",
+        "1.19"
+      ],
+      "minor": [
+        [
+          {
+            "id": "brace",
+            "name": "Brace",
+            "text": "When a hero damages you outside hero combat, take 10% less damage and gain 100 tenacity for 2.5s.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19",
+            "versions": [
+              "1.19"
+            ],
+            "rules": [
+              {
+                "stat": "tenacity",
+                "flat": 100,
+                "conditional": true
+              }
+            ]
+          },
+          {
+            "id": "crush",
+            "name": "Crush",
+            "text": "Immobilizing an enemy hero deals 8% of their max health as bonus physical damage. Cooldown 8s per target.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15",
+            "versions": [
+              "1.14",
+              "1.15"
+            ]
+          },
+          {
+            "id": "mechadrive",
+            "name": "Mechadrive",
+            "text": "Basic hits remove 10% of the remaining secondary cooldown against heroes or 5% against other targets.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16",
+            "versions": [
+              "1.16"
+            ]
+          }
+        ],
+        [
+          {
+            "id": "melting-point",
+            "name": "Melting Point",
+            "text": "Deal 10% more damage to targets with over 125 physical armor.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14",
+            "versions": [
+              "1.14"
+            ]
+          },
+          {
+            "id": "breach",
+            "name": "Breach",
+            "text": "Ultimate damage reduces the affected hero’s physical armor by 35% for 4s.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15",
+            "versions": [
+              "1.14",
+              "1.14.4",
+              "1.15"
+            ]
+          },
+          {
+            "id": "sub-surface",
+            "name": "Sub-Surface",
+            "text": "Take 7% less damage from area abilities.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15",
+            "versions": [
+              "1.14",
+              "1.14.4",
+              "1.15"
+            ]
+          }
+        ]
+      ]
+    },
+    "vesh": {
+      "group": "Sovereigns",
+      "text": "When abilities damage enemy heroes, deal another 7% + 0.35% per match minute of that damage over 3s.",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18",
+      "versions": [
+        "1.14",
+        "1.15",
+        "1.18"
+      ],
+      "minor": [
+        [
+          {
+            "id": "lich",
+            "name": "Lich",
+            "text": "Gain 4/6/9/12% magical lifesteal at levels 1/6/11/16.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18",
+            "versions": [
+              "1.14",
+              "1.16.4",
+              "1.17",
+              "1.18"
+            ],
+            "rules": [
+              {
+                "stat": "magicalLifesteal",
+                "minLevel": 1,
+                "flat": 4
+              },
+              {
+                "stat": "magicalLifesteal",
+                "minLevel": 6,
+                "flat": 2
+              },
+              {
+                "stat": "magicalLifesteal",
+                "minLevel": 11,
+                "flat": 3
+              },
+              {
+                "stat": "magicalLifesteal",
+                "minLevel": 16,
+                "flat": 3
+              }
+            ]
+          },
+          {
+            "id": "tithe-of-death",
+            "name": "Tithe of Death",
+            "text": "Each takedown restores 15% max mana and grants 2 ability haste, capped at 30 haste.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15",
+            "versions": [
+              "1.14",
+              "1.15"
+            ],
+            "rules": [
+              {
+                "stat": "abilityHaste",
+                "perStack": 2,
+                "stack": "takedowns",
+                "maxStacks": 15
+              }
+            ]
+          },
+          {
+            "id": "the-tenth-seal",
+            "name": "The Tenth Seal",
+            "text": "At level 10 gain 20 ultimate haste and 5% ultimate damage.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.18.2",
+            "versions": [
+              "1.14",
+              "1.18.2"
+            ],
+            "rules": [
+              {
+                "stat": "ultimateHaste",
+                "flat": 20,
+                "minLevel": 10
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "id": "mind-rot",
+            "name": "Mind Rot",
+            "text": "Vesh adds damage equal to 2% of the target’s current health.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14",
+            "versions": [
+              "1.14"
+            ]
+          },
+          {
+            "id": "phylactery",
+            "name": "Phylactery",
+            "text": "Casting your ultimate shields you for 12% of max mana and speeds cooldown progress by 75% for 4s. Cooldown 20s.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.18.2",
+            "versions": [
+              "1.14",
+              "1.14.4",
+              "1.16.4",
+              "1.18",
+              "1.18.2"
+            ]
+          },
+          {
+            "id": "millennia",
+            "name": "Millennia",
+            "text": "Each full minute adds 0.75% ultimate damage.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4",
+            "versions": [
+              "1.14",
+              "1.16.4"
+            ]
+          }
+        ]
+      ]
+    },
+    "weald": {
+      "group": "Harbingers",
+      "text": "Damaging a hero below 30% health launches 4 missiles plus 1 per 30% bonus attack speed. Each deals 7 + 1 per level true damage and applies 20% of on-hit effects. Cooldown 10s per hero.",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17.2",
+      "versions": [
+        "1.16",
+        "1.16.4",
+        "1.17",
+        "1.17.2",
+        "1.19"
+      ],
+      "minor": [
+        [
+          {
+            "id": "forage",
+            "name": "Forage",
+            "text": "Minion and monster kills give 3 extra gold and 3 extra XP.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17",
+            "versions": [
+              "1.16",
+              "1.16.4",
+              "1.17"
+            ]
+          },
+          {
+            "id": "dryads-boon",
+            "name": "Dryad’s Boon",
+            "text": "Basic hits remove 0.15s from your basic ability cooldowns.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4",
+            "versions": [
+              "1.16",
+              "1.16.4"
+            ]
+          },
+          {
+            "id": "natural-resistance",
+            "name": "Natural Resistance",
+            "text": "Below 25% health, cleanse crowd control and gain 400 tenacity. The cleanse has a 20s cooldown.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16",
+            "versions": [
+              "1.16"
+            ],
+            "rules": [
+              {
+                "stat": "tenacity",
+                "flat": 400,
+                "conditional": true
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "id": "wind-rider",
+            "name": "Wind-Rider",
+            "text": "After dashing, leaping, teleporting or leaving stealth, gain 15% + 1% per level bonus attack speed for 4s.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17",
+            "versions": [
+              "1.16",
+              "1.16.4",
+              "1.17",
+              "1.18.2"
+            ],
+            "rules": [
+              {
+                "stat": "attackSpeed",
+                "flat": 15,
+                "perLevel": 1,
+                "conditional": true
+              }
+            ]
+          },
+          {
+            "id": "barkskin",
+            "name": "Barkskin",
+            "text": "When a hero basic attacks you, return 3 + 1 per level physical damage and trigger on-hit effects at 50% strength. Cooldown 1s.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16",
+            "versions": [
+              "1.16"
+            ]
+          },
+          {
+            "id": "taproot",
+            "name": "Taproot",
+            "text": "Basic hits restore 1 + 6% bonus physical power health, except against towers.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17.2",
+            "versions": [
+              "1.16",
+              "1.17",
+              "1.17.2"
+            ]
+          }
+        ]
+      ]
+    },
+    "xyris": {
+      "group": "Sovereigns",
+      "text": "Deal 3% more damage, plus 0.4% per 10 units killed up to 400 units.",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15",
+      "versions": [
+        "1.14",
+        "1.14.4",
+        "1.15"
+      ],
+      "minor": [
+        [
+          {
+            "id": "furor",
+            "name": "Furor",
+            "text": "Entering hero combat grants 17.5% total attack speed for 4s.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18",
+            "versions": [
+              "1.14",
+              "1.14.4",
+              "1.15",
+              "1.18"
+            ],
+            "rules": [
+              {
+                "stat": "attackSpeed",
+                "multiplier": 1.175,
+                "conditional": true
+              }
+            ]
+          },
+          {
+            "id": "dominance",
+            "name": "Dominance",
+            "text": "Takedowns restore 100 health plus 15% of missing health.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/v1.14.4_Patch_Notes",
+            "versions": [
+              "1.14",
+              "1.14.4"
+            ]
+          },
+          {
+            "id": "iron-will",
+            "name": "Iron Will",
+            "text": "Basic attacks heal you for 3% of damage dealt or 6% on a crit.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15.3",
+            "versions": [
+              "1.14",
+              "1.14.4",
+              "1.15",
+              "1.15.3"
+            ]
+          }
+        ],
+        [
+          {
+            "id": "cull-the-weak",
+            "name": "Cull the Weak",
+            "text": "Deal 7% more damage to monsters and minions. Killing a unit restores 1.25% of missing mana.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18",
+            "versions": [
+              "1.14",
+              "1.14.4",
+              "1.15",
+              "1.18"
+            ]
+          },
+          {
+            "id": "bone-collector",
+            "name": "Bone Collector",
+            "text": "At 100 unit kills, gain 10% crit chance.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19",
+            "versions": [
+              "1.14",
+              "1.14.4",
+              "1.15",
+              "1.19"
+            ],
+            "rules": [
+              {
+                "stat": "critChance",
+                "flat": 10,
+                "stack": "unitKills",
+                "minStacks": 100
+              }
+            ]
+          },
+          {
+            "id": "eviscerate",
+            "name": "Eviscerate",
+            "text": "Deal 15% more damage to targets above 80% health.",
+            "url": "https://www.predecessorgame.com/en-US/news/patch-notes/v1.14.4_Patch_Notes",
+            "versions": [
+              "1.14",
+              "1.14.4"
+            ]
+          }
+        ]
+      ]
+    }
+  }
+}

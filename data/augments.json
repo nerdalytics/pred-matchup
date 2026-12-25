@@ -1,0 +1,287 @@
+{
+  "adele": [
+    {"id":"tyrant-of-thorns","name":"Tyrant of Thorns","text":"Adele can trigger her own Thorns at 4× strength. Royal Flourish grants 50% movement speed and has a 9–7s cooldown, but loses its mesmerize.","url":"https://crimsonlegion.app/knowledge/heroes/adele","rules":[{"scope":"primary","cooldownBase":[9,8.5,8,7.5,7]}]},
+    {"id":"court-of-roses","name":"Court of Roses","text":"Iron Rose protects the nearest ally for 5s with 20% damage reduction. Its vines strike nearby enemy heroes for 75% damage.","url":"https://crimsonlegion.app/knowledge/heroes/adele"},
+    {"id":"seeds-of-dominion","name":"Seeds of Dominion","text":"Hitting a hero with Imperial Lash refunds 10% of its cooldown and grows a thornbush. Enemies inside move 10% slower and take 2 true damage per 35 units traveled.","url":"https://crimsonlegion.app/knowledge/heroes/adele","rules":[{"scope":"alternative","extra":{"label":"Thornbush per 35 units moved","kind":"true","base":2,"terms":{},"source":"https://crimsonlegion.app/knowledge/heroes/adele"}}]}
+  ],
+  "akeron": [
+    {"id":"trapdoor-demon","name":"Trapdoor Demon","text":"Clinging to terrain camouflages Akeron. Each second there grants 8 Hunger and regenerates 1.5% of max health.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-6-patchnotes","rules":[{"stat":"healthRegen","from":"health","ratio":0.015,"conditional":true}]},
+    {"id":"death-from-above","name":"Death From Above","text":"Web Lash gains a follow-up shot from the ground or a wall. Cross to another surface or root an enemy while hanging.","url":"https://crimsonlegion.app/knowledge/heroes/akeron"},
+    {"id":"roar-of-torment","name":"Roar of Torment","text":"Consume pushes enemies away and loses its bite. Patch 1.15.3 lists a 275% damage modifier per tick.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15.3"}
+  ],
+  "argus": [
+    {"id":"mana-catalyst","name":"Mana Catalyst","text":"Hero damage restores 12% of the amount dealt as mana. Basic attacks restore twice that rate.","url":"https://crimsonlegion.app/knowledge/heroes/argus"},
+    {"id":"arcane-engine","name":"Arcane Engine","text":"Ability hits on heroes grant 1.75% movement speed for 1.5s, with no stack cap. Can trigger every 0.15s.","url":"https://crimsonlegion.app/knowledge/heroes/argus","rules":[{"stat":"movementSpeedPercent","perStack":1.75}],"stackLabel":"Active stacks"},
+    {"id":"infinite-obliteration","name":"Infinite Obliteration","text":"Synaptic Obliterator travels 50% faster with unlimited range. Its slow lasts 50% longer.","url":"https://crimsonlegion.app/knowledge/heroes/argus"}
+  ],
+  "aurora": [
+    {"id":"glacial-thorns","name":"Glacial Thorns","text":"Glacial Charge leaves crystals along the wall. Their impact deals magic damage and roots for 0.5s.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/1.13.2_Patch_Notes","rules":[{"scope":"primary","extra":{"label":"Ice wall crystal","kind":"magical","base":[40,60,80,100,120],"terms":{"magicalPower":20},"source":"1.14.4"}}]},
+    {"id":"frozen-fury","name":"Frozen Fury","text":"Frost Storm grants 10/18/26/34% attack speed at hero levels 1/6/11/16 while active.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-6-patch-notes","rules":[{"stat":"attackSpeed","flat":10,"conditional":true,"minLevel":1},{"stat":"attackSpeed","flat":8,"conditional":true,"minLevel":6},{"stat":"attackSpeed","flat":8,"conditional":true,"minLevel":11},{"stat":"attackSpeed","flat":8,"conditional":true,"minLevel":16}]},
+    {"id":"hypothermia","name":"Hypothermia","text":"Boreal Sweep cuts a hero’s physical and magical armor by 15% and total attack speed by 20% for 3s.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/1.13.2_Patch_Notes","rules":[{"scope":"target","stat":"physicalArmor","multiplier":0.85,"conditional":true},{"scope":"target","stat":"magicalArmor","multiplier":0.85,"conditional":true},{"scope":"target","stat":"attackSpeed","multiplier":0.8,"conditional":true}]}
+  ],
+  "bayle": [
+    {"id":"frenzied-fighter","name":"Frenzied Fighter","text":"Berserk has no cooldown and stays active while Bayle remains below its health threshold.","url":"https://crimsonlegion.app/knowledge/heroes/bayle"},
+    {"id":"swift-strikes","name":"Swift Strikes","text":"After casting, gain 45% attack speed for one attack. Begin the attack chain at strike three, which deals 20% less damage.","url":"https://crimsonlegion.app/knowledge/heroes/bayle","rules":[{"stat":"attackSpeed","flat":45,"conditional":true}]},
+    {"id":"betrayers-requiem","name":"Betrayer's Requiem","text":"Kingslayer also launches enemies near the main target and has a 15% shorter cooldown.","url":"https://crimsonlegion.app/knowledge/heroes/bayle","rules":[{"scope":"ultimate","cooldownMultiplier":0.85}]}
+  ],
+  "boris": [
+    {"id":"bolster-bearicade","name":"Bolster Bearicade","text":"Both armor types increase by 15% while Tesseract Core is active.","url":"https://crimsonlegion.app/knowledge/heroes/boris","rules":[{"stat":"physicalArmor","multiplier":1.15,"conditional":true},{"stat":"magicalArmor","multiplier":1.15,"conditional":true}]},
+    {"id":"savage-shred","name":"Savage Shred","text":"Consuming the Detection Protocol mark reduces the enemy’s physical armor by 35% for 5s.","url":"https://crimsonlegion.app/knowledge/heroes/boris","rules":[{"scope":"target","stat":"physicalArmor","multiplier":0.65,"conditional":true}]},
+    {"id":"apex-hunter","name":"Apex Hunter","text":"Chrono Swipe hits harder against heroes below 20% health. The estimate uses the 70% tooltip bonus.","url":"https://crimsonlegion.app/knowledge/heroes/boris","rules":[{"scope":"alternative","multiplier":1.7,"conditional":true}]}
+  ],
+  "countess": [
+    {"id":"blood-well","name":"Blood Well","text":"Takedowns leave a pool for 120s. Stand in it to spend one of 18 charges every 0.25s, recovering 2% max health and 2.5% max mana.","url":"https://crimsonlegion.app/knowledge/heroes/countess","rules":[{"scope":"passive","extra":{"label":"Health per pool charge","kind":"heal","base":0,"terms":{"health":2},"source":"https://crimsonlegion.app/knowledge/heroes/countess"}},{"scope":"passive","extra":{"label":"Mana per pool charge","kind":"buff","base":0,"terms":{"mana":2.5},"source":"https://crimsonlegion.app/knowledge/heroes/countess"}}]},
+    {"id":"sanguine-slash","name":"Sanguine Slash","text":"Against isolated enemies, Blade Siphon deals 20% more damage and heals 50% more.","url":"https://crimsonlegion.app/knowledge/heroes/countess","rules":[{"scope":"alternative","multiplier":1.2,"healMultiplier":1.5,"conditional":true}]},
+    {"id":"shadow-echo","name":"Shadow Echo","text":"Returning to the shadow repeats Shadow Slip’s damage where Countess was standing before the swap.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes"}
+  ],
+  "crunch": [
+    {"id":"combo-crunch","name":"Combo Crunch","text":"Each damaging Cross Crunch adds 7.5% total attack speed for 3s. Up to four stacks.","url":"https://crimsonlegion.app/knowledge/heroes/crunch","rules":[{"stat":"attackSpeed","multiplierPerStack":0.075,"maxStacks":4}],"stackLabel":"Cross Crunch stacks"},
+    {"id":"lunge-crunch","name":"Lunge Crunch","text":"Forward Crunch travels 15% farther.","url":"https://crimsonlegion.app/knowledge/heroes/crunch"},
+    {"id":"falcon-crunch","name":"Falcon Crunch","text":"Empowered Right Crunch hits 20% harder. In midair it launches Crunch four times higher and adds 25% to the cooldown.","url":"https://crimsonlegion.app/knowledge/heroes/crunch"}
+  ],
+  "dekker": [
+    {"id":"photon-efficiency","name":"Photon Efficiency","text":"Photon Disruptor deals 10% more damage. A hero hit also refunds 15% of its cooldown.","url":"https://crimsonlegion.app/knowledge/heroes/dekker","rules":[{"scope":"primary","multiplier":1.1}]},
+    {"id":"polarity-strike","name":"Polarity Strike","text":"Ion Strike shields allies for 3.5s. The shield scales with magical power and the recipient’s missing health.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes","rules":[{"scope":"ultimate","extra":{"label":"Ally shield","kind":"shield","base":[200,350,500],"terms":{"magicalPower":50,"targetMissingHealth":15},"note":"Use the ally as the target. Shield base from 1.15.","source":"1.15.3"}}]},
+    {"id":"nothin-but-net","name":"Nothin' But Net","text":"Each hero hit with Stasis Bomb earns 25 gold and 2 permanent magical power.","url":"https://crimsonlegion.app/knowledge/heroes/dekker","rules":[{"stat":"magicalPower","perStack":2}],"stackLabel":"Stasis Bomb hero hits"}
+  ],
+  "drongo": [
+    {"id":"bring-the-boom","name":"Bring The Boom","text":"Rad Rounds splashes 60% of the explosion damage to enemies within 600 units.","url":"https://crimsonlegion.app/knowledge/heroes/drongo"},
+    {"id":"shred-spree","name":"Shred Spree","text":"Shrapnel Cannon has 80% less cooldown and deals half damage.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4","rules":[{"scope":"ultimate","cooldownMultiplier":0.2,"multiplier":0.5}]},
+    {"id":"smog-therapy","name":"Smog Therapy","text":"Gag Grenade heals Drongo and allies who stay in the cloud. The full heal scales with both power types.","url":"https://crimsonlegion.app/knowledge/heroes/drongo","rules":[{"scope":"primary","extra":{"label":"Full cloud healing","kind":"heal","base":[10,55,100,145,190],"terms":{"power":115,"magicalPower":120},"source":"1.16.4"}}]}
+  ],
+  "eden": [
+    {"id":"kinetic-waltz","name":"Kinetic Waltz","text":"Melee Axiom Strike loses 10% damage and takes 30% less time to recharge. Hero hits grant 35% movement speed for 1.5s.","url":"https://crimsonlegion.app/knowledge/heroes/eden","rules":[{"stat":"movementSpeedPercent","flat":35,"conditional":true}]},
+    {"id":"focal-lens","name":"Focal Lens","text":"A hero hit with Tachyon Lance refunds 10% of its cooldown and reduces physical armor by 25% for 4s. The reduction does not stack.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15.3","rules":[{"scope":"target","stat":"physicalArmor","multiplier":0.75,"conditional":true}]},
+    {"id":"limit-break-echo","name":"Limit Break: Echo","text":"Limit Break immediately resets the basic ability cooldowns for Eden’s current stance.","url":"https://crimsonlegion.app/knowledge/heroes/eden"}
+  ],
+  "faith": [
+    {"id":"libellus","name":"Libellus","text":"Casting grants a small tome for 5s, up to two. The next basic attack sends it at the target. A hero hit cuts current basic ability cooldowns by 1s.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19","rules":[{"scope":"basic","extra":{"label":"Small tome","kind":"magical","base":8,"terms":{"magicalPower":20},"perLevel":4,"source":"https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19"}}]},
+    {"id":"book-buddy","name":"Book Buddy","text":"Missed Sacred Tomes persist for 6/7/8/10/15s. They reveal and chase enemies within 300 units, then expand on contact or after 2.5s.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19"},
+    {"id":"soul-shards","name":"Soul Shards","text":"Every five Heavenly Shards permanently add 2% heal and shield power. Count completed groups of five.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19","rules":[{"stat":"healShieldPower","perStack":2}],"stackLabel":"Groups of five shards"}
+  ],
+  "feng-mao": [
+    {"id":"imperial-duelist","name":"Imperial Duelist","text":"Basic attacks mark enemies for 3s. Feng Mao deals 5% more damage to marked enemies and takes 5% less from them.","url":"https://crimsonlegion.app/knowledge/heroes/feng-mao","rules":[{"scope":"basic","multiplier":1.05,"conditional":true},{"scope":"secondary","multiplier":1.05,"conditional":true},{"scope":"alternative","multiplier":1.05,"conditional":true},{"scope":"ultimate","multiplier":1.05,"conditional":true}]},
+    {"id":"ichorous-glaive","name":"Ichorous Glaive","text":"A kill restores 4% of missing health. Earth Shatter executions restore 35% instead.","url":"https://crimsonlegion.app/knowledge/heroes/feng-mao","rules":[{"scope":"passive","extra":{"label":"Ordinary kill","kind":"heal","base":0,"terms":{"missingHealth":4},"source":"https://crimsonlegion.app/knowledge/heroes/feng-mao"}},{"scope":"ultimate","extra":{"label":"Execution heal","kind":"heal","base":0,"terms":{"missingHealth":35},"source":"https://crimsonlegion.app/knowledge/heroes/feng-mao"}}]},
+    {"id":"seismic-smash","name":"Seismic Smash","text":"Earth Shatter briefly launches and stuns enemies.","url":"https://crimsonlegion.app/knowledge/heroes/feng-mao"}
+  ],
+  "gadget": [
+    {"id":"auto-lock-amp","name":"Auto-Lock Amp","text":"Seek and Destroy homes in 20% faster.","url":"https://crimsonlegion.app/knowledge/heroes/gadget"},
+    {"id":"blast-zone","name":"Blast Zone","text":"Sticky Mine has a 35% larger blast radius. Empowering a mine attached to a hero adds three FDA stacks.","url":"https://crimsonlegion.app/knowledge/heroes/gadget"},
+    {"id":"eureka","name":"Eureka!","text":"At 200 FDA stacks Gadget gains a level. At 500 she can jump higher.","url":"https://crimsonlegion.app/knowledge/heroes/gadget"}
+  ],
+  "gideon": [
+    {"id":"abyssal-mantle","name":"Abyssal Mantle","text":"Starting Black Hole grants a shield for 4s worth 50 plus 75% of magical power.","url":"https://crimsonlegion.app/knowledge/heroes/gideon","rules":[{"scope":"ultimate","extra":{"label":"Cast shield","kind":"shield","base":50,"terms":{"magicalPower":75},"source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-7-patch-notes"}}]},
+    {"id":"event-horizon","name":"Event Horizon","text":"Enemies in the center of Cosmic Rift take extra damage equal to 4% of their max health.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17","rules":[{"scope":"primary","extra":{"label":"Center hit bonus","kind":"magical","base":0,"terms":{"targetHealth":4},"source":"https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17"}}]},
+    {"id":"infinite-impact","name":"Infinite Impact","text":"Void Breach has no range limit.","url":"https://crimsonlegion.app/knowledge/heroes/gideon"}
+  ],
+  "greystone": [
+    {"id":"tainted-oath","name":"Tainted Oath","text":"Sacred Oath applies 50% Blight for 4.5s.","url":"https://crimsonlegion.app/knowledge/heroes/greystone"},
+    {"id":"imperial-soul","name":"Imperial Soul","text":"Stone Forged Soul deals 12% more damage with a 20% larger radius.","url":"https://crimsonlegion.app/knowledge/heroes/greystone","rules":[{"scope":"ultimate","multiplier":1.12}]},
+    {"id":"close-cut","name":"Close Cut","text":"Make Way deals 20% more damage to the nearest enemy.","url":"https://crimsonlegion.app/knowledge/heroes/greystone","rules":[{"scope":"primary","multiplier":1.2,"conditional":true}]}
+  ],
+  "grim-exe": [
+    {"id":"instant-reload","name":"Instant Reload","text":"GTFO executes heroes who drop below 5% health. An execution unlocks another cast for 8s.","url":"https://crimsonlegion.app/knowledge/heroes/grim-exe"},
+    {"id":"reboot-exe","name":"Reboot.exe","text":"Pulsefire procs refund 10% of remaining basic ability cooldowns, or 25% against heroes.","url":"https://crimsonlegion.app/knowledge/heroes/grim-exe"},
+    {"id":"system-restore","name":"System Restore","text":"Blocking with Energy Shield restores 20 plus 10% of missing health and grants 20% movement speed that fades over 2s.","url":"https://crimsonlegion.app/knowledge/heroes/grim-exe","rules":[{"scope":"alternative","extra":{"label":"Successful block","kind":"heal","base":20,"terms":{"missingHealth":10},"source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-11-patch-notes"}}]}
+  ],
+  "grux": [
+    {"id":"chieftains-blink","name":"Chieftain's Blink","text":"Blink recharges in 35% less time.","url":"https://crimsonlegion.app/knowledge/heroes/grux"},
+    {"id":"red-mist","name":"Red Mist","text":"Gain 10% total attack speed for each hero or camp leader within 1,800 units affected by Bloodlust.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes","rules":[{"stat":"attackSpeed","multiplierPerStack":0.1}],"stackLabel":"Nearby Bloodlust targets"},
+    {"id":"lust-for-blood","name":"Lust For Blood","text":"Against enemies with full Bloodlust stacks, recover 5–13.5% of damage dealt as health, increasing with level.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/1.13.2_Patch_Notes"}
+  ],
+  "howitzer": [
+    {"id":"blast-off","name":"Blast Off!","text":"Land Mine has a 15% shorter cooldown and launches targets 30% farther.","url":"https://crimsonlegion.app/knowledge/heroes/howitzer","rules":[{"scope":"secondary","cooldownMultiplier":0.85}]},
+    {"id":"combat-thrusters","name":"Combat Thrusters","text":"Make It Rain grants 30/60/115% movement speed for its duration.","url":"https://crimsonlegion.app/knowledge/heroes/howitzer","rules":[{"scope":"ultimate","extra":{"label":"Movement speed (%)","kind":"buff","base":[30,60,115],"terms":{},"source":"https://crimsonlegion.app/knowledge/heroes/howitzer"}}]},
+    {"id":"sniper-shells","name":"Sniper Shells","text":"Each basic attack grants 4% total attack speed and 1.5% omnivamp for 4.5s, up to five stacks.","url":"https://crimsonlegion.app/knowledge/heroes/howitzer","rules":[{"stat":"attackSpeed","multiplierPerStack":0.04,"maxStacks":5},{"stat":"omnivamp","perStack":1.5,"maxStacks":5}],"stackLabel":"Active attack stacks"}
+  ],
+  "iggy-scorch": [
+    {"id":"badlands-belch","name":"Badlands Belch","text":"The final Inferno blast knocks enemies 30% farther and adds 7/8.5/10% of their missing health as damage.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/v1.14.4_Patch_Notes","rules":[{"scope":"ultimate","extra":{"label":"Final blast bonus","kind":"magical","base":0,"terms":{"targetMissingHealth":[7,8.5,10]},"note":"Against monsters this bonus caps at 300/500/700.","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1.14.4_Patch_Notes"}}]},
+    {"id":"hold-this","name":"Hold This!","text":"Each hero caught in a Molotov explosion permanently raises its explosion damage against heroes by 5.","url":"https://crimsonlegion.app/knowledge/heroes/iggy-scorch"},
+    {"id":"turret-maniac","name":"Turret Maniac","text":"Place up to four turrets. Each has 20% less health.","url":"https://crimsonlegion.app/knowledge/heroes/iggy-scorch"}
+  ],
+  "ikra": [
+    {"id":"cascade","name":"Cascade","text":"Five Fathom hits empower the next direct Brine hit. Damaging abilities grant 12% attack speed for 4s per cast, up to four stacks.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16","rules":[{"scope":"alternative","extra":{"label":"Empowered Brine bonus","kind":"damage","base":15,"terms":{"magicalPower":30},"source":"1.17.2"}},{"stat":"attackSpeed","perStack":12,"maxStacks":4}],"stackLabel":"Active ability stacks"},
+    {"id":"the-gloom","name":"The Gloom","text":"Hydroclasm’s bubble grows by up to 25% in radius over 3s and camouflages allies inside, including Ikra.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15"},
+    {"id":"undertow","name":"Undertow","text":"Narcosis pulls suspended heroes toward Ikra. Hitting a hero cuts 1.5s off the cooldown.","url":"https://crimsonlegion.app/knowledge/heroes/ikra"}
+  ],
+  "kaelen": [
+    {"id":"neverending-chase","name":"Neverending Chase","text":"Pale Twins and ability hits on heroes or camp leaders reduce Winter’s Pursuit’s cooldown by 3% each.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18"},
+    {"id":"relentless-hunt","name":"Relentless Hunt","text":"Razorstorm can crit and adds a strike per 20% attack speed, up to ten extra. Rimeglass no longer supplies armor.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18"},
+    {"id":"last-winter","name":"Last Winter","text":"Frostfall speeds allies in the zone by 20% for 3s. Landing grants a 4s shield worth 8% max health plus 3% for each enemy hero hit.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.18.2","rules":[{"scope":"ultimate","extra":{"label":"Landing shield before hits","kind":"shield","base":0,"terms":{"health":8},"source":"https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.18.2"}},{"scope":"ultimate","extra":{"label":"Extra shield per hero hit","kind":"shield","base":0,"terms":{"health":3},"source":"https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.18.2"}}]}
+  ],
+  "kallari": [
+    {"id":"critical-override","name":"Critical Override","text":"Abilities can critically strike. Critical damage falls by 35%.","url":"https://crimsonlegion.app/knowledge/heroes/kallari"},
+    {"id":"execution-mandate","name":"Execution Mandate","text":"A takedown removes 40% of the time remaining on basic ability cooldowns.","url":"https://crimsonlegion.app/knowledge/heroes/kallari"},
+    {"id":"deadly-finesse","name":"Deadly Finesse","text":"Crippling Dagger refunds 1.25s of cooldown if it hits a hero or kills a unit. Hero hits also restore 20 mana.","url":"https://crimsonlegion.app/knowledge/heroes/kallari"}
+  ],
+  "khaimera": [
+    {"id":"feral-ambush","name":"Feral Ambush","text":"Ambush reaches 10% farther.","url":"https://crimsonlegion.app/knowledge/heroes/khaimera"},
+    {"id":"jungle-invasion","name":"Jungle Invasion","text":"Gain physical power in the jungle, doubled in enemy territory. Compare the two location bonuses separately.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-11-patch-notes","rules":[{"scope":"passive","extra":{"label":"Jungle physical power","kind":"buff","base":3,"perLevel":0.8,"terms":{},"source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-11-patch-notes","note":"Before rounding. Only one territory bonus applies."}},{"scope":"passive","extra":{"label":"Enemy jungle physical power","kind":"buff","base":6,"perLevel":1.6,"terms":{},"source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-11-patch-notes","note":"Before rounding. Only one territory bonus applies."}}]},
+    {"id":"lane-lurker","name":"Lane Lurker","text":"Minions can feed Ancestral Fury. Rage regenerates 25/15/5/0% less health at levels 1/6/11/16.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes"}
+  ],
+  "kira": [
+    {"id":"bringer-of-mercy","name":"Bringer Of Mercy","text":"Mercy costs 10 less mana and refunds 0.75s of current ability cooldowns when it deals damage.","url":"https://crimsonlegion.app/knowledge/heroes/kira"},
+    {"id":"siphoning-purge","name":"Siphoning Purge","text":"Purge restores 25% of the damage it deals to heroes as health.","url":"https://crimsonlegion.app/knowledge/heroes/kira"},
+    {"id":"lenore","name":"Lenore","text":"Shadow Glide refreshes Nevermore. Its raven deals extra physical damage based on total physical power.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes"}
+  ],
+  "kwang": [
+    {"id":"heavenly-tactician","name":"Heavenly Tactician","text":"Fury of the Heavens has a 20s shorter cooldown. Recalling leaves the Heavenly Blade in place.","url":"https://crimsonlegion.app/knowledge/heroes/kwang","rules":[{"scope":"ultimate","cooldownFlat":-20}]},
+    {"id":"aura-of-the-heavens","name":"Aura of the Heavens","text":"Kwang gains 5% omnivamp. Nearby allies gain 4%.","url":"https://crimsonlegion.app/knowledge/heroes/kwang","rules":[{"stat":"omnivamp","flat":5}]},
+    {"id":"slayer-of-the-heavens","name":"Slayer of the Heavens","text":"Strike of the Heavens deals 25% more damage and increases its cooldown refunds by 25%.","url":"https://crimsonlegion.app/knowledge/heroes/kwang","rules":[{"scope":"passive","multiplier":1.25}]}
+  ],
+  "legion": [
+    {"id":"press-the-advantage","name":"Press the Advantage","text":"Takedowns create a Rally Point. It trades regeneration for 14/18/22/26/30% fire rate for Legion and 10/12.5/15/17.5/20% attack speed for allies.","url":"https://crimsonlegion.app/knowledge/heroes/legion"},
+    {"id":"heavy-caliber","name":"Heavy Caliber","text":"The rifle fires every 0.75s with a six-shot magazine. Each shot has 100 extra range and deals triple damage.","url":"https://crimsonlegion.app/knowledge/heroes/legion","rules":[{"stat":"basicAttackTime","set":0.75},{"stat":"attackRange","flat":100},{"scope":"basic","multiplier":3}]},
+    {"id":"scorched-earth","name":"Scorched Earth","text":"Exploding mines and grenades leave 3s napalm zones. Orbital Sanction makes a zone every 0.5s. Each zone burns twice per second.","url":"https://crimsonlegion.app/knowledge/heroes/legion","rules":[{"scope":"primary","extra":{"label":"Napalm every 0.5s","kind":"physical","base":6,"terms":{"bonusPower":7},"source":"1.18.2"}},{"scope":"alternative","extra":{"label":"Napalm every 0.5s","kind":"physical","base":6,"terms":{"bonusPower":7},"source":"1.18.2"}},{"scope":"ultimate","extra":{"label":"Napalm every 0.5s","kind":"physical","base":6,"terms":{"bonusPower":7},"source":"1.18.2"}}]}
+  ],
+  "lt-belica": [
+    {"id":"devastating-bombs","name":"Devastating Bombs","text":"Void Bomb deals 15% extra damage against isolated targets.","url":"https://crimsonlegion.app/knowledge/heroes/lt-belica","rules":[{"scope":"alternative","multiplier":1.15,"conditional":true}]},
+    {"id":"pulsefire-rounds","name":"Pulsefire Rounds","text":"Basic attacks add magic damage from 10% magical power and 12% bonus physical power.","url":"https://crimsonlegion.app/knowledge/heroes/lt-belica","rules":[{"scope":"basic","extra":{"label":"On-hit bonus","kind":"magical","base":0,"terms":{"magicalPower":10,"bonusPower":12},"source":"1.14.4","note":"Magical power ratio from 1.12."}}]},
+    {"id":"combat-veteran","name":"Combat Veteran","text":"Gain 2.5% movement speed and 0.1–2 experience per second based on level.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17.2","rules":[{"stat":"movementSpeedPercent","flat":2.5}]}
+  ],
+  "maco": [
+    {"id":"ferocious-flight","name":"Ferocious Flight","text":"Each enemy hit by Maco Fly grants extra shielding and refunds 1.5s of cooldown. Non-heroes grant one fifth of each benefit.","url":"https://crimsonlegion.app/knowledge/heroes/maco","rules":[{"scope":"secondary","extra":{"label":"Extra shield per hero","kind":"shield","base":[20,40,60,80,100],"terms":{"magicalPower":15,"health":1},"source":"1.18"}}]},
+    {"id":"longshot","name":"Longshot","text":"Maco Sparkle scales linearly with travel distance, reaching twice its usual damage at maximum range.","url":"https://crimsonlegion.app/knowledge/heroes/maco"},
+    {"id":"shatterbloom","name":"Shatterbloom","text":"Maco Strike leaves a field that heals every 0.25s for 5s.","url":"https://crimsonlegion.app/knowledge/heroes/maco","rules":[{"scope":"ultimate","extra":{"label":"Field heal per 0.25s","kind":"heal","base":[20,30,40],"terms":{"magicalPower":4.5},"source":"1.18"}}]}
+  ],
+  "morigesh": [
+    {"id":"cursed-infestation","name":"Cursed Infestation","text":"Hive gains 10% range and deals 10% extra damage.","url":"https://crimsonlegion.app/knowledge/heroes/morigesh","rules":[{"scope":"primary","multiplier":1.1}]},
+    {"id":"ritual-of-death","name":"Ritual Of Death","text":"Curse heals for 70/80/90% of damage dealt. A takedown cuts 20s off its cooldown.","url":"https://crimsonlegion.app/knowledge/heroes/morigesh"},
+    {"id":"spirit-shred","name":"Spirit Shred","text":"Basic attacks reduce magical armor by 3.5% per stack for 4s, up to five stacks.","url":"https://crimsonlegion.app/knowledge/heroes/morigesh","rules":[{"scope":"target","stat":"magicalArmor","multiplierPerStack":-0.035,"maxStacks":5}],"stackLabel":"Shred stacks on target"}
+  ],
+  "mourn": [
+    {"id":"nightmare-extractor","name":"Nightmare Extractor","text":"Each ability cast takes 20% off Extract’s cooldown.","url":"https://crimsonlegion.app/knowledge/heroes/mourn"},
+    {"id":"nightstalker","name":"Nightstalker","text":"Eclipse now grants 70/120/200% movement speed.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-6-patchnotes"},
+    {"id":"dreadful-roots","name":"Dreadful Roots","text":"Abduct pulls Mourn toward terrain when the vines strike it.","url":"https://crimsonlegion.app/knowledge/heroes/mourn"}
+  ],
+  "murdock": [
+    {"id":"justices-reach","name":"Justice's Reach","text":"Shots Fired pierces units and gains 250 range.","url":"https://crimsonlegion.app/knowledge/heroes/murdock"},
+    {"id":"sting-operation","name":"Sting Operation","text":"Carry two more Static Trap charges and increase trap size by 20%.","url":"https://crimsonlegion.app/knowledge/heroes/murdock"},
+    {"id":"martial-law","name":"Martial Law","text":"Long Arm of the Law deals 15% more damage and pays 50 extra gold on a hero kill.","url":"https://crimsonlegion.app/knowledge/heroes/murdock","rules":[{"scope":"ultimate","multiplier":1.15}]}
+  ],
+  "muriel": [
+    {"id":"circuit-reset","name":"Circuit Reset","text":"Alacrity reduces the shielded hero’s current ability cooldowns by 1.5s.","url":"https://crimsonlegion.app/knowledge/heroes/muriel"},
+    {"id":"essence-nullifier","name":"Essence Nullifier","text":"Fully charged Serenity burns 10 mana plus 3/4.5/6/7.5/9% of the target’s current mana and deals the amount burned as true damage.","url":"https://crimsonlegion.app/knowledge/heroes/muriel"},
+    {"id":"sacrosanct","name":"Sacrosanct","text":"Casting Reversal of Fortune on an ally immediately places Consecrated Ground at their feet using its current rank.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes"}
+  ],
+  "neon": [
+    {"id":"ghost-in-the-machine","name":"Ghost in the Machine","text":"Erase Vector grants 1s of invisibility after dashing.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes"},
+    {"id":"ram","name":"RAM","text":"Each takedown grants 5 magical power and 25% base mana regeneration. At three stacks gain 5% movement speed. Death removes half the stacks, rounded up.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes","rules":[{"stat":"magicalPower","perStack":5},{"stat":"manaRegenPercent","perStack":25},{"stat":"movementSpeedPercent","flat":5,"minStacks":3}],"stackLabel":"Current RAM stacks"},
+    {"id":"dox","name":"Dox","text":"Replace the vision tool. Gain 5% magical power and 15% max mana. Activate to reveal nearby enemies within 3,000 units for 4s.","url":"https://crimsonlegion.app/knowledge/heroes/neon","rules":[{"stat":"magicalPower","multiplier":1.05},{"stat":"mana","multiplier":1.15}]}
+  ],
+  "narbash": [
+    {"id":"percussive-tear","name":"Percussive Tear","text":"Each Crash Bang Boom hit reduces both armors for 3s by 2.5%, stacking up to 25%.","url":"https://crimsonlegion.app/knowledge/heroes/narbash","rules":[{"scope":"target","stat":"physicalArmor","multiplierPerStack":-0.025,"maxStacks":10},{"scope":"target","stat":"magicalArmor","multiplierPerStack":-0.025,"maxStacks":10}],"stackLabel":"Hits on target in 3s"},
+    {"id":"war-anthem","name":"War Anthem","text":"March and Song of My People heal half as much. Their healing effects now grant 14/23/32/41/50 and 5/7/9/11/13 physical power respectively.","url":"https://crimsonlegion.app/knowledge/heroes/narbash"},
+    {"id":"thonk","name":"Thonk","text":"Thunk drops after striking an enemy. Retrieving it refunds 35% of the cooldown and half its mana cost.","url":"https://crimsonlegion.app/knowledge/heroes/narbash"}
+  ],
+  "phase": [
+    {"id":"psychic-support","name":"Psychic Support","text":"Essence Catalyst also replenishes 12% of the linked ally’s missing mana.","url":"https://crimsonlegion.app/knowledge/heroes/phase"},
+    {"id":"kindred-surge","name":"Kindred Surge","text":"Hyperflux adds 10% movement speed and regenerates 1.2% max health per second.","url":"https://crimsonlegion.app/knowledge/heroes/phase","rules":[{"scope":"ultimate","extra":{"label":"Health regeneration per second","kind":"buff","base":0,"terms":{"health":1.2},"source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-11-2-patch-notes"}}]},
+    {"id":"final-flash","name":"Final Flash","text":"Energy Lance loses 30% of its length and gains 20/30/40/50/70% damage.","url":"https://crimsonlegion.app/knowledge/heroes/phase","rules":[{"scope":"secondary","multiplier":[1.2,1.3,1.4,1.5,1.7]}]}
+  ],
+  "rampage": [
+    {"id":"rock-awe","name":"Rock & Awe","text":"Boulder Throw deals up to double damage with distance. Maximum bonus at 4,000 units.","url":"https://crimsonlegion.app/knowledge/heroes/rampage"},
+    {"id":"the-rumbling","name":"The Rumbling","text":"Rumble refunds its cooldown on damage. Each cast costs 5 extra mana, deals 35% less damage and slows Rampage by 60%.","url":"https://crimsonlegion.app/knowledge/heroes/rampage","rules":[{"scope":"secondary","multiplier":0.65}]},
+    {"id":"tiny-titan","name":"Tiny Titan","text":"Behemoth shrinks Rampage and grants 25/27.5/30% total attack speed. Incoming damage rises by 45%.","url":"https://crimsonlegion.app/knowledge/heroes/rampage","rules":[{"scope":"ultimate","extra":{"label":"Total attack speed bonus (%)","kind":"buff","base":[25,27.5,30],"terms":{},"source":"https://crimsonlegion.app/knowledge/heroes/rampage"}}]}
+  ],
+  "renna": [
+    {"id":"communion","name":"Communion","text":"Mortal Coil loses its execute and gains 20% radius. Allies who damage targets inside receive its full healing effect.","url":"https://crimsonlegion.app/knowledge/heroes/renna"},
+    {"id":"vital-essence","name":"Vital Essence","text":"Collecting Essence awards 4 gold and restores 3% of missing health and mana.","url":"https://crimsonlegion.app/knowledge/heroes/renna","rules":[{"scope":"passive","extra":{"label":"Healing per Essence pickup","kind":"heal","base":0,"terms":{"missingHealth":3},"source":"https://crimsonlegion.app/knowledge/heroes/renna"}}]},
+    {"id":"netherward","name":"Netherward","text":"Soulfire grants a 2s shield equal to 40 plus 35% of magical power.","url":"https://crimsonlegion.app/knowledge/heroes/renna","rules":[{"scope":"alternative","extra":{"label":"Soulfire shield","kind":"shield","base":40,"terms":{"magicalPower":35},"source":"1.16.4"}}]}
+  ],
+  "revenant": [
+    {"id":"quickdraw","name":"Quickdraw","text":"Reload 30% faster and jump 25% higher.","url":"https://crimsonlegion.app/knowledge/heroes/revenant"},
+    {"id":"hellfire-blast","name":"Hellfire Blast","text":"The fourth shot strikes 7% harder and ignores 30% of the target’s bonus physical armor.","url":"https://crimsonlegion.app/knowledge/heroes/revenant"},
+    {"id":"spectral-bounty","name":"Spectral Bounty","text":"A Reckoning kill triples bounty gold. Gain 4 permanent physical and magical power per kill. Add 25% of stolen stats separately.","url":"https://crimsonlegion.app/knowledge/heroes/revenant","rules":[{"stat":"physicalPower","perStack":4},{"stat":"magicalPower","perStack":4}],"stackLabel":"Kills in the Nether Realm"}
+  ],
+  "riktor": [
+    {"id":"wardens-leash","name":"Warden's Leash","text":"Riplash can grab allies. An ally hit refunds 60% of the cooldown and mana cost.","url":"https://crimsonlegion.app/knowledge/heroes/riktor"},
+    {"id":"wanton-warden","name":"Wanton Warden","text":"Recover 4–7% of damage received over 5s, scaling with level.","url":"https://crimsonlegion.app/knowledge/heroes/riktor"},
+    {"id":"zap-o-9-chains","name":"Zap O' 9-Chains","text":"After casting, the next basic attack within 3s arcs to as many as nine nearby enemies. Damage scales with level and both power types.","url":"https://crimsonlegion.app/knowledge/heroes/riktor","rules":[{"scope":"basic","extra":{"label":"Zap per enemy","kind":"magical","base":15,"terms":{"magicalPower":25,"bonusPower":30},"perLevel":5,"source":"1.14.4"}}]}
+  ],
+  "scarlett": [
+    {"id":"scarlet-dawn","name":"Scarlet Dawn","text":"Hitting a hero or camp leader with an ability, empowered Cindara or strike three refunds 8% of First Intent’s cooldown. Minueta refunds 5%.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16"},
+    {"id":"volcanic-slam","name":"Volcanic Slam","text":"Empowered Cindara triggers a delayed eruption after 0.5s, dealing true damage and slowing enemies by 40% for 1.25s.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16","rules":[{"scope":"primary","extra":{"label":"Eruption","kind":"true","base":20,"terms":{"bonusPower":20},"perLevel":3,"source":"1.18.2"}}]},
+    {"id":"coup-de-grace","name":"Coup De Grâce","text":"If Swan Song’s target dies within 8/10/12s, Ablaze lasts 5s longer. A 5s zone heals Scarlett and allies once per second.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16","rules":[{"scope":"ultimate","extra":{"label":"Zone healing per second","kind":"heal","base":[100,150,200],"terms":{"bonusPower":65},"source":"https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16"}}]}
+  ],
+  "serath": [
+    {"id":"wrath-unleashed","name":"Wrath Unleashed","text":"On-hit effects against heroes grant 0.75% attack speed for 3s per stack, with no stack cap.","url":"https://crimsonlegion.app/knowledge/heroes/serath","rules":[{"stat":"attackSpeed","perStack":0.75}],"stackLabel":"Active on-hit stacks"},
+    {"id":"crushing-descent","name":"Crushing Descent","text":"Ascend stuns enemies for 0.2s when it deals damage.","url":"https://crimsonlegion.app/knowledge/heroes/serath"},
+    {"id":"vital-resonance","name":"Vital Resonance","text":"Collecting a Fallen Grace visage heals Serath for 170% of total physical power.","url":"https://crimsonlegion.app/knowledge/heroes/serath","rules":[{"scope":"passive","extra":{"label":"Healing per visage","kind":"heal","base":0,"terms":{"power":170},"source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-6-2-patch-notes"}}]}
+  ],
+  "sevarog": [
+    {"id":"gravebreaker","name":"Gravebreaker","text":"Colossal Blow knocks back 15% farther plus 35% per Soul tier. Towers take 25% of max health as true damage before backdoor protection. Excludes the core.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15.3"},
+    {"id":"unholy-pursuit","name":"Unholy Pursuit","text":"Phantom Rush earns one Soul on a hero hit. Striking a hero with Colossal Blow refreshes the dash.","url":"https://crimsonlegion.app/knowledge/heroes/sevarog"},
+    {"id":"grim-harvest","name":"Grim Harvest","text":"Siphon executes targets that fall below 6% health.","url":"https://crimsonlegion.app/knowledge/heroes/sevarog"}
+  ],
+  "shinbi": [
+    {"id":"allegro","name":"Allegro","text":"Rushing Beat’s cooldown is 15% shorter.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17.2","rules":[{"scope":"alternative","cooldownMultiplier":0.85}]},
+    {"id":"crescendo","name":"Crescendo","text":"The last strike in the basic attack chain becomes magical and gains extra damage based on both power types.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes","rules":[{"scope":"basic","extra":{"label":"Final strike bonus","kind":"magical","base":15,"terms":{"magicalPower":35,"bonusPower":25},"source":"1.14.4","note":"Only the added damage. Magical power ratio from 1.13.2."}}]},
+    {"id":"encore","name":"Encore","text":"All-Kill resets when its target dies while taking damage from it.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes"}
+  ],
+  "skylar": [
+    {"id":"atomised-artillery","name":"Atomised Artillery","text":"Gain 10 ultimate haste. Atomiser fires three consecutive blasts at 60% damage each.","url":"https://crimsonlegion.app/knowledge/heroes/skylar","rules":[{"stat":"ultimateHaste","flat":10},{"scope":"ultimate","multiplier":0.6}]},
+    {"id":"assault-mk-ii","name":"Assault MK-II","text":"Air Assault extends the hover by 0.5s and fires an extra missile on each attack.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes"},
+    {"id":"plasma-barrage","name":"Plasma Barrage","text":"Attaching Plasma Grenade to a hero refunds 3.5s of cooldown. Its explosion adds 7.5% of the target’s missing health as damage.","url":"https://crimsonlegion.app/knowledge/heroes/skylar","rules":[{"scope":"primary","extra":{"label":"Explosion bonus","kind":"physical","base":0,"terms":{"targetMissingHealth":7.5},"source":"1.18","note":"Monster cap applies separately."}}]}
+  ],
+  "sparrow": [
+    {"id":"sun-shards","name":"Sun Shards","text":"Basic attacks bounce 1/2/3/4 times. Ricochets deal 20% total physical power with 35% on-hit effectiveness.","url":"https://crimsonlegion.app/knowledge/heroes/sparrow","rules":[{"scope":"basic","extra":{"label":"Each ricochet","kind":"physical","base":0,"terms":{"power":20},"source":"1.13"}}]},
+    {"id":"endless-hunt","name":"Endless Hunt","text":"Each takedown refreshes basic abilities and permanently grants 1 physical penetration.","url":"https://crimsonlegion.app/knowledge/heroes/sparrow","rules":[{"stat":"physicalPenetration","perStack":1}],"stackLabel":"Takedowns"},
+    {"id":"inner-fury","name":"Inner Fury","text":"Inner Fire shoots five arrows per fan, gains 10% range and fires two additional volleys.","url":"https://crimsonlegion.app/knowledge/heroes/sparrow"}
+  ],
+  "steel": [
+    {"id":"adaptive-force","name":"Adaptive Force","text":"Force Shield has two charges, a smaller barrier and a cooldown shortened by 3s.","url":"https://crimsonlegion.app/knowledge/heroes/steel","rules":[{"scope":"secondary","cooldownFlat":-3}]},
+    {"id":"colossal-crash","name":"Colossal Crash","text":"Shield Slam gains 10% range and radius and knocks enemies back on impact.","url":"https://crimsonlegion.app/knowledge/heroes/steel"},
+    {"id":"heavy-metal","name":"Heavy Metal","text":"Heavy punches and Shield Bash add magic damage equal to 8% of combined physical and magical armor.","url":"https://crimsonlegion.app/knowledge/heroes/steel","rules":[{"scope":"basic","extra":{"label":"Heavy punch bonus","kind":"magical","base":0,"terms":{"physicalArmor":8,"magicalArmor":8},"source":"https://crimsonlegion.app/knowledge/heroes/steel"}},{"scope":"alternative","extra":{"label":"Bash on-hit bonus","kind":"magical","base":0,"terms":{"physicalArmor":8,"magicalArmor":8},"source":"https://crimsonlegion.app/knowledge/heroes/steel"}}]}
+  ],
+  "terra": [
+    {"id":"axe-retrieval","name":"Axe Retrieval","text":"Highland Hurl deals 20% extra damage. Picking up the axe refunds 45% of its cooldown.","url":"https://crimsonlegion.app/knowledge/heroes/terra","rules":[{"scope":"secondary","multiplier":1.2}]},
+    {"id":"iron-resolve","name":"Iron Resolve","text":"Channeling Wild Rush reduces incoming damage by 25/27.5/30/32.5/35%.","url":"https://crimsonlegion.app/knowledge/heroes/terra","rules":[{"scope":"alternative","extra":{"label":"Damage reduction while channeling (%)","kind":"buff","base":[25,27.5,30,32.5,35],"terms":{},"source":"https://crimsonlegion.app/knowledge/heroes/terra"}}]},
+    {"id":"hersirs-will","name":"Hersir's Will","text":"Gain one Hersir stack every 0.5s during Unstoppable Force.","url":"https://crimsonlegion.app/knowledge/heroes/terra"}
+  ],
+  "the-fey": [
+    {"id":"verdant-embrace","name":"Verdant Embrace","text":"Untamed Growth heals The Fey and allies over its duration. The explosion repeats the heal.","url":"https://crimsonlegion.app/knowledge/heroes/the-fey","rules":[{"scope":"alternative","extra":{"label":"Healing before or on explosion","kind":"heal","base":30,"terms":{"magicalPower":24},"source":"1.14.4"}}]},
+    {"id":"wild-growth","name":"Wild Growth","text":"Bramble Patch has 30% more range.","url":"https://crimsonlegion.app/knowledge/heroes/the-fey"},
+    {"id":"natural-infusion","name":"Natural Infusion","text":"Each Harvest Nettles hit on a hero grants 10 ability haste for 6s. Stacks have no cap.","url":"https://crimsonlegion.app/knowledge/heroes/the-fey","rules":[{"stat":"abilityHaste","perStack":10}],"stackLabel":"Active haste stacks"}
+  ],
+  "twinblast": [
+    {"id":"amplified-burst","name":"Amplified Burst","text":"Vaporize reaches 15% farther.","url":"https://crimsonlegion.app/knowledge/heroes/twinblast"},
+    {"id":"grenadier","name":"Grenadier","text":"Vortex Grenade gains a charge slot. Rocket Dash restores a charge.","url":"https://crimsonlegion.app/knowledge/heroes/twinblast"},
+    {"id":"spray-n-pray","name":"Spray 'N Pray","text":"Ventilate deals 50% more damage with wider bullet spread. The first shot and every fifth shot fly straight.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes","rules":[{"scope":"ultimate","multiplier":1.5}]}
+  ],
+  "valmont": [
+    {"id":"rupturing-fangs","name":"Rupturing Fangs","text":"Rupture blades deal 20% less damage but gain up to 85% more damage as the target’s health drops.","url":"https://crimsonlegion.app/knowledge/heroes/valmont"},
+    {"id":"sanguine-banquet","name":"Sanguine Banquet","text":"Gain 2% omnivamp plus 0.35% of bonus mana. Minion kills grant 2 permanent mana and hero kills grant 20. Count a hero kill as ten minions.","url":"https://crimsonlegion.app/knowledge/heroes/valmont","rules":[{"stat":"mana","perStack":2},{"stat":"omnivamp","flat":2},{"stat":"omnivamp","from":"bonusMana","ratio":0.0035}],"stackLabel":"Minion kills + 10 × hero kills"},
+    {"id":"vein-splitter","name":"Vein Splitter","text":"Arterial Grip loses its ground effect. It branches to targets within 800 units, dealing 80% damage and applying the full slow.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17"}
+  ],
+  "wraith": [
+    {"id":"mystic-marksman","name":"Mystic Marksman","text":"Knock, Knock! deals magical damage.","url":"https://crimsonlegion.app/knowledge/heroes/wraith","rules":[{"scope":"alternative","kind":"magical"}]},
+    {"id":"snipers-bounty","name":"Sniper's Bounty","text":"Knock, Knock! kills award 5 extra gold, increased to 40 for a hero kill.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.19.1"},
+    {"id":"illusionist","name":"Illusionist","text":"Surprise, Surprise! also affects allies nearby. Its cooldown rises by 10%.","url":"https://crimsonlegion.app/knowledge/heroes/wraith","rules":[{"scope":"secondary","cooldownMultiplier":1.1}]}
+  ],
+  "wukong": [
+    {"id":"prosperous-path","name":"Prosperous Path","text":"A kill grants 4 gold in Body stance or restores 2.5% of missing health in Spirit stance.","url":"https://crimsonlegion.app/knowledge/heroes/wukong","rules":[{"scope":"passive","extra":{"label":"Spirit stance kill","kind":"heal","base":0,"terms":{"missingHealth":2.5},"source":"https://crimsonlegion.app/knowledge/heroes/wukong"}}]},
+    {"id":"masterful-mimicry","name":"Masterful Mimicry","text":"Gain one extra clone slot and generate one Hair stack every 5.5s.","url":"https://crimsonlegion.app/knowledge/heroes/wukong"},
+    {"id":"from-up-high","name":"From Up High","text":"High Impact’s damage keeps scaling beyond 1,500 units of height, reaching double damage at 6,000 units.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17"}
+  ],
+  "yin": [
+    {"id":"energy-transfer","name":"Energy Transfer","text":"A deflection grants a 3s shield and 20% movement speed that fades over 2s.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-6-patch-notes","rules":[{"scope":"alternative","extra":{"label":"Projectile deflected","kind":"shield","base":44,"perLevel":18,"terms":{},"source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-6-patch-notes"}}]},
+    {"id":"storm-of-salvation","name":"Storm of Salvation","text":"Windburn lasts 1s longer and heals 0.5% of missing health on each hit, reduced to one fifth against non-heroes.","url":"https://crimsonlegion.app/knowledge/heroes/yin","rules":[{"scope":"secondary","extra":{"label":"Healing per hero hit","kind":"heal","base":0,"terms":{"missingHealth":0.5},"source":"1.19"}}]},
+    {"id":"serpents-blessing","name":"Serpent's Blessing","text":"Using Lash Kick on terrain halves its cooldown.","url":"https://crimsonlegion.app/knowledge/heroes/yin","rules":[{"scope":"primary","cooldownMultiplier":0.5,"conditional":true}]}
+  ],
+  "yurei": [
+    {"id":"soul-weaver","name":"Soul Weaver","text":"Soulstorm has a 10% shorter cooldown. During the cast, reduce incoming damage by 20% plus 5% per hero struck.","url":"https://crimsonlegion.app/knowledge/heroes/yurei","rules":[{"scope":"ultimate","cooldownMultiplier":0.9}]},
+    {"id":"hallowed-reverberation","name":"Hallowed Reverberation","text":"Hallowed Strikes gains 150 range and two extra bounces.","url":"https://crimsonlegion.app/knowledge/heroes/yurei"},
+    {"id":"ephemeral-surge","name":"Ephemeral Surge","text":"Destroying a Torn Spirit restores 3% max mana and grants 25% movement speed that fades over 2.5s.","url":"https://crimsonlegion.app/knowledge/heroes/yurei","rules":[{"scope":"passive","extra":{"label":"Mana per spirit","kind":"buff","base":0,"terms":{"mana":3},"source":"https://crimsonlegion.app/knowledge/heroes/yurei"}}]}
+  ],
+  "zarus": [
+    {"id":"flow-state","name":"Flow State","text":"Evade has a 15% shorter cooldown and resets on takedowns.","url":"https://crimsonlegion.app/knowledge/heroes/zarus","rules":[{"scope":"secondary","cooldownMultiplier":0.85}]},
+    {"id":"master-of-spears","name":"Master Of Spears","text":"A thrown Spear of Nyr takes 50% longer to recharge than a thrust. Enable for the thrown version.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes","rules":[{"scope":"alternative","cooldownMultiplier":1.5,"conditional":true}]},
+    {"id":"the-ascended","name":"The Ascended","text":"Each completed minute adds 5 max health and 1 physical power.","url":"https://crimsonlegion.app/knowledge/heroes/zarus","rules":[{"stat":"health","perStack":5},{"stat":"physicalPower","perStack":1}],"stackLabel":"Completed minutes"}
+  ],
+  "zinx": [
+    {"id":"disc-of-demise","name":"Disc Of Demise","text":"Ricochet bounces 25% farther. Each hit refunds 6% of remaining cooldown, or 12% for a hero.","url":"https://crimsonlegion.app/knowledge/heroes/zinx"},
+    {"id":"heal-matrix","name":"Heal Matrix","text":"Infuse gains a second charge. Each cast heals 15% less.","url":"https://crimsonlegion.app/knowledge/heroes/zinx","rules":[{"scope":"alternative","healMultiplier":0.85}]},
+    {"id":"terminal-treatment","name":"Terminal Treatment","text":"Refibrillator’s on-hit damage increases by up to 25% based on the enemy’s missing health.","url":"https://crimsonlegion.app/knowledge/heroes/zinx"}
+  ]
+}

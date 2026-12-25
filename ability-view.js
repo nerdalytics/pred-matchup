@@ -47,16 +47,19 @@ export function gearEffects(db, ids, title = 'Item effects') {
 function equation(db, row) {
   const {kind, start, terms, value, partial, label} = row
   const formula = terms.map(t => row.step ? `1 per ${row.step} ${attributes[t.field]}` :
-    `${t.rate}% ${attributes[t.field]}`)
+    `${Number(t.rate.toFixed(5))}% ${attributes[t.field]}`)
   if (start != null && (start || !formula.length)) formula.unshift(number(start))
   const expression = formula.join(' + ')
   const computed = row.range ?
     `(${expression}) × ${interval([row.factors[0].minMultiplier,row.factors[0].maxMultiplier])}` :
     row.factor === 1 ? expression : `(${expression}) × ${number(row.factor)}`
+  const vs = row.vs ? `<p class="after-armor">After ${number(row.vs.armor)} effective armor · <b>${partial?'+':''}${interval((row.range ?? [value]).map(n=>n*row.vs.ratio))}</b></p>` : ''
   return `<div class="equation" data-output="${kind}">
-    <div><span>${esc(label)}${kind === 'buff' ? '' : ' · ' + tag(kind)}</span>
+    <div><span>${row.augment ? esc(row.augment)+' · ' : ''}${esc(label)}${kind === 'buff' ? '' : ' · ' + tag(kind)}</span>
       <b>${partial ? '+' : ''}${row.range ? interval(row.range) : number(value)}</b></div>
     <p>${partial ? 'Known terms only · ' : ''}${esc(computed)} ${[row.source,...(row.also ?? [])].map(s=>sourceLink(db,s)).join(" ")}</p>
+    ${row.rateScaling ? `<p>${terms[0].baseRate}% plus ${row.rateScaling.points} percentage points per ${row.rateScaling.per} ${attributes[row.rateScaling.field]}.</p>` : ''}
+    ${vs}
     ${row.note ? `<p>${esc(row.note)}</p>` : ''}
     ${row.factors.length > 1 ? '<p>Multiple damage boosts equipped. Their combined effect is unverified and excluded.</p>' : ''}
   </div>`
@@ -92,7 +95,8 @@ export function kit(db, p) {
   const rows = calculate(db,p,build)
   return `<section class="panel" id="abilities">
     <div class="row">${title('spark','Abilities')}<a href="#stats">Stats ↑</a></div>
-    <p class="reason">Set each rank independently. Values are estimates before defenses. A leading + shows only the verified part of a formula.</p>
+    <p class="reason">Set each rank independently. The first value is before defenses. A leading + shows only the verified part of a formula.</p>
+    ${p.target?`<p class="reason">Armor estimates use ${esc(p.target.hero.name)}’s recorded build. Shields, other damage reductions and negative armor are excluded.</p>`:''}
     ${specialEffects(build).map(r=>`<p class="bonus-event">${esc(r.name)} · ${r.amount == null ? esc(r.text) + ' Active damage shows the full range where applicable. The exact curve is unknown.' :
       '+' + number(r.amount) + ' damage per eligible ability hit, once per target every ' + r.intervalSeconds + 's.'}</p>`).join('')}
     ${Object.keys(abilities).map(slot => skill(db,p,slot,rows.filter(r=>r.slot === slot))).join('')}
@@ -102,26 +106,30 @@ export function kit(db, p) {
 
 export function scaleSummary(db,p) {
   const rows = calculate(db,p)
-  const fields = Object.keys(attributes).filter(key => rows.some(r => r.terms?.some(t=>t.field===key)))
+  const fields = Object.keys(attributes).filter(key => rows.some(r => r.terms?.some(t=>t.field===key) || r.rateScaling?.field===key))
   const input = (key,label,max) => `<label>${label}<input type="number" inputmode="numeric" min="1" max="${max}" step="1" data-scenario="${key}" value="${p[key]}"></label>`
   const target = fields.some(field => field.startsWith('target'))
-  const self = fields.includes('missingHealth') || p.items.includes('aegis-of-agawar')
+  const self = fields.includes('missingHealth') || p.items.includes('aegis-of-agawar') ||
+    p.hero==='greystone' || buildStats(db,p).effects.some(r=>r.aboveHp!=null) || ['aion','idrisil','weald'].includes(p.eternal)
   return `<div class="row profile-actions">
     <a href="#abilities">Ability ranks ↓</a>
     <button class="link" data-do="history">Patch history</button>
   </div>
   ${target || self ? `<div class="scenario">
     ${self ? input('hp','Own health %',100) : ''}
-    ${target ? input('targetMax','Target max HP',100000) : ''}
+    ${target && !p.target ? input('targetMax','Target max HP',100000) : ''}
     ${fields.includes('targetCurrentHealth') || fields.includes('targetMissingHealth') ? input('targetHp','Target health %',100) : ''}
-    <span>${self ? 'Swaps keep your health percentage fixed.' : 'Set the target’s health to compare damage.'}</span>
+    <span>${self ? 'Swaps keep your health percentage fixed.' : p.target ? 'Target HP follows the opposing build.' : p.opponents ? 'Custom HP ignores enemy defenses.' : 'Enter a custom value or add an opponent in Draft.'}</span>
   </div>` : ''}
   <details class="rules" id="by-stat"><summary>Scaling by stat</summary>
     <p>These are direct ratios at the selected ranks. Total physical power includes bonus power. Damage multipliers and separate item hits come later.</p>
     <div class="ratios">${fields.map(key=>`<div><h3>${esc(attributes[key])}</h3>
       ${rows.flatMap(row=> (row.terms ?? []).filter(t=>t.field===key).map(t=>`<div>
-        <span>${esc(db.abilities[p.hero][row.slot].name)} · ${esc(row.label)}</span><b>${row.step ? '1 per ' + row.step : t.rate + '%'}</b>
-      </div>`)).join('')}</div>`).join('')}</div>
+        <span>${esc(db.abilities[p.hero][row.slot].name)} · ${esc(row.label)}</span><b>${row.step ? '1 per ' + row.step : Number(t.rate.toFixed(5)) + '%'}</b>
+      </div>`)).join('')}
+      ${rows.filter(r=>r.rateScaling?.field===key).map(r=>`<div>
+        <span>${esc(r.label)} · ${esc(attributes[r.terms[0].field])}</span><b>+${r.rateScaling.points} pp per ${r.rateScaling.per}</b>
+      </div>`).join('')}</div>`).join('')}</div>
   </details>
   ${gearEffects(db,[p.crest,...p.items],'Equipped item effects')}`
 }
@@ -136,7 +144,7 @@ export function percentGuide(db,p) {
     ${total.ultimateHaste ? `<p>Ultimate cooldowns use ${number(haste)} ability haste plus ${number(total.ultimateHaste)} ultimate haste, a ${number(ratingPercent(haste+total.ultimateHaste))}% reduction.</p>` : ''}
     <p>${number(tenacity)} tenacity reduces affected crowd control by ${number(ratingPercent(tenacity))}%. Both ratings use 100 × rating ÷ (100 + rating).</p>
     <p>Percentage armor shred applies to the armor left over. A 30% shred followed by 20% leaves 70% × 80% = ${number(remainingArmor([30,20])*100)}%, for 44% total shred. ${sourceLink(db,'1.14')}</p>
-    <p>Item previews use listed stats and selected permanent modifiers. Conditional effects, stacks, augments, caps and Eternals are excluded unless explicitly shown.</p>
-    ${link('https://github.com/nerdalytics/pred-matchup/blob/main/data/scaling.md','Formula coverage')}
+    <p>Previews include listed stats and modeled loadout effects. Enter stacks and active effects above. Unknown or unmodeled effects are excluded.</p>
+    ${link('https://github.com/nerdalytics/pred-matchup/blob/main/data/targets.md','Target calculations')} · ${link('https://github.com/nerdalytics/pred-matchup/blob/main/data/scaling.md','Formula coverage')}
   </details>`
 }

@@ -1,6 +1,6 @@
 # Eternal data
 
-[eternals.json](eternals.json) records all 16 Eternals from updates [1.14](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14) and [1.16](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16). Each player can equip one Eternal regardless of role. The hint describes its major blessing. Players also choose two minor blessings and a hero augment. The recommendations leave those choices unknown. The Weald portrait uses its 1.16 card.
+[eternals.json](eternals.json) records all 16 Eternals from updates [1.14](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14) and [1.16](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16). Each player can equip one Eternal regardless of role. The hint describes its major blessing. Each player chooses two [minor blessings](blessings.md) and one [hero augment](augments.md). These affect [build estimates](targets.md) where modeled. Recommendations use the Eternal’s tags. The Weald portrait uses its 1.16 card.
 
 Tags describe likely play patterns and counterplay. For example, Exarch rewards attacks after a heal or shield, so the tags describe attack speed and magic damage. Picking Exarch alone doesn't prove a player can heal. Likewise, a scaling tag identifies a potential late threat without estimating the player's level, farm or stacks.
 

@@ -108,7 +108,7 @@ h1 em { font-style: normal; color: var(--gold) }
   flex-wrap: wrap;
 }
 nav { gap: clamp(.1rem, 10vw - 2.25rem, 1.8rem); max-width: 100% }
-nav button svg { width: clamp(0rem, 19vw - 3.55rem, 1.32rem) }
+nav button svg { width: clamp(0rem, 32vw - 6.7rem, 1.32rem) }
 nav button {
   position: relative;
   color: #b6c1d0;
@@ -637,3 +637,61 @@ dialog > .estimate { padding: .65rem 1rem }
 .revision b { color: #f3f6fc }
 .history { word-break: normal }
 .history p { padding-block: .75rem }
+
+/* Draft choices and the item catalogue */
+.draft-seat { display: grid; align-content: start; min-width: 0 }
+.draft-setup { font-size: clamp(.72rem,2.4vw,.8rem); gap: .12rem; margin-top:.22rem; color: var(--team); background: #070e1740; font-variant-numeric: tabular-nums }
+.draft-setup[aria-pressed=true] { color:var(--gold); background:#ffd08016 }
+.draft-setup[aria-pressed=true] svg, .loadout[open] summary > svg:last-child { transform:rotate(180deg) }
+.loadout { border-block: 1px solid var(--line); margin-block: .85rem .35rem; padding-block:.25rem }
+main > .loadout { padding:.65rem clamp(.8rem,2vw,1.3rem); background:linear-gradient(120deg,#172e43,#0e1828); border:1px solid #3c586f; border-radius:.85rem }
+.loadout summary { list-style:none; display:flex; align-items:center; gap:.68rem; min-height:var(--tap); cursor:pointer; padding-block:.3rem; font-size:.94rem }
+.loadout summary::-webkit-details-marker { display:none }
+.loadout .art { width:2.4rem; aspect-ratio:1 }
+.loadout summary .reason { margin-top:.12rem; overflow-wrap:anywhere; font-size:.77rem }
+.loadout summary svg,.progress { color:var(--gold) }
+.progress { margin-left:auto; font-size:.82rem; padding:.2rem .55rem; background:#03101e8a; border-radius:1rem; font-variant-numeric:tabular-nums }
+.progress.gain { color:#7de6bd }
+.choice-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:.7rem; margin-block:.65rem }
+.choice { min-width:0 }
+.choice small { display:block; font-size:.65rem; margin:0 0 .28rem .12rem; color:var(--blue) }
+.choice p,.incomplete { margin:.3rem 0 .2rem; font-size:.78rem; color:#b7c8da; line-height:1.55 }
+.choice a { display:inline-block; padding-inline:.25rem; text-decoration:none }
+.shop-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,8.15rem),1fr)); gap:.4rem; padding-block:.55rem .35rem }
+.shop-filters select, .choice select, .target-line select {
+  width:100%; min-width:0; max-width:100%; color:var(--gold);
+  font-size:1rem; appearance:auto; padding-inline:.45rem; text-overflow:ellipsis;
+  border-radius:.5rem; border:1px solid #ffffff36; background-color:#080f1c;
+}
+.choice select:invalid { color: #c3d1e2 }
+.choice select:disabled { opacity:.58 }
+.shop-filters .link { margin:0; justify-self:stretch; font-size:.78rem; min-width:0 }
+.suggest .shop-filters { padding-block:0 .8rem }
+.shop-filters select { font-size:.88rem }
+.shop-filters + .chips { padding-top:0 }
+dialog.wide:has(.shop-filters) .current { max-height: min(27dvh,12rem); overflow-y:auto; flex:none }
+dialog.wide:has(.shop-filters) .filters { padding-top:.35rem }
+dialog.wide:has(.shop-filters) > .estimate { padding-block:.35rem }
+.opponents { margin-top:1rem; padding:.8rem; border:1px solid #ffaba540; background:linear-gradient(140deg,#301e2b8a,#0a121f); border-radius:.7rem }
+.opponents h3 { font-size:.94rem; color:#ffaa9c }
+.opponents .row { justify-content:space-between }
+.target-line, .peak { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem .85rem }
+.peak { min-height:var(--tap); cursor:pointer; color:#c6d5e6; font-size:.82rem; gap:.35rem }
+.target-line { margin:.35rem 0 .5rem; font-size:.89rem }
+.target-line label { color:#b7c8da; font-size:.78rem; flex:1 1 11rem; min-width:0; max-width:20rem }
+.target-line select { display:block; margin-top:.16rem }
+.target-line .art { width:3.2rem; aspect-ratio:1; border-radius:.5rem; border:1px solid #ffaba57a; align-self:end }
+.target-line strong { color:#ffb1a3 }
+.opponents .rules { margin-top:.6rem; padding:0 }
+.opponents .rules summary { padding-bottom:.4rem }
+.maxima { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap:.4rem; margin-block:.45rem }
+.maxima > div { background:#091320b8; padding:.6rem; border-radius:.5rem; display:grid }
+.maxima b { color:white; font-size:1rem }
+.scenario label { flex-wrap:wrap; min-height:var(--tap) }
+.scenario input[type=checkbox],.peak input { width:1.15rem; min-height:0; height:1.15rem; appearance:auto; accent-color:var(--gold) }
+.conditions .scenario { gap:.4rem 1rem }
+.equation .after-armor { color:#ffbaa8 }
+.equation .after-armor b { font-size:.85rem }
+.equation > div { flex-wrap:wrap }
+.skill-changes > span { min-width:0; overflow-wrap:anywhere }
+.skill-changes b { white-space:normal }

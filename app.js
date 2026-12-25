@@ -1,8 +1,11 @@
+import {against} from './targets.js'
+import {changeChoice,prune} from './loadout.js'
 import {catalog, newMatch, restore, mirrors, player, owner, selectedSeat} from './match.js'
 import {render, picker, results, dialogHead, details} from './view.js'
 import {abilityChanges} from './ability-view.js'
 import {showHistory} from './history.js'
 import {preview} from './stats.js'
+import {readShop} from './shop.js'
 import {icon} from './icons.js'
 
 const app = document.querySelector('#app')
@@ -59,7 +62,7 @@ function filterResults() {
   const box = dialog.querySelector('#options')
   const query = dialog.querySelector('#query').value
   const filter = dialog.querySelector('[data-filter][aria-pressed=true]')?.dataset.filter ?? 'All'
-  box.innerHTML = results(db, match, target, query, filter)
+  box.innerHTML = results(db, match, target, query, filter,readShop(dialog))
   box.scrollTop = 0
 }
 
@@ -74,28 +77,33 @@ function choose(type, seat, slot) {
 
 function chooseHero(seat, id) {
   const p = match.players[seat]
-  if (p.hero && p.hero !== id && (p.crest || p.eternal || p.items.some(Boolean))) {
+  if (p.hero && p.hero !== id && (p.crest || p.eternal || p.augment || p.items.some(Boolean))) {
     target = {seat, id}
-    confirmChange('Clear this build?', 'Changing this hero will remove their Eternal, crest and items.', 'replace', 'Clear build')
+    confirmChange('Clear this build?', 'Changing this hero will remove their loadout, crest, stacks and items.', 'replace', 'Clear build')
     return
   }
-  if (p.hero && p.hero !== id) {
-    p.level = 1
-    p.ranks = {}
-    p.hp = 100
-  }
-  p.hero = id
+  if (p.hero && p.hero !== id) match.players[seat] = player(id)
+  else p.hero = id
+  finishPick(seat,id)
+}
+
+function finishPick(seat,id) {
+  const draft = match.view==='Draft'
+  if (draft) match.draftSeat = id ? seat : Math.max(0,match.players.findIndex(row=>row.hero))
   update(id ? db.heroes.get(id).name + ' selected' : 'Hero removed', `[data-seat="${seat}"]`)
+  if (draft && id) app.querySelector('[data-loadout]')?.scrollIntoView({block:'nearest'})
 }
 
 function equip(p, slot, id) {
   const old = slot === 'crest' ? p.crest : p.items[slot]
   const rows = preview(db, p, slot, id)
-  const skills = abilityChanges(db,p,slot,id)
+  const seat = p === match.trial ? 'trial' : match.players.indexOf(p)
+  const skills = abilityChanges(db,against(db,match,seat),slot,id)
   const name = key => db.items.get(key).name
   const label = old && id ? name(old) + ' → ' + name(id) : id ? name(id) + ' added' : name(old) + ' removed'
   if (slot === 'crest') p.crest = id
   else p.items[slot] = id
+  prune(db,p)
   return {label, rows, skills}
 }
 
@@ -104,8 +112,12 @@ function assign(id) {
   if (type === 'hero') return chooseHero(seat, id)
   if (type === 'browse') {
     match.trying = true
-    if (match.trial.hero !== id) match.trial.ranks = {}
-    match.trial.hero = id
+    if (match.trial.hero !== id) {
+      match.trial.ranks = {}
+      match.trial.augment = ''
+      match.trial.hero = id
+      prune(db,match.trial)
+    }
     return update('', '[data-do="browse"]')
   }
   const p = owner(match, seat)
@@ -113,7 +125,7 @@ function assign(id) {
     return update('', focusAfterClose, equip(p, slot ?? type, id))
   }
   if (type === 'ban') match.bans[seat] = id
-  else p.eternal = id
+  else changeChoice(db,p,'eternal',id)
   update()
 }
 
@@ -125,14 +137,16 @@ function changeMode(mode) {
 
 function help() {
   open(dialogHead('How to use Pred Matchup') + `<div class="info">
-    <h3>Draft</h3><p>Choose your role, then tap a suggestion to pick it. Use the + slots to add heroes in any order. Tap a portrait to change or remove it.</p>
+    <h3>Draft</h3><p>Choose your role, then tap a suggestion to pick it. Use the + slots to add heroes in any order. Tap a portrait to change or remove it. Select an Eternal, one minor blessing from each group and one hero augment. Tap the count under any hero to finish their loadout. Unknown choices can stay blank.</p>
     <p>Ranked tracks two confirmed bans per team and blocks mirror picks. Standard and Other allow opposing teams to share a hero and have no bans.</p>
-    <h3>In game</h3><p>Select a player to edit their Eternal, crest and items. You can fill in equipment even before you know the hero. Tap a suggested item to see its effect and add it to your build.</p>
+    <h3>In game</h3><p>Select a player to edit their Eternal, crest and items. You can fill in equipment even before you know the hero. Open an item slot to filter by tier, class, stat or effect. Sort by name or cost. Tap a suggested item to see its effect and add it to your build.</p>
     <h3>Heroes</h3><p>Browse any hero to try gear without changing the match. Your test items stay equipped when you switch heroes. Select a player to edit their match build instead.</p>
-    <p>Set the hero level to estimate base stats. Each item shows the change from the current build, including any stats lost in a swap. Percent stats show changes in percentage points. Change an ability’s rank to see its ratios. Totals include listed bonuses and selected conversions. Caps, Eternals, stacks and most triggered effects are excluded. Open Patch history for the original changes.</p>
+    <p>Set the hero level to estimate base stats. Each item shows the change from the current build, including any stats lost in a swap. Percent stats show changes in percentage points. Change an ability’s rank to see its ratios. Open Patch history for the original changes.</p>
+    <p>Ability target follows the opposing hero with the highest max HP. Choose a specific opponent or compare the opposing team at level 18. Open Highest opposing stats to see who leads each stat.</p>
+    <p>Estimates include gear and supported loadout effects. Open Stacks &amp; active effects to record temporary bonuses and stacks. Descriptions can include effects the estimates leave out.</p>
     <h3>Why these picks?</h3><p>Suggestions start with your role. Your hero sets the build type. Enemy healing, armor and other threats raise matching counters. Ally abilities and purchases affect which gaps to fill. No other player’s role is assumed.</p>
     <p>These are tactical suggestions, not win-rate predictions. Check item conditions before buying. Gold is the full shop price.</p>
-    <h3>Match data</h3><p>This browser saves your match locally. Images load from external sites. Use Reset to start over.</p>
+    <h3>Match data</h3><p>This browser saves your match locally. Some images load from external sites. Use Reset to start over.</p>
     <p>Unofficial fan project. Predecessor and game art belong to their respective owners. No affiliation with Omeda Studios.</p>
     <a target="_blank" rel="noopener" href="https://github.com/nerdalytics/pred-matchup/tree/main/data">View data and sources ↗</a></div>`)
 }
@@ -147,12 +161,16 @@ function action(name) {
     case 'clearTrial':
       match.trial.items.fill('')
       match.trial.crest = ''
+      prune(db,match.trial)
       return update('', '[data-slot="0"]')
     case 'profile':
       match.trying = false
       match.view = 'Heroes'
       update('', '[data-view="Heroes"]')
       return window.scrollTo(0, 0)
+    case 'moreItems':
+      match.showAll = !match.showAll
+      return draw('[data-do="moreItems"]')
     case 'mine':
       match.active = 0
       update('', '[data-seat="0"]')
@@ -165,7 +183,7 @@ function action(name) {
     }
     case 'replace':
       match.players[target.seat] = player(target.id)
-      return update()
+      return finishPick(target.seat,target.id)
     case 'switch': return changeMode(target.mode)
   }
 }
@@ -176,9 +194,27 @@ document.querySelector('#reset').onclick = () => {
 }
 
 app.addEventListener('change', event => {
-  const {rank,scenario} = event.target.dataset
-  if (rank || scenario) {
-    const p = owner(match, selectedSeat(match))
+  if (event.target.dataset.shop) {
+    match.shop = readShop(app)
+    return draw(`[data-shop="${event.target.dataset.shop}"]`)
+  }
+  const field = event.target
+  const {rank,scenario,condition,choice,opponent,peak} = field.dataset
+  const setting = ['rank','scenario','condition','choice','opponent','peak','level'].find(k=>field.dataset[k]!=null || field.id===k)
+  if (setting) {
+    const seat = match.view==='Draft' ? match.draftSeat : selectedSeat(match)
+    const p = owner(match,seat)
+    if (choice) changeChoice(db,p,choice,field.value)
+    if (setting==='level') p.level = Number(field.value)
+    if (opponent!=null) p.opponent = field.value
+    if (peak!=null) p.peak = field.checked
+    if (condition) {
+      if (field.type!=='checkbox' && (!field.value || !field.validity.valid)) {
+        field.value = p.conditions[condition] ?? 0
+        return notify('Enter a whole number from 0 to ' + field.max)
+      }
+      p.conditions[condition] = field.type==='checkbox' ? Number(field.checked) : Number(field.value)
+    }
     if (rank) p.ranks[rank] = Number(event.target.value)
     if (scenario) {
       if (!event.target.value || !event.target.validity.valid) {
@@ -187,14 +223,13 @@ app.addEventListener('change', event => {
       }
       p[scenario] = Number(event.target.value)
     }
-    const expanded = [...app.querySelectorAll('details')].map(node=>node.open)
-    update('', rank ? `[data-rank="${rank}"]` : `[data-scenario="${scenario}"]`)
-    app.querySelectorAll('details').forEach((node,i)=>{node.open = expanded[i]})
+    const section = node => node.dataset.loadout != null ? 'loadout' : node.querySelector('summary').textContent
+    const expanded = new Set([...app.querySelectorAll('details[open]')].map(section))
+    update('', null)
+    for (const node of app.querySelectorAll('details')) node.open = expanded.has(section(node))
+    const selector = setting==='level' ? '#level' : `[data-${setting}="${field.dataset[setting]}"]`
+    app.querySelector(selector)?.focus({preventScroll:true})
     return
-  }
-  if (event.target.id === 'level') {
-    owner(match, selectedSeat(match)).level = Number(event.target.value)
-    return update('', '#level')
   }
   if (event.target.id !== 'mode') return
   const mode = event.target.value
@@ -215,6 +250,11 @@ app.addEventListener('click', event => {
   if (!button) return
   const data = button.dataset
   if (data.do) return action(data.do)
+  if (data.clearShop) {
+    delete match.shop
+    delete match.showAll
+    return draw('[data-shop="order"]')
+  }
   if (data.view) {
     if (match.view === data.view) return
     if (match.view === 'Draft') match.active = 0
@@ -233,6 +273,12 @@ app.addEventListener('click', event => {
   }
   if (data.pick) return chooseHero(0, data.pick)
   if (data.ban != null) return choose('ban', +data.ban)
+  if (data.setup != null) {
+    match.draftSeat = +data.setup
+    update('', '[data-choice="eternal"]')
+    app.querySelector('[data-loadout]')?.scrollIntoView({block:'nearest'})
+    return
+  }
   if (data.seat != null) {
     const n = Number(data.seat)
     if (match.view === 'Draft' || match.active === n) return choose('hero', n)
@@ -249,6 +295,7 @@ app.addEventListener('click', event => {
   }
 })
 
+dialog.addEventListener('change', event => { if (event.target.dataset.shop) filterResults() })
 dialog.addEventListener('input', event => { if (event.target.id === 'query') filterResults() })
 dialog.addEventListener('click', event => {
   if (event.target === dialog) {
@@ -260,6 +307,12 @@ dialog.addEventListener('click', event => {
   if (!button || button.disabled) return
   const data = button.dataset
   if (data.do) return action(data.do)
+  if (data.clearShop) {
+    dialog.querySelector('#query').value = ''
+    dialog.querySelectorAll('[data-shop]').forEach(node=>{node.selectedIndex=0})
+    dialog.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.filter === 'All'))
+    return filterResults()
+  }
   if (data.filter) {
     dialog.querySelectorAll('[data-filter]').forEach(b => b.setAttribute('aria-pressed', b === button))
     return filterResults()
@@ -275,7 +328,7 @@ dialog.addEventListener('click', event => {
 })
 
 async function start() {
-  const data = await Promise.all(['heroes', 'items', 'eternals', 'strategy', 'hero-stats', 'item-stats', 'abilities', 'scaling', 'modifiers', 'timings'].map(async name => {
+  const data = await Promise.all(['heroes', 'items', 'eternals', 'strategy', 'hero-stats', 'item-stats', 'abilities', 'scaling', 'modifiers', 'timings', 'blessings', 'augments'].map(async name => {
     const response = await fetch('./data/' + name + '.json')
     if (!response.ok) throw new Error('Failed to load ' + name)
     return response.json()

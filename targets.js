@@ -30,6 +30,7 @@ export function targetPanel(db,p) {
   const best = key => opponents.reduce((a,b)=>(a.total[key]??0)>=(b.total[key]??0)?a:b)
   const selected = id=>p.opponent===id?'selected':''
   const highlights = ['health','physicalArmor','magicalArmor','mana','physicalPower','magicalPower']
+  highlights.push(...Object.keys(stats).filter(key=>!highlights.includes(key)))
   const rows = highlights.map(key=>[key,best(key)]).filter(([key,b])=>b.total[key])
   const meta = target ? [
     ...sources(db,target.player).map(r=>r.name),
@@ -79,6 +80,13 @@ export function armorEstimate(p,build,row) {
   for (const effect of build.effects) {
     if (effect.scope==='target' && effect.stat===key) armor *= effect.multiplier ?? 1
   }
+  const c=p.conditions ?? {}
+  if (p.eternal==='knell') armor *= 1-(.02+.002*p.level)*(c.rust??0)
+  if (kind==='physical') {
+    if (p.minors?.includes('breach') && c.breach) armor *= .65
+    if (p.items.includes('citadel') && c.intimidation) armor *= .8
+    if (p.items.some(id=>['basilisk','ruthless-broadsword','viper'].includes(id))) armor *= 1-.045*(c.corrode??0)
+  } else if (p.items.includes('magnify')) armor *= 1-.06*(c.magnify??0)
   for (const id of p.items) armor *= 1 - (penetration[kind][id] ?? 0)/100
   armor -= (build.total[kind+'Penetration'] ?? 0) + (build.total.hybridPenetration ?? 0)
   if (armor<0) return null

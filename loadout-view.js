@@ -4,6 +4,7 @@ import {icon} from './icons.js'
 
 function field(label,key,list,id,active) {
   const title = active?.name ?? ''
+  const modeled = active?.rules?.length || ['knell','nihil','breach','broken-wings'].includes(id)
   return `<div class="choice">
     <label><small>${label}</small>
       <select aria-label="${label}" data-choice="${key}" required ${!list.length?'disabled':''}>
@@ -11,7 +12,7 @@ function field(label,key,list,id,active) {
         ${list.map(entry=>`<option value="${esc(entry.id)}" ${entry.id===id?'selected':''}>${esc(entry.name)}</option>`).join('')}
       </select>
     </label>
-    ${active ? `<p>${esc(active.text)} <a href="${esc(active.url)}" target="_blank" rel="noopener" aria-label="Source for ${esc(title)}">↗</a></p>` : ''}
+    ${active ? `<p>${esc(active.text)} ${modeled?'':'<em>Descriptive only.</em>'} <a href="${esc(active.url)}" target="_blank" rel="noopener" aria-label="Source for ${esc(title)}">↗</a></p>` : ''}
   </div>`
 }
 

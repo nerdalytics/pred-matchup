@@ -200,7 +200,7 @@ export function results(db, m, target, query, filter, shop = {}) {
       `<button ${attrs}>${art(entry, type)}<span><strong>${esc(entry.name)}</strong><span class="reason">${esc(unavailable || entry.hint)}</span></span>
         ${entry.cost ? `<span class="cost">${icon('coin', 14)}${entry.cost}</span>` : ''}
         ${gear && !unavailable ? comparison(db,p,slot ?? type,entry.id,before.total,skills) : ''}</button>`
-    rows.push({entry, content, score: (unavailable ? 4 : 0) + (terms.length && !name.includes(terms.join('')) ? 2 : 0)})
+    rows.push({entry, content, score: gear ? 0 : (unavailable ? 4 : 0) + (terms.length && !name.includes(terms.join('')) ? 2 : 0)})
   }
   return rows.sort((a,b) => a.score - b.score || compareItems(a.entry,b.entry,shop.order)).map(row => row.content).join('') || '<p>No matches. Try another name or filter.</p>'
 }

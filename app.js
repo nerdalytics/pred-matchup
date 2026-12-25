@@ -84,8 +84,14 @@ function chooseHero(seat, id) {
   }
   if (p.hero && p.hero !== id) match.players[seat] = player(id)
   else p.hero = id
-  if (match.view==='Draft') match.draftSeat = id ? seat : Math.max(0,match.players.findIndex(row=>row.hero))
+  finishPick(seat,id)
+}
+
+function finishPick(seat,id) {
+  const draft = match.view==='Draft'
+  if (draft) match.draftSeat = id ? seat : Math.max(0,match.players.findIndex(row=>row.hero))
   update(id ? db.heroes.get(id).name + ' selected' : 'Hero removed', `[data-seat="${seat}"]`)
+  if (draft && id) app.querySelector('[data-loadout]')?.scrollIntoView({block:'nearest'})
 }
 
 function equip(p, slot, id) {
@@ -131,14 +137,16 @@ function changeMode(mode) {
 
 function help() {
   open(dialogHead('How to use Pred Matchup') + `<div class="info">
-    <h3>Draft</h3><p>Choose your role, then tap a suggestion to pick it. Use the + slots to add heroes in any order. Tap a portrait to change or remove it.</p>
+    <h3>Draft</h3><p>Choose your role, then tap a suggestion to pick it. Use the + slots to add heroes in any order. Tap a portrait to change or remove it. Select an Eternal, one minor blessing from each group and one hero augment. Tap the count under any hero to finish their loadout. Unknown choices can stay blank.</p>
     <p>Ranked tracks two confirmed bans per team and blocks mirror picks. Standard and Other allow opposing teams to share a hero and have no bans.</p>
-    <h3>In game</h3><p>Select a player to edit their Eternal, crest and items. You can fill in equipment even before you know the hero. Tap a suggested item to see its effect and add it to your build.</p>
+    <h3>In game</h3><p>Select a player to edit their Eternal, crest and items. You can fill in equipment even before you know the hero. Open an item slot to filter by tier, class, stat or effect. Sort by name or cost. Tap a suggested item to see its effect and add it to your build.</p>
     <h3>Heroes</h3><p>Browse any hero to try gear without changing the match. Your test items stay equipped when you switch heroes. Select a player to edit their match build instead.</p>
-    <p>Set the hero level to estimate base stats. Each item shows the change from the current build, including any stats lost in a swap. Percent stats show changes in percentage points. Change an ability’s rank to see its ratios. Totals include listed bonuses and selected conversions. Caps, Eternals, stacks and most triggered effects are excluded. Open Patch history for the original changes.</p>
+    <p>Set the hero level to estimate base stats. Each item shows the change from the current build, including any stats lost in a swap. Percent stats show changes in percentage points. Change an ability’s rank to see its ratios. Open Patch history for the original changes.</p>
+    <p>Ability target follows the opposing hero with the highest max HP. Choose a specific opponent or compare the opposing team at level 18. Open Highest opposing stats to see who leads each stat.</p>
+    <p>Estimates include gear and supported loadout effects. Open Stacks &amp; active effects to record temporary bonuses and stacks. Descriptions can include effects the estimates leave out.</p>
     <h3>Why these picks?</h3><p>Suggestions start with your role. Your hero sets the build type. Enemy healing, armor and other threats raise matching counters. Ally abilities and purchases affect which gaps to fill. No other player’s role is assumed.</p>
     <p>These are tactical suggestions, not win-rate predictions. Check item conditions before buying. Gold is the full shop price.</p>
-    <h3>Match data</h3><p>This browser saves your match locally. Images load from external sites. Use Reset to start over.</p>
+    <h3>Match data</h3><p>This browser saves your match locally. Some images load from external sites. Use Reset to start over.</p>
     <p>Unofficial fan project. Predecessor and game art belong to their respective owners. No affiliation with Omeda Studios.</p>
     <a target="_blank" rel="noopener" href="https://github.com/nerdalytics/pred-matchup/tree/main/data">View data and sources ↗</a></div>`)
 }
@@ -175,8 +183,7 @@ function action(name) {
     }
     case 'replace':
       match.players[target.seat] = player(target.id)
-      if (match.view==='Draft') match.draftSeat = target.id ? target.seat : Math.max(0,match.players.findIndex(row=>row.hero))
-      return update()
+      return finishPick(target.seat,target.id)
     case 'switch': return changeMode(target.mode)
   }
 }
@@ -216,9 +223,12 @@ app.addEventListener('change', event => {
       }
       p[scenario] = Number(event.target.value)
     }
-    const expanded = [...app.querySelectorAll('details')].map(node=>node.open)
-    update('', setting==='level' ? '#level' : `[data-${setting}="${field.dataset[setting]}"]`)
-    app.querySelectorAll('details').forEach((node,i)=>{node.open = expanded[i]})
+    const section = node => node.dataset.loadout != null ? 'loadout' : node.querySelector('summary').textContent
+    const expanded = new Set([...app.querySelectorAll('details[open]')].map(section))
+    update('', null)
+    for (const node of app.querySelectorAll('details')) node.open = expanded.has(section(node))
+    const selector = setting==='level' ? '#level' : `[data-${setting}="${field.dataset[setting]}"]`
+    app.querySelector(selector)?.focus({preventScroll:true})
     return
   }
   if (event.target.id !== 'mode') return

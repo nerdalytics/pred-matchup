@@ -28,7 +28,7 @@ export function shopFilters(db, type, state = {}) {
   return `<div class="shop-filters" data-shop-for="${type}">
     ${select('order','Sort',sorts)}
     <select aria-label="Filter ${noun} by stat or effect" data-shop="bonus">
-      <option value="">All stats & effects</option>
+      <option value="">Stat or effect</option>
       <optgroup label="Listed stat">${options(Object.fromEntries(bonuses),state.bonus)}</optgroup>
       <optgroup label="Effect">${options(Object.fromEntries(tags.map(([k,v])=>['tag-'+k,v])),state.bonus)}</optgroup>
     </select>

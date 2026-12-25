@@ -4,11 +4,15 @@
 
 Choose a role and enter the heroes you know in any order. Tap a suggested hero to pick them. Ranked has two bans per team and blocks mirror picks. Standard and Other follow the no-ban rules for five-player teams. Record the heroes that won the ban votes.
 
-Switch to **In game** and select any player to enter their Eternal, crest and up to six pieces of equipment. Tap an item suggestion to see its effect and record the purchase. Reset clears the match and keeps your role and mode. The browser stores one match locally when storage is available.
+After each pick, choose one [Eternal and two minor blessings](data/blessings.md) and one [hero augment](data/augments.md). The count under the portrait changes to **Ready** after all four choices. Leave unknown choices blank and tap the count to return later.
+
+Switch to **In game** and select any player to update their loadout, crest and up to six pieces of equipment. Open an item slot to filter by tier, class, stat or effect and sort by name or price. Tap an item suggestion to see its effect and record the purchase. Reset clears the match and keeps your role and mode. The browser stores one match locally when storage is available.
 
 ## [Hero stats and abilities](https://nerdalytics.github.io/pred-matchup/#heroes)
 
 Select **Heroes** to view a player’s build or **Browse heroes** to experiment without affecting the match. The test build keeps its gear and level when you browse another hero. Each player has their own level, crest and inventory. On the scoreboard, choose **Stats & abilities** to open that player directly.
+
+**Ability target** starts with the opponent who has the highest calculated max HP. Choose a specific opponent, test custom HP or compare everyone on the opposing side at level 18. Open **Highest opposing stats** to see who leads each stat. Under **Stacks & active effects**, record earned stats and temporary bonuses for the selected hero. See [target calculations](data/targets.md) for formulas and limits.
 
 An item preview shows the current value, the result and the net change. Replacing Tainted Rounds with Demolisher adds 10 physical power and costs 30 percentage points of attack speed. Both grant 20% crit chance, so crit stays out of the preview.
 
@@ -16,7 +20,7 @@ Open **Scaling by stat** to see which abilities use each attribute. Set ability 
 
 Try [Murdock](https://nerdalytics.github.io/pred-matchup/#heroes/murdock) with Plasma Blade to see how physical and magical power combine. Try [Grux](https://nerdalytics.github.io/pred-matchup/#heroes/grux) with Double Pain at rank five and 50% health. Compare Stonewall to see the gain in healing. [Worked examples](data/examples.md) explain the arithmetic.
 
-Estimates combine [base stats](data/hero-stats.md), [gear](data/item-stats.md), selected [item effects](data/modifiers.md) and [ability formulas](data/scaling.md). These are raw values before defenses. Most triggered effects, stacks, Eternals and augments are excluded. [Patch history](data/patch-history.md) covers selected numeric changes. Some [ability slots](data/abilities.md) only have a partial formula or a description.
+Estimates combine [base stats](data/hero-stats.md), [gear](data/item-stats.md), selected [item effects](data/modifiers.md) and [ability formulas](data/scaling.md). Primary values are raw. A separate estimate uses the selected target’s armor where possible. Effects marked *Descriptive only* are excluded from the numbers. [Patch history](data/patch-history.md) covers selected numeric changes. Some [ability slots](data/abilities.md) only have a partial formula or a description.
 
 ## Recommendations
 

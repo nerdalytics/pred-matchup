@@ -123,3 +123,59 @@ test('Iggy and Yurei have packaged WebP portraits',()=>{
     assert.equal(bytes.toString('ascii',8,12),'WEBP')
   }
 })
+
+test('item previews and mark damage follow the power ratio and the selected opponent',()=>{
+  const m=newMatch()
+  m.players[0]=player('wraith')
+  m.players[5]=player('grux')
+  const z = m.players[6]=player('zarus')
+  Object.assign(z,{eternal:'krix',minors:['bulk','cannibalism'],augment:'the-ascended',
+    conditions:{'augment-zarus-the-ascended':12}})
+  z.items[0]='stonewall'
+  const mark=()=>calculate(db,against(db,m,0)).find(r=>r.label==='Mark detonation')
+  near(mark().value,1057.8*.055)
+  const blade=()=>results(db,m,{type:'item',seat:0,slot:0},'plasma blade','All')
+  assert.match(blade(),/Mark detonation[^+]+\+7\.14/)
+  m.players[0].items[0]='plasma-blade'
+  near(mark().value,1057.8*.06175)
+  m.players[0].opponent='grux'
+  const other=buildStats(db,m.players[5]).total.health
+  near(mark().value,other*.06175)
+  m.players[0].items[0]=''
+  assert.ok(blade().includes('+'+(other*.00675).toFixed(2)))
+  const k=player('kallari')
+  k.targetHp=50
+  k.items[0]='plasma-blade'
+  near(calculate(db,k).find(r=>r.label==='Death Mark').value,15+1000*.077)
+  const mori=player('morigesh')
+  mori.items[0]='golems-gift'
+  near(calculate(db,mori).find(r=>r.label.startsWith('Pestilence')).value,2000*.0019)
+})
+
+test('temporary gear and hero effects change defenses only when recorded',()=>{
+  const terra=player('terra')
+  terra.level=18
+  terra.ranks.ultimate=3
+  terra.items[0]='golems-gift'
+  terra.items[1]='unbroken-will'
+  const {base,total}=buildStats(db,terra)
+  near(total.physicalArmor,base.physicalArmor+40)
+  terra.conditions={golem:3,terraLearned:1}
+  near(buildStats(db,terra).total.physicalArmor,base.physicalArmor+40+12+12)
+  terra.conditions.undying=1
+  terra.conditions.unyielding=1
+  near(buildStats(db,terra).total.physicalArmor,(base.physicalArmor+40+12+12+44)*1.25)
+  const m=newMatch()
+  const a=m.players[0]=player('murdock')
+  m.players[5]=terra
+  a.items[0]='basilisk'
+  a.eternal='knell'
+  a.conditions={corrode:6,rust:4}
+  const p=against(db,m,0)
+  const before=p.target.total.physicalArmor
+  const shot=armorEstimate(p,buildStats(db,p),{kind:'physical',slot:'primary'})
+  near(shot.armor,before*(1-6*.045)*(1-4*.022)-(db.itemStats.basilisk.physicalPenetration??0))
+  near(buildStats(db,terra).total.physicalArmor,before)
+  const steel=player('steel')
+  near(calculate(db,steel).find(r=>r.label==='Passive shield').value,buildStats(db,steel).total.health*.07)
+})

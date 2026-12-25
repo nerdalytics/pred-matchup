@@ -67,11 +67,13 @@ export function calculate(db, p, build = buildStats(db,p)) {
       const start = row.base === 'basePower' ? base.physicalPower :
         row.base == null ? null : at(row.base, index) + (p.level - 1) * (row.perLevel ?? 0)
       const terms = Object.entries(row.terms).map(([field, ratios]) => {
-        const rate = at(ratios, index)
+        const scaling = row.rateScaling
+        const baseRate = at(ratios,index)
+        const rate = scaling ? baseRate + scaling.points * (values[scaling.field] ?? 0) / scaling.per : baseRate
         let input = values[field] ?? 0
         if (p.hero==='steel' && slot==='passive') input = build.armorBasis[field] ?? input
         if (p.hero==='rampage' && slot==='ultimate' && field==='health' && p.conditions?.behemoth) input=build.beforeUltimate
-        return {field, rate, input, amount:row.step ? Math.floor(input / row.step) : input * rate / 100}
+        return {field, baseRate, rate, input, amount:row.step ? Math.floor(input / row.step) : input * rate / 100}
       })
       const raw = terms.reduce((sum,t) => sum + t.amount, start ?? 0)
       const damage = ['physical','magical','damage'].includes(row.kind)

@@ -2780,11 +2780,19 @@
         "terms": {
           "targetMissingHealth": 7
         },
-        "note": "Base from 1.11.2. Excludes the bonus physical power modifier to the missing-health ratio.",
+        "note": "Base from 1.11.2. The mark uses missing health.",
         "source": "1.16.4",
         "base": 15,
         "perLevel": 4,
-        "partial": true
+        "rateScaling": {
+          "field": "bonusPower",
+          "per": 100,
+          "points": 2
+        },
+        "also": [
+          "1.15",
+          "https://predecessor.wiki.gg/wiki/Kallari"
+        ]
       }
     ],
     "primary": [
@@ -3674,8 +3682,16 @@
         "label": "Pestilence per stack per 0.5s",
         "kind": "magical",
         "source": "1.12.6",
-        "note": "Before the magical power modifier to the target’s max-health percentage.",
-        "partial": true
+        "note": "One stack for one tick. Up to three stacks.",
+        "rateScaling": {
+          "field": "magicalPower",
+          "per": 75,
+          "points": 0.05
+        },
+        "also": [
+          "1.12.4",
+          "https://predecessor.wiki.gg/wiki/Morigesh"
+        ]
       }
     ],
     "basic": [
@@ -4761,7 +4777,7 @@
         "label": "Physical power increase (%)",
         "kind": "buff",
         "source": "https://predecessor.wiki.gg/wiki/Module%3AHeroes/data",
-        "note": "Base bonus updated in 1.17.2. Shown separately from gear stats.",
+        "note": "Base bonus updated in 1.17.2. Included in total physical power.",
         "perLevel": 0.5
       }
     ],
@@ -5656,11 +5672,12 @@
       {
         "base": 0,
         "terms": {
-          "health": 8
+          "health": 7
         },
         "label": "Passive shield",
         "kind": "shield",
-        "source": "https://predecessor.wiki.gg/wiki/Steel"
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-7-patch-notes",
+        "note": "Omeda reduced this to 7% in 1.7. The community wiki still lists 8%. A shield adds no maximum health."
       },
       {
         "base": 0,
@@ -5670,7 +5687,7 @@
         "label": "Extra physical armor",
         "kind": "buff",
         "source": "1.14",
-        "note": "Conversion shown separately from gear stats."
+        "note": "Included in armor totals. Both conversions use armor before the passive."
       },
       {
         "base": 0,
@@ -5680,7 +5697,7 @@
         "label": "Extra magical armor",
         "kind": "buff",
         "source": "1.14",
-        "note": "Conversion shown separately from gear stats."
+        "note": "Included in armor totals. Both conversions use armor before the passive."
       }
     ],
     "basic": [
@@ -6207,8 +6224,17 @@
             7.5
           ]
         },
-        "note": "Magical power also increases this percentage.",
-        "source": "1.15"
+        "note": "Knock, Knock! triggers this extra damage against a marked target.",
+        "source": "1.15",
+        "base": 0,
+        "rateScaling": {
+          "field": "magicalPower",
+          "per": 100,
+          "points": 1.5
+        },
+        "also": [
+          "https://predecessor.wiki.gg/wiki/Wraith"
+        ]
       }
     ],
     "alternative": [

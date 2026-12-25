@@ -50,7 +50,7 @@ function conditionalStats(p, base, total, add) {
     add('health',2*c.souls + [0,40,120,300,650][tier])
     if (tier) add('omnivamp',5)
   }
-  if (p.hero === 'terra' && (p.ranks.ultimate || p.level >= 6)) {
+  if (p.hero === 'terra' && (c.terraLearned || c.unyielding)) {
     armor([6,9,12][rank])
     if (c.unyielding) {
       armor([16,30,44][rank])
@@ -76,7 +76,13 @@ function conditionalStats(p, base, total, add) {
   }
   if (p.items.includes('overlord') && c.overlord) add('health',c.overlord+(c.overlord>=100?125:0))
   if (p.items.includes('forticus') && c.forticus) add('health',.005*base.health*c.forticus)
-  if (p.items.includes('citadel')) add('physicalArmor',5*(c.citadel??0))
+  if (p.items.includes('citadel')) add('physicalArmor',5*Math.max(c.citadel??0,c.intimidation??0))
+  if (p.items.includes('golems-gift') && c.golem) {
+    add('magicalPower',4*c.golem)
+    add('physicalArmor',4*c.golem)
+  }
+  if (p.items.includes('mistmeadow-buckler') && c.mistwood) add('magicalArmor',15)
+  if (p.items.includes('transference') && c.ionizing) add('movementSpeedPercent',8)
   if (p.items.includes('crystalline-cuirass')) {
     add('magicalArmor',5*(c.cuirass??0))
     if (c.cuirass===5) add('movementSpeedPercent',12)
@@ -137,11 +143,14 @@ export function buildStats(db, player) {
     const factor = rule.name === 'Agawar’s Protection' && player.hp < 40 ? 1.2 : rule.multiplier
     total[rule.stat] *= factor
   }
-  if ((player.crest==='razorback' && c.razorback) || (player.hero==='terra' && c.tower)) {
-    for (const key of ['physicalArmor','magicalArmor']) {
-      if (player.crest==='razorback' && c.razorback) total[key]*=1.2
-      if (player.hero==='terra' && c.tower) total[key]*=1.1
-    }
+  const armorBuffs = []
+  if (player.crest==='razorback' && c.razorback) armorBuffs.push(1.2)
+  if (player.hero==='terra' && c.tower) armorBuffs.push(1.1)
+  if (player.items.includes('transference') && c.ionizing) armorBuffs.push(1.1)
+  if (player.items.includes('unbroken-will') && c.undying) armorBuffs.push(1.25)
+  if (player.items.includes('vainglory') && c.pride) armorBuffs.push(1+.005*c.pride+(c.pride===10 ? .12 : 0))
+  for (const factor of armorBuffs) {
+    for (const key of ['physicalArmor','magicalArmor']) total[key]=(total[key]??0)*factor
   }
   const armorBasis={bonusPhysicalArmor:bonus('physicalArmor'),bonusMagicalArmor:bonus('magicalArmor')}
   if (player.hero==='steel') {

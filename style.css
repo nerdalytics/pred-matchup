@@ -108,7 +108,7 @@ h1 em { font-style: normal; color: var(--gold) }
   flex-wrap: wrap;
 }
 nav { gap: clamp(.1rem, 10vw - 2.25rem, 1.8rem); max-width: 100% }
-nav button svg { width: clamp(0rem, 19vw - 3.55rem, 1.32rem) }
+nav button svg { width: clamp(0rem, 32vw - 6.7rem, 1.32rem) }
 nav button {
   position: relative;
   color: #b6c1d0;

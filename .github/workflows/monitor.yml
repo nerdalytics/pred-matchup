@@ -5,6 +5,8 @@ on:
   pull_request:
     paths:
       - .github/workflows/monitor.yml
+      - package.json
+      - package-lock.json
       - scripts/monitor.mjs
       - data/archive.json
       - data/evidence.json
@@ -34,6 +36,8 @@ jobs:
         with:
           node-version-file: .node-version
           package-manager-cache: false
+      - name: Install the pinned HTML parser
+        run: npm ci --ignore-scripts --omit=optional --no-audit --no-fund
       - name: Check archive and compare published numbers
         run: node scripts/monitor.mjs
       - name: Keep the comparison for review

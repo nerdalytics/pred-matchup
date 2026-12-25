@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { extract, dictionary } from './extract.mjs'
-import { comparePage, download, visible } from './monitor.mjs'
+import { articleText, comparePage, download } from './monitor.mjs'
 
 const read = (name) => JSON.parse(readFileSync(`data/${name}.json`, 'utf8'))
 const slug = (a) => a.url.split('/').pop()
@@ -8,18 +8,8 @@ const slug = (a) => a.url.split('/').pop()
 // A new snapshot uses the server-rendered English body. Deliberately keep
 // image boundaries even when the alt attribute is absent.
 export function articleLines(html) {
-  const pos = html.search(/<h1\b/i)
-  if (pos < 0 || !/<\/html\s*>/i.test(html)) throw new Error('Article is incomplete')
-  const body = html
-    .slice(pos)
-    .split(/<footer\b/i, 1)[0]
-    .replace(/<h([1-6])\b[^>]*>/gi, (_, level) => `\n${'#'.repeat(Number(level))} `)
-    .replace(/<img\b[^>]*>/gi, '\n【0†Image: Image†source】\n')
-    .replace(/<li\b[^>]*>/gi, '\n  * ')
-    .replace(/<\/(?:h[1-6]|li|div|p)>|<br\s*\/?>/gi, '\n')
-  return visible(body)
-    .replaceAll('&amp;', '&')
-    .replaceAll('&#39;', "'")
+  if (!/<\/html\s*>/i.test(html)) throw new Error('Article is incomplete')
+  return articleText(html, true)
     .split(/\r?\n/)
     .map((x) => x.trim())
     .filter(Boolean)

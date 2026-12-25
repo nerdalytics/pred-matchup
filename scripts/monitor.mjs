@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto'
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { setTimeout as delay } from 'node:timers/promises'
+import { parse } from 'parse5'
 import { numericTokens } from './extract.mjs'
 
 const origin = 'https://www.predecessorgame.com'
@@ -10,23 +11,62 @@ const slug = (url) => url.split('/').at(-1)
 const path = /^\/(?:en-US\/)?news\/(?:patch-notes|announcements)\/[\w.-]+\/?$/
 const maxBytes = 12 * 1024 * 1024
 
-export function visible(html) {
-  // Ignore embedded hydration data. Preserve split inline spans and whitespace
-  // boundaries between blocks, including two list items rendered on one line.
-  return html
-    .replace(/<!--[\s\S]*?-->|<(script|style|noscript|template|svg)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, ' ')
-    .replace(/<\/?(?:span|strong|em|i|b|a|small|sup|sub)\b[^>]*>/gi, '')
-    .replace(/<[^>]+>/g, ' ')
+const ignored = new Set(['script', 'style', 'noscript', 'template', 'svg', 'iframe', '#comment'])
+const inline = new Set(['span', 'strong', 'em', 'i', 'b', 'a', 'small', 'sup', 'sub'])
+
+// Use the same HTML tree for link discovery, fingerprints and the article importer.
+// Iterative traversal keeps nested markup off the call stack.
+function* walk(html, locations = false) {
+  const stack = [[parse(html, { sourceCodeLocationInfo: locations }), false]]
+  while (stack.length) {
+    const [node, end] = stack.pop()
+    if (ignored.has(node.nodeName)) {
+      yield { name: 'boundary' }
+      continue
+    }
+    yield { name: node.nodeName, node, end }
+    if (!end && node.childNodes?.length) {
+      stack.push([node, true])
+      for (let i = node.childNodes.length - 1; i >= 0; i--) stack.push([node.childNodes[i], false])
+    }
+  }
+}
+
+export function articleText(html, lines = false) {
+  const parts = []
+  let active = false
+  for (const { name, node, end } of walk(html, !lines)) {
+    if (name === 'h1') active = true
+    if (!active) continue
+    if (name === 'footer') break
+    if (name === '#text') {
+      // Retain original entity spellings in the established fingerprint format.
+      // For imported text the parser has already decoded entities exactly once.
+      const loc = node.sourceCodeLocation
+      parts.push(lines || !loc ? node.value : html.slice(loc.startOffset, loc.endOffset))
+    } else if (lines && !end && /^h[1-6]$/.test(name)) {
+      parts.push(`\n${'#'.repeat(Number(name[1]))} `)
+    } else if (lines && !end && name === 'img') parts.push('\n【0†Image: Image†source】\n')
+    else if (lines && !end && name === 'li') parts.push('\n  * ')
+    else if (lines && (name === 'br' || (end && /^(?:h[1-6]|li|div|p)$/.test(name)))) parts.push('\n')
+    else if (!inline.has(name)) parts.push(' ')
+  }
+  if (!active) throw new Error('Missing article heading')
+  const body = parts.join('')
+  if (lines) return body
+  return body
     .replace(/&(?:nbsp|#160|#xa0);/gi, ' ')
     .replace(/&#(?:37|x25);/gi, '%')
     .replace(/&(?:minus|#8722);/gi, '-')
+    .replace(/\s+/g, ' ')
 }
 
 export function recent(html) {
   const links = new Set()
-  const cleaned = html.replace(/<!--[\s\S]*?-->|<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, ' ')
-  for (const [, href] of cleaned.matchAll(/<a\b[^>]*?\shref\s*=\s*["']([^"']+)["']/gi)) {
-    if (!URL.canParse(href, index)) continue
+  for (const { name, node, end } of walk(html)) {
+    if (name !== 'a' || end) continue
+    const href = node.attrs.find((a) => a.name === 'href')?.value
+    if (!href || !URL.canParse(href, index)) continue
     const url = new URL(href, index)
     if (url.origin === origin && path.test(url.pathname)) links.add(slug(url.pathname.replace(/\/$/, '')))
   }
@@ -94,10 +134,7 @@ function replacements(rows, actual, shortages, text) {
 }
 
 export function comparePage(html, evidence, reference) {
-  const header = /<h1\b[^>]*>/i.exec(html)
-  if (!header) throw new Error('Missing article heading')
-  const body = html.slice(header.index).split(/<footer\b/i, 1)[0]
-  const text = visible(body).replace(/\s+/g, ' ')
+  const text = articleText(html)
   const fingerprint = createHash('sha256').update(text.trim()).digest('hex')
   const edited = Boolean(reference && fingerprint !== reference)
   const actual = numericTokens(text)

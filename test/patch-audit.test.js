@@ -105,3 +105,8 @@ test('live article extracts preserve headings and ordered measurements without n
   assert.deepEqual(JSON.parse(asFile([['article', candidate]])), { article: candidate })
   assert.throws(() => articleLines('<h1>Partial</h1>'), /incomplete/)
 })
+
+test('import text decodes HTML entities once', () => {
+  const html = '<html><h1>Patch</h1><p>O&#39;Brien &amp; &amp;#39; &#37;</p></html>'
+  assert.deepEqual(articleLines(html), ['# Patch', "O'Brien & &#39; %"])
+})

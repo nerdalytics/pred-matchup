@@ -149,3 +149,13 @@ test('track insertions, reversals and explanations even when the same numbers re
   assert.equal(noNumbers.status, 'review')
   assert.equal(comparePage(page('Updated preview'), { rows: [] }, noNumbers.fingerprint).status, 'changed')
 })
+
+test('ignore misleading markup, embedded documents and script end tags with attributes', () => {
+  const hidden =
+    '<script><h1>123</h1></script\t\n extra><iframe srcdoc=">">234</iframe><template><h1>456</h1></template>'
+  assert.throws(() => comparePage(hidden, source), /heading/)
+  const result = comparePage(page(`${hidden}<span title="3 > 4">10 20 30 40 50</span>`), source)
+  assert.equal(result.observed, 5)
+  assert.equal(result.status, 'matched')
+  assert.equal(recent(`${index}<template><a href="/news/patch-notes/unpublished"></a></template>`).length, 10)
+})

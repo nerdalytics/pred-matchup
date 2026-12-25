@@ -14,8 +14,8 @@ for (const [file, folder, ext] of [
   ['heroes','portraits','webp'], ['eternals','eternal-banners','png'], ['items','item-icons','webp']
 ]) {
   if (!process.env.PRED_MEDIA) break
-  for (const {image,id} of require('../data/' + file + '.json')) {
-    fixtures.set(image, join(process.env.PRED_MEDIA, folder, id + '.' + ext))
+  for (const {image,id} of require(`../data/${file}.json`)) {
+    fixtures.set(image, join(process.env.PRED_MEDIA, folder, `${id}.${ext}`))
   }
 }
 
@@ -28,17 +28,17 @@ test('match flow and viewport widths, no external traffic', async t => {
   page.on('pageerror', err => errors.push(err.message))
   await page.route('**/*', route => {
     const url = route.request().url()
-    const file = url.startsWith(base) ? join(root, url.slice(base.length) || 'index.html') : fixtures.get(url)
+    const file = url.startsWith(base) ? join(root, url.slice(base.length).split('?')[0] || 'index.html') : fixtures.get(url)
     return file && existsSync(file) ? route.fulfill({path:file}) : route.abort()
   })
   const check = async (label, capture = true) => {
     await page.evaluate(() => document.fonts.ready)
     const width = page.viewportSize().width
     if (capture && process.env.SNAPSHOTS) await page.screenshot({
-      path: join(process.env.SNAPSHOTS, label + '-' + width + '.png'),fullPage:true
+      path: join(process.env.SNAPSHOTS, `${label}-${width}.png`),fullPage:true
     })
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
-    assert.equal(overflow, 0, label + ' at ' + width)
+    assert.equal(overflow, 0, `${label} at ${width}`)
     assert.deepEqual(errors, [])
   }
   const button = name => page.getByRole('button',{name,exact:true})
@@ -46,7 +46,7 @@ test('match flow and viewport widths, no external traffic', async t => {
   const mode = value => page.getByLabel('Game mode').selectOption({label:value})
   const choose = async (id, term=id) => {
     await page.getByRole('searchbox').fill(term)
-    await page.locator('[data-value="' + id + '"]').click()
+    await page.locator(`[data-value="${id}"]`).click()
   }
   await page.goto(base)
   await button('Pick Murdock').waitFor()
@@ -235,7 +235,7 @@ test('match flow and viewport widths, no external traffic', async t => {
   await go('All heroes')
   for (const id of ['iggy-scorch','yurei']) {
     await page.getByRole('searchbox').fill(id==='yurei'?'yurei':'iggy')
-    const portrait=page.locator('[data-value="'+id+'"] img')
+    const portrait=page.locator(`[data-value="${id}"] img`)
     await portrait.scrollIntoViewIfNeeded()
     assert.equal(await portrait.evaluate(async img=>{await img.decode(); return img.naturalWidth}),128)
   }
@@ -288,7 +288,7 @@ test('match flow and viewport widths, no external traffic', async t => {
   await go('In game')
   async function fillSlots(ids) {
     for (const [i,id] of ids.entries()) {
-      await go('Item '+(i+1))
+      await go(`Item ${i+1}`)
       await choose(id,id.replaceAll('-',' '))
     }
   }
@@ -313,4 +313,25 @@ test('match flow and viewport widths, no external traffic', async t => {
   assert.equal(await button('Enemy 1 · Faith · 6 items').count(),1)
   assert.equal(await swapCard.count(),0)
   await check('swap-saved')
+  await page.goto(`${base}patches.html?hero=murdock`)
+  await page.locator('#results article').first().waitFor()
+  assert.match(await page.locator('#results').innerText(),/Murdock/i)
+  assert.equal(await page.locator('#results article').first().locator('a').count(),2)
+  for(const width of [320,390,1280]){
+    await page.setViewportSize({width,height:844})
+    await check('patch-conflicts')
+  }
+  await page.locator('[data-view=articles]').click()
+  await page.locator('#query').fill('0.4.3')
+  await page.locator('#results [data-numbers]').first().click()
+  await page.locator('#results article').first().waitFor()
+  assert.match(await page.locator('#results').innerText(),/0\.4\.3/)
+  await page.setViewportSize({width:320,height:844})
+  await check('patch-evidence')
+  await page.locator('[data-view=changes]').click()
+  await page.locator('#query').fill('Muriel 0.4.4')
+  assert.match(await page.locator('#results').innerText(),/330.*→.*300/)
+  await page.locator('#query').fill('Phase 0.12.2 BAT')
+  assert.match(await page.locator('#results').innerText(),/Value from Wiki.gg/)
+  await check('patch-changes')
 })

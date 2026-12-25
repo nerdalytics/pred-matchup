@@ -5,7 +5,8 @@ import {readFileSync, writeFileSync} from 'node:fs'
 export function compile(history) {
   const heroes = {}
   for (const [id, records] of Object.entries(history.heroes)) {
-    const skills = heroes[id] = {}
+    const skills = {}
+    heroes[id] = skills
     for (const {slot, stat, after, version} of records) {
       if (!['primary','secondary','alternative','ultimate'].includes(slot)) continue
       const type = /^(cooldown|cd)$/i.test(stat) ? 'cooldown' : /^(mana )?cost$/i.test(stat) ? 'cost' : ''
@@ -20,7 +21,7 @@ export function compile(history) {
 }
 
 if (import.meta.main) {
-  const data = file => new URL('../data/' + file + '.json', import.meta.url)
+  const data = file => new URL(`../data/${file}.json`, import.meta.url)
   const history = JSON.parse(readFileSync(data('patch-history'), 'utf8'))
-  writeFileSync(data('timings'), JSON.stringify(compile(history), null, 2) + '\n')
+  writeFileSync(data('timings'), `${JSON.stringify(compile(history), null, 2)}\n`)
 }

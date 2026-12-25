@@ -127,7 +127,7 @@ test('restoring ranked picks preserves seats and drops duplicate, conflicting an
 })
 
 for (const [name, rows] of Object.entries({heroes, items, eternals})) {
-  test(name + ' have unique IDs, searchable names, hints and distinct tags', () => {
+  test(`${name} have unique IDs, searchable names, hints and distinct tags`, () => {
     assert.ok(rows.length)
     assert.equal(db[name].size, rows.length)
     assert.equal(new Set(rows.map(r => searchText(r.name))).size, rows.length)

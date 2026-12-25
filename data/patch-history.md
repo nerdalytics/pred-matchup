@@ -1,11 +1,13 @@
 # Hero changes by patch
 
-The [Omeda archive](https://www.predecessorgame.com/en-US/news/patch-notes) documents changes to individual abilities and hero attributes. This extraction covers 75 versions through [1.19.1](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.19.1). Each entry links to its source through the version index in its own file.
+The [Omeda archive](https://www.predecessorgame.com/en-US/news/patch-notes) documents changes to individual abilities and hero attributes. This extraction covers 80 versions through [1.19.1](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.19.1). Each entry links to its source through the version index in its own file.
 
 | File | Version range | Versions | Entries | Entries with both values |
 | --- | --- | ---: | ---: | ---: |
 | [patch-history.json](patch-history.json) | 1.12–1.19.1 | 19 | 4,155 | 3,620 |
-| [history-legacy.json](history-legacy.json) | 0.2–1.11.2 | 56 | 5,314 | 5,202 |
+| [history-legacy.json](history-legacy.json) | 0.2–1.11.2 | 61 | 5,453 | 5,291 |
+
+[All published articles](archive.md) and [flagged discrepancies](continuity.md) have a separate audit. These files contain 9,608 curated hero records. The additional 139 records cover [0.2.2](https://www.predecessorgame.com/en-US/news/patch-notes/predecessor-hotfix-v0-2-2), [0.4.3](https://www.predecessorgame.com/en-US/news/patch-notes/predecessor-patch-v0-4-3), [0.4.4](https://www.predecessorgame.com/en-US/news/patch-notes/predecessor-hotfix-v-0-4-4), two early embedded tables and Aurora’s launch. For rows with `source`, use that URL ahead of the version link. The 64 rows marked `confidence: community` use Wiki.gg because the original embedded tables could not be read. They remain historical observations.
 
 Across both files, every one of the 57 [heroes](heroes.json) has at least one recorded number for each of the six [ability slots](abilities.md). A slot may have only a historical cooldown or an old launch value. The records alone cannot reconstruct every live coefficient. See [hero stats](hero-stats.md) and [the Murdock and Grux calculations](examples.md) for the assumptions behind the item preview.
 

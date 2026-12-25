@@ -9,7 +9,7 @@ function signals(db, players) {
     const tags = new Map()
     for (const entry of [hero, ...gear]) {
       if (!entry) continue
-      const label = hero && entry !== hero ? hero.name + ' · ' + entry.name : entry.name
+      const label = hero && entry !== hero ? `${hero.name} · ${entry.name}` : entry.name
       for (const tag of entry.tags) tags.set(tag, {label, gear: entry !== hero})
     }
     for (const [tag, source] of tags) {
@@ -52,26 +52,26 @@ export function suggestHeroes(db, match) {
     const tank = enemy('tank').count ? enemy('tank') : enemy('health')
     const mobile = enemy('mobile')
     const poke = enemy('poke')
-    fit(dive.count && has('peel'), 3 + dive.count, 'Peel when ' + dive.label + ' dives in.')
-    fit(dive.count && has('mobile'), 2.5, 'Stay out of reach when ' + dive.label + ' dives.')
-    fit(mobile.count && has('cc'), 2 + mobile.count, 'Use control to pin down ' + mobile.label + '.')
+    fit(dive.count && has('peel'), 3 + dive.count, `Peel when ${dive.label} dives in.`)
+    fit(dive.count && has('mobile'), 2.5, `Stay out of reach when ${dive.label} dives.`)
+    fit(mobile.count && has('cc'), 2 + mobile.count, `Use control to pin down ${mobile.label}.`)
     fit(tank.count && (has('shred') || has('attacks')), (has('shred') ? 3 : 1) + tank.count,
-      'Keep pressure on ' + tank.label + ' in longer fights.')
+      `Keep pressure on ${tank.label} in longer fights.`)
     fit(poke.count && (has('engage') || has('dive')), 2 + poke.count,
-      'Close the gap on ' + poke.label + ' before the next volley.')
+      `Close the gap on ${poke.label} before the next volley.`)
     fit(enemy('burst').count && (has('tank') || has('shield')), 2.5,
-      'Absorb the opening burst from ' + enemy('burst').label + '.')
+      `Absorb the opening burst from ${enemy('burst').label}.`)
     fit(enemy('scaling').count && (has('burst') || has('poke')), 1.8,
-      'Pressure ' + enemy('scaling').label + ' before they scale.')
+      `Pressure ${enemy('scaling').label} before they scale.`)
     fit(allies('physical').count >= 2 && !allies('magical').count && has('magical'), 3,
       'Add magic damage to a physical lineup.')
     fit(allies('magical').count >= 2 && !allies('physical').count && has('physical'), 3,
       'Add physical damage to a magic-heavy lineup.')
-    fit(allies('attacks').count && has('peel'), 2.3, 'Keep ' + allies('attacks').label + ' free to attack.')
-    fit(allies('cc').count && has('burst'), 2, 'Follow ' + allies('cc').label + '’s control with burst damage.')
+    fit(allies('attacks').count && has('peel'), 2.3, `Keep ${allies('attacks').label} free to attack.`)
+    fit(allies('cc').count && has('burst'), 2, `Follow ${allies('cc').label}’s control with burst damage.`)
     fit(allies('poke').count && !allies('tank').count && has('tank'), 2,
-      'Hold the front line for ' + allies('poke').label + '.')
-    fit(allies('allyHeal').count && has('attacks'), 1.5, 'Stay in the fight with healing from ' + allies('allyHeal').label + '.')
+      `Hold the front line for ${allies('poke').label}.`)
+    fit(allies('allyHeal').count && has('attacks'), 1.5, `Stay in the fight with healing from ${allies('allyHeal').label}.`)
     candidates.push({entry, reason, score})
   }
   return candidates.sort(rank)
@@ -144,19 +144,19 @@ function evaluateItems(db, match, slot = -1) {
       const overlap = ['antiheal','antiShield'].includes(response) && allies(response).count
       const strength = weight + Math.min(source.count - 1, 3) * 1.6 + (source.gear ? 2 : 0)
       const preferred = db.strategy.antiheal[build] === entry.id && response === 'antiheal' ? 1 : 0
-      add(response, overlap ? strength * 0.2 : strength + preferred, action + ' vs ' + source.label + '.')
+      add(response, overlap ? strength * 0.2 : strength + preferred, `${action} vs ${source.label}.`)
     }
     if (has('shred') && allies('physical').count && has('physical')) {
-      add('shred', 4.5, 'Soften targets for ' + allies('physical').label + '.', 'Synergy')
+      add('shred', 4.5, `Soften targets for ${allies('physical').label}.`, 'Synergy')
     }
     if (entry.id === 'marshal' && allies('attacks').count) {
-      add('attacks', 6, 'Speed up attacks for ' + allies('attacks').label + '.', 'Synergy')
+      add('attacks', 6, `Speed up attacks for ${allies('attacks').label}.`, 'Synergy')
     }
     if ((has('peel') || (has('shield') && build === 'enchanter')) && allies('attacks').count) {
-      add('peel', 4, 'Protect ' + allies('attacks').label + ' while they attack.', 'Synergy')
+      add('peel', 4, `Protect ${allies('attacks').label} while they attack.`, 'Synergy')
     }
     if (has('burst') && allies('cc').count) {
-      add('burst', 4, 'Follow up on control from ' + allies('cc').label + '.', 'Synergy')
+      add('burst', 4, `Follow up on control from ${allies('cc').label}.`, 'Synergy')
     }
     for (const [signal, effect, text] of [
       ['attacks','onHit','Add damage to repeated hits'],
@@ -174,7 +174,7 @@ function evaluateItems(db, match, slot = -1) {
       ['health','magicResist','Back up health with magical armor']
     ]) {
       if (has(effect) && owned(signal).count) {
-        add(effect, 3.8, text + ' with ' + owned(signal).label + '.', 'Synergy')
+        add(effect, 3.8, `${text} with ${owned(signal).label}.`, 'Synergy')
       }
     }
     if (hero?.tags.includes('attacks') && has('onHit')) base += 0.6

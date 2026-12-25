@@ -16,7 +16,7 @@ export function abilityChanges(db,p,slot,id,current) {
   const deltas = rows.map(row => {
     const time = row.kind === 'cooldown'
     const name = db.abilities[p.hero][row.slot].name
-    const extra = time ? ' cooldown' : rows.filter(r=>r.slot === row.slot && r.kind !== 'cooldown').length > 1 || row.kind === 'heal' || row.kind === 'buff' || row.kind === 'shield' ? ' · ' + row.label : ''
+    const extra = time ? ' cooldown' : rows.filter(r=>r.slot === row.slot && r.kind !== 'cooldown').length > 1 || row.kind === 'heal' || row.kind === 'buff' || row.kind === 'shield' ? ` · ${row.label}` : ''
     const label = esc(name + extra) + (row.partial ? '*' : '')
     if (row.fromRange) return `<span>${label} <b>${interval(row.fromRange)} → ${interval(row.toRange)}</b></span>`
     const diff = row.to - row.from
@@ -28,7 +28,7 @@ export function abilityChanges(db,p,slot,id,current) {
   const hasExtras = key => db.modifiers[key]?.some(r => r.scope === 'ability' && (r.minMultiplier || r.flat != null))
   if (hasExtras(id) || hasExtras(old) || p.items.includes('entropy')) {
     const specials = build => specialEffects(build).map(e => e.amount != null
-      ? e.name + ' +' + number(e.amount) + ' per eligible hit' : e.name + ' +10–20% ability damage')
+      ? `${e.name} +${number(e.amount)} per eligible hit` : `${e.name} +10–20% ability damage`)
     const before = specials(buildStats(db,p))
     const after = specials(buildStats(db,replaced(p,slot,id)))
     for (const extra of after) if (!before.includes(extra)) deltas.push(`<span class="gain">${esc(extra)}</span>`)
@@ -58,7 +58,7 @@ function equation(db, row) {
     row.factor === 1 ? expression : `(${expression}) × ${number(row.factor)}`
   const vs = row.vs ? `<p class="after-armor">After ${number(row.vs.armor)} effective armor · <b>${partial?'+':''}${interval((row.range ?? [value]).map(n=>n*row.vs.ratio))}</b></p>` : ''
   return `<div class="equation" data-output="${kind}">
-    <div><span>${row.augment ? esc(row.augment)+' · ' : ''}${esc(label)}${kind === 'buff' ? '' : ' · ' + tag(kind)}</span>
+    <div><span>${row.augment ? `${esc(row.augment)} · ` : ''}${esc(label)}${kind === 'buff' ? '' : ` · ${tag(kind)}`}</span>
       <b>${partial ? '+' : ''}${row.range ? interval(row.range) : number(value)}</b></div>
     <p>${partial ? 'Known terms only · ' : ''}${esc(computed)} ${[row.source,...(row.also ?? [])].map(s=>sourceLink(db,s)).join(" ")}</p>
     ${row.rateScaling ? `<p>${terms[0].baseRate}% plus ${row.rateScaling.points} percentage points per ${row.rateScaling.per} ${attributes[row.rateScaling.field]}.</p>` : ''}
@@ -85,7 +85,7 @@ function skill(db,p,slot,rows) {
     <div class="skill-title">${art(info)}<div><small>${abilities[slot]}</small><h3>${esc(info.name)}</h3></div>${select}</div>
     <p class="reason">${esc(info.hint)}</p>
     ${cooldown || cost ? `<div class="timing">
-      ${cooldown ? `<span>Cooldown ${cooldown.start !== cooldown.value ? number(cooldown.start) + ' → ' : ''}${number(cooldown.value)}s ${sourceLink(db,cooldown.source)}</span>` : ''}
+      ${cooldown ? `<span>Cooldown ${cooldown.start !== cooldown.value ? `${number(cooldown.start)} → ` : ''}${number(cooldown.value)}s ${sourceLink(db,cooldown.source)}</span>` : ''}
       ${cost ? `<span>Cost ${cost.values[rank-1] ?? cost.values[0]} ${sourceLink(db,cost.version)}</span>` : ''}
     </div>` : ''}
     ${skillTravel(db,p,slot)}
@@ -101,10 +101,10 @@ export function kit(db, p) {
     <div class="row">${title('spark','Abilities')}<a href="#stats">Stats ↑</a></div>
     <p class="reason">Set each rank independently. The first value is before defenses. A leading + shows only the verified part of a formula.</p>
     ${p.target?`<p class="reason">Armor estimates use ${esc(p.target.hero.name)}’s recorded build. Shields, other damage reductions and negative armor are excluded.</p>`:''}
-    ${specialEffects(build).map(r=>`<p class="bonus-event">${esc(r.name)} · ${r.amount == null ? esc(r.text) + ' Active damage shows the full range where applicable. The exact curve is unknown.' :
-      '+' + number(r.amount) + ' damage per eligible ability hit, once per target every ' + r.intervalSeconds + 's.'}</p>`).join('')}
+    ${specialEffects(build).map(r=>`<p class="bonus-event">${esc(r.name)} · ${r.amount == null ? `${esc(r.text)} Active damage shows the full range where applicable. The exact curve is unknown.` :
+      `+${number(r.amount)} damage per eligible ability hit, once per target every ${r.intervalSeconds}s.`}</p>`).join('')}
     ${Object.keys(abilities).map(slot => skill(db,p,slot,rows.filter(r=>r.slot === slot))).join('')}
-    <div class="source">${link(hero.url,hero.name + ' on Predecessor')}</div>
+    <div class="source">${link(hero.url,`${hero.name} on Predecessor`)}</div>
   </section>`
 }
 
@@ -131,7 +131,7 @@ export function scaleSummary(db,p) {
     <p>These are direct ratios at the selected ranks. Total physical power includes bonus power. Damage multipliers and separate item hits come later.</p>
     <div class="ratios">${fields.map(key=>`<div><h3>${esc(attributes[key])}</h3>
       ${rows.flatMap(row=> (row.terms ?? []).filter(t=>t.field===key).map(t=>`<div>
-        <span>${esc(db.abilities[p.hero][row.slot].name)} · ${esc(row.label)}</span><b>${row.step ? '1 per ' + row.step : Number(t.rate.toFixed(5)) + '%'}</b>
+        <span>${esc(db.abilities[p.hero][row.slot].name)} · ${esc(row.label)}</span><b>${row.step ? `1 per ${row.step}` : `${Number(t.rate.toFixed(5))}%`}</b>
       </div>`)).join('')}
       ${rows.filter(r=>r.rateScaling?.field===key).map(r=>`<div>
         <span>${esc(r.label)} · ${esc(attributes[r.terms[0].field])}</span><b>+${r.rateScaling.points} pp per ${r.rateScaling.per}</b>

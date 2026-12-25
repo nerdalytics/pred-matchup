@@ -5,7 +5,7 @@ import {catalog,newMatch,player,conflicts} from '../match.js'
 import {suggestItems} from '../advice.js'
 import {render,details} from '../view.js'
 
-const data = name => JSON.parse(readFileSync(new URL('../data/'+name+'.json',import.meta.url)))
+const data = name => JSON.parse(readFileSync(new URL(`../data/${name}.json`,import.meta.url)))
 const db = catalog(...['heroes','items','eternals','strategy','hero-stats','item-stats',
   'abilities','scaling','modifiers','timings','blessings','augments','bat','movement','mobility'].map(data))
 function match() {

@@ -8,7 +8,7 @@ import {esc, art, selected, title, control} from './ui.js'
 import {icon} from './icons.js'
 
 export const who = seat => seat === 'trial' ? 'Test build' : seat === 0 ? 'You' :
-  seat < 5 ? 'Ally ' + seat : 'Enemy ' + (seat - 4)
+  seat < 5 ? `Ally ${seat}` : `Enemy ${seat - 4}`
 
 export function levelSelect(p) {
   return `<label class="level">Level
@@ -25,7 +25,7 @@ export function inventory(db, p, showEternal = true) {
       <div class="specials">${showEternal ? special('eternal', db.eternals.get(p.eternal)) : levelSelect(p)}${special('crest', db.items.get(p.crest))}</div>
       <div class="gear">${p.items.map((id, i) => {
         const item = db.items.get(id)
-        const label = 'Item ' + (i + 1) + (item ? ' · ' + item.name : '')
+        const label = `Item ${i + 1}${item ? ` · ${item.name}` : ''}`
         return `<button data-slot="${i}" title="${esc(label)}" aria-label="${esc(label)}">${item ? art(item) : icon('plus')}</button>`
       }).join('')}</div>
     </div>`
@@ -33,7 +33,7 @@ export function inventory(db, p, showEternal = true) {
 
 export function estimate(db, p) {
   const hero = db.heroes.get(p.hero)
-  return `<span class="estimate">${hero ? esc(hero.name) + ' · Level ' + p.level : 'Equipment only'} · Raw estimates · * Partial scaling</span>`
+  return `<span class="estimate">${hero ? `${esc(hero.name)} · Level ${p.level}` : 'Equipment only'} · Raw estimates · * Partial scaling</span>`
 }
 
 const signed = (key, value) => `<b class="${value > 0 ? 'gain' : 'loss'}">${format(key, value, true)}</b>`
@@ -86,7 +86,7 @@ export function profile(db, m, recent) {
       ${control('Browse heroes', 'browse')}
     </div>
     <div class="row context"><p class="reason">${trial ? 'Test build · Separate from your match' :
-      'Editing the match build for ' + (seat === 0 ? 'your hero' : who(seat)) + '.'}</p>
+      `Editing the match build for ${seat === 0 ? 'your hero' : who(seat)}.`}</p>
       ${trial && (p.crest || p.items.some(Boolean)) ? '<button data-do="clearTrial" class="link">Clear items</button>' : ''}</div>
     ${inventory(db, p, false)}
     ${recentChanges(recent)}

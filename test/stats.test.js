@@ -25,7 +25,7 @@ test('each hero has a stat profile at every level and six named, illustrated abi
     assert.ok(row.base.health > 0 && row.growth.health > 0)
     for (let level = 1; level <= 18; level++) {
       for (const [key, value] of Object.entries(baseStats(row,level))) {
-        assert.ok(stats[key] && Number.isFinite(value), id + ' ' + key)
+        assert.ok(stats[key] && Number.isFinite(value), `${id} ${key}`)
       }
     }
     assert.deepEqual(Object.keys(skills[id]).sort(), Object.keys(abilities).sort())
@@ -36,7 +36,7 @@ test('each hero has a stat profile at every level and six named, illustrated abi
       const row = skills[id][key]
       assert.ok(row.name.trim() && row.hint.trim())
       assert.match(row.image, /^https:\/\//)
-      assert.ok(html.includes('data-ability="' + key + '"') && html.includes('<small>' + label + '</small>'))
+      assert.ok(html.includes(`data-ability="${key}"`) && html.includes(`<small>${label}</small>`))
     }
   }
   assert.equal(skills.murdock.primary.name, 'Static Trap')
@@ -49,7 +49,7 @@ test('each shop item and crest has known bonuses in supported units', () => {
   assert.deepEqual(Object.keys(itemStats).sort(), [...db.items.keys()].sort())
   for (const [id, values] of Object.entries(itemStats)) {
     assert.ok(Object.keys(values).length)
-    for (const [key, value] of Object.entries(values)) assert.ok(stats[key] && Number.isFinite(value), id + ' ' + key)
+    for (const [key, value] of Object.entries(values)) assert.ok(stats[key] && Number.isFinite(value), `${id} ${key}`)
   }
 })
 

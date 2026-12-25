@@ -1,0 +1,222 @@
+import {catalog, newMatch, restore, mirrors, player} from './match.js'
+import {render, picker, results, dialogHead, details} from './view.js'
+import {icon} from './icons.js'
+
+const app = document.querySelector('#app')
+const dialog = document.querySelector('#dialog')
+const status = document.querySelector('#status')
+const storageKey = 'pred-matchup-v1'
+let db, match, target, focusAfterClose, timer
+
+document.querySelectorAll('[data-icon]').forEach(node => {
+  node.innerHTML = icon(node.dataset.icon, node.closest('footer') ? 13 : 20)
+})
+document.addEventListener('error', event => {
+  if (event.target.matches?.('.art img')) event.target.hidden = true
+}, true)
+
+function notify(message) {
+  clearTimeout(timer)
+  status.textContent = message
+  timer = setTimeout(() => { status.textContent = '' }, 2500)
+}
+
+function draw(focus) {
+  app.innerHTML = render(db, match)
+  if (focus) app.querySelector(focus)?.focus({preventScroll: true})
+}
+
+function update(message = '', focus = focusAfterClose) {
+  if (dialog.open) dialog.close()
+  try { localStorage.setItem(storageKey, JSON.stringify(match)) }
+  catch { message = 'Storage unavailable. Keep this tab open.' }
+  draw(focus)
+  if (message) notify(message)
+  focusAfterClose = null
+}
+
+function open(html, wide = false) {
+  dialog.classList.toggle('wide', wide)
+  dialog.innerHTML = html
+  if (!dialog.open) dialog.showModal()
+  dialog.scrollTop = 0
+}
+
+function confirmChange(heading, message, action, confirm) {
+  open(dialogHead(heading) + `<div class="info"><p>${message}</p>
+    <div class="actions"><button class="secondary" data-do="close">Cancel</button>
+    <button class="primary" data-do="${action}">${confirm}</button></div></div>`)
+}
+
+function filterResults() {
+  const box = dialog.querySelector('#options')
+  const query = dialog.querySelector('#query').value
+  const filter = dialog.querySelector('[data-filter][aria-pressed=true]')?.dataset.filter ?? 'All'
+  box.innerHTML = results(db, match, target, query, filter)
+  box.scrollTop = 0
+}
+
+function choose(type, seat, slot) {
+  target = {type, seat, slot}
+  focusAfterClose = type === 'ban' ? `[data-ban="${seat}"]` :
+    type === 'hero' ? `[data-seat="${seat}"]` : `[data-slot="${slot ?? type}"]`
+  open(picker(db, match, target), true)
+  filterResults()
+  // Keep the iPhone keyboard closed until the search field is tapped.
+}
+
+function chooseHero(seat, id) {
+  const p = match.players[seat]
+  if (p.hero && p.hero !== id && (p.crest || p.eternal || p.items.some(Boolean))) {
+    target = {seat, id}
+    confirmChange('Clear this build?', 'Changing this hero will remove their Eternal, crest and items.', 'replace', 'Clear build')
+    return
+  }
+  p.hero = id
+  update(id ? db.heroes.get(id).name + ' selected' : 'Hero removed', `[data-seat="${seat}"]`)
+}
+
+function assign(id) {
+  const {type, seat, slot} = target
+  if (type === 'hero') return chooseHero(seat, id)
+  const p = match.players[seat]
+  if (type === 'ban') match.bans[seat] = id
+  else if (type === 'item') p.items[slot] = id
+  else p[type] = id
+  update()
+}
+
+function changeMode(mode) {
+  match.mode = mode
+  if (mode !== 'Ranked') match.bans.fill('')
+  update('', '#mode')
+}
+
+function help() {
+  open(dialogHead('How to use Pred Matchup') + `<div class="info">
+    <h3>Draft</h3><p>Choose your role, then tap a suggestion to pick it. Use the + slots to add heroes in any order. Tap a portrait to change or remove it.</p>
+    <p>Ranked tracks two confirmed bans per team and blocks mirror picks. Standard and Other allow opposing teams to share a hero and have no bans.</p>
+    <h3>In game</h3><p>Select a player to edit their Eternal, crest and items. You can fill in equipment even before you know the hero. Tap a suggested item to see its effect and add it to your build.</p>
+    <h3>Why these picks?</h3><p>Suggestions start with your role. Your hero sets the build type. Enemy healing, armor and other threats raise matching counters. Ally abilities and purchases affect which gaps to fill. No other player’s role is assumed.</p>
+    <p>These are tactical suggestions, not win-rate predictions. Check item conditions before buying. Gold is the full shop price.</p>
+    <h3>Match data</h3><p>This browser saves your match locally. Images load from external sites. Use Reset to start over.</p>
+    <p>Unofficial fan project. Predecessor and game art belong to their respective owners. No affiliation with Omeda Studios.</p>
+    <a target="_blank" rel="noopener" href="https://github.com/nerdalytics/pred-matchup/tree/main/data">View data and sources ↗</a></div>`)
+}
+
+function action(name) {
+  switch (name) {
+    case 'close': return dialog.close()
+    case 'heroes': return choose('hero', 0)
+    case 'editHero': return choose('hero', match.active)
+    case 'mine':
+      match.active = 0
+      update('', '[data-seat="0"]')
+      return app.querySelector('.equipment').scrollIntoView({block: 'nearest'})
+    case 'reset': {
+      const {mode, role} = match
+      match = {...newMatch(), mode, role}
+      update('Match reset')
+      return window.scrollTo(0, 0)
+    }
+    case 'replace':
+      match.players[target.seat] = player(target.id)
+      return update()
+    case 'switch': return changeMode(target.mode)
+  }
+}
+
+document.querySelector('#help').onclick = help
+document.querySelector('#reset').onclick = () => {
+  if (match) confirmChange('Reset match?', 'Clear both teams, all bans and equipment. Keep your role and mode.', 'reset', 'Reset match')
+}
+
+app.addEventListener('change', event => {
+  if (event.target.id !== 'mode') return
+  const mode = event.target.value
+  event.target.value = match.mode
+  const duplicates = mirrors(match)
+  if (mode === 'Ranked' && duplicates.length) {
+    open(dialogHead('Mirror picks') + `<div class="info"><p>Ranked requires unique heroes. Change one pick for ${duplicates.map(id => db.heroes.get(id).name).join(', ')} first.</p><button class="primary" data-do="close">Back to match</button></div>`)
+    return
+  }
+  if (match.bans.some(Boolean)) {
+    target = {mode}
+    confirmChange('Remove bans?', mode + ' has no bans. Your teams and equipment will stay in place.', 'switch', 'Switch mode')
+  } else changeMode(mode)
+})
+
+app.addEventListener('click', event => {
+  const button = event.target.closest('button')
+  if (!button) return
+  const data = button.dataset
+  if (data.do) return action(data.do)
+  if (data.view) {
+    match.view = data.view
+    if (match.view === 'In game') match.active = 0
+    return update('', `[data-view="${data.view}"]`)
+  }
+  if (data.role) {
+    match.role = data.role
+    return update('', `[data-role="${data.role}"]`)
+  }
+  if (data.pick) return chooseHero(0, data.pick)
+  if (data.ban != null) return choose('ban', +data.ban)
+  if (data.seat != null) {
+    const n = Number(data.seat)
+    if (match.view === 'Draft' || match.active === n) return choose('hero', n)
+    match.active = n
+    return update('', `[data-seat="${n}"]`)
+  }
+  if (data.slot != null) {
+    if (['eternal','crest'].includes(data.slot)) return choose(data.slot, match.active)
+    return choose('item', match.active, Number(data.slot))
+  }
+  if (data.details) {
+    target = {id: data.details}
+    return open(details(db, match, data.details))
+  }
+})
+
+dialog.addEventListener('input', filterResults)
+dialog.addEventListener('click', event => {
+  if (event.target === dialog) {
+    const r = dialog.getBoundingClientRect()
+    if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close()
+    return
+  }
+  const button = event.target.closest('button')
+  if (!button || button.disabled) return
+  const data = button.dataset
+  if (data.do) return action(data.do)
+  if (data.filter) {
+    dialog.querySelectorAll('[data-filter]').forEach(b => b.setAttribute('aria-pressed', b === button))
+    return filterResults()
+  }
+  if (data.value != null) return assign(data.value)
+  if (data.buy != null) {
+    match.players[0].items[+data.buy] = target.id
+    match.active = 0
+    match.view = 'In game'
+    update(db.items.get(target.id).name + ' added to your build', `[data-slot="${data.buy}"]`)
+    app.querySelector('.equipment').scrollIntoView({block:'nearest'})
+  }
+})
+
+async function start() {
+  const data = await Promise.all(['heroes', 'items', 'eternals', 'strategy'].map(async name => {
+    const response = await fetch('./data/' + name + '.json')
+    if (!response.ok) throw new Error('Failed to load ' + name)
+    return response.json()
+  }))
+  db = catalog(...data)
+  let saved
+  try { saved = JSON.parse(localStorage.getItem(storageKey)) } catch { /* Use an empty match. */ }
+  match = restore(db, saved)
+  draw()
+}
+
+start().catch(error => {
+  console.error(error)
+  app.innerHTML = '<p>Couldn’t load the match data. Check your connection and <a href="./">try again</a>.</p>'
+})

@@ -1,0 +1,114 @@
+[
+  {
+    "id": "aion",
+    "name": "Aion",
+    "tags": ["poke", "scaling"],
+    "hint": "Casting restores mana over time. Ability damage against heroes earns gold.",
+    "image": "https://d3tyjtqxpxwenc.cloudfront.net/kVgp1B/Web_Banner_Eternal_Aion_8b9d71e5fe.png"
+  },
+  {
+    "id": "demiurge",
+    "name": "Demiurge",
+    "tags": ["scaling"],
+    "hint": "Boosts item stats and damage from item effects.",
+    "image": "https://d3tyjtqxpxwenc.cloudfront.net/kVgp1B/Web_Banner_Eternal_Demiurge_cc84e7bef7.png"
+  },
+  {
+    "id": "exarch",
+    "name": "Exarch",
+    "tags": ["attacks", "magical"],
+    "hint": "Heals and shields give the recipient faster attacks and extra magic damage on hit.",
+    "image": "https://d3tyjtqxpxwenc.cloudfront.net/kVgp1B/Web_Banner_Eternal_Exarch_b2793ff27d.png"
+  },
+  {
+    "id": "idrisil",
+    "name": "Idrisil",
+    "tags": ["armor", "magicResist", "shield"],
+    "hint": "Grants both armor types until health drops below 30%, then grants a shield.",
+    "image": "https://d3tyjtqxpxwenc.cloudfront.net/kVgp1B/Web_Banner_Eternal_Idrisil_7344ed47ad.png"
+  },
+  {
+    "id": "knell",
+    "name": "Knell",
+    "tags": ["shred", "armor", "magicResist"],
+    "hint": "Attacks and abilities strip both armor types from heroes and steal a share.",
+    "image": "https://d3tyjtqxpxwenc.cloudfront.net/kVgp1B/Web_Banner_Eternal_Knell_e5e989b678.png"
+  },
+  {
+    "id": "krix",
+    "name": "Krix",
+    "tags": ["health", "heal", "scaling"],
+    "hint": "Periodically, hitting a hero with a basic attack deals true damage, heals and adds max health.",
+    "image": "https://d3tyjtqxpxwenc.cloudfront.net/kVgp1B/Web_Banner_Eternal_Krix_d531f71e88.png"
+  },
+  {
+    "id": "lotus",
+    "name": "Lotus",
+    "tags": ["scaling"],
+    "hint": "Grants a random stat bonus every two minutes and on takedowns.",
+    "image": "https://d3tyjtqxpxwenc.cloudfront.net/kVgp1B/Web_Banner_Eternal_Lotus_c2ac2ad5ea.png"
+  },
+  {
+    "id": "marrow",
+    "name": "Marrow",
+    "tags": ["heal"],
+    "hint": "Hero damage restores health. The lower the wearer's health, the stronger the healing.",
+    "image": "https://d3tyjtqxpxwenc.cloudfront.net/kVgp1B/Web_Banner_Eternal_Marrow_6e528df91a.png"
+  },
+  {
+    "id": "nihil",
+    "name": "Nihil",
+    "tags": ["armor", "magicResist", "scaling"],
+    "hint": "Power and armor build up during extended fights. Levels and takedowns amplify the gains.",
+    "image": "https://d3tyjtqxpxwenc.cloudfront.net/kVgp1B/Web_Banner_Eternal_nihil_184c138d3e.png"
+  },
+  {
+    "id": "pilow",
+    "name": "Pilow",
+    "tags": ["peel"],
+    "hint": "Casting abilities reduces the damage nearby enemies deal. The effect stacks.",
+    "image": "https://d3tyjtqxpxwenc.cloudfront.net/kVgp1B/patch_note_img_013_55dd373758.png"
+  },
+  {
+    "id": "satariel",
+    "name": "Satariel",
+    "tags": ["attacks", "burst"],
+    "hint": "Trades max health for power and attack speed. Takedowns deepen the trade until death.",
+    "image": "https://d3tyjtqxpxwenc.cloudfront.net/kVgp1B/patch_note_img_015_eeb7218dcf.png"
+  },
+  {
+    "id": "thraex",
+    "name": "Thraex",
+    "tags": ["attacks"],
+    "hint": "Basic attacks mark one hero. The wearer deals more damage to them and takes less in return.",
+    "image": "https://d3tyjtqxpxwenc.cloudfront.net/kVgp1B/Web_Banner_Eternal_Thraex_18f4d29e14.png"
+  },
+  {
+    "id": "vermis",
+    "name": "Vermis",
+    "tags": ["attacks", "physical"],
+    "hint": "Three quick basic attacks against the same hero trigger extra physical damage.",
+    "image": "https://d3tyjtqxpxwenc.cloudfront.net/kVgp1B/Web_Banner_Eternal_Vermis_9e7d50c869.png"
+  },
+  {
+    "id": "vesh",
+    "name": "Vesh",
+    "tags": ["poke", "scaling"],
+    "hint": "Ability hits on heroes deal extra damage over time that scales with match duration.",
+    "image": "https://d3tyjtqxpxwenc.cloudfront.net/kVgp1B/Web_Banner_Eternal_Vesh_b7e94a4f82.png"
+  },
+  {
+    "id": "weald",
+    "name": "Weald",
+    "tags": ["burst", "attacks"],
+    "hint": "Hitting a hero below 30% health fires a volley that deals true damage and applies on-hit effects.",
+    "image": "https://d3tyjtqxpxwenc.cloudfront.net/kVgp1B/Eternals_Weald_e34b7fa6ca.png"
+  },
+  {
+    "id": "xyris",
+    "name": "Xyris",
+    "tags": ["scaling"],
+    "hint": "Grants extra damage that grows with unit kills, up to a cap.",
+    "image": "https://d3tyjtqxpxwenc.cloudfront.net/kVgp1B/Web_Banner_Eternal_Xyris_b3090a8d6e.png"
+  }
+]

@@ -71,6 +71,7 @@ test('new articles are reported without fetching untrusted links or writing them
   const { calls, result } = fixtures({ home: () => response(index.replace('test-5', key)) })
   const report = await result
   assert.deepEqual(report.newArticles, [key])
+  assert.deepEqual(report.newUrls, [`https://www.predecessorgame.com/en-US/news/patch-notes/${key}`])
   assert.equal(calls.length, 11)
   assert.equal(report.failed, true)
   assert.doesNotMatch(summary(report), /new-patch/)

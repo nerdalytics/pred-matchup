@@ -8,6 +8,7 @@ on:
       - package.json
       - package-lock.json
       - scripts/monitor.mjs
+      - scripts/patch-issues.mjs
       - data/archive.json
       - data/evidence.json
       - data/live-articles.json
@@ -27,6 +28,9 @@ concurrency:
 
 jobs:
   compare:
+    permissions:
+      contents: read
+      issues: read
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -41,6 +45,11 @@ jobs:
         run: npm ci --ignore-scripts --omit=optional --no-audit --no-fund
       - name: Check archive and compare published numbers
         run: node scripts/monitor.mjs
+      - name: Preview issue deduplication including the most recent article
+        if: always() && github.event_name == 'pull_request' && github.repository == 'nerdalytics/pred-matchup'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/patch-issues.mjs --preview
       - name: Keep the comparison for review
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -49,3 +58,31 @@ jobs:
           path: reports/monitor.json
           retention-days: 14
           if-no-files-found: error
+
+  review:
+    needs: compare
+    if: >-
+      !cancelled() && github.repository == 'nerdalytics/pred-matchup' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: patch-monitor
+          path: reports
+      - name: Open a review issue for each untracked patch or edit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/patch-issues.mjs --publish

@@ -34,3 +34,13 @@ Each `gaps` entry pairs an extract line with an unreadable element type. This in
 5. Run `npm run audit:patches` to write `reports/patch-audit.json`. Inspect source links, missing labels, and [discontinuities](continuity.md). Expected data or finding changes fail the baseline check until you run `node scripts/patch-audit.mjs --record` and review the diff of [audit.json](audit.json). A recorded discrepancy stays visible until reconciled. Finally run `npm run ci`.
 
 The [verification workflow](../.github/workflows/check.yml) saves the detailed report as `patch-audit` for 14 days. The checks run offline after dependency installation. The separate scheduled comparison reads Omeda and cannot change the site.
+
+## Patch review issues
+
+The [monitor](../.github/workflows/monitor.yml) checks daily at 07:27 UTC, on pushes to main and on manual runs. Detection follows the public archive, regardless of release cadence. A new link, edited article or changed gameplay heading triggers review. Check hotfixes and bug fixes even when no numbers changed. For example, [1.19.1](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.19.1) corrected the duration of Mesmerized.
+
+The [issue job](../scripts/patch-issues.mjs) runs on main even when a detected change makes the comparison fail. It reads only the report from that run and can write issues. Pull requests preview the result with read-only permissions. An open issue marked with the same source URL prevents duplicates. Closing it suppresses that revision. A different edit to the indexed article can open another review. The automation leaves issue text and manual checklists intact. Download failures and extraction gaps appear in the report without raising a patch issue.
+
+## Publishing
+
+The [release workflow](../.github/workflows/check.yml) stages public files, runs both browser tests against them and checks the live homepage, archive and audit snapshot. With GitHub Actions selected as the Pages source, only a successful verification on main can deploy that staged site. While the Pages source is a branch, GitHub publishes directly and the workflow checks the result afterward.

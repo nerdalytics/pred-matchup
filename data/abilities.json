@@ -1,0 +1,1826 @@
+{
+  "adele": {
+    "passive": {
+      "name": "Crown of Thorns",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Adele_passive.webp",
+      "hint": "Mark heroes so allies deal extra true damage."
+    },
+    "basic": {
+      "name": "Acacia",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Adele_basic.webp",
+      "hint": "Melee strike with bonus true damage."
+    },
+    "primary": {
+      "name": "Royal Flourish",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Adele_primary.webp",
+      "hint": "Spin to mesmerize enemies, then slam forward."
+    },
+    "secondary": {
+      "name": "Iron Rose",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Adele_secondary.webp",
+      "hint": "Reduce incoming damage and tether nearby targets."
+    },
+    "alternative": {
+      "name": "Imperial Lash",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Adele_alternate.webp",
+      "hint": "Root targets in a line and dash to the farthest one."
+    },
+    "ultimate": {
+      "name": "Queen’s Garden",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Adele_ultimate.webp",
+      "hint": "Ground enemies in a thorn field that punishes movement."
+    }
+  },
+  "akeron": {
+    "passive": {
+      "name": "Pact of the Devourer",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Akeron_passive.webp",
+      "hint": "Build Hunger to improve healing and awaken stronger abilities."
+    },
+    "basic": {
+      "name": "Flay",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Akeron_basic.webp",
+      "hint": "Melee basic attack."
+    },
+    "primary": {
+      "name": "Hellfire",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Akeron_primary.webp",
+      "hint": "Send out a floating eye that fires slowing projectiles."
+    },
+    "secondary": {
+      "name": "Web Lash",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Akeron_secondary.webp",
+      "hint": "Root a target or attach to terrain for a diving attack."
+    },
+    "alternative": {
+      "name": "Crushing Maw",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Akeron_alternate.webp",
+      "hint": "Bite enemies in a cone and recover health."
+    },
+    "ultimate": {
+      "name": "Consume",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Akeron_ultimate.webp",
+      "hint": "Pull enemies into a bite that executes low-health heroes."
+    }
+  },
+  "argus": {
+    "passive": {
+      "name": "Disintegrate",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Argus_passive.webp",
+      "hint": "Successive ability hits build extra magic damage."
+    },
+    "basic": {
+      "name": "Arcrune Conduit",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Argus_basic.webp",
+      "hint": "Ranged basic attack."
+    },
+    "primary": {
+      "name": "Dread Nova",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Argus_primary.webp",
+      "hint": "Lob an orb that stuns on impact."
+    },
+    "secondary": {
+      "name": "Ether Crystal",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Argus_secondary.webp",
+      "hint": "Create a slowing storm that pulls enemies in as it ends."
+    },
+    "alternative": {
+      "name": "Particle Shredder",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Argus_alternate.webp",
+      "hint": "Channel homing projectiles at a mana cost per shot."
+    },
+    "ultimate": {
+      "name": "Synaptic Obliterator",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Argus_ultimate.webp",
+      "hint": "Fire long-range beams that hit wounded enemies harder."
+    }
+  },
+  "aurora": {
+    "passive": {
+      "name": "Frozen Simulacrum",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Aurora_passive.webp",
+      "hint": "Double jump to leave a decoy, or build a frost storm by dealing damage."
+    },
+    "basic": {
+      "name": "Shatter",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Aurora_basic.webp",
+      "hint": "Melee attack with extra magic damage."
+    },
+    "primary": {
+      "name": "Glacial Charge",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Aurora_primary.webp",
+      "hint": "Dash along an ice bridge that speeds up allies."
+    },
+    "secondary": {
+      "name": "Hoarfrost",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Aurora_secondary.webp",
+      "hint": "Create an icy ring that roots enemies on contact."
+    },
+    "alternative": {
+      "name": "Boreal Sweep",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Aurora_alternate.webp",
+      "hint": "Slow enemies with a wave of ice that erupts again."
+    },
+    "ultimate": {
+      "name": "Cryoseism",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Aurora_ultimate.webp",
+      "hint": "Freeze enemies and trigger a chain of explosions."
+    }
+  },
+  "bayle": {
+    "passive": {
+      "name": "Berserk",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Bayle_passive.webp",
+      "hint": "Gain attack speed, movement speed and tenacity at low health."
+    },
+    "basic": {
+      "name": "Vigil",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Bayle_basic.webp",
+      "hint": "Chain melee sword attacks."
+    },
+    "primary": {
+      "name": "Cursed Edge",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Bayle_primary.webp",
+      "hint": "Swing three times, knocking enemies up with the last slash."
+    },
+    "secondary": {
+      "name": "Dire Howl",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Bayle_secondary.webp",
+      "hint": "Slow nearby enemies, gain omnivamp and heal after the howl."
+    },
+    "alternative": {
+      "name": "Skull Crusher",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Bayle_alternate.webp",
+      "hint": "Leap and slam to shred armor and mark enemies for pursuit."
+    },
+    "ultimate": {
+      "name": "Kingslayer",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Bayle_ultimate.webp",
+      "hint": "Dash into a hero, launch them and slam them down."
+    }
+  },
+  "boris": {
+    "passive": {
+      "name": "Tesseract Device",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Boris_passive.webp",
+      "hint": "Build canisters on hit to increase attack speed and healing."
+    },
+    "basic": {
+      "name": "Maul",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Boris_basic.webp",
+      "hint": "Melee basic attack."
+    },
+    "primary": {
+      "name": "Detection Protocol",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Boris_primary.webp",
+      "hint": "Mark a nearby hero and follow their scent trail."
+    },
+    "secondary": {
+      "name": "Primeval Roar",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Boris_secondary.webp",
+      "hint": "Frighten enemies into fleeing."
+    },
+    "alternative": {
+      "name": "Chrono Swipe",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Boris_alternate.webp",
+      "hint": "Dash forward with two swipes that apply on-hit effects."
+    },
+    "ultimate": {
+      "name": "Ursine Burst",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Boris_ultimate.webp",
+      "hint": "Grab a hero and slam them down in a slowing shockwave."
+    }
+  },
+  "countess": {
+    "passive": {
+      "name": "Blood Tithe",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Countess_passive.webp",
+      "hint": "Chain ability hits to inflict bleeding and gain movement speed."
+    },
+    "basic": {
+      "name": "Sophia & Marie",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Countess_basic.webp",
+      "hint": "Melee basic attack."
+    },
+    "primary": {
+      "name": "Shadow Slip",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Countess_primary.webp",
+      "hint": "Dash in to slow enemies, then recast to return."
+    },
+    "secondary": {
+      "name": "Eventide",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Countess_secondary.webp",
+      "hint": "Send a damaging wave through enemies."
+    },
+    "alternative": {
+      "name": "Blade Siphon",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Countess_alternate.webp",
+      "hint": "Spin to damage nearby enemies and heal."
+    },
+    "ultimate": {
+      "name": "Feast",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Countess_ultimate.webp",
+      "hint": "Suppress a hero and drain more health if they are bleeding."
+    }
+  },
+  "crunch": {
+    "passive": {
+      "name": "Cross Crunch",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Crunch_passive.webp",
+      "hint": "Weave attacks between abilities to reduce cooldowns and build Turbo."
+    },
+    "basic": {
+      "name": "Crunch",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Crunch_basic.webp",
+      "hint": "Melee basic attack."
+    },
+    "primary": {
+      "name": "Left Crunch",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Crunch_primary.webp",
+      "hint": "Swing through enemies, dealing true damage when empowered."
+    },
+    "secondary": {
+      "name": "Right Crunch",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Crunch_secondary.webp",
+      "hint": "Slow nearby enemies or knock them up when empowered."
+    },
+    "alternative": {
+      "name": "Forward Crunch",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Crunch_alternate.webp",
+      "hint": "Dash to stun a hero or push them when empowered."
+    },
+    "ultimate": {
+      "name": "Re-Crunch",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Crunch_ultimate.webp",
+      "hint": "Trigger Turbo and cast an empowered basic ability for free."
+    }
+  },
+  "dekker": {
+    "passive": {
+      "name": "Rocket Boots",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Dekker_passive.webp",
+      "hint": "Jump again in the air and speed up nearby allies."
+    },
+    "basic": {
+      "name": "The Ionizer",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Dekker_basic.webp",
+      "hint": "Ranged basic attack."
+    },
+    "primary": {
+      "name": "Photon Disruptor",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Dekker_primary.webp",
+      "hint": "Send a slowing beam along a drone’s path."
+    },
+    "secondary": {
+      "name": "Containment Fence",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Dekker_secondary.webp",
+      "hint": "Block enemy movement with a circular fence."
+    },
+    "alternative": {
+      "name": "Stasis Bomb",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Dekker_alternate.webp",
+      "hint": "Bounce a stun bomb that gets stronger over distance."
+    },
+    "ultimate": {
+      "name": "Ion Strike",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Dekker_ultimate.webp",
+      "hint": "Call down a delayed blast that stuns in the center."
+    }
+  },
+  "drongo": {
+    "passive": {
+      "name": "Wastelander",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Drongo_passive.webp",
+      "hint": "Critical hits and abilities cause bleeding."
+    },
+    "basic": {
+      "name": "Lucy",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Drongo_basic.webp",
+      "hint": "Ranged basic attack."
+    },
+    "primary": {
+      "name": "Gag Grenade",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Drongo_primary.webp",
+      "hint": "Throw a gas grenade to silence enemies."
+    },
+    "secondary": {
+      "name": "Rad Rounds",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Drongo_secondary.webp",
+      "hint": "Fire faster and stack radiation for a delayed explosion."
+    },
+    "alternative": {
+      "name": "Old Rusty",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Drongo_alternate.webp",
+      "hint": "Slow targets on both passes of a boomerang."
+    },
+    "ultimate": {
+      "name": "Shrapnel Cannon",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Drongo_ultimate.webp",
+      "hint": "Shred armor with a blast that launches you backward."
+    }
+  },
+  "eden": {
+    "passive": {
+      "name": "Helios Core",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Eden_passive.webp",
+      "hint": "Build Heat against heroes to enable Limit Break."
+    },
+    "basic": {
+      "name": "Nova Repeater/Plasma Claws",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Eden_basic.webp",
+      "hint": "Switch between rapid shots and a claw combo."
+    },
+    "primary": {
+      "name": "Tachyon Lance/Axiom Strike",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Eden_primary.webp",
+      "hint": "Fire a piercing laser or spin and release a slowing wave."
+    },
+    "secondary": {
+      "name": "Zero Shift",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Eden_secondary.webp",
+      "hint": "Swap ranged and melee stances to change attacks and abilities."
+    },
+    "alternative": {
+      "name": "Sidewind/Talon Drive",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Eden_alternate.webp",
+      "hint": "Dash to prime a rail shot or uppercut a target."
+    },
+    "ultimate": {
+      "name": "Limit Break",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Eden_ultimate.webp",
+      "hint": "Fire aerial beams or strike repeatedly before a diving slam."
+    }
+  },
+  "faith": {
+    "passive": {
+      "name": "Providence",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Faith_passive.webp",
+      "hint": "Double jump and collect shards for movement speed and mana."
+    },
+    "basic": {
+      "name": "Illumere",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Faith_basic.webp",
+      "hint": "Ranged basic attack."
+    },
+    "primary": {
+      "name": "Binding Verse",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Faith_primary.webp",
+      "hint": "Root enemies in a line with a piercing sigil."
+    },
+    "secondary": {
+      "name": "Kindred Light",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Faith_secondary.webp",
+      "hint": "Channel a healing beam into an ally."
+    },
+    "alternative": {
+      "name": "Sacred Tome",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Faith_alternate.webp",
+      "hint": "Bounce a book off walls to slow and weaken enemies."
+    },
+    "ultimate": {
+      "name": "Benediction",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Faith_ultimate.webp",
+      "hint": "Knock enemies away and heal allies in a sustained aura."
+    }
+  },
+  "feng-mao": {
+    "passive": {
+      "name": "Executioners Path",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Feng-Mao_passive.webp",
+      "hint": "Earn permanent physical penetration from unique hero takedowns."
+    },
+    "basic": {
+      "name": "Windwalker",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Feng-Mao_basic.webp",
+      "hint": "Melee basic attack."
+    },
+    "primary": {
+      "name": "Safeguard",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Feng-Mao_primary.webp",
+      "hint": "Block an ability with a spell shield for extra power and speed."
+    },
+    "secondary": {
+      "name": "Hamstring",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Feng-Mao_secondary.webp",
+      "hint": "Swing twice to slow enemies, hitting isolated targets harder."
+    },
+    "alternative": {
+      "name": "Reaping Dash",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Feng-Mao_alternate.webp",
+      "hint": "Dash through enemies and reduce the cooldown on takedowns."
+    },
+    "ultimate": {
+      "name": "Earth Shatter",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Feng-Mao_ultimate.webp",
+      "hint": "Execute wounded enemies and recast after a hero execution."
+    }
+  },
+  "gadget": {
+    "passive": {
+      "name": "Field Data Accumulation",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Gadget_passive.webp",
+      "hint": "Earn permanent magic power from farming, ability hits and takedowns."
+    },
+    "basic": {
+      "name": "Spark",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Gadget_basic.webp",
+      "hint": "Ranged basic attack."
+    },
+    "primary": {
+      "name": "Sticky Mine",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Gadget_primary.webp",
+      "hint": "Attach a timed mine and shoot its target to boost the explosion."
+    },
+    "secondary": {
+      "name": "Security Gate",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Gadget_secondary.webp",
+      "hint": "Create a gate that roots enemies and speeds up allies."
+    },
+    "alternative": {
+      "name": "Seek and Destroy",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Gadget_alternate.webp",
+      "hint": "Release a tracking drone that damages and slows enemies."
+    },
+    "ultimate": {
+      "name": "Tesla Dome",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Gadget_ultimate.webp",
+      "hint": "Expand a storm that slows enemies and strips magical armor."
+    }
+  },
+  "gideon": {
+    "passive": {
+      "name": "Cosmic Power",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Gideon_passive.webp",
+      "hint": "Hit a hero with an ability to prime a rooting tether on your next attack."
+    },
+    "basic": {
+      "name": "Portal Blast",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Gideon_basic.webp",
+      "hint": "Ranged basic attack."
+    },
+    "primary": {
+      "name": "Cosmic Rift",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Gideon_primary.webp",
+      "hint": "Drop a meteor on a target area."
+    },
+    "secondary": {
+      "name": "Torn Space",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Gideon_secondary.webp",
+      "hint": "Open a portal that allies can jump through."
+    },
+    "alternative": {
+      "name": "Void Breach",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Gideon_alternate.webp",
+      "hint": "Launch an explosive comet that slows enemies."
+    },
+    "ultimate": {
+      "name": "Black Hole",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Gideon_ultimate.webp",
+      "hint": "Drag nearby enemies into a damaging vortex."
+    }
+  },
+  "greystone": {
+    "passive": {
+      "name": "Stoicism",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Greystone_passive.webp",
+      "hint": "Deflect periodic attacks and gain durability as health falls."
+    },
+    "basic": {
+      "name": "Lightbringer",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Greystone_basic.webp",
+      "hint": "Melee basic attack."
+    },
+    "primary": {
+      "name": "Make Way",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Greystone_primary.webp",
+      "hint": "Create a fiery whirlwind that shreds physical armor."
+    },
+    "secondary": {
+      "name": "Sacred Oath",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Greystone_secondary.webp",
+      "hint": "Empower the next attack to cleave and slow."
+    },
+    "alternative": {
+      "name": "Assault The Gates",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Greystone_alternate.webp",
+      "hint": "Leap into an area and gain speed on a hero hit."
+    },
+    "ultimate": {
+      "name": "Stone Forged Soul",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Greystone_ultimate.webp",
+      "hint": "Enter stasis to recover health, then crash down on enemies."
+    }
+  },
+  "grim-exe": {
+    "passive": {
+      "name": "Pulsefire",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/GRIM.exe_passive.webp",
+      "hint": "Deal magic damage with shots and trigger true damage on repeat hits."
+    },
+    "basic": {
+      "name": "The Inverter",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/GRIM.exe_basic.webp",
+      "hint": "Ranged attack converted to magic damage."
+    },
+    "primary": {
+      "name": "Displacement Blast",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/GRIM.exe_primary.webp",
+      "hint": "Fire a blast that knocks enemies apart in Assault Mode."
+    },
+    "secondary": {
+      "name": "Assault Mode",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/GRIM.exe_secondary.webp",
+      "hint": "Switch between restoring mana and spending it on stronger shots."
+    },
+    "alternative": {
+      "name": "Energy Shield",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/GRIM.exe_alternate.webp",
+      "hint": "Block an ability to recover missing mana."
+    },
+    "ultimate": {
+      "name": "GTFO",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/GRIM.exe_ultimate.webp",
+      "hint": "Lock onto a hero and fire a tracking orb through terrain."
+    }
+  },
+  "grux": {
+    "passive": {
+      "name": "Bloodlust",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Grux_passive.webp",
+      "hint": "Basic attacks stack a bleed on the target."
+    },
+    "basic": {
+      "name": "The Chieftains Warclubs",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Grux_basic.webp",
+      "hint": "Melee basic attack."
+    },
+    "primary": {
+      "name": "Smash 'n Grab",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Grux_primary.webp",
+      "hint": "Channel a shockwave to pull and stun enemies."
+    },
+    "secondary": {
+      "name": "Stampede",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Grux_secondary.webp",
+      "hint": "Charge forward, dragging enemy heroes with you."
+    },
+    "alternative": {
+      "name": "Double Pain",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Grux_alternate.webp",
+      "hint": "Strike twice and heal on heroes or camp leaders."
+    },
+    "ultimate": {
+      "name": "Warlord's Challenge",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Grux_ultimate.webp",
+      "hint": "Stun nearby heroes, then attack faster and steal physical power."
+    }
+  },
+  "howitzer": {
+    "passive": {
+      "name": "Armed Salvo",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Howitzer_passive.webp",
+      "hint": "Periodically fire an explosive shot that restores mana."
+    },
+    "basic": {
+      "name": "Cannon",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Howitzer_basic.webp",
+      "hint": "Ranged basic attack."
+    },
+    "primary": {
+      "name": "R2000 Missile",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Howitzer_primary.webp",
+      "hint": "Charge a rocket that rewards direct hits."
+    },
+    "secondary": {
+      "name": "Land Mine",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Howitzer_secondary.webp",
+      "hint": "Detonate a mine to displace yourself and enemies."
+    },
+    "alternative": {
+      "name": "H11 Cluster Grenades",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Howitzer_alternate.webp",
+      "hint": "Scatter proximity bombs that slow enemies."
+    },
+    "ultimate": {
+      "name": "Make It Rain",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Howitzer_ultimate.webp",
+      "hint": "Take flight and guide a barrage of missiles."
+    }
+  },
+  "iggy-scorch": {
+    "passive": {
+      "name": "Badlands Critter",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Iggy-%26-Scorch_passive.webp",
+      "hint": "Coat enemies in oil to slow them and set them up for ignition."
+    },
+    "basic": {
+      "name": "Spew",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Iggy-%26-Scorch_basic.webp",
+      "hint": "Ranged shot that directs nearby turrets."
+    },
+    "primary": {
+      "name": "Flame Turret",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Iggy-%26-Scorch_primary.webp",
+      "hint": "Deploy a turret that fires homing fireballs."
+    },
+    "secondary": {
+      "name": "Oil Spill",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Iggy-%26-Scorch_secondary.webp",
+      "hint": "Roll out a slowing trail of oil that can catch fire."
+    },
+    "alternative": {
+      "name": "Molotov",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Iggy-%26-Scorch_alternate.webp",
+      "hint": "Throw an explosive that leaves a burning area."
+    },
+    "ultimate": {
+      "name": "Inferno",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Iggy-%26-Scorch_ultimate.webp",
+      "hint": "Breathe fire and finish with a knockback."
+    }
+  },
+  "ikra": {
+    "passive": {
+      "name": "Herald",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Ikra_passive.webp",
+      "hint": "Gain different bonuses based on your chosen Eternal."
+    },
+    "basic": {
+      "name": "Fathom",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Ikra_basic.webp",
+      "hint": "Ranged basic attack."
+    },
+    "primary": {
+      "name": "Narcosis",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Ikra_primary.webp",
+      "hint": "Send an orb through enemies to suspend the first hero."
+    },
+    "secondary": {
+      "name": "Hydroclasm",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Ikra_secondary.webp",
+      "hint": "Place a slowing bubble and shoot it to trigger an explosion."
+    },
+    "alternative": {
+      "name": "Brine",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Ikra_alternate.webp",
+      "hint": "Fire a beam and earn extra gold from killing blows."
+    },
+    "ultimate": {
+      "name": "Genesis",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Ikra_ultimate.webp",
+      "hint": "Launch a large tornado that knocks enemies up."
+    }
+  },
+  "kaelen": {
+    "passive": {
+      "name": "Heart of Ice",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Kaelen_passive.webp",
+      "hint": "Leave ice patches that slow enemies and deal true damage."
+    },
+    "basic": {
+      "name": "Pale Twins",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Kaelen_basic.webp",
+      "hint": "Melee basic attack."
+    },
+    "primary": {
+      "name": "Razorstorm",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Kaelen_primary.webp",
+      "hint": "Spin both swords and spread ice underfoot."
+    },
+    "secondary": {
+      "name": "Winter's Pursuit",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Kaelen_secondary.webp",
+      "hint": "Dash through targets, slowing them and stopping past the first hero."
+    },
+    "alternative": {
+      "name": "Rimefang",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Kaelen_alternate.webp",
+      "hint": "Send a frozen spirit through terrain to stun and slow."
+    },
+    "ultimate": {
+      "name": "Frostfall",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Kaelen_ultimate.webp",
+      "hint": "Fly to an impact zone, root its center and leave a frost storm."
+    }
+  },
+  "kallari": {
+    "passive": {
+      "name": "Death Mark",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Kallari_passive.webp",
+      "hint": "Reveal foes with delayed damage marks and gain extra jumps."
+    },
+    "basic": {
+      "name": "Plasteel Swords",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Kallari_basic.webp",
+      "hint": "Melee basic attack."
+    },
+    "primary": {
+      "name": "Shadow Walk",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Kallari_primary.webp",
+      "hint": "Enter camouflage and gain a burst of speed."
+    },
+    "secondary": {
+      "name": "Shadow Dance",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Kallari_secondary.webp",
+      "hint": "Backflip and dive onto a target for extra damage against marked foes."
+    },
+    "alternative": {
+      "name": "Crippling Dagger",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Kallari_alternate.webp",
+      "hint": "Throw a dagger that slows on impact."
+    },
+    "ultimate": {
+      "name": "Guillotine",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Kallari_ultimate.webp",
+      "hint": "Cut through enemies, hitting wounded targets harder."
+    }
+  },
+  "khaimera": {
+    "passive": {
+      "name": "Ancestral Fury",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Khaimera_passive.webp",
+      "hint": "Build Rage to boost regeneration and reduce cooldowns."
+    },
+    "basic": {
+      "name": "Rage & Spirit",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Khaimera_basic.webp",
+      "hint": "Melee attack that builds Rage."
+    },
+    "primary": {
+      "name": "Unleash",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Khaimera_primary.webp",
+      "hint": "Attack at maximum speed and cleave nearby enemies."
+    },
+    "secondary": {
+      "name": "Invigorate",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Khaimera_secondary.webp",
+      "hint": "Cleanse debuffs and restore health."
+    },
+    "alternative": {
+      "name": "Ambush",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Khaimera_alternate.webp",
+      "hint": "Leap onto a target and slow it, dealing more damage as its health drops."
+    },
+    "ultimate": {
+      "name": "Cull",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Khaimera_ultimate.webp",
+      "hint": "Stun enemies in front with a series of slowing strikes."
+    }
+  },
+  "kira": {
+    "passive": {
+      "name": "Nevermore",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Kira_passive.webp",
+      "hint": "Periodically add an explosive raven to your next shot."
+    },
+    "basic": {
+      "name": "Wrath",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Kira_basic.webp",
+      "hint": "Ranged basic attack."
+    },
+    "primary": {
+      "name": "Dusk",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Kira_primary.webp",
+      "hint": "Detonate Vengeance stacks to slow enemies and reset on a kill."
+    },
+    "secondary": {
+      "name": "Shadow Glide",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Kira_secondary.webp",
+      "hint": "Dash in your movement direction and briefly evade targeting."
+    },
+    "alternative": {
+      "name": "Mercy",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Kira_alternate.webp",
+      "hint": "Fire a heavy shot that applies Vengeance stacks."
+    },
+    "ultimate": {
+      "name": "Purge",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Kira_ultimate.webp",
+      "hint": "Fire in all directions while retaining the ability to dash."
+    }
+  },
+  "kwang": {
+    "passive": {
+      "name": "Strike of the Heavens",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Kwang_passive.webp",
+      "hint": "Ability hits charge lightning strikes on your next attack."
+    },
+    "basic": {
+      "name": "Heavenly Blade",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Kwang_basic.webp",
+      "hint": "Melee basic attack."
+    },
+    "primary": {
+      "name": "Judgement of the Heavens",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Kwang_primary.webp",
+      "hint": "Throw the blade to tether enemies and grant vision."
+    },
+    "secondary": {
+      "name": "Surge of the Heavens",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Kwang_secondary.webp",
+      "hint": "Dash through enemies and knock them up near the thrown blade."
+    },
+    "alternative": {
+      "name": "Light of the Heavens",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Kwang_alternate.webp",
+      "hint": "Strike the blade with lightning for a shield or ranged true damage."
+    },
+    "ultimate": {
+      "name": "Fury of the Heavens",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Kwang_ultimate.webp",
+      "hint": "Strike and slow around the blade, teleporting to it if thrown."
+    }
+  },
+  "legion": {
+    "passive": {
+      "name": "Ballistic Calibration",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Legion_passive.webp",
+      "hint": "Convert attack speed to haste and earn ability bonuses from items."
+    },
+    "basic": {
+      "name": "K-75 Storm Rifle",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Legion_basic.webp",
+      "hint": "Fire a rifle that reloads when empty."
+    },
+    "primary": {
+      "name": "Saturation Charge",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Legion_primary.webp",
+      "hint": "Scatter a payload of slowing cluster mines."
+    },
+    "secondary": {
+      "name": "Rally Point",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Legion_secondary.webp",
+      "hint": "Plant a standard that repels enemies and grants allies speed and regeneration."
+    },
+    "alternative": {
+      "name": "Frag Order",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Legion_alternate.webp",
+      "hint": "Time a grenade to launch yourself or enemies."
+    },
+    "ultimate": {
+      "name": "Orbital Sanction",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Legion_ultimate.webp",
+      "hint": "Designate an area for a beam that tracks targets."
+    }
+  },
+  "lt-belica": {
+    "passive": {
+      "name": "Innovation",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Lt.-Belica_passive.webp",
+      "hint": "Max out abilities to improve their effects and gain haste."
+    },
+    "basic": {
+      "name": "OA-S3000 SMG",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Lt.-Belica_basic.webp",
+      "hint": "Ranged basic attack."
+    },
+    "primary": {
+      "name": "Seismic Assault",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Lt.-Belica_primary.webp",
+      "hint": "Send a shockwave forward to knock up and stun enemies."
+    },
+    "secondary": {
+      "name": "Void Drone",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Lt.-Belica_secondary.webp",
+      "hint": "Drain mana and punish nearby heroes for casting."
+    },
+    "alternative": {
+      "name": "Void Bomb",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Lt.-Belica_alternate.webp",
+      "hint": "Place a delayed explosion that restores mana on hit."
+    },
+    "ultimate": {
+      "name": "Neural Disruptor",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Lt.-Belica_ultimate.webp",
+      "hint": "Silence a hero and deal extra damage for missing mana."
+    }
+  },
+  "maco": {
+    "passive": {
+      "name": "Mach Speed!",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Maco_passive.webp",
+      "hint": "Keep moving to build speed and resistance to slows."
+    },
+    "basic": {
+      "name": "Ta-da!",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Maco_basic.webp",
+      "hint": "Ranged basic attack."
+    },
+    "primary": {
+      "name": "Maco Gift!",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Maco_primary.webp",
+      "hint": "Throw a gem to heal allies or damage enemies."
+    },
+    "secondary": {
+      "name": "Maco Fly!",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Maco_secondary.webp",
+      "hint": "Leap and slam to slow enemies and gain a shield on hero hits."
+    },
+    "alternative": {
+      "name": "Maco Sparkle!",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Maco_alternate.webp",
+      "hint": "Detonate a travelling gem for a longer stun at range."
+    },
+    "ultimate": {
+      "name": "Maco Strike!",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Maco_ultimate.webp",
+      "hint": "Charge a rolling gem to push and stun enemies."
+    }
+  },
+  "morigesh": {
+    "passive": {
+      "name": "Pestilence",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Morigesh_passive.webp",
+      "hint": "Stack and spread damage over time with abilities."
+    },
+    "basic": {
+      "name": "Fetid Dagger",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Morigesh_basic.webp",
+      "hint": "Ranged attack that refreshes Pestilence."
+    },
+    "primary": {
+      "name": "Hive",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Morigesh_primary.webp",
+      "hint": "Throw an exploding hive that slows enemies."
+    },
+    "secondary": {
+      "name": "Swarm",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Morigesh_secondary.webp",
+      "hint": "Rush through enemies to deal damage and heal."
+    },
+    "alternative": {
+      "name": "Mark",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Morigesh_alternate.webp",
+      "hint": "Mark a hero and recover health."
+    },
+    "ultimate": {
+      "name": "Curse",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Morigesh_ultimate.webp",
+      "hint": "Channel an attack against the marked hero."
+    }
+  },
+  "mourn": {
+    "passive": {
+      "name": "Extract",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Mourn_passive.webp",
+      "hint": "Empower an attack with magic damage and healing."
+    },
+    "basic": {
+      "name": "Clobber",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Mourn_basic.webp",
+      "hint": "Melee basic attack."
+    },
+    "primary": {
+      "name": "Contagion",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Mourn_primary.webp",
+      "hint": "Heal and fortify allies while weakening enemies."
+    },
+    "secondary": {
+      "name": "Beguile",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Mourn_secondary.webp",
+      "hint": "Charge a growing area that mesmerizes enemies."
+    },
+    "alternative": {
+      "name": "Abduct",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Mourn_alternate.webp",
+      "hint": "Charge vines to pull and slow the first target hit."
+    },
+    "ultimate": {
+      "name": "Eclipse",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Mourn_ultimate.webp",
+      "hint": "Reduce enemy vision and apply Contagion across the map."
+    }
+  },
+  "murdock": {
+    "passive": {
+      "name": "Shots Fired",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Murdock_passive.webp",
+      "hint": "Land repeated shots to gain extra range and damage on the next one."
+    },
+    "basic": {
+      "name": "The Enforcer",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Murdock_basic.webp",
+      "hint": "Ranged basic attack."
+    },
+    "primary": {
+      "name": "Static Trap",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Murdock_primary.webp",
+      "hint": "Plant a trap that roots an enemy hero after arming."
+    },
+    "secondary": {
+      "name": "Hot Pursuit",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Murdock_secondary.webp",
+      "hint": "Gain movement and attack speed, refreshing on takedowns."
+    },
+    "alternative": {
+      "name": "Buckshot",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Murdock_alternate.webp",
+      "hint": "Knock enemies back and shred physical armor at close range."
+    },
+    "ultimate": {
+      "name": "Long Arm of the Law",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Murdock_ultimate.webp",
+      "hint": "Snipe through terrain and physical armor at unlimited range."
+    }
+  },
+  "muriel": {
+    "passive": {
+      "name": "Sentinel",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Muriel_passive.webp",
+      "hint": "Abilities improve healing on allies and weaken it on enemies."
+    },
+    "basic": {
+      "name": "Orb",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Muriel_basic.webp",
+      "hint": "Ranged basic attack."
+    },
+    "primary": {
+      "name": "Consecrated Ground",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Muriel_primary.webp",
+      "hint": "Heal allies and boost attack speed while weakening enemies in the area."
+    },
+    "secondary": {
+      "name": "Alacrity",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Muriel_secondary.webp",
+      "hint": "Throw an orb that shields and speeds up an ally."
+    },
+    "alternative": {
+      "name": "Serenity",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Muriel_alternate.webp",
+      "hint": "Charge a piercing bolt to turn its slow into a stun."
+    },
+    "ultimate": {
+      "name": "Reversal Of Fortune",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Muriel_ultimate.webp",
+      "hint": "Fly across the map to protect an ally and knock up nearby enemies."
+    }
+  },
+  "neon": {
+    "passive": {
+      "name": "Neural Network",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Neon_passive.webp",
+      "hint": "Build Flow from casts to enhance your next basic ability."
+    },
+    "basic": {
+      "name": "Jolt",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Neon_basic.webp",
+      "hint": "Ranged basic attack."
+    },
+    "primary": {
+      "name": "L.I.N.X",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Neon_primary.webp",
+      "hint": "Throw an orb that deals true damage on its return."
+    },
+    "secondary": {
+      "name": "Data Burst",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Neon_secondary.webp",
+      "hint": "Lob a slowing bomb that mesmerizes when overclocked."
+    },
+    "alternative": {
+      "name": "Erase Vector",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Neon_alternate.webp",
+      "hint": "Dash through damage and prime an explosive shot."
+    },
+    "ultimate": {
+      "name": "Final Thread",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Neon_ultimate.webp",
+      "hint": "Overclock abilities and gain mobility, then recast to drop a bomb."
+    }
+  },
+  "narbash": {
+    "passive": {
+      "name": "Mosh Pit",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Narbash_passive.webp",
+      "hint": "Gain power and armor for each hero nearby."
+    },
+    "basic": {
+      "name": "Drumclubs",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Narbash_basic.webp",
+      "hint": "Melee basic attack."
+    },
+    "primary": {
+      "name": "March!",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Narbash_primary.webp",
+      "hint": "Amplify the current song for nearby allies."
+    },
+    "secondary": {
+      "name": "Song Of My People",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Narbash_secondary.webp",
+      "hint": "Switch between movement speed and health regeneration."
+    },
+    "alternative": {
+      "name": "Thunk",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Narbash_alternate.webp",
+      "hint": "Hurl a drumstick to knock back and stun."
+    },
+    "ultimate": {
+      "name": "Crash Bang Boom!",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Narbash_ultimate.webp",
+      "hint": "Channel a slowing drum solo and knock enemies up at the end."
+    }
+  },
+  "phase": {
+    "passive": {
+      "name": "Essence Catalyst",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Phase_passive.webp",
+      "hint": "Heal yourself and a linked ally on ability casts."
+    },
+    "basic": {
+      "name": "Pulse Bolt",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Phase_basic.webp",
+      "hint": "Ranged basic attack."
+    },
+    "primary": {
+      "name": "Psychic Flare",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Phase_primary.webp",
+      "hint": "Flash around yourself and your linked ally to blind enemies."
+    },
+    "secondary": {
+      "name": "Energy Lance",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Phase_secondary.webp",
+      "hint": "Channel a beam that stacks slows until it roots."
+    },
+    "alternative": {
+      "name": "Telekinetic Link",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Phase_alternate.webp",
+      "hint": "Link to an ally and recast to pull them toward you."
+    },
+    "ultimate": {
+      "name": "Hyperflux",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Phase_ultimate.webp",
+      "hint": "Boost attack speed, haste and movement for yourself and your link."
+    }
+  },
+  "rampage": {
+    "passive": {
+      "name": "King of the Jungle",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Rampage_passive.webp",
+      "hint": "Regenerate faster in the jungle and recover when immobilized."
+    },
+    "basic": {
+      "name": "Swipe",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Rampage_basic.webp",
+      "hint": "Melee basic attack."
+    },
+    "primary": {
+      "name": "Boulder Throw",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Rampage_primary.webp",
+      "hint": "Pick up and throw a boulder to stun enemies."
+    },
+    "secondary": {
+      "name": "Rumble",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Rampage_secondary.webp",
+      "hint": "Pound the ground twice to slow nearby enemies."
+    },
+    "alternative": {
+      "name": "Pounce",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Rampage_alternate.webp",
+      "hint": "Leap and knock enemies back on landing."
+    },
+    "ultimate": {
+      "name": "Behemoth",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Rampage_ultimate.webp",
+      "hint": "Grow larger, regenerate rapidly and enhance basic abilities."
+    }
+  },
+  "renna": {
+    "passive": {
+      "name": "Echoes of the Damned",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Renna_passive.webp",
+      "hint": "Collect Essence to upgrade abilities and jump in the air to hover."
+    },
+    "basic": {
+      "name": "Vow",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Renna_basic.webp",
+      "hint": "Ranged basic attack."
+    },
+    "primary": {
+      "name": "Mortal Coil",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Renna_primary.webp",
+      "hint": "Deploy a pulling orb that heals you and executes wounded targets."
+    },
+    "secondary": {
+      "name": "Stupor",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Renna_secondary.webp",
+      "hint": "Rise up and launch a projectile that mesmerizes on impact."
+    },
+    "alternative": {
+      "name": "Soulfire",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Renna_alternate.webp",
+      "hint": "Fire a series of piercing waves."
+    },
+    "ultimate": {
+      "name": "Abyssal Rift",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Renna_ultimate.webp",
+      "hint": "Teleport to an area and summon a barrage against nearby enemies."
+    }
+  },
+  "revenant": {
+    "passive": {
+      "name": "Bounty Hunter",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Revenant_passive.webp",
+      "hint": "Gain power from critical chance and attack speed, plus gold from kills."
+    },
+    "basic": {
+      "name": "Fate",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Revenant_basic.webp",
+      "hint": "Fire four rounds with a guaranteed critical hit on the last."
+    },
+    "primary": {
+      "name": "Obliterate",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Revenant_primary.webp",
+      "hint": "Launch homing missiles that favor marked targets."
+    },
+    "secondary": {
+      "name": "Scar",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Revenant_secondary.webp",
+      "hint": "Mark a target and land follow-up hits to root them."
+    },
+    "alternative": {
+      "name": "Hellfire Rounds",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Revenant_alternate.webp",
+      "hint": "Reload the hand cannon manually."
+    },
+    "ultimate": {
+      "name": "Reckoning",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Revenant_ultimate.webp",
+      "hint": "Isolate a hero for a duel and steal some of their power."
+    }
+  },
+  "riktor": {
+    "passive": {
+      "name": "Suspended Sentence",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Riktor_passive.webp",
+      "hint": "Pause enemy cooldowns while your abilities silence or immobilize them."
+    },
+    "basic": {
+      "name": "Whip",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Riktor_basic.webp",
+      "hint": "Melee basic attack."
+    },
+    "primary": {
+      "name": "Shock Therapy",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Riktor_primary.webp",
+      "hint": "Break shields and silence with an electrified whip."
+    },
+    "secondary": {
+      "name": "Electrocute",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Riktor_secondary.webp",
+      "hint": "Gain speed and shock nearby enemies."
+    },
+    "alternative": {
+      "name": "Riplash",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Riktor_alternate.webp",
+      "hint": "Hook the first target and reel them in."
+    },
+    "ultimate": {
+      "name": "Skewer",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Riktor_ultimate.webp",
+      "hint": "Suppress enemies in front and strike again when chains retract."
+    }
+  },
+  "scarlett": {
+    "passive": {
+      "name": "Last Light",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Scarlett_passive.webp",
+      "hint": "Use energy to cast and gain physical power from bonus mana."
+    },
+    "basic": {
+      "name": "Cindara",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Scarlett_basic.webp",
+      "hint": "Melee basic attack."
+    },
+    "primary": {
+      "name": "Ashen Vow",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Scarlett_primary.webp",
+      "hint": "Swing the lantern and catch targets at its edge to empower your next strike."
+    },
+    "secondary": {
+      "name": "First Intent",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Scarlett_secondary.webp",
+      "hint": "Dash through enemies and gain a shield."
+    },
+    "alternative": {
+      "name": "Minueta",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Scarlett_alternate.webp",
+      "hint": "Twirl into a series of lunges that finish harder against wounded foes."
+    },
+    "ultimate": {
+      "name": "Swan Song",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Scarlett_ultimate.webp",
+      "hint": "Restrain a hero, strike from above and ignite your blade."
+    }
+  },
+  "serath": {
+    "passive": {
+      "name": "Fallen Grace",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Serath_passive.webp",
+      "hint": "Collect a fallen hero’s visage to trigger Heresy and shorten cooldowns."
+    },
+    "basic": {
+      "name": "The Nephilim",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Serath_basic.webp",
+      "hint": "Melee basic attack."
+    },
+    "primary": {
+      "name": "Heaven's Fury",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Serath_primary.webp",
+      "hint": "Vanish and strike repeatedly before appearing at the target."
+    },
+    "secondary": {
+      "name": "Ascend",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Serath_secondary.webp",
+      "hint": "Hover above the fight and dive onto a chosen spot."
+    },
+    "alternative": {
+      "name": "Chastise",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Serath_alternate.webp",
+      "hint": "Slow enemies with a wing strike and reset your attack."
+    },
+    "ultimate": {
+      "name": "Heresy",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Serath_ultimate.webp",
+      "hint": "Take demonic form for faster attacks and burning hits."
+    }
+  },
+  "sevarog": {
+    "passive": {
+      "name": "Reaper of Souls",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Sevarog_passive.webp",
+      "hint": "Kill with abilities to earn Souls, health and stronger attacks."
+    },
+    "basic": {
+      "name": "The Harbinger",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Sevarog_basic.webp",
+      "hint": "Melee basic attack."
+    },
+    "primary": {
+      "name": "Siphon",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Sevarog_primary.webp",
+      "hint": "Strike enemies ahead with a spectral hand."
+    },
+    "secondary": {
+      "name": "Subjugate",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Sevarog_secondary.webp",
+      "hint": "Root targets in an area of dark energy."
+    },
+    "alternative": {
+      "name": "Phantom Rush",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Sevarog_alternate.webp",
+      "hint": "Dash through enemies and slow them."
+    },
+    "ultimate": {
+      "name": "Colossal Blow",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Sevarog_ultimate.webp",
+      "hint": "Launch enemy heroes away with a heavy hammer swing."
+    }
+  },
+  "shinbi": {
+    "passive": {
+      "name": "Biting Melody",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Shinbi_passive.webp",
+      "hint": "Add magic damage to attacks, with periodic bursts."
+    },
+    "basic": {
+      "name": "Kiba",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Shinbi_basic.webp",
+      "hint": "Melee basic attack."
+    },
+    "primary": {
+      "name": "Line Tempo",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Shinbi_primary.webp",
+      "hint": "Send a spirit wolf through enemies in a line."
+    },
+    "secondary": {
+      "name": "Circle Rhythm",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Shinbi_secondary.webp",
+      "hint": "Summon circling wolves for shielding and nearby damage."
+    },
+    "alternative": {
+      "name": "Rushing Beat",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Shinbi_alternate.webp",
+      "hint": "Dash through enemies to damage them."
+    },
+    "ultimate": {
+      "name": "All-Kill!",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Shinbi_ultimate.webp",
+      "hint": "Send wolves after heroes marked by your abilities."
+    }
+  },
+  "skylar": {
+    "passive": {
+      "name": "Dissonance",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Skylar_passive.webp",
+      "hint": "Jump higher and cause slain enemies to explode."
+    },
+    "basic": {
+      "name": "Starfire",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Skylar_basic.webp",
+      "hint": "Ranged basic attack."
+    },
+    "primary": {
+      "name": "Plasma Grenade",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Skylar_primary.webp",
+      "hint": "Attach a bouncing grenade that explodes and slows."
+    },
+    "secondary": {
+      "name": "Air Assault",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Skylar_secondary.webp",
+      "hint": "Rise into the air and fire extra missiles as you deal damage."
+    },
+    "alternative": {
+      "name": "Hypercharge",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Skylar_alternate.webp",
+      "hint": "Rapidly hit the same target to build damage."
+    },
+    "ultimate": {
+      "name": "Atomiser",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Skylar_ultimate.webp",
+      "hint": "Fire an orb that explodes on the first hero and punishes low health."
+    }
+  },
+  "sparrow": {
+    "passive": {
+      "name": "Relentless",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Sparrow_passive.webp",
+      "hint": "Stack marks to deal more damage on repeated shots."
+    },
+    "basic": {
+      "name": "Heartpiercer",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Sparrow_basic.webp",
+      "hint": "Ranged basic attack."
+    },
+    "primary": {
+      "name": "Hail of Arrows",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Sparrow_primary.webp",
+      "hint": "Rain slowing arrows over an area."
+    },
+    "secondary": {
+      "name": "Heightened Senses",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Sparrow_secondary.webp",
+      "hint": "Enter stealth and emerge with faster attacks."
+    },
+    "alternative": {
+      "name": "Piercing Shot",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Sparrow_alternate.webp",
+      "hint": "Charge an arrow that passes through terrain and enemies."
+    },
+    "ultimate": {
+      "name": "Inner Fire",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Sparrow_ultimate.webp",
+      "hint": "Fire volleys of arrows in a piercing fan."
+    }
+  },
+  "steel": {
+    "passive": {
+      "name": "Cybernetic Shell",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Steel_passive.webp",
+      "hint": "Gain a shield that recharges after avoiding damage."
+    },
+    "basic": {
+      "name": "Punch",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Steel_basic.webp",
+      "hint": "Alternate light and heavy punches."
+    },
+    "primary": {
+      "name": "Bull Rush",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Steel_primary.webp",
+      "hint": "Charge forward and knock heroes back."
+    },
+    "secondary": {
+      "name": "Force Shield",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Steel_secondary.webp",
+      "hint": "Block projectiles with a wall that slows crossing enemies."
+    },
+    "alternative": {
+      "name": "Shield Bash",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Steel_alternate.webp",
+      "hint": "Stun targets in front with a shield strike."
+    },
+    "ultimate": {
+      "name": "Shield Slam",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Steel_ultimate.webp",
+      "hint": "Leap into an area to knock enemies up and stun them."
+    }
+  },
+  "terra": {
+    "passive": {
+      "name": "Hersir",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Terra_passive.webp",
+      "hint": "Build stacks through damage to empower your next ability."
+    },
+    "basic": {
+      "name": "Skullsplitter",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Terra_basic.webp",
+      "hint": "Melee basic attack."
+    },
+    "primary": {
+      "name": "Ruthless Assault",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Terra_primary.webp",
+      "hint": "Swing twice, adding a third strike when empowered."
+    },
+    "secondary": {
+      "name": "Highland Hurl",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Terra_secondary.webp",
+      "hint": "Throw an axe that slows and lowers physical armor."
+    },
+    "alternative": {
+      "name": "Wild Rush",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Terra_alternate.webp",
+      "hint": "Charge up an unstoppable dash that knocks enemies back."
+    },
+    "ultimate": {
+      "name": "Unstoppable Force",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Terra_ultimate.webp",
+      "hint": "Cleanse debuffs, disable nearby towers and bolster defenses."
+    }
+  },
+  "the-fey": {
+    "passive": {
+      "name": "Nature's Vengeance",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/The-Fey_passive.webp",
+      "hint": "Takedowns spawn an explosive plant and grant movement speed."
+    },
+    "basic": {
+      "name": "Floret",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/The-Fey_basic.webp",
+      "hint": "Ranged basic attack."
+    },
+    "primary": {
+      "name": "Bramble Patch",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/The-Fey_primary.webp",
+      "hint": "Grow brambles that slow enemies and speed up allies."
+    },
+    "secondary": {
+      "name": "Harvest Nettles",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/The-Fey_secondary.webp",
+      "hint": "Hit the same target repeatedly for increasing damage."
+    },
+    "alternative": {
+      "name": "Untamed Growth",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/The-Fey_alternate.webp",
+      "hint": "Plant a damaging bloom that explodes after a delay."
+    },
+    "ultimate": {
+      "name": "Fly Trap",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/The-Fey_ultimate.webp",
+      "hint": "Plant a trap that pulls nearby heroes in and stuns them."
+    }
+  },
+  "twinblast": {
+    "passive": {
+      "name": "Gunslinger",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/TwinBlast_passive.webp",
+      "hint": "After casting, fire the next two attacks faster."
+    },
+    "basic": {
+      "name": "LUNARI 4.0",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/TwinBlast_basic.webp",
+      "hint": "Fire a pair of projectiles on each attack."
+    },
+    "primary": {
+      "name": "Vaporize",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/TwinBlast_primary.webp",
+      "hint": "Fire two piercing shots that apply on-hit effects."
+    },
+    "secondary": {
+      "name": "Rocket Dash",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/TwinBlast_secondary.webp",
+      "hint": "Dash and shorten its cooldown by damaging heroes."
+    },
+    "alternative": {
+      "name": "Vortex Grenade",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/TwinBlast_alternate.webp",
+      "hint": "Launch a grenade that slows on impact."
+    },
+    "ultimate": {
+      "name": "Ventilate",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/TwinBlast_ultimate.webp",
+      "hint": "Unleash a continuous stream of automatic fire."
+    }
+  },
+  "valmont": {
+    "passive": {
+      "name": "Hemophagia",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Valmont_passive.webp",
+      "hint": "Direct Lilith with attacks and recover mana when enemies die near her."
+    },
+    "basic": {
+      "name": "Crimson Sigil",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Valmont_basic.webp",
+      "hint": "Ranged basic attack."
+    },
+    "primary": {
+      "name": "Rupture",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Valmont_primary.webp",
+      "hint": "Launch a sequence of exploding blades."
+    },
+    "secondary": {
+      "name": "Bloodbound",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Valmont_secondary.webp",
+      "hint": "Send Lilith to slow targets and attack a nearby enemy."
+    },
+    "alternative": {
+      "name": "Arterial Grip",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Valmont_alternate.webp",
+      "hint": "Tether and ground an enemy while stealing attack speed."
+    },
+    "ultimate": {
+      "name": "Exsanguinate",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Valmont_ultimate.webp",
+      "hint": "Transform to drain health from nearby enemies with swarms of bats."
+    }
+  },
+  "wraith": {
+    "passive": {
+      "name": "Who's There?",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Wraith_passive.webp",
+      "hint": "Deploy a sonar drone in place of the usual vision item."
+    },
+    "basic": {
+      "name": "The Neutralizer",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Wraith_basic.webp",
+      "hint": "Ranged basic attack."
+    },
+    "primary": {
+      "name": "Peekaboo!",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Wraith_primary.webp",
+      "hint": "Throw a grenade that slows, marks and reveals targets."
+    },
+    "secondary": {
+      "name": "Surprise, Surprise!",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Wraith_secondary.webp",
+      "hint": "Enter camouflage and move faster."
+    },
+    "alternative": {
+      "name": "Knock, Knock!",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Wraith_alternate.webp",
+      "hint": "Snipe from range, recovering mana and cooldown on marked hits or kills."
+    },
+    "ultimate": {
+      "name": "Back It Up!",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Wraith_ultimate.webp",
+      "hint": "Send a visible hero back to an earlier location."
+    }
+  },
+  "wukong": {
+    "passive": {
+      "name": "Somersault",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Wukong_passive.webp",
+      "hint": "Jump again in the air."
+    },
+    "basic": {
+      "name": "Ruyi Jingu Bang",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Wukong_basic.webp",
+      "hint": "Melee basic attack."
+    },
+    "primary": {
+      "name": "Cloudwalker/Pole Vault",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Wukong_primary.webp",
+      "hint": "Create a cloud path for allies or vault to gain attack speed."
+    },
+    "secondary": {
+      "name": "Cyclebreaker/High Impact",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Wukong_secondary.webp",
+      "hint": "Deflect projectiles and stun or slam the staff to slow."
+    },
+    "alternative": {
+      "name": "Windsurge/Force Push",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Wukong_alternate.webp",
+      "hint": "Dash and slow or push enemies and clones away."
+    },
+    "ultimate": {
+      "name": "84000 Hairs",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Wukong_ultimate.webp",
+      "hint": "Switch stances and create clones through repeated hits."
+    }
+  },
+  "yin": {
+    "passive": {
+      "name": "Rising Storm",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Yin_passive.webp",
+      "hint": "Build attack speed by striking heroes or monsters."
+    },
+    "basic": {
+      "name": "Silksong",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Yin_basic.webp",
+      "hint": "Melee basic attack."
+    },
+    "primary": {
+      "name": "Lash Kick",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Yin_primary.webp",
+      "hint": "Pull yourself to a target or terrain, then leap away."
+    },
+    "secondary": {
+      "name": "Windburn",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Yin_secondary.webp",
+      "hint": "Extend whip range and cleave through enemies."
+    },
+    "alternative": {
+      "name": "Backlash",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Yin_alternate.webp",
+      "hint": "Push enemies back and reflect incoming projectiles."
+    },
+    "ultimate": {
+      "name": "Quelling Gale",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Yin_ultimate.webp",
+      "hint": "Slow enemies and suspend projectiles to set up a reflection."
+    }
+  },
+  "yurei": {
+    "passive": {
+      "name": "Hallowed Strikes",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Yurei_passive.webp",
+      "hint": "Casting turns the next two attacks into bouncing ranged strikes."
+    },
+    "basic": {
+      "name": "Kokoroken",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Yurei_basic.webp",
+      "hint": "Melee basic attack."
+    },
+    "primary": {
+      "name": "Anima Burst",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Yurei_primary.webp",
+      "hint": "Spin to apply Soul Rip and heal on hero or monster hits."
+    },
+    "secondary": {
+      "name": "Severance",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Yurei_secondary.webp",
+      "hint": "Dash through a marked target to expose its soul and reset the dash."
+    },
+    "alternative": {
+      "name": "Whispering Echoes",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Yurei_alternate.webp",
+      "hint": "Fire three exploding projectiles that apply Soul Rip."
+    },
+    "ultimate": {
+      "name": "Soulstorm",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Yurei_ultimate.webp",
+      "hint": "Slow and pull enemies in before striking and resetting Severance."
+    }
+  },
+  "zarus": {
+    "passive": {
+      "name": "Gladiator",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Zarus_passive.webp",
+      "hint": "Build physical power in combat and trade it for health afterward."
+    },
+    "basic": {
+      "name": "Nyrian Spear",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Zarus_basic.webp",
+      "hint": "Melee basic attack."
+    },
+    "primary": {
+      "name": "Barricade",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Zarus_primary.webp",
+      "hint": "Reduce damage behind a shield, then swing to stun."
+    },
+    "secondary": {
+      "name": "Evade",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Zarus_secondary.webp",
+      "hint": "Dash and gain movement and attack speed."
+    },
+    "alternative": {
+      "name": "Spear of Nyr",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Zarus_alternate.webp",
+      "hint": "Thrust at close range or charge to throw the spear."
+    },
+    "ultimate": {
+      "name": "Coliseum",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Zarus_ultimate.webp",
+      "hint": "Leap at a hero and trap them in an arena for a duel."
+    }
+  },
+  "zinx": {
+    "passive": {
+      "name": "Triage Protocol",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Zinx_passive.webp",
+      "hint": "Damage heroes to trigger a burst of speed and stronger healing."
+    },
+    "basic": {
+      "name": "Refibrillator",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Zinx_basic.webp",
+      "hint": "Ranged attack with additional magic damage over time."
+    },
+    "primary": {
+      "name": "Ricochet",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Zinx_primary.webp",
+      "hint": "Bounce a stun disc between enemies."
+    },
+    "secondary": {
+      "name": "Bad Medicine",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Zinx_secondary.webp",
+      "hint": "Create a slowing pool that erupts after a delay."
+    },
+    "alternative": {
+      "name": "Infuse",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Zinx_alternate.webp",
+      "hint": "Heal an ally for more as their health falls."
+    },
+    "ultimate": {
+      "name": "Neural Regenesis",
+      "image": "https://statz.gg/images/predecessor/hero-image-data/Zinx_ultimate.webp",
+      "hint": "Give yourself or an ally a brief window to revive after lethal damage."
+    }
+  }
+}

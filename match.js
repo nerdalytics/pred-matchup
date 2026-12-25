@@ -1,19 +1,30 @@
+import {maxLevel} from './stats.js'
+
 export const roles = ['Offlane', 'Jungle', 'Midlane', 'Carry', 'Support']
 export const modes = ['Ranked', 'Standard', 'Other']
 export const teamName = ['Your team', 'Enemy team']
 
-export function catalog(heroes, items, eternals, strategy) {
+export function catalog(heroes, items, eternals, strategy, heroStats = {}, itemStats = {}, abilities = {}) {
   const index = rows => new Map(rows.map(row => [row.id, row]))
-  return {heroes: index(heroes), items: index(items), eternals: index(eternals), strategy}
+  return {heroes: index(heroes), items: index(items), eternals: index(eternals), strategy, heroStats, itemStats, abilities}
 }
 
 export function player(hero = '') {
-  return {hero, eternal: '', crest: '', items: Array(6).fill('')}
+  return {hero, level: 1, eternal: '', crest: '', items: Array(6).fill('')}
+}
+
+export function owner(m, seat) {
+  return seat === 'trial' ? m.trial : m.players[seat]
+}
+
+export function selectedSeat(m) {
+  return m.view === 'Heroes' && (m.trying || !m.players[m.active].hero) ? 'trial' : m.active
 }
 
 export function newMatch() {
   return {
     mode: 'Ranked', role: 'Carry', view: 'Draft', active: 0,
+    trial: player('murdock'), trying: false,
     players: Array.from({length: 10}, () => player()),
     bans: ['', '', '', '']
   }
@@ -49,12 +60,15 @@ export function restore(db, data) {
   if (!data || typeof data !== 'object') return m
   if (modes.includes(data.mode)) m.mode = data.mode
   if (roles.includes(data.role)) m.role = data.role
-  if (data.view === 'In game') m.view = data.view
+  if (['In game','Heroes'].includes(data.view)) m.view = data.view
+  m.trying = data.trying === true
   if (Number.isInteger(data.active) && m.players[data.active]) m.active = data.active
-  for (const [i, p] of m.players.entries()) {
-    const raw = data.players?.[i]
+  for (const i of [...m.players.keys(), 'trial']) {
+    const p = owner(m, i)
+    const raw = i === 'trial' ? data.trial : data.players?.[i]
     if (!raw) continue
-    if (db.heroes.has(raw.hero) && !blocked(m, raw.hero, i)) p.hero = raw.hero
+    if (db.heroes.has(raw.hero) && (i === 'trial' || !blocked(m, raw.hero, i))) p.hero = raw.hero
+    if (Number.isInteger(raw.level) && raw.level >= 1 && raw.level <= maxLevel) p.level = raw.level
     if (db.eternals.has(raw.eternal)) p.eternal = raw.eternal
     if (db.items.get(raw.crest)?.tier === 'crest') p.crest = raw.crest
     for (const j of p.items.keys()) {

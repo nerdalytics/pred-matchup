@@ -107,8 +107,8 @@ h1 em { font-style: normal; color: var(--gold) }
   gap: .3rem;
   flex-wrap: wrap;
 }
-nav { gap: clamp(.15rem, 5vw - 1rem, 1.8rem) }
-nav button svg { width: clamp(1rem, 5vw, 1.32rem) }
+nav { gap: clamp(.1rem, 10vw - 2.25rem, 1.8rem); max-width: 100% }
+nav button svg { width: clamp(0rem, 19vw - 3.55rem, 1.32rem) }
 nav button {
   position: relative;
   color: #b6c1d0;
@@ -116,7 +116,7 @@ nav button {
   text-transform: uppercase;
   letter-spacing: .04em;
   height: clamp(3.4rem, 6vw, 4rem);
-  padding-inline: clamp(.1rem, 2vw - .35rem, .85rem);
+  padding-inline: clamp(.1rem, 4vw - .85rem, .85rem);
   gap: clamp(.22rem, 1.5vw, .45rem);
   border-radius: 0;
 }
@@ -134,8 +134,7 @@ nav button[aria-pressed=true] {
   margin-block: .25rem;
 }
 .mode svg { position: absolute; pointer-events: none; right: clamp(.25rem, 1.2vw, .6rem); color: var(--muted) }
-.mode svg:first-child { left: clamp(.35rem, 1.8vw, .65rem); color: var(--gold) }
-select { appearance: none; padding-inline: clamp(1.65rem, 7.5vw, 2.1rem) clamp(1.5rem, 6vw, 1.8rem); font-weight: 600; font-size: clamp(.77rem, 3.5vw, .85rem); border-radius: inherit }
+select { appearance: none; padding-inline: clamp(.42rem, 2vw, 1rem) clamp(1.4rem, 6vw, 1.8rem); font-weight: 600; font-size: clamp(.77rem, 3.5vw, .85rem); border-radius: inherit }
 option { background: var(--panel) }
 .roles {
   display: flex;
@@ -473,3 +472,102 @@ dialog.wide[open] {
 }
 .loading { padding-block: 2rem }
 .art.eternal img[src*="Eternals_Weald_"] { width: 385%; height: auto; left: -58%; top: -49% }
+
+/* Hero profiles and item comparisons */
+.panel {
+  background: #0c1624f5;
+  border: 1px solid var(--line);
+  padding: clamp(.8rem, 2.7vw, 1.4rem);
+  border-radius: .85rem;
+  scroll-margin-block: .7rem;
+}
+.profile {
+  margin-block: var(--gap);
+  background: linear-gradient(110deg, #162e41f5, #0d1624ef 65%);
+  border-color: #42607c;
+}
+.members { padding: 0 0 .7rem; margin-bottom: 1rem; border-bottom: 1px solid var(--line) }
+.members .art { width: 1.9rem; aspect-ratio: 1; border-radius: 50% }
+.members button { gap: .45rem }
+.portrait { gap: .5rem clamp(.55rem, 2vw, 1.2rem) }
+.portrait .art { width: clamp(3.2rem, 9vw, 5rem); aspect-ratio: 1; border-radius: .7rem; border: 1px solid #ffd08085 }
+.portrait > div { flex: 1 1 5rem; min-width: 0; overflow-wrap: anywhere }
+.portrait h2 { font-size: clamp(1.6rem, 5vw, 2.25rem) }
+.portrait .link { flex: none }
+.portrait small { color: var(--blue); font-size: .68rem }
+.context { margin-block: .45rem; min-height: 1.5rem }
+.context .link { font-size: .79rem }
+.profile-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,24rem),1fr)); gap: var(--gap); align-items: start }
+.panel h2 svg, .skill small { color: var(--gold) }
+.panel .row a, .source {
+  color: var(--gold);
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  text-decoration: none;
+  min-height: var(--tap);
+  margin-left: auto;
+  font-size: .86rem;
+  font-weight: 600;
+}
+.panel .row a:hover, .source:hover { text-decoration: underline }
+.skill {
+  display: flex;
+  align-items: center;
+  gap: clamp(.7rem,2vw,1.1rem);
+  padding-block: .85rem;
+  border-bottom: 1px solid var(--line);
+}
+.skill .art { width: clamp(3rem, 7vw, 3.75rem); aspect-ratio: 1; border-radius: .65rem; border: 1px solid var(--line) }
+.skill small { font-size: .64rem; display: block }
+.skill h3 { font-size: 1.05rem; line-height: 1.22; margin-block: .2rem }
+.skill[data-ability=basic] small, .skill[data-ability=passive] small { color: var(--blue) }
+.level {
+  display: flex;
+  align-items: center;
+  position: relative;
+  min-height: var(--tap);
+  padding-inline: .7rem;
+  font-size: .82rem;
+  font-weight: 600;
+  color: #ccd9e9;
+  background: #0a111da1;
+  border: 1px solid var(--line);
+  border-radius: .65rem;
+}
+.level select { color: var(--gold); font-size: 1rem; padding: 0 1.25rem 0 .45rem; flex: 1; text-align: center; text-align-last: center }
+.level svg { position: absolute; pointer-events: none; right: .6rem }
+.equipment-stats { margin-top: .75rem }
+table { width: 100%; margin-top: 1rem; border-collapse: collapse; font-size: clamp(.76rem, 3.3vw, .92rem); font-variant-numeric: tabular-nums }
+td, th { text-align: right; padding: .56rem .2rem; color: var(--muted); font-weight: 500; border-bottom: 1px solid #ffffff13 }
+th:first-child { text-align: left; padding-left: 0; overflow-wrap: anywhere; color: #dce4ef }
+thead th { font-size: .76rem; font-weight: 700 }
+td:last-child { color: #f5f8ff; font-weight: 700 }
+tr.changed { background: #ffca6710 }
+tr.changed th { color: var(--gold) }
+.gain { color: #7de6bd }
+.loss { color: #ff9890 }
+.estimate, .removal { display: block; font-size: .77rem; color: #bbc8d8; font-weight: 400 }
+dialog > .estimate { padding: .65rem 1rem }
+.list button, dialog.wide .current { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: .4rem clamp(.45rem, 1.8vw, .8rem); overflow-wrap: anywhere }
+.list .art, dialog.wide .current .art { width: clamp(2.2rem, 11vw, 3rem) }
+.changes, .removal, .list .estimate { grid-column: 1/-1 }
+.changes {
+  display: grid;
+  gap: .18rem;
+  background: #050d1880;
+  border-radius: .45rem;
+  padding: .48rem clamp(.4rem, 1.5vw, .7rem);
+  color: #bdc9d7;
+  font-size: clamp(.74rem, 3.3vw, .84rem);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.change { display: grid; align-items: center; gap: .35rem; grid-template-columns: minmax(0, 1fr) auto minmax(3.3rem, auto) }
+.change > :not(:first-child) { text-align: right }
+.change strong { color: #f6f9ff }
+.info > .changes { margin-block: .45rem 1rem }
+.removal .changes { margin-top: .25rem }
+.recent { margin-top: .8rem }
+.recent small { display: block; margin-bottom: .35rem; color: var(--gold) }
+.recent .changes { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); column-gap: 1.5rem }

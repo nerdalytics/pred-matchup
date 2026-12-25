@@ -6,6 +6,14 @@ Choose a role and enter the heroes you know in any order. Tap a suggested hero t
 
 Switch to **In game** and select any player to enter their Eternal, crest and up to six pieces of equipment. Tap an item suggestion to see its effect and record the purchase. Reset clears the match and keeps your role and mode. The browser stores one match locally when storage is available.
 
+## [Hero stats and abilities](https://nerdalytics.github.io/pred-matchup/#heroes)
+
+Select **Heroes** to view a player’s build or **Browse heroes** to experiment without affecting the match. The test build keeps its gear and level when you browse another hero. Each player has their own level, crest and inventory. On the scoreboard, choose **Stats & abilities** to open that player directly.
+
+An item preview shows the current value, the result and the net change. Replacing Tainted Rounds with Demolisher adds 10 physical power and costs 30 percentage points of attack speed. Both grant 20% crit chance, so crit stays out of the preview.
+
+Estimates use [level-scaled base stats](data/hero-stats.md) and [listed item bonuses](data/item-stats.md). The [calculator](stats.js) adds regeneration and movement bonuses as percentages of the level’s base value. Mana bonuses are ignored on heroes with no mana pool. The numbers exclude caps, named passives, stacking effects, Eternals and temporary buffs. See [ability references](data/abilities.md) for all six slots, control mappings and source differences.
+
 ## Recommendations
 
 [Strategy](data/strategy.json) supplies role shortlists, common builds and requirements for conditional items. The [ranking logic](advice.js) uses the known heroes and equipment on each side. Each player contributes at most once to each signal. For example, enemy healing raises anti-heal items, an ally who already provides anti-heal reduces their priority, and confirmed physical armor raises percentage penetration for physical attackers.

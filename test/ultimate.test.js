@@ -23,7 +23,7 @@ test('permanent haste bonuses apply to the intended ability slots', () => {
     assert.equal(rows.length, 4)
     for (const row of rows) {
       const expected = row.slot === 'ultimate' ? regular + ultimate : regular
-      assert.equal(row.haste, expected, id + ' ' + row.slot)
+      assert.equal(row.haste, expected, `${id} ${row.slot}`)
       assert.equal(row.value, row.start * 100 / (100 + expected))
     }
   }

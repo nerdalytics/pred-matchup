@@ -8,17 +8,18 @@ import {buildStats} from '../stats.js'
 import {render,results} from '../view.js'
 import {sortedPicks} from '../shop.js'
 
-const data = name => JSON.parse(readFileSync(new URL('../data/'+name+'.json',import.meta.url)))
+const data = name => JSON.parse(readFileSync(new URL(`../data/${name}.json`,import.meta.url)))
 const db = catalog(...['heroes','items','eternals','strategy','hero-stats','item-stats',
   'abilities','scaling','modifiers','timings','blessings','augments'].map(data))
-const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-8, x+' expected '+y)
+const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-8, `${x} expected ${y}`)
 
 test('Wraith follows the highest real max HP including loadouts and updates when builds change',()=>{
   const m=newMatch()
   m.view='Heroes'
   m.players[0]=player('wraith')
   m.players[5]=player('grux')
-  const z = m.players[6]=player('zarus')
+  const z=player('zarus')
+  m.players[6]=z
   Object.assign(z,{eternal:'krix',minors:['bulk','cannibalism'],crest:'saphirs-mantle',
     augment:'the-ascended',conditions:{krixHits:10,takedowns:3,'augment-zarus-the-ascended':12}})
   z.items[0]='stonewall'
@@ -118,8 +119,8 @@ test('shop sorting and filters apply to the entire catalogue, crests and recomme
 test('Iggy and Yurei have packaged WebP portraits',()=>{
   for (const id of ['iggy-scorch','yurei']) {
     const src=db.heroes.get(id).image
-    assert.equal(src,'./assets/'+id+'.webp')
-    const bytes=readFileSync(new URL('../'+src,import.meta.url))
+    assert.equal(src,`./assets/${id}.webp`)
+    const bytes=readFileSync(new URL(`../${src}`,import.meta.url))
     assert.equal(bytes.toString('ascii',8,12),'WEBP')
   }
 })
@@ -128,7 +129,8 @@ test('item previews and mark damage follow the power ratio and the selected oppo
   const m=newMatch()
   m.players[0]=player('wraith')
   m.players[5]=player('grux')
-  const z = m.players[6]=player('zarus')
+  const z=player('zarus')
+  m.players[6]=z
   Object.assign(z,{eternal:'krix',minors:['bulk','cannibalism'],augment:'the-ascended',
     conditions:{'augment-zarus-the-ascended':12}})
   z.items[0]='stonewall'
@@ -142,7 +144,7 @@ test('item previews and mark damage follow the power ratio and the selected oppo
   const other=buildStats(db,m.players[5]).total.health
   near(mark().value,other*.06175)
   m.players[0].items[0]=''
-  assert.ok(blade().includes('+'+(other*.00675).toFixed(2)))
+  assert.ok(blade().includes(`+${(other*.00675).toFixed(2)}`))
   const k=player('kallari')
   k.targetHp=50
   k.items[0]='plasma-blade'
@@ -166,7 +168,8 @@ test('temporary gear and hero effects change defenses only when recorded',()=>{
   terra.conditions.unyielding=1
   near(buildStats(db,terra).total.physicalArmor,(base.physicalArmor+40+12+12+44)*1.25)
   const m=newMatch()
-  const a=m.players[0]=player('murdock')
+  const a=player('murdock')
+  m.players[0]=a
   m.players[5]=terra
   a.items[0]='basilisk'
   a.eternal='knell'

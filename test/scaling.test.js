@@ -8,12 +8,12 @@ import {kit, scaleSummary, abilityChanges} from '../ability-view.js'
 import {compile} from '../scripts/timings.mjs'
 import {records} from '../history.js'
 
-const data = name => JSON.parse(readFileSync(new URL('../data/' + name + '.json', import.meta.url)))
+const data = name => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url)))
 const db = catalog(...['heroes','items','eternals','strategy','hero-stats','item-stats',
   'abilities','scaling','modifiers','timings'].map(data))
 const current = data('patch-history')
 const legacy = data('history-legacy')
-const near = (a,b) => assert.ok(Math.abs(a-b) < 1e-8, a + ' expected ' + b)
+const near = (a,b) => assert.ok(Math.abs(a-b) < 1e-8, `${a} expected ${b}`)
 const value = (p,slot,kind) => calculate(db,p).find(r=>r.slot === slot && r.kind === kind).value
 
 test('every hero has sourced effects, valid ranks and finite estimates at all levels', () => {
@@ -26,7 +26,7 @@ test('every hero has sourced effects, valid ranks and finite estimates at all le
       assert.ok(count >= 1 && count <= 6)
       const rows = db.scaling[id][slot]
       if (!rows) {
-        assert.equal(id + '/' + slot,'riktor/passive')
+        assert.equal(`${id}/${slot}`,'riktor/passive')
         assert.match(db.abilities[id][slot].reference, /^https:\/\//)
         continue
       }
@@ -38,14 +38,14 @@ test('every hero has sourced effects, valid ranks and finite estimates at all le
         }
         for (const key of Object.keys(row.terms)) assert.ok(Object.hasOwn(attributes,key),key)
         for (const series of [row.base,...Object.values(row.terms)].filter(Array.isArray)) {
-          assert.equal(series.length, row.levels?.length ?? maxRank(db,id,row.rankSlot ?? slot),id + '/' + slot)
+          assert.equal(series.length, row.levels?.length ?? maxRank(db,id,row.rankSlot ?? slot),`${id}/${slot}`)
         }
       }
     }
     for (let level=1; level<=18; level++) {
       p.level = level
       for (const slot of Object.keys(abilities)) p.ranks[slot] = Math.min(level,maxRank(db,id,slot))
-      for (const r of calculate(db,p)) assert.ok(Number.isFinite(r.value), id + '/' + r.label)
+      for (const r of calculate(db,p)) assert.ok(Number.isFinite(r.value), `${id}/${r.label}`)
       if (level===1 || level===18) assert.doesNotMatch(kit(db,p) + scaleSummary(db,p), /undefined|NaN|Infinity/)
     }
   }
@@ -147,7 +147,7 @@ test('history covers every slot, keeps sources and compiles the checked-in timin
         seen.add(r.slot)
       }
     }
-    for (const slot of Object.keys(abilities)) assert.ok(seen.has(slot), id + '/' + slot)
+    for (const slot of Object.keys(abilities)) assert.ok(seen.has(slot), `${id}/${slot}`)
   }
   const text = records(current,'grux','alternative','missing 1.14.4')
   assert.match(text,/4%\/6.5%\/9%\/11.5%\/14%/)

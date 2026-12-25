@@ -138,7 +138,7 @@ test('draft and scoreboard render each seat, searches and details at the project
     ]) {
       const target = {type, seat, slot: 2}
       assert.match(picker(db,m,target), /type="search"/)
-      assert.ok(results(db,m,target,term,'All').includes('data-value="' + id + '"'))
+      assert.ok(results(db,m,target,term,'All').includes(`data-value="${id}"`))
       assert.doesNotMatch(results(db,m,target,'<img onerror=alert()>','All'), /onerror/)
     }
   }
@@ -148,7 +148,7 @@ test('draft and scoreboard render each seat, searches and details at the project
 })
 
 test('layout stays intrinsic and URLs stay relative to the project root', () => {
-  const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
+  const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
   assert.doesNotMatch(read('style.css'), /@(media|container)\b/)
   assert.doesNotMatch(read('index.html'), /(?:src|href)="\//)
   for (const file of ['app.js','view.js']) assert.doesNotMatch(read(file), /innerWidth|matchMedia|ResizeObserver/)

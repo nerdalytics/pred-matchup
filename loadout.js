@@ -31,9 +31,9 @@ export function changeChoice(db,p,key,id) {
 export function sources(db,p) {
   const {deity, minors, augment} = choices(db,p)
   const list = []
-  if (deity) list.push({...deity,id:'major-' + p.eternal,name:db.eternals.get(p.eternal).name})
+  if (deity) list.push({...deity,id:`major-${p.eternal}`,name:db.eternals.get(p.eternal).name})
   for (const [i,row] of minors.entries()) if (row) list.push({...row,id:`minor-${p.eternal}-${i}-${row.id}`})
-  if (augment) list.push({...augment,id:'augment-' + p.hero + '-' + p.augment})
+  if (augment) list.push({...augment,id:`augment-${p.hero}-${p.augment}`})
   return list
 }
 
@@ -44,11 +44,11 @@ export function controls(db,p) {
   const toggle = (id,name,initial=0) => fields.set(id,{id,name,initial,toggle:true,max:1})
   for (const source of sources(db,p)) {
     for (const r of source.rules ?? []) {
-      if (r.conditional) toggle(source.id + '-active',source.name + ' active')
-      if (r.requiresReady) toggle(source.id + '-ready',source.name + ' ready',1)
+      if (r.conditional) toggle(`${source.id}-active`,`${source.name} active`)
+      if (r.requiresReady) toggle(`${source.id}-ready`,`${source.name} ready`,1)
       if (r.stack || r.perStack != null || r.multiplierPerStack != null || r.minStacks) {
         const id = r.stack || source.id
-        const title = db.blessings?.stacks?.[id] ?? source.stackLabel ?? (source.name + ' stacks')
+        const title = db.blessings?.stacks?.[id] ?? source.stackLabel ?? `${source.name} stacks`
         count(id,title,r.maxStacks ?? fields.get(id)?.max)
       }
     }
@@ -107,8 +107,8 @@ export function activeRules(db,p) {
   const rules = []
   for (const source of sources(db,p)) {
     for (const r of source.rules ?? []) {
-      if (r.conditional && !flags[source.id + '-active']) continue
-      if (r.requiresReady && flags[source.id + '-ready']===0) continue
+      if (r.conditional && !flags[`${source.id}-active`]) continue
+      if (r.requiresReady && flags[`${source.id}-ready`]===0) continue
       if (r.aboveHp != null && p.hp <= r.aboveHp) continue
       if (r.minLevel && p.level < r.minLevel) continue
       const count = Math.min(flags[r.stack || source.id] ?? 0,r.maxStacks ?? Infinity)

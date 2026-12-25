@@ -731,3 +731,6 @@ dialog.wide:has(.shop-filters) > .estimate { padding-block:.35rem }
 .metric span { display:block; color:var(--muted); font-size:.73rem }
 .metric p { grid-column:1/-1; color:#b5c3d7; font-size:.76rem }
 .skill .metric { padding:.5rem .65rem; margin-top:.5rem; border:0; border-radius:.5rem; background:#102436 }
+
+.revision .history-note { flex-basis:100%; font-size:.8rem; color:var(--gold); text-transform:none; letter-spacing:normal; line-height:1.45 }
+.history-note a, .filters a.reason { color:#b5edff; text-underline-offset:.18em }

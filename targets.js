@@ -53,7 +53,7 @@ export function targetPanel(db,p) {
       ${target?`<div><b>${esc(target.hero.name)} · Lv ${target.player.level}</b>
         <span class="reason"><strong data-target-max>${format('',target.total.health)} HP</strong> · ${format('',target.total.physicalArmor)} physical armor · ${format('',target.total.magicalArmor)} magical armor</span></div>`:''}
     </div>
-    ${target?`<p class="reason">${esc(meta.join(' · '))}${progress(db,target.player)<4 ? (meta.length?' · ':'')+'Incomplete loadout' : ''}</p>`:''}
+    ${target?`<p class="reason">${esc(meta.join(' · '))}${progress(db,target.player)<4 ? `${meta.length?' · ':''}Incomplete loadout` : ''}</p>`:''}
     <details class="rules"><summary>Highest opposing stats</summary>
       <p>Each maximum names its owner. Ability calculations use the selected hero’s own stats together. Unknown picks and unrecorded stacks add nothing.</p>
       <div class="maxima">${rows.map(([key,b])=>`<div>
@@ -75,7 +75,7 @@ export function armorEstimate(p,build,row) {
      row.factors?.length > 1 || (row.partial && row.start == null && !row.terms.length)) return null
   const {slot,kind} = row
   if (kind==='true' || (p.hero==='murdock' && slot==='ultimate')) return {armor:0,ratio:1}
-  const key = kind+'Armor'
+  const key = `${kind}Armor`
   let armor=p.target.total[key]
   for (const effect of build.effects) {
     if (effect.scope==='target' && effect.stat===key) armor *= effect.multiplier ?? 1
@@ -88,7 +88,7 @@ export function armorEstimate(p,build,row) {
     if (p.items.some(id=>['basilisk','ruthless-broadsword','viper'].includes(id))) armor *= 1-.045*(c.corrode??0)
   } else if (p.items.includes('magnify')) armor *= 1-.06*(c.magnify??0)
   for (const id of p.items) armor *= 1 - (penetration[kind][id] ?? 0)/100
-  armor -= (build.total[kind+'Penetration'] ?? 0) + (build.total.hybridPenetration ?? 0)
+  armor -= (build.total[`${kind}Penetration`] ?? 0) + (build.total.hybridPenetration ?? 0)
   if (armor<0) return null
   return {armor,ratio:100/(100+armor)}
 }

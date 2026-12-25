@@ -8,7 +8,7 @@ import {records} from '../history.js'
 import {movementStats,travelRows} from '../movement.js'
 import {abilityChanges} from '../ability-view.js'
 
-const data = name => JSON.parse(readFileSync(new URL('../data/'+name+'.json',import.meta.url)))
+const data = name => JSON.parse(readFileSync(new URL(`../data/${name}.json`,import.meta.url)))
 const db = catalog(...['heroes','items','eternals','strategy','hero-stats','item-stats',
   'abilities','scaling','modifiers','timings','blessings','augments','bat','movement','mobility'].map(data))
 
@@ -17,7 +17,8 @@ test('every hero displays sourced attack timing and movement, including Blink',(
   m.view='Heroes'
   assert.equal(Object.keys(db.bat.heroes).length,db.heroes.size)
   for(const id of db.heroes.keys()) {
-    const p=m.trial=player(id)
+    const p=player(id)
+    m.trial=p
     const timer=db.bat.heroes[id]
     assert.equal(timer.value,db.heroStats[id].base.basicAttackTime,id)
     assert.ok(timer.value>0)
@@ -44,7 +45,7 @@ test('ability distances and effects refer to valid abilities, augments, gear and
   for (const [id,rows] of Object.entries(db.mobility)) {
     assert.ok(db.heroes.has(id))
     for (const row of rows) {
-      if (row.slot) assert.ok(db.abilities[id][row.slot],id+' '+row.slot)
+      if (row.slot) assert.ok(db.abilities[id][row.slot],`${id} ${row.slot}`)
       if (row.augment) assert.ok(db.augments[id].some(a=>a.id===row.augment))
     }
   }
@@ -101,7 +102,7 @@ test('BAT finds names used across patches and skips unrelated words such as comb
       const results=records(history,id,'all','BAT')
       assert.doesNotMatch(results,/combat|battering/i)
       for(const query of ['BaT','Base attack time','basic attack timer']) {
-        assert.equal(records(history,id,'all',query),results,id+' '+query)
+        assert.equal(records(history,id,'all',query),results,`${id} ${query}`)
       }
     }
   }

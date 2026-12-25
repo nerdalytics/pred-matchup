@@ -1,0 +1,238 @@
+import { buildIndex } from './scripts/patch-index.mjs'
+import { esc } from './ui.js'
+import { icon } from './icons.js'
+
+const byId = (id) => document.getElementById(id)
+const query = byId('query')
+const filter = byId('filter')
+const results = byId('results')
+const more = byId('more')
+const tabs = document.querySelectorAll('[data-view]')
+const count = (n) => n.toLocaleString('en-US')
+const fold = (s) =>
+  String(s)
+    .toLowerCase()
+    .replaceAll('’', "'")
+    .replaceAll('-', ' ')
+    .replace(/\bv(?=\d+\.)/g, '')
+const slug = (a) => a.url.split('/').pop()
+const source = (url, label) => `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)} ↗</a>`
+const version = (a) => (a.version ? `v${a.version}` : a.title)
+const card = (label, title, body, alert = false) => `<article class="panel">
+  <small class="${alert ? 'alert' : ''}">${esc(label)}</small><h3>${esc(title)}</h3>${body}</article>`
+
+function articleCard(a) {
+  const missing = a.gaps.length
+  const gapList = missing
+    ? `<details><summary>${missing} unreadable ${missing === 1 ? 'block' : 'blocks'}</summary>
+    ${a.gaps.map(([line, kind]) => `<p>Extract L${line} · ${esc(kind)}</p>`).join('')}</details>`
+    : ''
+  const numbers = a.rows.length
+    ? `<button data-numbers="${esc(slug(a))}">${count(a.rows.length)} candidates →</button>`
+    : ''
+  return card(
+    [a.kind, a.date].filter(Boolean).join(' · '),
+    a.title,
+    `<p>${esc(a.scope)}</p>
+    <p>${count(a.heroCount)} hero records</p>${gapList}
+    <div class="resources">${source(a.url, 'Original article')}${numbers}</div>`,
+  )
+}
+
+function numberCard({ article: a, row: [line, group, subject, stat, tokens, from, to] }) {
+  const pair = from && to ? `<div class="values"><div><b>${esc(from)} → ${esc(to)}</b></div></div>` : ''
+  return card(
+    `${group} · Extract L${line}`,
+    [subject, stat].filter(Boolean).join(' · ') || 'Unlabelled number',
+    `${pair}<p>Numbers found · ${esc(tokens)}</p><div class="resources">${source(a.url, version(a))} 
+      <p>${esc(a.kind)} · ${a.kind === 'parody' ? 'April Fools fiction' : 'Machine-extracted candidate'}</p></div>`,
+  )
+}
+
+function ranked(value, ranks) {
+  return String(value ?? 'Unspecified')
+    .split('/')
+    .map((part, i) => (ranks.includes(i + 1) ? `<mark>${esc(part)}</mark>` : esc(part)))
+    .join('/')
+}
+
+function issueCard(issue, names, abilities) {
+  const { hero, stat, slot, version, previousVersion, previousAfter, after, before, reason, ranks } = issue
+  const nonHero = hero.startsWith('@')
+  const name = nonHero ? slot : (names.get(hero) ?? hero)
+  const skill = abilities[hero]?.[slot]?.name
+  const context = nonHero ? hero.slice(1) : skill ? `${slot} · Current ability · ${skill}` : slot
+  const compareEnd = version === previousVersion || before == null
+  const rankText = ranks.length ? ` · Rank${ranks.length > 1 ? 's' : ''} ${ranks.join(', ')}` : ''
+  const value = (url, id, label, v) => {
+    const mirror = !url.startsWith('https://www.predecessorgame.com/')
+    return `<div>${source(url, `v${id}${mirror ? ' · Community' : ''}`)}<span>${label}</span><b>${ranked(v, ranks)}</b></div>`
+  }
+  return card(
+    reason + rankText,
+    `${name} · ${stat}`,
+    `<p>${esc(context)}${nonHero ? ' · Machine-extracted candidate' : ''}</p>
+    <div class="values">${value(issue.previousUrl, previousVersion, 'Result', previousAfter)}
+    ${value(issue.url, version, compareEnd ? 'Result' : 'Starting value', compareEnd ? after : before)}</div>
+    ${!compareEnd ? `<p>New result · ${esc(after ?? 'Unspecified')}</p>` : ''}`,
+    true,
+  )
+}
+
+function explorer({ articles, issues, totals }, names, abilities) {
+  const options = {
+    articles: {
+      hint: `${count(totals.gaps)} blocks could not be read. Open a flagged article to inspect those sections. Article counts include embedded hotfixes where recorded.`,
+      placeholder: 'Title, date or patch number',
+      all: 'All articles',
+      format: articleCard,
+      rows: articles.map((a) => ({
+        data: a,
+        category: a.kind,
+        tags: a.gaps.length ? ['Unreadable blocks'] : [],
+        text: fold(
+          [
+            a.title,
+            a.version,
+            a.date,
+            a.kind,
+            a.scope,
+            ...a.gaps.map(([line, kind]) => `L${line} ${kind}`),
+          ].join(' '),
+        ),
+      })),
+    },
+    numbers: {
+      hint: `Machine-extracted numeric candidates include dates, prices and other mentions. ${count(totals.pairs)} show a possible change. Line numbers refer to the text extract. Check the original article before using a value.`,
+      placeholder: 'Ability, item, stat or number',
+      all: 'All sections',
+      format: numberCard,
+      rows: articles.flatMap((article) =>
+        article.rows.map((row) => ({
+          data: { article, row },
+          category: row[1],
+          tags: row[5] && row[6] ? ['Before and after'] : ['Numbers only'],
+          text: fold(`${article.title} ${article.version ?? ''} L${row.join(' ')}`),
+        })),
+      ),
+    },
+    issues: {
+      hint: 'These changes need review. Compare each earlier result with the next starting value or a conflicting result. Highlighted ranks differ. A missing change or a rework can explain a flag.',
+      placeholder: 'Hero, item, stat or version',
+      all: 'All reasons',
+      format: (issue) => issueCard(issue, names, abilities),
+      rows: issues.map((i) => ({
+        data: i,
+        category: i.reason,
+        tags: [i.hero.startsWith('@') ? i.hero.slice(1) : 'Hero'],
+        text: fold(
+          [
+            i.hero,
+            names.get(i.hero),
+            i.slot,
+            abilities[i.hero]?.[i.slot]?.name,
+            i.previousSlot,
+            i.stat,
+            i.previousStat,
+            i.reason,
+            i.previousVersion,
+            i.version,
+            i.previousAfter,
+            i.before,
+            i.after,
+          ].join(' '),
+        ),
+      })),
+    },
+  }
+  const params = new URLSearchParams(location.search)
+  let hero = params.get('hero')
+  let article = articles.find((a) => slug(a) === params.get('article'))
+  let view, shown, matches
+  const pageSize = 24
+  function page(append = false) {
+    const group = options[view]
+    const cards = matches.slice(shown, shown + pageSize)
+    if (!append) results.replaceChildren()
+    const previous = results.lastElementChild
+    results.insertAdjacentHTML('beforeend', cards.map((r) => group.format(r.data)).join(''))
+    shown += cards.length
+    more.hidden = shown >= matches.length
+    const context = hero ? (names.get(hero) ?? hero) : article?.title
+    const summary = shown
+      ? `Showing ${count(shown)} of ${count(matches.length)}`
+      : 'No matches. Try another term or clear the filters.'
+    byId('summary').textContent = [context, summary].filter(Boolean).join(' · ')
+    if (previous) previous.nextElementSibling?.querySelector('a')?.focus()
+  }
+  function search() {
+    const terms = fold(query.value).split(/\s+/).filter(Boolean)
+    const category = filter.value
+    matches = options[view].rows.filter(
+      (r) =>
+        (!article || r.data.article === article) &&
+        (!hero || r.data.hero === hero) &&
+        (!category || category === r.category || r.tags.includes(category)) &&
+        terms.every((term) => r.text.includes(term)),
+    )
+    shown = 0
+    page()
+  }
+  function select(key) {
+    view = key
+    const group = options[key]
+    for (const tab of tabs) {
+      tab.setAttribute('aria-pressed', String(tab.dataset.view === view))
+      tab.querySelector('strong').textContent = count(options[tab.dataset.view].rows.length)
+    }
+    byId('guide').textContent = group.hint
+    query.placeholder = group.placeholder
+    query.value = ''
+    const labels = new Set(group.rows.flatMap((r) => [r.category, ...r.tags]))
+    filter.replaceChildren(
+      new Option(group.all, ''),
+      ...[...labels].sort().map((label) => new Option(label, label)),
+    )
+    search()
+  }
+  function reset(key) {
+    article = null
+    hero = null
+    select(key)
+  }
+  for (const tab of tabs) tab.onclick = () => reset(tab.dataset.view)
+  byId('clear').onclick = () => reset(view)
+  results.onclick = (event) => {
+    const button = event.target.closest('[data-numbers]')
+    if (!button) return
+    article = articles.find((a) => slug(a) === button.dataset.numbers)
+    select('numbers')
+    tabs[1].focus()
+    tabs[1].scrollIntoView({ block: 'start' })
+  }
+  query.oninput = search
+  filter.onchange = search
+  more.onclick = () => page(true)
+  if (hero) article = null
+  select(hero ? 'issues' : article ? 'numbers' : 'articles')
+  byId('archive').hidden = false
+  byId('coverage').textContent =
+    `${count(totals.heroRecords)} hero records across ${totals.versions} versions · ${count(totals.community)} from community sources`
+}
+
+async function start() {
+  document.querySelector('.search span').innerHTML = icon('search')
+  const [heroes, abilities, ...data] = await Promise.all(
+    ['heroes', 'abilities', 'archive', 'evidence', 'history-legacy', 'patch-history'].map(async (name) => {
+      const response = await fetch(`./data/${name}.json`)
+      if (!response.ok) throw new Error(`Could not load ${name}`)
+      return response.json()
+    }),
+  )
+  explorer(buildIndex(...data), new Map(heroes.map((h) => [h.id, h.name])), abilities)
+}
+
+start().catch((error) => {
+  console.error(error)
+  byId('coverage').innerHTML = 'The archive could not load. <a href="./patches.html">Try again</a>'
+})

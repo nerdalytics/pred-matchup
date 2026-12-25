@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090f18">
+  <meta name="description" content="Search Predecessor patch notes, trace balance changes and compare conflicting values across updates.">
+  <title>Patch archive · Pred Matchup</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/mark.svg">
+  <link rel="preload" href="./assets/barlow.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./patches.css">
+  <script type="module" src="./patches.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap mast">
+      <h1><img src="./assets/mark.svg" width="38" height="38" alt=""><span>Pred <em>Matchup</em></span></h1>
+      <a href="./">← Back to match</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <h2>Patch archive</h2>
+      <p id="coverage" role="status">Reading the patch history…</p>
+      <noscript>Enable JavaScript to search the archive, or open Omeda’s patch notes below.</noscript>
+    </div>
+    <section id="archive" hidden aria-label="Patch explorer">
+      <div role="group" aria-label="View" class="views">
+        <button data-view="articles">Articles <strong></strong></button>
+        <button data-view="numbers">Numbers <strong></strong></button>
+        <button data-view="issues">Conflicts <strong></strong></button>
+      </div>
+      <p id="guide"></p>
+      <div class="tools">
+        <label class="search"><span aria-hidden="true"></span>
+          <input type="search" id="query" aria-label="Search archive" autocapitalize="off" autocomplete="off" spellcheck="false">
+        </label>
+        <select id="filter" aria-label="Filter results"></select>
+        <button id="clear" type="button">Clear</button>
+      </div>
+      <p id="summary" role="status"></p>
+      <div id="results"></div>
+      <button id="more" hidden>Show more</button>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a href="https://www.predecessorgame.com/en-US/news/patch-notes">Omeda patch notes ↗</a>
+    <a href="https://github.com/nerdalytics/pred-matchup/blob/main/data/archive.md">How articles are indexed ↗</a>
+    <a href="https://github.com/nerdalytics/pred-matchup/blob/main/data/continuity.md">How conflicts are flagged ↗</a>
+  </footer>
+</body>
+</html>

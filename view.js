@@ -30,7 +30,7 @@ function team(db, m, side) {
   const players = m.players.slice(start, start + 5)
   const bans = m.bans.slice(side * 2, side * 2 + 2).map((id, i) => {
     const row = db.heroes.get(id)
-    const label = `${teamName[side]} ban ${i + 1}${row ? ' · ' + row.name : ''}`
+    const label = `${teamName[side]} ban ${i + 1}${row ? ` · ${row.name}` : ''}`
     return `<button data-ban="${side * 2 + i}" class="ban" title="${esc(label)}" aria-label="${esc(label)}">
       ${row ? art(row) : icon('ban', 18)}</button>`
   }).join('')
@@ -50,7 +50,7 @@ function team(db, m, side) {
     if (game) return slot
     return `<div class="draft-seat">${slot}${hero ?
       `<button class="draft-setup" data-setup="${n}" aria-pressed="${m.draftSeat===n}" aria-label="Edit ${esc(hero.name)} loadout, ${countChoices} of 4 selected">
-        ${countChoices===4 ? '<span class="gain">Ready</span>' : countChoices+'/4'}${icon('down',12)}</button>` : ''}</div>`
+        ${countChoices===4 ? '<span class="gain">Ready</span>' : `${countChoices}/4`}${icon('down',12)}</button>` : ''}</div>`
   }).join('')
   return `<section class="team ${side ? 'enemy' : 'allies'}">
     <div class="row"><h2>${icon(side ? 'enemy' : 'allies', 21)}${teamName[side]}</h2>
@@ -81,7 +81,7 @@ function equipment(db, m, recent) {
   const hero = db.heroes.get(p.hero)
   return `<section class="equipment ${n < 5 ? 'allies' : 'enemy'}">
     <div class="row">
-      <h2>${esc(hero ? hero.name + ' · ' + who(n) : who(n))}</h2>
+      <h2>${esc(hero ? `${hero.name} · ${who(n)}` : who(n))}</h2>
       ${control(hero ? 'Change hero' : 'Add hero', 'editHero')}
     </div>
     ${inventory(db, p)}
@@ -96,7 +96,7 @@ function itemPicks(db, m) {
   const all = suggestItems(db,m)
   const picks = sortedPicks(db,all,m.shop)
   const full = m.players[0].items.every(Boolean)
-  const heading = full ? 'Swaps for ' + (name || m.role) : name ? 'Items for ' + name : m.role + ' items'
+  const heading = full ? `Swaps for ${name || m.role}` : name ? `Items for ${name}` : `${m.role} items`
   const recommended = picks.filter(pick=>pick.swap)
   const shortlist = recommended.length ? recommended : picks
   const shown = m.showAll ? picks : shortlist.slice(0,6)
@@ -114,11 +114,11 @@ function itemPicks(db, m) {
         ${art(entry)}
         <span class="item-text"><span class="item-meta"><small class="${kind}">${kind}</small><span class="cost">${icon('coin', 14)}${entry.cost}</span></span>
         <strong>${esc(entry.name)}</strong>
-        ${full ? `<span class="swap-label ${swap?'':'compare-only'}">${swap ? 'Replace #'+(swap.slot+1)+' · '+esc(swap.old.name) : 'Compare only'}</span>` : ''}
+        ${full ? `<span class="swap-label ${swap?'':'compare-only'}">${swap ? `Replace #${swap.slot+1} · ${esc(swap.old.name)}` : 'Compare only'}</span>` : ''}
         <span class="reason">${esc(reason)}</span></span>
       </button>`).join('')}
     </div>
-    ${picks.length>Math.min(6,shortlist.length) ? control(m.showAll?'Show shortlist':'Show all ' + picks.length + (full?' comparisons':' suggestions'),'moreItems') : ''}
+    ${picks.length>Math.min(6,shortlist.length) ? control(m.showAll?'Show shortlist':`Show all ${picks.length}${full?' comparisons':' suggestions'}`,'moreItems') : ''}
   </section>`
 }
 
@@ -152,14 +152,14 @@ export function picker(db, m, target) {
   const gear = type === 'item' || type === 'crest'
   const fields = {
     browse: ['Browse heroes'],
-    ban: [teamName[Math.floor(seat / 2)] + ' · Ban ' + (seat % 2 + 1), db.heroes.get(m.bans[seat])],
-    hero: [seat === 0 ? 'Your hero' : (seat < 5 ? 'Ally ' + seat : 'Enemy ' + (seat - 4)), hero],
+    ban: [`${teamName[Math.floor(seat / 2)]} · Ban ${seat % 2 + 1}`, db.heroes.get(m.bans[seat])],
+    hero: [seat === 0 ? 'Your hero' : (seat < 5 ? `Ally ${seat}` : `Enemy ${seat - 4}`), hero],
     eternal: ['Eternal', db.eternals.get(p.eternal)],
     crest: ['Crest', db.items.get(p.crest)],
-    item: ['Item ' + (slot + 1), db.items.get(p.items[slot])]
+    item: [`Item ${slot + 1}`, db.items.get(p.items[slot])]
   }
   const [label, current] = fields[type]
-  const prefix = isHero ? '' : (hero?.name || (seat === 0 ? 'You' : seat < 5 ? 'Ally ' + seat : 'Enemy ' + (seat - 4))) + ' · '
+  const prefix = isHero ? '' : `${hero?.name || (seat === 0 ? 'You' : seat < 5 ? `Ally ${seat}` : `Enemy ${seat - 4}`)} · `
   const menu = isHero ? ['All', ...roles] : type === 'item' ? ['All', 'Complete', 'Components', 'Evolved'] : []
   const placeholder = isHero ? 'Search heroes' : type === 'eternal' ? 'Search Eternals' : type === 'crest' ? 'Search crests' : 'Search items or effects'
   return dialogHead(prefix + label) +
@@ -198,7 +198,7 @@ export function results(db, m, target, query, filter, shop = {}) {
     const name = searchText(entry.name)
     const bonuses = gear ? Object.keys(db.itemStats[entry.id] ?? {}).map(key => stats[key]) : []
     const effects = gear ? db.modifiers[entry.id]?.flatMap(e => [e.name,e.text]) ?? [] : []
-    const searchable = hero ? name : name + ' ' + searchText([entry.hint, ...entry.tags, ...bonuses, ...effects].join(' '))
+    const searchable = hero ? name : `${name} ${searchText([entry.hint, ...entry.tags, ...bonuses, ...effects].join(' '))}`
     if (!terms.every(s => searchable.includes(s))) continue
     const unavailable = type === 'browse' ? '' : hero ? blocked(m, entry.id, seat, type === 'ban') :
       type==='item' && p.hero==='phase' && entry.id==='warp-stream' ? 'Unavailable to Phase' :
@@ -217,7 +217,7 @@ export function results(db, m, target, query, filter, shop = {}) {
 function compareSwap(db,p,id,option,first) {
   const {slot,old,lost,protectedItem,component}=option
   const highlight=first && option.recommend
-  const message = lost.length ? 'Lose ' + lost.join(', ') + '.' :
+  const message = lost.length ? `Lose ${lost.join(', ')}.` :
     protectedItem ? 'Selling gives up an evolution or earned stacks.' :
     component ? 'This slot holds unfinished gear.' :
     highlight ? 'Keeps your other counters for the recorded threats.' : ''
@@ -238,10 +238,10 @@ export function details(db, m, id) {
   const p = against(db,m,0)
   const free = p.items.indexOf('')
   const action = free >= 0 ? `${comparison(db,p,free,id)}<button class="primary" data-buy="${free}">${icon('plus')}Add to your build</button>` :
-    `<p class="swap-explainer">${swap ? 'Compare this swap with keeping your build.' + (swaps.length>1 ? ' Other slots are listed below.' : '') :
+    `<p class="swap-explainer">${swap ? `Compare this swap with keeping your build.${swaps.length>1 ? ' Other slots are listed below.' : ''}` :
         'Comparison only. There’s no clear reason to sell an item for this one.'} Prices exclude resale gold.</p>
     ${swaps.map((option,i)=>compareSwap(db,p,id,option,i===0)).join('')}`
-  return dialogHead(entry.name) + `<div class="info"><div class="current">${art(entry)}<span><span class="cost">${icon('coin', 16)}${entry.cost} gold</span>
+  return `${dialogHead(entry.name)}<div class="info"><div class="current">${art(entry)}<span><span class="cost">${icon('coin', 16)}${entry.cost} gold</span>
     <p>${esc(entry.hint)}</p></span></div>
     ${kind === 'Core' ? '' : `<p><b>${kind}</b> · ${esc(reason)}</p>`}${gearEffects(db,[id])}${estimate(db, p)}${action}</div>`
 }

@@ -1,4 +1,4 @@
-name: Check matchups
+name: Verify Pred Matchup
 on:
   pull_request:
   push:
@@ -7,6 +7,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
@@ -18,9 +22,25 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26
-      - name: Test rules, data and recommendations
-        run: node --test
+          node-version-file: .node-version
+          cache: npm
+      - name: Install pinned tools
+        run: |
+          expected=$(node -p "require('./package.json').packageManager")
+          [[ "$expected" =~ ^npm@[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          npm install --global --ignore-scripts --no-audit --no-fund "$expected"
+          test "npm@$(npm --version)" = "$expected"
+          npm ci --ignore-scripts
+      - name: Lint, test, measure coverage and verify the patch history
+        run: npm run ci
+      - name: Retain audit findings
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: patch-audit
+          path: reports/patch-audit.json
+          retention-days: 14
+          if-no-files-found: warn
       - name: Install browser test tools
         run: |
           npm install --ignore-scripts --no-save --no-audit --no-fund playwright@1.66.1

@@ -28,7 +28,7 @@ export function loadout(db,p,seat,expanded=false) {
       <span><strong>${esc(db.heroes.get(p.hero).name)} · Loadout</strong>
         <span class="reason">${esc(summary || 'Choose an Eternal, two blessings and an augment')}</span>
       </span>
-      <span class="progress ${n===4?'gain':''}">${n===4?'Ready':n+'/4'}</span>${icon('down',16)}
+      <span class="progress ${n===4?'gain':''}">${n===4?'Ready':`${n}/4`}</span>${icon('down',16)}
     </summary>
     <div class="choice-grid">
       ${field('Eternal','eternal',[...db.eternals.values()],p.eternal,deity && {...deity,name:eternal.name})}

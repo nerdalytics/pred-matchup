@@ -30,7 +30,7 @@ export function shopFilters(db, type, state = {}) {
     <select aria-label="Filter ${noun} by stat or effect" data-shop="bonus">
       <option value="">Stat or effect</option>
       <optgroup label="Listed stat">${options(Object.fromEntries(bonuses),state.bonus)}</optgroup>
-      <optgroup label="Effect">${options(Object.fromEntries(tags.map(([k,v])=>['tag-'+k,v])),state.bonus)}</optgroup>
+      <optgroup label="Effect">${options(Object.fromEntries(tags.map(([k,v])=>[`tag-${k}`,v])),state.bonus)}</optgroup>
     </select>
     ${suggested ? select('kind','Filter',{all:'All picks',Counter:'Counters',Synergy:'Synergies',Core:'Core'}) :
       select('build','Class for',{'':'All classes',...Object.fromEntries(classes.map(c=>[c.toLowerCase(),c]))})}

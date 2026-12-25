@@ -2,7 +2,7 @@ import {abilities,format} from './stats.js'
 import {esc,title} from './ui.js'
 
 const ref = (url,label) => `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)} ↗</a>`
-const guide = file => 'https://github.com/nerdalytics/pred-matchup/blob/main/data/'+file+'.md'
+const guide = file => `https://github.com/nerdalytics/pred-matchup/blob/main/data/${file}.md`
 
 export function attackTiming(db,p,total) {
   const timer = total.basicAttackTime
@@ -18,7 +18,7 @@ export function attackTiming(db,p,total) {
     <strong>${ref(record.source,'BAT')} · Basic Attack Timer</strong>
     <p>${fixed ? 'This hero has a special attack pattern.' :
       'At 100% attack speed, a lower timer means faster attacks.'}</p>
-    ${rate ? `<p>${fixed?'':format('attackSpeed',total.attackSpeed)+' speed · '}<b>${format('attackRate',rate)} ${unit}/s</b> · ${format('basicAttackTime',1/rate)} apart</p>` : ''}
+    ${rate ? `<p>${fixed?'':`${format('attackSpeed',total.attackSpeed)} speed · `}<b>${format('attackRate',rate)} ${unit}/s</b> · ${format('basicAttackTime',1/rate)} apart</p>` : ''}
     ${note ? `<p>${esc(note)}</p>` : ''}
     ${ref(guide('bat'),'Timing and limits')}
   </div>`
@@ -100,7 +100,7 @@ export function movementPanel(db,p) {
     <p class="reason">Distances use game units. Tap a label for its source.</p>
     <div class="metrics">${global.filter(blink).map(r=>metric(r)).join('')}</div>
     ${travel.length ? `<h3>Hero abilities</h3>
-      ${travel.map(r=>metric(r,r.slot ? abilities[r.slot]+' · '+db.abilities[p.hero][r.slot].name : '')).join('')}` : ''}
+      ${travel.map(r=>metric(r,r.slot ? `${abilities[r.slot]} · ${db.abilities[p.hero][r.slot].name}` : '')).join('')}` : ''}
     <h3>Jumping and movement</h3>
     ${global.filter(r=>!blink(r)).map(r=>metric(r)).join('')}
     <div class="source">${ref(guide('movement'),'Movement rules')} · ${ref(guide('mobility'),'Ability distances')}</div>

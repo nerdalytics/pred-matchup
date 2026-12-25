@@ -1,3 +1,4 @@
+import {armorEstimate} from './targets.js'
 import {abilities, buildStats, replaced} from './stats.js'
 
 export const attributes = {
@@ -55,14 +56,21 @@ export function calculate(db, p, build = buildStats(db,p)) {
   const rows = []
   for (const slot of Object.keys(abilities)) {
     const rank = Math.min(p.ranks[slot] ?? 1, maxRank(db,p.hero,slot))
-    for (const row of hero[slot] ?? []) {
+    const changes = effects.filter(r=>r.scope===slot)
+    const extras = changes.filter(r=>r.extra).map(r=>({...r.extra,augment:r.name}))
+    const conversion = changes.find(r=>r.kind)
+    for (const original of [...(hero[slot] ?? []),...extras]) {
+      const row = conversion && ['physical','magical'].includes(original.kind) ?
+        {...original,kind:conversion.kind,also:[...(original.also??[]),conversion.url]} : original
       const index = row.levels ? row.levels.filter(level => level <= p.level).length :
         row.rankSlot ? p.ranks[row.rankSlot] ?? 1 : rank
       const start = row.base === 'basePower' ? base.physicalPower :
         row.base == null ? null : at(row.base, index) + (p.level - 1) * (row.perLevel ?? 0)
       const terms = Object.entries(row.terms).map(([field, ratios]) => {
         const rate = at(ratios, index)
-        const input = values[field] ?? 0
+        let input = values[field] ?? 0
+        if (p.hero==='steel' && slot==='passive') input = build.armorBasis[field] ?? input
+        if (p.hero==='rampage' && slot==='ultimate' && field==='health' && p.conditions?.behemoth) input=build.beforeUltimate
         return {field, rate, input, amount:row.step ? Math.floor(input / row.step) : input * rate / 100}
       })
       const raw = terms.reduce((sum,t) => sum + t.amount, start ?? 0)
@@ -71,18 +79,22 @@ export function calculate(db, p, build = buildStats(db,p)) {
         (active.includes(slot) && r.scope === 'ability' && r.minMultiplier)) : []
       // Omeda documents the individual boosts but not their combined order.
       const single = factors.length === 1 ? factors[0] : null
-      const factor = single?.multiplier ?? 1
+      const factor = at(single?.multiplier,rank) ?? 1
       const range = single?.minMultiplier ? [raw * single.minMultiplier, raw * single.maxMultiplier] : null
-      const healing = ['heal','shield'].includes(row.kind) ? 1 + (total.healShieldPower ?? 0) / 100 : 1
-      rows.push({...row, start, slot, rank:index, terms, raw, factors, range, factor:factor * healing,
-        value:raw * factor * healing, partial:start === null || !!row.partial, damage})
+      let healing = ['heal','shield'].includes(row.kind) ? 1 + (total.healShieldPower ?? 0) / 100 : 1
+      if (row.kind==='heal') healing *= changes.find(r=>r.healMultiplier)?.healMultiplier ?? 1
+      if (p.hero==='greystone' && slot==='passive' && row.kind==='heal') healing *= (2-p.hp/100)*(p.hp<50?2:1)
+      const result = {...row,start,slot,rank:index,terms,raw,factors,range,factor:factor*healing,
+        value:raw*factor*healing,partial:start===null || !!row.partial,damage}
+      rows.push({...result,vs:armorEstimate(p,build,result)})
     }
     const time = db.timings.heroes?.[p.hero]?.[slot]?.cooldown
-    if (time && active.includes(slot)) {
-      const start = at(time.values, rank)
+    const cd = changes.find(r=>r.cooldownBase || r.cooldownFlat || r.cooldownMultiplier)
+    if ((time || cd?.cooldownBase) && active.includes(slot)) {
+      const start = Math.max(0,(at(cd?.cooldownBase ?? time.values,rank) + (cd?.cooldownFlat ?? 0)) * (cd?.cooldownMultiplier ?? 1))
       const haste = (total.abilityHaste ?? 0) + (slot === 'ultimate' ? total.ultimateHaste ?? 0 : 0)
       rows.push({slot, rank, kind:'cooldown', label:'Cooldown', start, haste,
-        value:start * 100 / (100 + haste), source:time.version})
+        value:start * 100 / (100 + haste), source:cd?.url ?? time.version})
     }
   }
   return rows
@@ -91,8 +103,9 @@ export function calculate(db, p, build = buildStats(db,p)) {
 // Keep extra hits and unknown interpolation ranges outside the ability's
 // damage total. One spell can have many ticks but only one eligible trigger.
 export function specialEffects(build) {
+  const scale = build.effects.find(r=>r.itemDamageMultiplier)?.itemDamageMultiplier ?? 1
   return build.effects.filter(r => r.scope === 'ability' && (r.flat != null || r.minMultiplier)).map(r => ({
-    ...r, amount:r.flat == null ? null : r.flat + r.ratio * (build.total[r.from] ?? 0)
+    ...r, amount:r.flat == null ? null : (r.flat + r.ratio * (build.total[r.from] ?? 0)) * scale
   }))
 }
 

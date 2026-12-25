@@ -1,4 +1,6 @@
-import {owner, selectedSeat} from './match.js'
+import {against,targetPanel} from './targets.js'
+import {loadout,conditions} from './loadout-view.js'
+import {selectedSeat} from './match.js'
 import {stats, buildStats, format, maxLevel} from './stats.js'
 import {kit, scaleSummary, percentGuide} from './ability-view.js'
 import {esc, art, selected, title, control} from './ui.js'
@@ -51,9 +53,9 @@ function statTable(db, p, recent) {
   const rows = Object.entries(stats).filter(([key]) => key in total)
   return `<section class="panel" id="stats">
     <div class="row">${title('In game','Hero stats')}<a href="#abilities">Abilities ↓</a></div>
-    <p class="reason">Level ${p.level} estimates include listed gear and selected stat conversions. Open item effects for conditions.</p>
+    <p class="reason">Level ${p.level} estimates include gear and modeled loadout effects. Set stacks above for conditional bonuses.</p>
     <table aria-label="Hero stats at level ${p.level}"><thead><tr>
-      <th scope="col">Stat</th><th scope="col">Base</th><th scope="col">Gear</th><th scope="col">Total</th>
+      <th scope="col">Stat</th><th scope="col">Base</th><th scope="col">Bonus</th><th scope="col">Total</th>
     </tr></thead><tbody>
     ${rows.map(([key,label]) => {
       const start = base[key] ?? 0
@@ -69,7 +71,7 @@ function statTable(db, p, recent) {
 
 export function profile(db, m, recent) {
   const seat = selectedSeat(m)
-  const p = owner(m, seat)
+  const p = against(db,m,seat)
   const hero = db.heroes.get(p.hero)
   const trial = seat === 'trial'
   const members = m.players.map((member, n) => member.hero ?
@@ -86,7 +88,10 @@ export function profile(db, m, recent) {
       ${trial && (p.crest || p.items.some(Boolean)) ? '<button data-do="clearTrial" class="link">Clear items</button>' : ''}</div>
     ${inventory(db, p, false)}
     ${recentChanges(recent)}
+    ${loadout(db,p,seat)}
+    ${targetPanel(db,p)}
     ${scaleSummary(db, p)}
+    ${conditions(db,p)}
   </section>
   <div class="profile-grid">${statTable(db, p, recent)}${kit(db, p)}</div>`
 }

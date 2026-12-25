@@ -1,8 +1,11 @@
+import {against} from './targets.js'
+import {changeChoice,prune} from './loadout.js'
 import {catalog, newMatch, restore, mirrors, player, owner, selectedSeat} from './match.js'
 import {render, picker, results, dialogHead, details} from './view.js'
 import {abilityChanges} from './ability-view.js'
 import {showHistory} from './history.js'
 import {preview} from './stats.js'
+import {readShop} from './shop.js'
 import {icon} from './icons.js'
 
 const app = document.querySelector('#app')
@@ -59,7 +62,7 @@ function filterResults() {
   const box = dialog.querySelector('#options')
   const query = dialog.querySelector('#query').value
   const filter = dialog.querySelector('[data-filter][aria-pressed=true]')?.dataset.filter ?? 'All'
-  box.innerHTML = results(db, match, target, query, filter)
+  box.innerHTML = results(db, match, target, query, filter,readShop(dialog))
   box.scrollTop = 0
 }
 
@@ -74,28 +77,27 @@ function choose(type, seat, slot) {
 
 function chooseHero(seat, id) {
   const p = match.players[seat]
-  if (p.hero && p.hero !== id && (p.crest || p.eternal || p.items.some(Boolean))) {
+  if (p.hero && p.hero !== id && (p.crest || p.eternal || p.augment || p.items.some(Boolean))) {
     target = {seat, id}
-    confirmChange('Clear this build?', 'Changing this hero will remove their Eternal, crest and items.', 'replace', 'Clear build')
+    confirmChange('Clear this build?', 'Changing this hero will remove their loadout, crest, stacks and items.', 'replace', 'Clear build')
     return
   }
-  if (p.hero && p.hero !== id) {
-    p.level = 1
-    p.ranks = {}
-    p.hp = 100
-  }
-  p.hero = id
+  if (p.hero && p.hero !== id) match.players[seat] = player(id)
+  else p.hero = id
+  if (match.view==='Draft') match.draftSeat = id ? seat : Math.max(0,match.players.findIndex(row=>row.hero))
   update(id ? db.heroes.get(id).name + ' selected' : 'Hero removed', `[data-seat="${seat}"]`)
 }
 
 function equip(p, slot, id) {
   const old = slot === 'crest' ? p.crest : p.items[slot]
   const rows = preview(db, p, slot, id)
-  const skills = abilityChanges(db,p,slot,id)
+  const seat = p === match.trial ? 'trial' : match.players.indexOf(p)
+  const skills = abilityChanges(db,against(db,match,seat),slot,id)
   const name = key => db.items.get(key).name
   const label = old && id ? name(old) + ' → ' + name(id) : id ? name(id) + ' added' : name(old) + ' removed'
   if (slot === 'crest') p.crest = id
   else p.items[slot] = id
+  prune(db,p)
   return {label, rows, skills}
 }
 
@@ -104,8 +106,12 @@ function assign(id) {
   if (type === 'hero') return chooseHero(seat, id)
   if (type === 'browse') {
     match.trying = true
-    if (match.trial.hero !== id) match.trial.ranks = {}
-    match.trial.hero = id
+    if (match.trial.hero !== id) {
+      match.trial.ranks = {}
+      match.trial.augment = ''
+      match.trial.hero = id
+      prune(db,match.trial)
+    }
     return update('', '[data-do="browse"]')
   }
   const p = owner(match, seat)
@@ -113,7 +119,7 @@ function assign(id) {
     return update('', focusAfterClose, equip(p, slot ?? type, id))
   }
   if (type === 'ban') match.bans[seat] = id
-  else p.eternal = id
+  else changeChoice(db,p,'eternal',id)
   update()
 }
 
@@ -147,12 +153,16 @@ function action(name) {
     case 'clearTrial':
       match.trial.items.fill('')
       match.trial.crest = ''
+      prune(db,match.trial)
       return update('', '[data-slot="0"]')
     case 'profile':
       match.trying = false
       match.view = 'Heroes'
       update('', '[data-view="Heroes"]')
       return window.scrollTo(0, 0)
+    case 'moreItems':
+      match.showAll = !match.showAll
+      return draw('[data-do="moreItems"]')
     case 'mine':
       match.active = 0
       update('', '[data-seat="0"]')
@@ -165,6 +175,7 @@ function action(name) {
     }
     case 'replace':
       match.players[target.seat] = player(target.id)
+      if (match.view==='Draft') match.draftSeat = target.id ? target.seat : Math.max(0,match.players.findIndex(row=>row.hero))
       return update()
     case 'switch': return changeMode(target.mode)
   }
@@ -176,9 +187,27 @@ document.querySelector('#reset').onclick = () => {
 }
 
 app.addEventListener('change', event => {
-  const {rank,scenario} = event.target.dataset
-  if (rank || scenario) {
-    const p = owner(match, selectedSeat(match))
+  if (event.target.dataset.shop) {
+    match.shop = readShop(app)
+    return draw(`[data-shop="${event.target.dataset.shop}"]`)
+  }
+  const field = event.target
+  const {rank,scenario,condition,choice,opponent,peak} = field.dataset
+  const setting = ['rank','scenario','condition','choice','opponent','peak','level'].find(k=>field.dataset[k]!=null || field.id===k)
+  if (setting) {
+    const seat = match.view==='Draft' ? match.draftSeat : selectedSeat(match)
+    const p = owner(match,seat)
+    if (choice) changeChoice(db,p,choice,field.value)
+    if (setting==='level') p.level = Number(field.value)
+    if (opponent!=null) p.opponent = field.value
+    if (peak!=null) p.peak = field.checked
+    if (condition) {
+      if (field.type!=='checkbox' && (!field.value || !field.validity.valid)) {
+        field.value = p.conditions[condition] ?? 0
+        return notify('Enter a whole number from 0 to ' + field.max)
+      }
+      p.conditions[condition] = field.type==='checkbox' ? Number(field.checked) : Number(field.value)
+    }
     if (rank) p.ranks[rank] = Number(event.target.value)
     if (scenario) {
       if (!event.target.value || !event.target.validity.valid) {
@@ -188,13 +217,9 @@ app.addEventListener('change', event => {
       p[scenario] = Number(event.target.value)
     }
     const expanded = [...app.querySelectorAll('details')].map(node=>node.open)
-    update('', rank ? `[data-rank="${rank}"]` : `[data-scenario="${scenario}"]`)
+    update('', setting==='level' ? '#level' : `[data-${setting}="${field.dataset[setting]}"]`)
     app.querySelectorAll('details').forEach((node,i)=>{node.open = expanded[i]})
     return
-  }
-  if (event.target.id === 'level') {
-    owner(match, selectedSeat(match)).level = Number(event.target.value)
-    return update('', '#level')
   }
   if (event.target.id !== 'mode') return
   const mode = event.target.value
@@ -215,6 +240,11 @@ app.addEventListener('click', event => {
   if (!button) return
   const data = button.dataset
   if (data.do) return action(data.do)
+  if (data.clearShop) {
+    delete match.shop
+    delete match.showAll
+    return draw('[data-shop="order"]')
+  }
   if (data.view) {
     if (match.view === data.view) return
     if (match.view === 'Draft') match.active = 0
@@ -233,6 +263,12 @@ app.addEventListener('click', event => {
   }
   if (data.pick) return chooseHero(0, data.pick)
   if (data.ban != null) return choose('ban', +data.ban)
+  if (data.setup != null) {
+    match.draftSeat = +data.setup
+    update('', '[data-choice="eternal"]')
+    app.querySelector('[data-loadout]')?.scrollIntoView({block:'nearest'})
+    return
+  }
   if (data.seat != null) {
     const n = Number(data.seat)
     if (match.view === 'Draft' || match.active === n) return choose('hero', n)
@@ -249,6 +285,7 @@ app.addEventListener('click', event => {
   }
 })
 
+dialog.addEventListener('change', event => { if (event.target.dataset.shop) filterResults() })
 dialog.addEventListener('input', event => { if (event.target.id === 'query') filterResults() })
 dialog.addEventListener('click', event => {
   if (event.target === dialog) {
@@ -260,6 +297,12 @@ dialog.addEventListener('click', event => {
   if (!button || button.disabled) return
   const data = button.dataset
   if (data.do) return action(data.do)
+  if (data.clearShop) {
+    dialog.querySelector('#query').value = ''
+    dialog.querySelectorAll('[data-shop]').forEach(node=>{node.selectedIndex=0})
+    dialog.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.filter === 'All'))
+    return filterResults()
+  }
   if (data.filter) {
     dialog.querySelectorAll('[data-filter]').forEach(b => b.setAttribute('aria-pressed', b === button))
     return filterResults()
@@ -275,7 +318,7 @@ dialog.addEventListener('click', event => {
 })
 
 async function start() {
-  const data = await Promise.all(['heroes', 'items', 'eternals', 'strategy', 'hero-stats', 'item-stats', 'abilities', 'scaling', 'modifiers', 'timings'].map(async name => {
+  const data = await Promise.all(['heroes', 'items', 'eternals', 'strategy', 'hero-stats', 'item-stats', 'abilities', 'scaling', 'modifiers', 'timings', 'blessings', 'augments'].map(async name => {
     const response = await fetch('./data/' + name + '.json')
     if (!response.ok) throw new Error('Failed to load ' + name)
     return response.json()

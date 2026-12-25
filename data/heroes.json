@@ -197,7 +197,7 @@
     "tags": ["magical", "poke", "peel"],
     "hint": "Set turrets around an objective before enemies arrive.",
     "url": "https://www.predecessorgame.com/en-US/heroes/iggy-scorch",
-    "image": "https://mobastats.com/api/hero-image/iggy-scorch?v=2026-08-14-r14"
+    "image": "./assets/iggy-scorch.webp"
   },
   {
     "id": "ikra",
@@ -547,7 +547,7 @@
     "tags": ["physical", "mobile", "dive", "burst", "heal", "cc"],
     "hint": "Dash through a Soul Rip mark to reset Severance.",
     "url": "https://www.predecessorgame.com/en-US/heroes/yurei",
-    "image": "https://mobastats.com/api/hero-image/yurei?v=2026-08-14-r14"
+    "image": "./assets/yurei.webp"
   },
   {
     "id": "zarus",

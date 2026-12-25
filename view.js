@@ -1,4 +1,8 @@
-import {modes, roles, teamName, blocked, conflicts, searchText, owner} from './match.js'
+import {against} from './targets.js'
+import {progress} from './loadout.js'
+import {loadout} from './loadout-view.js'
+import {shopFilters, accepts, sortedPicks, compareItems} from './shop.js'
+import {modes, roles, teamName, blocked, conflicts, searchText} from './match.js'
 import {suggestHeroes, suggestItems} from './advice.js'
 import {icon} from './icons.js'
 import {esc, selected, title, control, art} from './ui.js'
@@ -36,12 +40,17 @@ function team(db, m, side) {
     const who = n === 0 ? 'You' : (side ? 'Enemy ' : 'Ally ') + (side ? i + 1 : i)
     const count = p.items.filter(Boolean).length
     const label = [who, hero?.name, game ? count + (count === 1 ? ' item' : ' items') : ''].filter(Boolean).join(' · ')
-    return `<button class="slot ${hero ? 'picked' : ''} ${!n ? 'mine' : ''}" data-seat="${n}" aria-label="${esc(label)}"
+    const countChoices = !game && hero ? progress(db,p) : 0
+    const slot = `<button class="slot ${hero ? 'picked' : ''} ${!n ? 'mine' : ''}" data-seat="${n}" aria-label="${esc(label)}"
       ${game ? selected(n === m.active) : ''}>
       ${hero ? art(hero) : icon('plus', 25)}
       ${hero || !n || game ? `<span class="seat-name">${esc(hero?.name || who)}</span>` : ''}
       ${game ? `<span class="dots" aria-hidden="true">${p.items.map(x => `<i class="${x ? 'yes' : ''}"></i>`).join('')}</span>` : ''}
     </button>`
+    if (game) return slot
+    return `<div class="draft-seat">${slot}${hero ?
+      `<button class="draft-setup" data-setup="${n}" aria-pressed="${m.draftSeat===n}" aria-label="Edit ${esc(hero.name)} loadout, ${countChoices} of 4 selected">
+        ${countChoices===4 ? '<span class="gain">Ready</span>' : countChoices+'/4'}${icon('down',12)}</button>` : ''}</div>`
   }).join('')
   return `<section class="team ${side ? 'enemy' : 'allies'}">
     <div class="row"><h2>${icon(side ? 'enemy' : 'allies', 21)}${teamName[side]}</h2>
@@ -76,6 +85,7 @@ function equipment(db, m, recent) {
       ${control(hero ? 'Change hero' : 'Add hero', 'editHero')}
     </div>
     ${inventory(db, p)}
+    ${loadout(db,p,n)}
     ${hero ? `<div class="row equipment-stats">${levelSelect(p)}${control('Stats & abilities', 'profile')}</div>` : ''}
     ${recentChanges(recent)}
   </section>`
@@ -83,20 +93,24 @@ function equipment(db, m, recent) {
 
 function itemPicks(db, m) {
   const name = db.heroes.get(m.players[0].hero)?.name
-  const picks = suggestItems(db, m).slice(0, 6)
+  const picks = sortedPicks(db, suggestItems(db, m),m.shop)
+  const limit = m.showAll ? picks.length : 6
   const full = m.players[0].items.every(Boolean)
   const heading = name ? 'Items for ' + name : m.role + ' items'
   return `<section class="suggest">
     <div class="row">${title('shop', heading)}
     ${m.view === 'Draft' ? control(name ? 'Change hero' : 'Pick hero', 'heroes') : control('Your build', 'mine')}</div>
     ${full ? '<p class="note">Your build is full. Select an item to compare replacements.</p>' : ''}
-    <div class="items">${picks.map(({entry, reason, kind}) => `
+    ${shopFilters(db,'suggested',m.shop)}
+    ${!picks.length ? '<p class="reason">No suggestions match. Clear the filters or choose an inventory slot to browse all items.</p>' : ''}
+    <div class="items">${picks.slice(0,limit).map(({entry, reason, kind}) => `
       <button class="item-card" data-details="${entry.id}">
         ${art(entry)}
         <span class="item-text"><span class="item-meta"><small class="${kind}">${kind}</small><span class="cost">${icon('coin', 14)}${entry.cost}</span></span>
         <strong>${esc(entry.name)}</strong><span class="reason">${esc(reason)}</span></span>
       </button>`).join('')}
     </div>
+    ${picks.length>6 ? control(m.showAll?'Show top six':'Show all ' + picks.length + ' suggestions','moreItems') : ''}
   </section>`
 }
 
@@ -108,7 +122,7 @@ export function render(db, m, recent) {
     (draft ? `<section class="roles" aria-label="Your role"><h2>Your role</h2>
       <div class="role-options">${roles.map(role => roleButton(role, m.role)).join('')}</div></section>` : '') +
     `<div class="teams ${draft ? '' : 'game'}">${team(db, m, 0)}<span class="vs" aria-hidden="true">VS</span>${team(db, m, 1)}</div>` +
-    (draft ? '' : equipment(db, m, recent)) +
+    (draft ? loadout(db,m.players[m.draftSeat],m.draftSeat,true) : equipment(db, m, recent)) +
     (draft && !mine ? heroPicks(db, m) : '') +
     (!draft || mine || m.players.some(p => p.hero || p.crest || p.eternal || p.items.some(Boolean)) ? itemPicks(db, m) : '')
 }
@@ -124,7 +138,7 @@ function comparison(db,p,slot,id,before,skills) {
 
 export function picker(db, m, target) {
   const {type, seat, slot} = target
-  const p = owner(m, seat)
+  const p = against(db,m,seat)
   const hero = db.heroes.get(p.hero)
   const isHero = type === 'hero' || type === 'ban' || type === 'browse'
   const gear = type === 'item' || type === 'crest'
@@ -148,23 +162,25 @@ export function picker(db, m, target) {
       ${gear ? `<span class="removal">If removed${comparison(db,p,slot ?? type,'')}</span>` : ''}</div>` : '') +
     `<div class="filters"><label class="search">${icon('search')}<input type="search" autocapitalize="off" autocomplete="off" spellcheck="false"
       aria-label="${placeholder}" placeholder="${placeholder}" id="query"></label>
+    ${gear ? shopFilters(db,type) : ''}
     ${menu.length ? `<div class="chips">${menu.map(f => `<button data-filter="${f}" ${selected(f === 'All')}>${f}</button>`).join('')}</div>` : ''}
     </div><div id="options" class="${isHero ? 'tiles' : 'list'}"></div>`
 }
 
-export function results(db, m, target, query, filter) {
+export function results(db, m, target, query, filter, shop = {}) {
   const {type, seat, slot} = target
   const hero = type === 'hero' || type === 'ban' || type === 'browse'
   const entries = hero ? db.heroes : type === 'eternal' ? db.eternals : db.items
   const terms = query.toLowerCase().split(/\s+/).map(searchText).filter(Boolean)
   const rows = []
-  const p = owner(m, seat)
+  const p = against(db,m,seat)
   const gear = type === 'item' || type === 'crest'
   const before = gear ? buildStats(db, p) : null
   const skills = gear ? calculate(db, p, before) : null
   for (const entry of entries.values()) {
     if (type === 'item' && entry.tier === 'crest') continue
     if (type === 'crest' && entry.tier !== 'crest') continue
+    if (gear && !accepts(db,entry,shop)) continue
     if (filter !== 'All') {
       if (hero && !entry.roles.includes(filter)) continue
       if (filter === 'Complete' && (entry.tier !== 'complete' || entry.evolvesFrom)) continue
@@ -184,14 +200,14 @@ export function results(db, m, target, query, filter) {
       `<button ${attrs}>${art(entry, type)}<span><strong>${esc(entry.name)}</strong><span class="reason">${esc(unavailable || entry.hint)}</span></span>
         ${entry.cost ? `<span class="cost">${icon('coin', 14)}${entry.cost}</span>` : ''}
         ${gear && !unavailable ? comparison(db,p,slot ?? type,entry.id,before.total,skills) : ''}</button>`
-    rows.push({content, score: (unavailable ? 4 : 0) + (terms.length && !name.includes(terms.join('')) ? 2 : 0)})
+    rows.push({entry, content, score: (unavailable ? 4 : 0) + (terms.length && !name.includes(terms.join('')) ? 2 : 0)})
   }
-  return rows.sort((a,b) => a.score - b.score).map(row => row.content).join('') || '<p>No matches. Try another name or filter.</p>'
+  return rows.sort((a,b) => a.score - b.score || compareItems(a.entry,b.entry,shop.order)).map(row => row.content).join('') || '<p>No matches. Try another name or filter.</p>'
 }
 
 export function details(db, m, id) {
   const {entry, reason, kind} = suggestItems(db, m).find(r => r.entry.id === id)
-  const p = m.players[0]
+  const p = against(db,m,0)
   const free = p.items.indexOf('')
   const action = free >= 0 ? `${comparison(db,p,free,id)}<button class="primary" data-buy="${free}">${icon('plus')}Add to your build</button>` :
     `<p>Replace one of your items</p><div class="list">${p.items.map((old, i) =>

@@ -154,7 +154,14 @@ export function comparePage(html, evidence, reference) {
   const images = []
   const text = articleText(html, false, images)
   const fingerprint = createHash('sha256').update(text.trim()).digest('hex')
-  const imagesEdited = Boolean(evidence.images && JSON.stringify(images) !== JSON.stringify(evidence.images))
+  // Adjacent articles and promotional cards rotate independently of patch notes.
+  // Compare gameplay banners and every filename used as evidence in source order.
+  const cited = new Set(evidence.rows.filter((r) => r[7]).map((r) => evidence.images[r[7] - 1]))
+  const headings = (files) =>
+    files.filter((f) => cited.has(f) || /^(?:Web_Banner_|patch_(?!header_)|O44u_6ldxeg_)/i.test(f))
+  const imagesEdited = Boolean(
+    evidence.images && JSON.stringify(headings(images)) !== JSON.stringify(headings(evidence.images)),
+  )
   const edited = imagesEdited || Boolean(reference && fingerprint !== reference)
   const actual = numericTokens(text)
   const rows = evidence.rows.map(([line, , , stat, numbers, from, to]) => ({
@@ -205,7 +212,7 @@ export async function download(url, request = fetch, pause = delay) {
   const get = () =>
     request(url, { redirect: 'error', signal: AbortSignal.timeout(15000), headers: { accept: 'text/html' } })
   let response = await get()
-  if ([502, 503, 504].includes(response.status) && !response.headers.has('retry-after')) {
+  if ([404, 502, 503, 504].includes(response.status) && !response.headers.has('retry-after')) {
     await response.body?.cancel()
     await pause(3000)
     response = await get()
@@ -301,7 +308,7 @@ export function summary(report) {
     ...Object.entries(report.counts).map(([name, n]) => `- ${name} · ${n}`),
     '',
     'Download the patch-monitor artifact for URLs, source lines, numerical differences and incomplete comparisons.',
-    'Matched means the tracked text and image filenames are unchanged and all recorded numbers were located. Changes within images and client-only changes can escape detection.',
+    'Matched means the tracked text and gameplay banner filenames are unchanged and all recorded numbers were located. Changes within images and client-only changes can escape detection.',
     'Review covers ambiguous count differences and known extraction gaps. A changed result indicates an article edit or a possible substitution with matching context.',
     '',
   ].join('\n')

@@ -175,8 +175,30 @@ test('track ordered image-only headings without fetching linked files', () => {
 test('changing a banner without editing the numbers triggers the monitor', () => {
   const html = page('<img src="/Argus.png">10 20 30 40 50')
   const { fingerprint } = comparePage(html, source)
-  const changed = comparePage(html, { ...source, images: ['Murdock.png'] }, fingerprint)
+  const changed = comparePage(html, { rows: [[...source.rows[0], 1]], images: ['Murdock.png'] }, fingerprint)
   assert.equal(changed.imagesEdited, true)
   assert.equal(changed.status, 'changed')
   assert.equal(comparePage(html, { ...source, images: ['Argus.png'] }, fingerprint).status, 'matched')
+})
+
+test('ignore rotating navigation cards while detecting newly added gameplay headings', () => {
+  const sample = {
+    ...source,
+    images: ['firefox_promo.jpg', 'Web_Banner_Crunch_4d908f1aa0.png', '1_19_Header.png'],
+  }
+  const current = page(
+    '<img src="/Web_Banner_Crunch_4d908f1aa0.png">10 20 30 40 50<img src="/new-teaser.png">',
+  )
+  assert.equal(comparePage(current, sample).status, 'matched')
+  assert.equal(comparePage(current.replace('Crunch', 'Argus'), sample).status, 'changed')
+})
+test('retry a transient missing article once without accepting a persistent 404', async () => {
+  let counter = 0
+  const { result } = fixtures({
+    article: () => (counter++ === 0 ? response('', 404) : response(page('10 20 30 40 50'))),
+  })
+  assert.equal((await result).counts.matched, 10)
+  const persistent = await fixtures({ article: () => response('', 404) }).result
+  assert.equal(persistent.failed, true)
+  assert.equal(persistent.counts.failed, 3)
 })

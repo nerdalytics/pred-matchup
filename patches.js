@@ -34,7 +34,7 @@ function articleCard(a) {
     [a.kind, a.date].filter(Boolean).join(' · '),
     a.title,
     `<p>${esc(a.scope)}</p>
-    <p>${count(a.heroCount)} hero records</p>${gapList}
+    ${a.heroCount ? `<button data-changes="${esc(slug(a))}">${count(a.heroCount)} hero records →</button>` : '<p>No hero records</p>'}${gapList}
     <div class="resources">${source(a.url, 'Original article')}${numbers}</div>`,
   )
 }
@@ -79,7 +79,25 @@ function issueCard(issue, names, abilities) {
   )
 }
 
-function explorer({ articles, issues, totals }, names, abilities) {
+function heroCard(row, names, abilities) {
+  const skill = abilities[row.hero]?.[row.slot]?.name
+  const label = skill ? `${row.slot} · Current ability · ${skill}` : 'Base stats'
+  const start = row.before == null ? '' : `${esc(row.before)} → `
+  const community = row.confidence === 'community'
+  return card(
+    label,
+    `${names.get(row.hero) ?? row.hero} · ${row.stat}`,
+    `<div class="values"><div><b>${start}${esc(row.after ?? 'Removed')}</b></div></div>
+    ${row.note ? `<p>${esc(row.note)}</p>` : ''}
+    <div class="resources">${source(row.url, `Omeda · v${row.version}`)}
+    ${community ? source(row.evidenceUrl, 'Value from Wiki.gg') : ''}</div>`,
+    community,
+  )
+}
+
+function explorer({ articles, changes, issues, totals }, names, abilities) {
+  const order = new Intl.Collator('en', { numeric: true })
+  const byUrl = new Map(articles.map((a) => [a.url, a]))
   const options = {
     articles: {
       hint: `${count(totals.gaps)} blocks could not be read. Open a flagged article to inspect those sections. Article counts include embedded hotfixes where recorded.`,
@@ -102,6 +120,34 @@ function explorer({ articles, issues, totals }, names, abilities) {
         ),
       })),
     },
+    changes: {
+      hint: 'Search by hero, ability, stat or patch. For community records, the value comes from Wiki.gg and the Omeda link opens the parent article. Abilities can change names over time.',
+      placeholder: 'Try Muriel 0.4.4 or Murdock BAT',
+      all: 'All hero changes',
+      format: (row) => heroCard(row, names, abilities),
+      rows: changes
+        .sort((a, b) => order.compare(b.version, a.version))
+        .map((row) => ({
+          data: { ...row, article: byUrl.get(row.url) },
+          category: row.slot === 'general' ? 'Base stats' : row.slot,
+          tags: [row.confidence === 'community' ? 'Community' : 'Omeda'],
+          text: fold(
+            [
+              row.version,
+              row.hero,
+              names.get(row.hero),
+              row.slot,
+              abilities[row.hero]?.[row.slot]?.name,
+              row.stat,
+              row.before,
+              row.after,
+              /\b(?:bat|bas(?:e|ic) attack timer?)\b/i.test(row.stat)
+                ? 'bat basic attack timer base attack timer'
+                : '',
+            ].join(' '),
+          ),
+        })),
+    },
     numbers: {
       hint: `Machine-extracted numeric candidates include dates, prices and other mentions. ${count(totals.pairs)} show a possible change. Line numbers refer to the text extract. Check the original article before using a value.`,
       placeholder: 'Ability, item, stat or number',
@@ -111,7 +157,10 @@ function explorer({ articles, issues, totals }, names, abilities) {
         article.rows.map((row) => ({
           data: { article, row },
           category: row[1],
-          tags: row[5] && row[6] ? ['Before and after'] : ['Numbers only'],
+          tags:
+            row[5] && row[6]
+              ? ['Before and after', ...(!row[2] || !row[3] ? ['Missing subject or stat'] : [])]
+              : ['Numbers only'],
           text: fold(`${article.title} ${article.version ?? ''} L${row.join(' ')}`),
         })),
       ),
@@ -203,18 +252,20 @@ function explorer({ articles, issues, totals }, names, abilities) {
   for (const tab of tabs) tab.onclick = () => reset(tab.dataset.view)
   byId('clear').onclick = () => reset(view)
   results.onclick = (event) => {
-    const button = event.target.closest('[data-numbers]')
+    const button = event.target.closest('[data-numbers],[data-changes]')
     if (!button) return
-    article = articles.find((a) => slug(a) === button.dataset.numbers)
-    select('numbers')
-    tabs[1].focus()
-    tabs[1].scrollIntoView({ block: 'start' })
+    const target = button.dataset.changes ? 'changes' : 'numbers'
+    article = articles.find((a) => slug(a) === button.dataset[target])
+    select(target)
+    const active = document.querySelector(`[data-view="${target}"]`)
+    active.focus()
+    active.scrollIntoView({ block: 'start' })
   }
   query.oninput = search
   filter.onchange = search
   more.onclick = () => page(true)
   if (hero) article = null
-  select(hero ? 'issues' : article ? 'numbers' : 'articles')
+  select(hero ? 'issues' : params.get('view') === 'changes' ? 'changes' : article ? 'numbers' : 'articles')
   byId('archive').hidden = false
   byId('coverage').textContent =
     `${count(totals.heroRecords)} hero records across ${totals.versions} versions · ${count(totals.community)} from community sources`

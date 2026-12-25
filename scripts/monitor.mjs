@@ -1,4 +1,5 @@
 // Check the public, server-rendered archive. Never follow URLs supplied by a page.
+import { createHash } from 'node:crypto'
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { setTimeout as delay } from 'node:timers/promises'
 import { numericTokens } from './extract.mjs'
@@ -92,11 +93,13 @@ function replacements(rows, actual, shortages, text) {
   return changes
 }
 
-export function comparePage(html, evidence) {
+export function comparePage(html, evidence, reference) {
   const header = /<h1\b[^>]*>/i.exec(html)
   if (!header) throw new Error('Missing article heading')
   const body = html.slice(header.index).split(/<footer\b/i, 1)[0]
   const text = visible(body).replace(/\s+/g, ' ')
+  const fingerprint = createHash('sha256').update(text.trim()).digest('hex')
+  const edited = Boolean(reference && fingerprint !== reference)
   const actual = numericTokens(text)
   const rows = evidence.rows.map(([line, , , stat, numbers, from, to]) => ({
     line,
@@ -119,12 +122,22 @@ export function comparePage(html, evidence) {
   const gaps = evidence.gaps ?? []
   const status = incomplete
     ? 'incomplete'
-    : changes.length
+    : edited || changes.length
       ? 'changed'
-      : missing || gaps.length
+      : !expected.length || missing || gaps.length
         ? 'review'
         : 'matched'
-  return { status, expected: expected.length, observed: actual.length, missing, shortages, changes, gaps }
+  return {
+    status,
+    fingerprint,
+    edited,
+    expected: expected.length,
+    observed: actual.length,
+    missing,
+    shortages,
+    changes,
+    gaps,
+  }
 }
 
 async function download(url, request, pause) {
@@ -161,7 +174,14 @@ async function download(url, request, pause) {
   return html
 }
 
-export async function monitor({ archive, evidence, request = fetch, pause = delay, now = Date.now }) {
+export async function monitor({
+  archive,
+  evidence,
+  references = {},
+  request = fetch,
+  pause = delay,
+  now = Date.now,
+}) {
   const report = { checkedAt: new Date(now()).toISOString(), latest: [], newArticles: [], articles: [] }
   const deadline = now() + 8 * 60 * 1000
   let stopped = false
@@ -176,7 +196,7 @@ export async function monitor({ archive, evidence, request = fetch, pause = dela
   let failures = 0
   for (const { url } of archive) {
     const source = evidence[slug(url)]
-    if (!source?.rows?.length) {
+    if (!source?.rows) {
       report.articles.push({ url, status: 'no baseline', gaps: source?.gaps ?? [] })
       continue
     }
@@ -186,7 +206,7 @@ export async function monitor({ archive, evidence, request = fetch, pause = dela
     }
     await pause(1000)
     try {
-      const result = comparePage(await download(url, request, pause), source)
+      const result = comparePage(await download(url, request, pause), source, references[slug(url)])
       report.articles.push({ url, ...result })
       failures = result.status === 'incomplete' ? failures + 1 : 0
     } catch (error) {
@@ -204,6 +224,7 @@ export async function monitor({ archive, evidence, request = fetch, pause = dela
       tally.changed ||
       tally.incomplete ||
       tally.failed ||
+      tally['no baseline'] ||
       tally.skipped ||
       !(tally.matched || tally.review),
   )
@@ -222,23 +243,31 @@ export function summary(report) {
     ...Object.entries(report.counts).map(([name, n]) => `- ${name} · ${n}`),
     '',
     'Download the patch-monitor artifact for URLs, source lines, numerical differences and incomplete comparisons.',
-    'Matched means all recorded numbers occurred at least as often in the rendered page text. Extra values, moved numbers and non-numeric edits can go undetected.',
-    'Review covers ambiguous count differences and known extraction gaps. A changed result indicates a possible substitution with matching context.',
+    'Matched means the tracked text is unchanged and all recorded numbers were located. Image and client-only changes can escape detection.',
+    'Review covers ambiguous count differences and known extraction gaps. A changed result indicates an article edit or a possible substitution with matching context.',
     '',
   ].join('\n')
 }
 
 if (import.meta.main) {
   const load = (name) => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url)))
-  const report = await monitor({ archive: load('archive'), evidence: load('evidence') })
+  const report = await monitor({
+    archive: load('archive'),
+    evidence: load('evidence'),
+    references: load('live-articles'),
+  })
   mkdirSync('reports', { recursive: true })
   writeFileSync('reports/monitor.json', JSON.stringify(report, null, 2))
+  for (const article of report.articles) {
+    if (article.fingerprint)
+      console.log('ARTICLE', slug(article.url), article.fingerprint, article.status, article.missing)
+  }
   const markdown = summary(report)
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown)
   console.log(markdown)
-  if (report.archiveError) console.log('Archive unavailable',report.archiveError)
-  for(const a of report.articles){
-    if(['incomplete','failed','changed'].includes(a.status)) console.log(JSON.stringify(a).slice(0,600))
+  if (report.archiveError) console.log('Archive unavailable', report.archiveError)
+  for (const a of report.articles) {
+    if (['incomplete', 'failed', 'changed'].includes(a.status)) console.log(JSON.stringify(a).slice(0, 600))
   }
   if (report.failed) process.exitCode = 1
 }

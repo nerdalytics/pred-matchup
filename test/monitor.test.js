@@ -131,3 +131,21 @@ test('two-value edits need a unique stat and starting value', () => {
   assert.equal(comparePage(page('Health growth changed from 118 to 121.'), data).status, 'matched')
   assert.equal(comparePage(page('Health growth changed from 118 to 120%.'), data).status, 'review')
 })
+
+test('track insertions, reversals and explanations even when the same numbers remain', async () => {
+  const text = '10 20 30 40 50'
+  const { fingerprint } = comparePage(page(text), source)
+  assert.equal(comparePage(page(text), source, fingerprint).status, 'matched')
+  for (const updated of [
+    '10 20 40 30 50',
+    '10 20 30 40 50 60',
+    '10 20 30 40 50%',
+    '10 20 30 40 50 seconds',
+  ]) {
+    assert.equal(comparePage(page(updated), source, fingerprint).status, 'changed')
+  }
+  assert.equal((await fixtures({ references: { 'test-1': 'changed' } }).result).failed, true)
+  const noNumbers = comparePage(page('Preview'), { rows: [] })
+  assert.equal(noNumbers.status, 'review')
+  assert.equal(comparePage(page('Updated preview'), { rows: [] }, noNumbers.fingerprint).status, 'changed')
+})

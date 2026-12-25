@@ -62,7 +62,7 @@ function heroPicks(db, m) {
   return `<section class="suggest">
     <div class="row">${title('spark', 'Suggested picks')}${control('All heroes', 'heroes')}</div>
     <div class="picks">${picks.map(({entry, reason}) => `
-      <button class="hero-card" data-pick="${entry.id}" aria-label="Pick ${esc(entry.name)}">
+      <button class="hero-card" data-pick="${entry.id}" aria-label="Pick ${esc(entry.name)}" aria-description="${esc(reason)}">
         <span class="cover">${art(entry)}<span class="hero-name">${esc(entry.name)}${icon('plus', 18)}</span></span>
         <span class="reason">${esc(reason)}</span>
       </button>`).join('')}

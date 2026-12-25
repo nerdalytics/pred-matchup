@@ -108,10 +108,11 @@ h1 em { font-style: normal; color: var(--gold) }
   flex-wrap: wrap;
 }
 nav { gap: clamp(.15rem, 5vw - 1rem, 1.8rem) }
+nav button svg { width: clamp(1rem, 5vw, 1.32rem) }
 nav button {
   position: relative;
   color: #b6c1d0;
-  font: 700 clamp(1.1rem, 3vw, 1.4rem)/1.1 var(--display);
+  font: 700 clamp(1.01rem, 4.5vw, 1.4rem)/1.1 var(--display);
   text-transform: uppercase;
   letter-spacing: .04em;
   height: clamp(3.4rem, 6vw, 4rem);
@@ -134,7 +135,7 @@ nav button[aria-pressed=true] {
 }
 .mode svg { position: absolute; pointer-events: none; right: clamp(.25rem, 1.2vw, .6rem); color: var(--muted) }
 .mode svg:first-child { left: clamp(.35rem, 1.8vw, .65rem); color: var(--gold) }
-select { appearance: none; padding-inline: clamp(1.65rem, 7.5vw, 2.1rem) clamp(1.5rem, 6vw, 1.8rem); font-weight: 600; font-size: .85rem; border-radius: inherit }
+select { appearance: none; padding-inline: clamp(1.65rem, 7.5vw, 2.1rem) clamp(1.5rem, 6vw, 1.8rem); font-weight: 600; font-size: clamp(.77rem, 3.5vw, .85rem); border-radius: inherit }
 option { background: var(--panel) }
 .roles {
   display: flex;
@@ -173,6 +174,7 @@ option { background: var(--panel) }
   display: grid;
   position: relative;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  grid-auto-rows: 1fr;
   gap: clamp(1.5rem, 4.7vw, 3.75rem);
 }
 .allies { --team: var(--blue); --tint: #0e334a; --low: #89dfff40 }
@@ -181,14 +183,15 @@ option { background: var(--panel) }
   border-radius: .85rem;
   background: linear-gradient(115deg, color-mix(in srgb, var(--tint) 80%, transparent), transparent 92%), #09121eee;
   border: 1px solid var(--low);
-  padding: clamp(.7rem, 1.65vw, 1.35rem);
+  padding: clamp(.5rem, 5vw - .45rem, 1.35rem);
   padding-top: clamp(.45rem, 1.1vw, .8rem);
   box-shadow: 0 .4rem 1.8rem #0208132e;
 }
 .team .row { min-height: 44px; margin-bottom: clamp(.5rem, 1vw, .9rem); gap: clamp(.25rem, 1.2vw, .45rem) }
-.team h2,.equipment h2 { color: var(--team); font-size: clamp(1rem, 4.8vw, 1.45rem); gap: clamp(.25rem, 1.2vw, .45rem) }
-.count { font-variant-numeric: tabular-nums; color: #bec9d5; font-size: .8rem }
-.bans { margin-left:auto; gap: .25rem }
+.team h2,.equipment h2 { color: var(--team); font-size: clamp(1rem, 5.2vw - .08rem, 1.45rem); gap: clamp(.25rem, 1.2vw, .45rem) }
+.count { font-variant-numeric: tabular-nums; color: #bec9d5; font-size: clamp(.7rem, 3.2vw, .8rem) }
+.team h2 svg { width: clamp(1rem, 4.8vw, 1.32rem) }
+.bans { margin-left:auto; gap: clamp(.1rem, 3vw - .5rem, .25rem) }
 .bans small { color: #c6cdd5; letter-spacing: .08em; margin-right: .25rem; font-size: .63rem }
 .ban {
   width: var(--tap);
@@ -259,7 +262,7 @@ option { background: var(--panel) }
 .picks {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: max(min(45%, 10.4rem), (100% - 4 * var(--gap)) / 5);
+  grid-auto-columns: max(min(43%, 10.4rem), (100% - 4 * var(--gap)) / 5);
   gap: var(--gap);
   overflow-x: auto;
   scroll-snap-type: x mandatory;

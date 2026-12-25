@@ -171,3 +171,12 @@ test('track ordered image-only headings without fetching linked files', () => {
     '',
   ])
 })
+
+test('changing a banner without editing the numbers triggers the monitor', () => {
+  const html = page('<img src="/Argus.png">10 20 30 40 50')
+  const { fingerprint } = comparePage(html, source)
+  const changed = comparePage(html, { ...source, images: ['Murdock.png'] }, fingerprint)
+  assert.equal(changed.imagesEdited, true)
+  assert.equal(changed.status, 'changed')
+  assert.equal(comparePage(html, { ...source, images: ['Argus.png'] }, fingerprint).status, 'matched')
+})

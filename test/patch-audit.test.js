@@ -110,3 +110,67 @@ test('import text decodes HTML entities once', () => {
   const html = '<html><h1>Patch</h1><p>O&#39;Brien &amp; &amp;#39; &#37;</p></html>'
   assert.deepEqual(articleLines(html), ['# Patch', "O'Brien & &#39; %"])
 })
+
+test('resolve image-only subjects when the ordered image count and filename match', () => {
+  const lines = [
+    '# Patch',
+    '## Item Balance',
+    '【73†Image: Image†cdn】',
+    '- Physical Power decreased from 50 to 45.',
+    '【74†Image: Image†cdn】',
+    '- Physical Power decreased from 60 to 50.',
+  ]
+  const images = ['Web_Banner_Items_Demolisher_4ad59e6757.png', 'Web_Banner_Items_Unknown_1234567890.png']
+  const result = extract(lines, names, images)
+  assert.equal(result.rows[0][2], 'Demolisher')
+  assert.equal(result.rows[0][7], 1)
+  assert.equal(result.rows[1][2], '')
+  assert.equal(extract(lines, names, images.slice(0, 1)).rows[0][2], '')
+  assert.equal(
+    extract(lines, names, ['Web_Banner_Eternal_Demolisher_4ad59e6757.png', images[1]]).rows[0][2],
+    '',
+  )
+})
+test('keep minion, camp and mode-specific effects distinct', () => {
+  const lines = [
+    '# Patch',
+    '## Systems',
+    '### Minions',
+    '#### Melee',
+    '- Health increased from 400 to 410.',
+    '### Black Camp (3)',
+    '#### Large',
+    '- Attack speed increased from 0.6 to 0.7.',
+    '## ARAM',
+    '## Kill Gold',
+    '- Base gold decreased from 60 to 50.',
+  ]
+  const { rows } = extract(lines, names)
+  assert.deepEqual(
+    rows.filter((r) => r[5]).map((r) => r[2]),
+    ['Melee Minion', 'Black Camp (3) · Large', 'ARAM · Kill Gold'],
+  )
+})
+
+test('retain exceptions when a banner is misnamed or interrupts the previous skill', () => {
+  const cases = [
+    ['early-access-patch-v0-12', 176, 'Crunch · ReCrunch'],
+    ['early-access-patch-v0-12', 178, 'Crunch · ReCrunch'],
+    ['predecessor-patch-v-0-6', 350, 'Steel'],
+    ['Patch_notes_1.14', 2656, 'ARAM · Adele'],
+    ['PatchNotes_1.19', 704, 'Boris'],
+    ['Patch_Notes_1.19.1', 533, 'Terminus'],
+  ]
+  for (const [id, line, name] of cases) assert.equal(evidence[id].rows.find((r) => r[0] === line)?.[2], name)
+  const lines = [
+    '# Test',
+    '#### ReCrunch [R]:',
+    '【39†Image: Image†cdn】',
+    '- Healing decreased from 20 to 10.',
+    '#### Rad Rounds [E]:',
+    '- Damage increased from 2 to 3.',
+  ]
+  const { rows } = extract(lines, names, ['patch_drongo_7ff62e6035.png'])
+  assert.equal(rows[0][2], 'Crunch · ReCrunch')
+  assert.match(rows[1][2], /^Drongo/)
+})

@@ -12,6 +12,7 @@ on:
       - data/evidence.json
       - data/live-articles.json
       - scripts/extract.mjs
+      - scripts/headings.mjs
       - scripts/import-evidence.mjs
   workflow_dispatch:
   push:

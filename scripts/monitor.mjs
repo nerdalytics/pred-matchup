@@ -154,7 +154,8 @@ export function comparePage(html, evidence, reference) {
   const images = []
   const text = articleText(html, false, images)
   const fingerprint = createHash('sha256').update(text.trim()).digest('hex')
-  const edited = Boolean(reference && fingerprint !== reference)
+  const imagesEdited = Boolean(evidence.images && JSON.stringify(images) !== JSON.stringify(evidence.images))
+  const edited = imagesEdited || Boolean(reference && fingerprint !== reference)
   const actual = numericTokens(text)
   const rows = evidence.rows.map(([line, , , stat, numbers, from, to]) => ({
     line,
@@ -186,6 +187,7 @@ export function comparePage(html, evidence, reference) {
     status,
     fingerprint,
     images,
+    imagesEdited,
     edited,
     expected: expected.length,
     observed: actual.length,
@@ -299,7 +301,7 @@ export function summary(report) {
     ...Object.entries(report.counts).map(([name, n]) => `- ${name} · ${n}`),
     '',
     'Download the patch-monitor artifact for URLs, source lines, numerical differences and incomplete comparisons.',
-    'Matched means the tracked text is unchanged and all recorded numbers were located. Image and client-only changes can escape detection.',
+    'Matched means the tracked text and image filenames are unchanged and all recorded numbers were located. Changes within images and client-only changes can escape detection.',
     'Review covers ambiguous count differences and known extraction gaps. A changed result indicates an article edit or a possible substitution with matching context.',
     '',
   ].join('\n')
@@ -318,22 +320,13 @@ if (import.meta.main) {
     if (article.fingerprint)
       console.log('ARTICLE', slug(article.url), article.fingerprint, article.status, article.missing)
   }
-  const ids = new Map()
-  for (const article of report.articles) {
-    if (!article.images?.length) continue
-    const order = article.images.map((image) => {
-      if (!ids.has(image)) ids.set(image, ids.size)
-      return ids.get(image)
-    })
-    console.log('ARTWORK', slug(article.url), order.join(','))
-  }
-  for (const [name, id] of ids) console.log('IMAGE', id, name || '-')
   const markdown = summary(report)
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown)
   console.log(markdown)
   if (report.archiveError) console.log('Archive unavailable', report.archiveError)
   for (const a of report.articles) {
-    if (['incomplete', 'failed', 'changed'].includes(a.status)) console.log(JSON.stringify(a).slice(0, 600))
+    if (['incomplete', 'failed', 'changed'].includes(a.status))
+      console.log(JSON.stringify({ ...a, images: undefined }).slice(0, 600))
   }
   if (report.failed) process.exitCode = 1
 }

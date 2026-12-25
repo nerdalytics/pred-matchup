@@ -39,13 +39,16 @@ function articleCard(a) {
   )
 }
 
-function numberCard({ article: a, row: [line, group, subject, stat, tokens, from, to] }) {
+function numberCard({ article: a, row: [line, group, subject, stat, tokens, from, to, image] }) {
+  const caption = image
+    ? `<details><summary>Image heading · ${image}</summary><p>${esc(a.images[image - 1])}</p></details>`
+    : ''
   const target = from && to ? `${a.url}#:~:text=${encodeURIComponent(`from ${from} to ${to}`)}` : a.url
   const pair = from && to ? `<div class="values"><div><b>${esc(from)} → ${esc(to)}</b></div></div>` : ''
   return card(
     `${group} · Extract L${line}`,
     [subject, stat].filter(Boolean).join(' · ') || 'Unlabelled number',
-    `${pair}<p>Numbers found · ${esc(tokens)}</p><div class="resources">${source(target, version(a))} 
+    `${pair}<p>Numbers found · ${esc(tokens)}</p>${caption}<div class="resources">${source(target, version(a))} 
       <p>${esc(a.kind)} · ${a.kind === 'parody' ? 'April Fools fiction' : 'Machine-extracted candidate'}</p></div>`,
   )
 }
@@ -160,7 +163,11 @@ function explorer({ articles, changes, issues, totals }, names, abilities) {
           category: row[1],
           tags:
             row[5] && row[6]
-              ? ['Before and after', ...(!row[2] || !row[3] ? ['Missing subject or stat'] : [])]
+              ? [
+                  'Before and after',
+                  ...(row[7] ? ['Image heading'] : []),
+                  ...(!row[2] || !row[3] ? ['Missing subject or stat'] : []),
+                ]
               : ['Numbers only'],
           text: fold(`${article.title} ${article.version ?? ''} L${row.join(' ')}`),
         })),

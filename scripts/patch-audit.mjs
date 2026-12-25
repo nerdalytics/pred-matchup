@@ -45,7 +45,8 @@ export function audit(archive, evidence, ...histories) {
     for (const row of item.rows) {
       const [line, group, , , values, from, to] = row
       assert.ok(
-        row.length === 7 &&
+        (row.length === 7 ||
+          (row.length === 8 && Number.isInteger(row[7]) && row[7] > 0 && item.images[row[7] - 1])) &&
           Number.isInteger(line) &&
           line >= last &&
           group &&

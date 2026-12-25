@@ -29,7 +29,7 @@ export function buildIndex(archive, evidence, ...histories) {
   const records = Map.groupBy(changes, (c) => c.url)
   const other = { heroes: {} }
   const articles = archive.map((article) => {
-    const { rows, gaps } = evidence[article.url.split('/').pop()]
+    const { rows, gaps, images = [] } = evidence[article.url.split('/').pop()]
     totals.observations += rows.length
     totals.gaps += gaps.length
     for (const [line, group, subject, stat, , before, after] of rows) {
@@ -55,7 +55,7 @@ export function buildIndex(archive, evidence, ...histories) {
         line,
       })
     }
-    return { ...article, rows, gaps, heroCount: records.get(article.url)?.length ?? 0 }
+    return { ...article, rows, gaps, images, heroCount: records.get(article.url)?.length ?? 0 }
   })
   const issues = discontinuities(...histories, other).map((issue) => ({
     ...issue,

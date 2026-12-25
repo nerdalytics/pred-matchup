@@ -7,9 +7,9 @@ const slug = (a) => a.url.split('/').pop()
 
 // A new snapshot uses the server-rendered English body. Deliberately keep
 // image boundaries even when the alt attribute is absent.
-export function articleLines(html) {
+export function articleLines(html, images = []) {
   if (!/<\/html\s*>/i.test(html)) throw new Error('Article is incomplete')
-  return articleText(html, true)
+  return articleText(html, true, images)
     .split(/\r?\n/)
     .map((x) => x.trim())
     .filter(Boolean)
@@ -17,8 +17,8 @@ export function articleLines(html) {
 
 export function asFile(entries) {
   const output = entries.map(
-    ([id, { rows, gaps }]) =>
-      `${JSON.stringify(id)}:{"gaps":${JSON.stringify(gaps)},"rows":[\n${rows.map((r) => JSON.stringify(r)).join(',\n')}\n]}`,
+    ([id, { rows, gaps, images = [] }]) =>
+      `${JSON.stringify(id)}:{"images":${JSON.stringify(images)},"gaps":${JSON.stringify(gaps)},"rows":[\n${rows.map((r) => JSON.stringify(r)).join(',\n')}\n]}`,
   )
   return `{\n${output.join(',\n')}\n}\n`
 }
@@ -33,7 +33,8 @@ if (import.meta.main) {
     const article = archive.find((a) => slug(a) === id)
     if (!article) throw new Error('Add the canonical article to data/archive.json first')
     const html = await download(article.url)
-    const result = extract(articleLines(html), names)
+    const images = []
+    const result = extract(articleLines(html, images), names, images)
     const existing = read('evidence')
     const hashes = read('live-articles')
     const check = comparePage(html, existing[id] ?? result, hashes[id])
@@ -50,6 +51,7 @@ if (import.meta.main) {
       writeFileSync('data/live-articles.json', `${JSON.stringify(hashes, null, 2)}\n`)
     }
   } else {
+    const snapshot = read('evidence')
     const pages = JSON.parse(readFileSync(process.argv[2], 'utf8'))
     const entries = archive.map((a) => {
       const id = slug(a)
@@ -60,7 +62,7 @@ if (import.meta.main) {
         !lines.some((s) => /Follow us on:|Predecessor is a game made by:/.test(s))
       )
         throw new Error(`Incomplete article: ${id}`)
-      return [id, extract(lines, names)]
+      return [id, extract(lines, names, snapshot[id]?.images)]
     })
     writeFileSync(process.argv[3] ?? 'data/evidence.json', asFile(entries))
   }

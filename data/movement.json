@@ -1,0 +1,911 @@
+{
+  "blink": [
+    {
+      "label": "Blink distance",
+      "value": 700,
+      "unit": "units",
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes",
+      "note": "Standard Blink. Special replacements may differ."
+    },
+    {
+      "label": "Blink cooldown",
+      "value": 300,
+      "unit": "s",
+      "source": "https://predecessor.wiki.gg/wiki/Blink",
+      "note": "Standard five-player teams. Ability Haste does not shorten it."
+    }
+  ],
+  "common": [
+    {
+      "label": "Jump velocity",
+      "value": 1000,
+      "unit": "",
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes",
+      "note": "Vertical launch setting. No measured jump height was published."
+    },
+    {
+      "label": "Gravity",
+      "value": 2.8,
+      "unit": "",
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes",
+      "note": "Shared gravity setting."
+    },
+    {
+      "label": "Air control",
+      "value": 75,
+      "unit": "%",
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4",
+      "note": "Standard value for most heroes. Individual values are only published for some heroes."
+    }
+  ],
+  "heroes": {
+    "adele": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 30,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Melee basic attack, including a miss."
+      }
+    ],
+    "akeron": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 30,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Melee basic attack, including a miss."
+      }
+    ],
+    "argus": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 35,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Ranged basic attack."
+      }
+    ],
+    "aurora": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 30,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Melee basic attack, including a miss."
+      },
+      {
+        "label": "Extra jumps",
+        "value": 1,
+        "unit": "",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes",
+        "note": "Aurora regains air control at the top of her second jump."
+      }
+    ],
+    "bayle": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 30,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Melee basic attack, including a miss."
+      }
+    ],
+    "boris": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 30,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Melee basic attack, including a miss."
+      }
+    ],
+    "countess": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 30,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Melee basic attack, including a miss."
+      }
+    ],
+    "crunch": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 30,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Melee basic attack, including a miss."
+      }
+    ],
+    "dekker": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 35,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Ranged basic attack."
+      },
+      {
+        "label": "Extra jumps",
+        "value": 1,
+        "unit": "",
+        "source": "https://predecessor.wiki.gg/wiki/Dekker",
+        "note": "Use Rocket Boots while airborne."
+      }
+    ],
+    "drongo": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 35,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Ranged basic attack."
+      }
+    ],
+    "eden": [
+      {
+        "label": "Basic attack move penalty",
+        "value": "30 / 35",
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Melee / ranged by stance."
+      },
+      {
+        "label": "Air control",
+        "value": 85,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4"
+      },
+      {
+        "label": "Ranged penalty duration",
+        "value": "0.8–0.4",
+        "unit": "s",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes",
+        "note": "Nova Repeater, by hero level."
+      }
+    ],
+    "faith": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 35,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Ranged basic attack."
+      },
+      {
+        "label": "Extra jumps",
+        "value": 1,
+        "unit": "",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19",
+        "note": "Providence sends Faith 800 units upward in her movement direction."
+      }
+    ],
+    "feng-mao": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 30,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Melee basic attack, including a miss."
+      }
+    ],
+    "gadget": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 35,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Ranged basic attack."
+      }
+    ],
+    "gideon": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 35,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Ranged basic attack."
+      }
+    ],
+    "greystone": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 30,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Melee basic attack, including a miss."
+      }
+    ],
+    "grim-exe": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 35,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Ranged basic attack."
+      }
+    ],
+    "grux": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 30,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Melee basic attack, including a miss."
+      }
+    ],
+    "howitzer": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 35,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Ranged basic attack."
+      }
+    ],
+    "iggy-scorch": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 35,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Ranged basic attack."
+      }
+    ],
+    "ikra": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 35,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Ranged basic attack."
+      }
+    ],
+    "kaelen": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 30,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Melee basic attack, including a miss."
+      }
+    ],
+    "kallari": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 30,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Melee basic attack, including a miss."
+      },
+      {
+        "label": "Air control",
+        "value": 90,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4"
+      },
+      {
+        "label": "Extra jumps",
+        "value": 2,
+        "unit": "",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes",
+        "note": "Death Mark allows up to two extra jumps while ready."
+      }
+    ],
+    "khaimera": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 30,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Melee basic attack, including a miss."
+      }
+    ],
+    "kira": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 35,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Ranged basic attack."
+      }
+    ],
+    "kwang": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 30,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Melee basic attack, including a miss."
+      }
+    ],
+    "legion": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 35,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Ranged basic attack."
+      }
+    ],
+    "lt-belica": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 35,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Ranged basic attack."
+      }
+    ],
+    "maco": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 35,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Ranged basic attack."
+      }
+    ],
+    "morigesh": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 35,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Ranged basic attack."
+      }
+    ],
+    "mourn": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 30,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Melee basic attack, including a miss."
+      },
+      {
+        "label": "Air control",
+        "value": 80,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4"
+      }
+    ],
+    "murdock": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 35,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Ranged basic attack."
+      }
+    ],
+    "muriel": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 35,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Ranged basic attack."
+      }
+    ],
+    "neon": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 35,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Ranged basic attack."
+      }
+    ],
+    "narbash": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 30,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Melee basic attack, including a miss."
+      }
+    ],
+    "phase": [
+      {
+        "label": "Blink distance",
+        "value": "Unverified",
+        "unit": "",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes",
+        "note": "Phase replaces standard Blink. No separate distance was confirmed."
+      },
+      {
+        "label": "Basic attack move penalty",
+        "value": 35,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Ranged basic attack."
+      },
+      {
+        "label": "Blink cooldown",
+        "value": 60,
+        "unit": "s",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes",
+        "note": "Essence Catalyst replaces standard Blink. Phase cannot buy Warp Stream."
+      },
+      {
+        "label": "Blink mana cost",
+        "value": 40,
+        "unit": "mana",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-8-3-patch-notes"
+      },
+      {
+        "label": "Blink damage bonus",
+        "value": 15,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes",
+        "note": "Lasts 3 seconds after activation."
+      },
+      {
+        "label": "Blink after Psychic Flare",
+        "value": 2.5,
+        "unit": "s",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4",
+        "note": "Remaining cooldown when Psychic Flare hits an enemy hero."
+      }
+    ],
+    "rampage": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 30,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Melee basic attack, including a miss."
+      }
+    ],
+    "renna": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 35,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Ranged basic attack."
+      },
+      {
+        "label": "Midair jump",
+        "value": "Hover",
+        "unit": "",
+        "source": "https://predecessor.wiki.gg/wiki/Renna",
+        "note": "Press jump again while airborne."
+      }
+    ],
+    "revenant": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 35,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Ranged basic attack."
+      },
+      {
+        "label": "Penalty removal",
+        "value": "Fourth shot",
+        "unit": "",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes",
+        "note": "When the fourth shot triggers its movement speed effect."
+      }
+    ],
+    "riktor": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 30,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Melee basic attack, including a miss."
+      }
+    ],
+    "scarlett": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 30,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Melee basic attack, including a miss."
+      }
+    ],
+    "serath": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 30,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Melee basic attack, including a miss."
+      }
+    ],
+    "sevarog": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 30,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Melee basic attack, including a miss."
+      }
+    ],
+    "shinbi": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 30,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Melee basic attack, including a miss."
+      }
+    ],
+    "skylar": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 35,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Ranged basic attack."
+      },
+      {
+        "label": "Jump height",
+        "value": "Unverified",
+        "unit": "",
+        "source": "https://predecessor.wiki.gg/wiki/Skylar",
+        "note": "Dissonance increases jump height. The amount is unspecified."
+      }
+    ],
+    "sparrow": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 35,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Ranged basic attack."
+      }
+    ],
+    "steel": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 30,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Melee basic attack, including a miss."
+      }
+    ],
+    "terra": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 30,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Melee basic attack, including a miss."
+      }
+    ],
+    "the-fey": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 35,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Ranged basic attack."
+      }
+    ],
+    "twinblast": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 35,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Ranged basic attack."
+      }
+    ],
+    "valmont": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 35,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Ranged basic attack."
+      }
+    ],
+    "wraith": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 35,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Ranged basic attack."
+      }
+    ],
+    "wukong": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 30,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Melee basic attack, including a miss."
+      },
+      {
+        "label": "Extra jumps",
+        "value": 1,
+        "unit": "",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-5-patch-notes",
+        "note": "Double jump while airborne."
+      }
+    ],
+    "yin": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 30,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Melee basic attack, including a miss."
+      }
+    ],
+    "yurei": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 30,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Melee basic attack, including a miss."
+      }
+    ],
+    "zarus": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 30,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Melee basic attack, including a miss."
+      }
+    ],
+    "zinx": [
+      {
+        "label": "Basic attack move penalty",
+        "value": 35,
+        "unit": "%",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Ranged basic attack."
+      },
+      {
+        "label": "Penalty removal",
+        "value": "Max stacks",
+        "unit": "",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes",
+        "note": "Reaching maximum Triage Protocol stacks clears the current basic attack penalty."
+      }
+    ]
+  },
+  "effects": [
+    {
+      "when": "augment",
+      "id": "chieftains-blink",
+      "heroes": [
+        "grux"
+      ],
+      "rows": [
+        {
+          "label": "Blink cooldown",
+          "value": 195,
+          "unit": "s",
+          "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-6-2-patch-notes",
+          "note": "Chieftain’s Blink shortens the standard cooldown by 35%."
+        }
+      ]
+    },
+    {
+      "when": "item",
+      "id": "gaia-greaves",
+      "rows": [
+        {
+          "label": "Unburden jump bonus",
+          "value": 50,
+          "unit": "%",
+          "source": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4",
+          "note": "From Gaia Greaves."
+        }
+      ]
+    },
+    {
+      "when": "item",
+      "id": "galaxy-greaves",
+      "rows": [
+        {
+          "label": "ZeroG jump threshold",
+          "value": 100,
+          "unit": "stacks",
+          "source": "https://statz.gg/predecessor/items",
+          "note": "Galaxy Greaves increases the height of the next jump at full stacks."
+        }
+      ]
+    },
+    {
+      "when": "item",
+      "id": "gaussian-greaves",
+      "rows": [
+        {
+          "label": "Double jump",
+          "value": "Enabled",
+          "unit": "",
+          "source": "https://statz.gg/predecessor/items",
+          "note": "Gaussian Greaves adds a midair jump. Stacking with hero jumps is unverified."
+        }
+      ]
+    },
+    {
+      "when": "crest",
+      "id": "florescence",
+      "rows": [
+        {
+          "label": "Starshroom bounce interval",
+          "value": 5,
+          "unit": "s",
+          "source": "https://statz.gg/predecessor/items",
+          "note": "Per hero. The pad expires after 150s or 12s after use."
+        }
+      ]
+    },
+    {
+      "when": "item",
+      "id": "bandits-toll",
+      "rows": [
+        {
+          "label": "Move penalty reduction",
+          "value": "50 / 20",
+          "unit": "%",
+          "source": "https://statz.gg/predecessor/items",
+          "note": "Melee / ranged reduction to the basic attack move penalty from Bandit’s Toll."
+        }
+      ]
+    },
+    {
+      "when": "item",
+      "id": "warp-stream",
+      "heroes": [
+        "adele",
+        "akeron",
+        "argus",
+        "aurora",
+        "bayle",
+        "boris",
+        "countess",
+        "crunch",
+        "dekker",
+        "drongo",
+        "eden",
+        "faith",
+        "feng-mao",
+        "gadget",
+        "gideon",
+        "greystone",
+        "grim-exe",
+        "grux",
+        "howitzer",
+        "iggy-scorch",
+        "ikra",
+        "kaelen",
+        "kallari",
+        "khaimera",
+        "kira",
+        "kwang",
+        "legion",
+        "lt-belica",
+        "maco",
+        "morigesh",
+        "mourn",
+        "murdock",
+        "muriel",
+        "neon",
+        "narbash",
+        "rampage",
+        "renna",
+        "revenant",
+        "riktor",
+        "scarlett",
+        "serath",
+        "sevarog",
+        "shinbi",
+        "skylar",
+        "sparrow",
+        "steel",
+        "terra",
+        "the-fey",
+        "twinblast",
+        "valmont",
+        "wraith",
+        "wukong",
+        "yin",
+        "yurei",
+        "zarus",
+        "zinx"
+      ],
+      "rows": [
+        {
+          "label": "Blink distance",
+          "value": "Unverified",
+          "unit": "",
+          "source": "https://statz.gg/predecessor/items",
+          "note": "Warp Stream replaces Blink. Tele-Blink range is unverified."
+        },
+        {
+          "label": "Blink cooldown",
+          "value": 120,
+          "unit": "s",
+          "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-3-patch-notes",
+          "note": "Base Tele-Blink cooldown. Interaction with Chieftain’s Blink is unverified."
+        },
+        {
+          "label": "Tele-Blink damage lockout",
+          "value": 2,
+          "unit": "s",
+          "source": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18",
+          "note": "After taking damage."
+        }
+      ]
+    },
+    {
+      "when": "crest",
+      "id": "abyssal-dart",
+      "rows": [
+        {
+          "label": "Abyssal Dart teleport range",
+          "value": "Unverified",
+          "unit": "",
+          "source": "https://statz.gg/predecessor/items",
+          "note": "Reactivate to teleport to a marked enemy."
+        }
+      ]
+    },
+    {
+      "when": "crest",
+      "id": "pacifier",
+      "rows": [
+        {
+          "label": "Pacifier dash distance",
+          "value": "Unverified",
+          "unit": "",
+          "source": "https://statz.gg/predecessor/items",
+          "note": "Adrenalize grants a short dash."
+        }
+      ]
+    },
+    {
+      "when": "crest",
+      "id": "rift-walkers",
+      "rows": [
+        {
+          "label": "Rift Walkers dash distance",
+          "value": "Unverified",
+          "unit": "",
+          "source": "https://statz.gg/predecessor/items",
+          "note": "Dash forward before pulling nearby heroes."
+        }
+      ]
+    },
+    {
+      "when": "crest",
+      "id": "time-flux-band",
+      "rows": [
+        {
+          "label": "Time-Flux Band return delay",
+          "value": 4,
+          "unit": "s",
+          "source": "https://statz.gg/predecessor/items",
+          "note": "Teleport back to the marked location. Travel distance depends on where you move."
+        }
+      ]
+    },
+    {
+      "when": "crest",
+      "id": "typhoon",
+      "rows": [
+        {
+          "label": "Typhoon dash distance",
+          "value": "Unverified",
+          "unit": "",
+          "source": "https://statz.gg/predecessor/items",
+          "note": "Mirage grants a short dash at maximum Cyclone stacks."
+        }
+      ]
+    }
+  ]
+}

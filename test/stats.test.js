@@ -66,7 +66,8 @@ test('swap preview takes out the old item, omits unchanged crit and leaves the b
   const original = structuredClone(p)
   assert.deepEqual(preview(db, p, 3, 'demolisher'), [
     {key:'physicalPower', from:98, to:108},
-    {key:'attackSpeed', from:150, to:120}
+    {key:'attackSpeed', from:150, to:120},
+    {key:'attackRate', from:1.5/1.45, to:1.2/1.45}
   ])
   assert.deepEqual(preview(db, p, 3, 'tainted-rounds'), [])
   assert.deepEqual(preview(db, p, 'crest', 'abyssal-dart'), [

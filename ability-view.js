@@ -1,3 +1,4 @@
+import {movementChanges,skillTravel} from './movement.js'
 import {esc, art, title} from './ui.js'
 import {abilities, buildStats, format, replaced} from './stats.js'
 import {attributes, calculate, compareSkills, maxRank, outputs, ratingPercent, remainingArmor, specialEffects} from './scaling.js'
@@ -22,6 +23,8 @@ export function abilityChanges(db,p,slot,id,current) {
     return `<span>${label} <b class="${(time ? diff < 0 : diff > 0) ? 'gain' : 'loss'}">${format('',diff,true)}${time ? 's' : ''}</b></span>`
   })
   const old = slot === 'crest' ? p.crest : p.items[slot]
+  const movement = movementChanges(db,p,replaced(p,slot,id),old,id)
+  if (movement) deltas.push(movement)
   const hasExtras = key => db.modifiers[key]?.some(r => r.scope === 'ability' && (r.minMultiplier || r.flat != null))
   if (hasExtras(id) || hasExtras(old) || p.items.includes('entropy')) {
     const specials = build => specialEffects(build).map(e => e.amount != null
@@ -85,6 +88,7 @@ function skill(db,p,slot,rows) {
       ${cooldown ? `<span>Cooldown ${cooldown.start !== cooldown.value ? number(cooldown.start) + ' → ' : ''}${number(cooldown.value)}s ${sourceLink(db,cooldown.source)}</span>` : ''}
       ${cost ? `<span>Cost ${cost.values[rank-1] ?? cost.values[0]} ${sourceLink(db,cost.version)}</span>` : ''}
     </div>` : ''}
+    ${skillTravel(db,p,slot)}
     ${formulas.map(row => equation(db,row)).join('') || fallback}
   </article>`
 }
@@ -113,6 +117,8 @@ export function scaleSummary(db,p) {
     p.hero==='greystone' || buildStats(db,p).effects.some(r=>r.aboveHp!=null) || ['aion','idrisil','weald'].includes(p.eternal)
   return `<div class="row profile-actions">
     <a href="#abilities">Ability ranks ↓</a>
+    <a href="#bat">BAT ↓</a>
+    <a href="#movement">Movement &amp; Blink ↓</a>
     <button class="link" data-do="history">Patch history</button>
   </div>
   ${target || self ? `<div class="scenario">

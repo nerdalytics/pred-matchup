@@ -1,0 +1,184 @@
+{
+  "adele": [
+    {"slot":"alternative","label":"Lash reach","value":1300,"unit":"units","source":"https://www.predecessorgame.com/en-US/news/patch-notes/V1-13-patchnotes","note":"Dashes to the farthest enemy hero struck."},
+    {"slot":"ultimate","label":"Leap distance","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/V1-13-patchnotes","note":"A short leap starts the ground slam."}
+  ],
+  "akeron": [
+    {"slot":"secondary","label":"Web Shot reach","value":1575,"unit":"units","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-2-patch-notes","note":"A terrain hit lets Akeron pull himself to the impact point."},
+    {"slot":"secondary","label":"Follow-up leap range","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes","note":"Can leap from a wall or the ground. Awakened no longer extends the leap."}
+  ],
+  "argus": [
+    {"slot":"secondary","label":"Ally lift height","value":"Unverified","unit":"","source":"https://predecessor.wiki.gg/wiki/Argus","note":"Ether Crystal lifts allied heroes near its center."}
+  ],
+  "aurora": [
+    {"slot":"passive","label":"Double jump height","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes","note":"Can steer again at the top of the second jump."},
+    {"slot":"primary","label":"Dash distance","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes","note":"Jump to end the dash early while the ice wall continues."}
+  ],
+  "bayle": [
+    {"slot":"alternative","label":"Leap range","value":1125,"unit":"units","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-2-patch-notes","note":"Cancel early to slam directly below."},
+    {"slot":"ultimate","label":"Dash range","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes","note":"Stops on hitting an enemy hero and launches them upward."}
+  ],
+  "boris": [
+    {"slot":"alternative","label":"Lunge distance","value":550,"unit":"units","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes","note":"Passes through enemy units."},
+    {"slot":"ultimate","label":"Dash range","value":1500,"unit":"units","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes","note":"Stops on the first enemy hero."},
+    {"slot":"ultimate","label":"Ascent with target","value":1350,"unit":"units","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes","note":"After grabbing a hero, Boris rises with them before slamming down."}
+  ],
+  "countess": [
+    {"slot":"primary","label":"Dash range","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes","note":"Recast within 4s to return to the starting point."},
+    {"slot":"ultimate","label":"Leap range","value":"Unverified","unit":"","source":"https://predecessor.wiki.gg/wiki/Countess","note":"Leaps to a nearby enemy hero."}
+  ],
+  "crunch": [
+    {"slot":"secondary","label":"Empowered midair lift","value":300,"unit":"units","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes","note":"Requires an empowered cast while already airborne."},
+    {"slot":"secondary","label":"Falcon Crunch lift multiplier","value":4,"unit":"×","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-6-patch-notes","note":"Applies to the empowered midair launch.","augment":"falcon-crunch"},
+    {"slot":"alternative","label":"Lunge Crunch range bonus","value":15,"unit":"%","source":"https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16","note":"Adds distance to Forward Crunch.","augment":"lunge-crunch"},
+    {"slot":"alternative","label":"Dash distance","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes","note":"Standard and empowered ranges remain unverified."}
+  ],
+  "dekker": [
+    {"slot":"passive","label":"Second jump height","value":"Unverified","unit":"","source":"https://predecessor.wiki.gg/wiki/Dekker","note":"Activate Rocket Boots while airborne."}
+  ],
+  "drongo": [
+    {"slot":"ultimate","label":"Backward launch","value":800,"unit":"units","source":"https://www.predecessorgame.com/en-US/news/patch-notes/predecessor-patch-v-0-6","note":"Last stated self-knockback in 0.6. Patch 1.19 restored the launch on grounded casts."}
+  ],
+  "eden": [
+    {"slot":"alternative","label":"Talon Drive dash range","value":1300,"unit":"units","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes","note":"Melee stance. Requires an enemy target."},
+    {"slot":"alternative","label":"Sidewind dash distance","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-10-echoes-of-immortals-patch-notes","note":"Ranged stance. Follows the current movement direction."},
+    {"slot":"ultimate","label":"Ranged ascent height","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-10-echoes-of-immortals-patch-notes","note":"Eden returns to her takeoff point after firing."},
+    {"slot":"ultimate","label":"Melee teleport range","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-10-echoes-of-immortals-patch-notes","note":"Teleport to the chosen area, then slam down at the end of the strikes."}
+  ],
+  "faith": [
+    {"slot":"passive","label":"Airborne jump","value":800,"unit":"units","source":"https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19","note":"Twirl upward in the current movement direction."}
+  ],
+  "feng-mao": [
+    {"slot":"alternative","label":"Dash range","value":"Unverified","unit":"","source":"https://predecessor.wiki.gg/wiki/Feng_Mao","note":"Strikes enemies along the path and at the destination."}
+  ],
+  "gadget": [
+    {"slot":"passive","label":"Eureka! jump height bonus","value":65,"unit":"%","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes","note":"Omeda lists 65%. The community tooltip lists 60%.","augment":"eureka","stack":"fda","stackLabel":"FDA stacks","minStacks":500}
+  ],
+  "gideon": [
+    {"slot":"secondary","label":"Teleport range","value":"800/875/950/1025/1100","unit":"units","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes","note":"By ability rank. Allies can follow through the portal."}
+  ],
+  "greystone": [
+    {"slot":"alternative","label":"Leap range","value":1500,"unit":"units","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes"},
+    {"slot":"alternative","label":"Leap duration","value":"0.375–0.6","unit":"s","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes"}
+  ],
+  "grux": [
+    {"slot":"secondary","label":"Charge distance","value":1350,"unit":"units","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes","note":"Drags enemies along the charge path."}
+  ],
+  "howitzer": [
+    {"slot":"primary","label":"Maximum hover time","value":1.3,"unit":"s","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-4-patchnotes","note":"While charging the missile."},
+    {"slot":"ultimate","label":"Hover duration","value":4,"unit":"s","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes"},
+    {"slot":"secondary","label":"Self-launch distance","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/predecessor-patch-v0-2-3","note":"A nearby detonation can launch Howitzer. The notes give no separate current self-launch value."}
+  ],
+  "ikra": [
+    {"slot":"passive","label":"Bubble launch distance","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15","note":"With a Primarch Eternal, Hydroclasm explosions can also displace Ikra."},
+    {"slot":"ultimate","label":"Ascent height","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15","note":"Rises while channeling the twister."}
+  ],
+  "kaelen": [
+    {"slot":"secondary","label":"Dash range","value":1100,"unit":"units","source":"https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18","note":"Stops just past the first enemy hero."},
+    {"slot":"ultimate","label":"Maximum flight time","value":4,"unit":"s","source":"https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18","note":"After a 1.5s channel, fly at 1,275 movement speed. Recast to land early."}
+  ],
+  "kallari": [
+    {"slot":"passive","label":"Air jump height","value":"Unverified","unit":"","source":"https://predecessor.wiki.gg/wiki/Kallari","note":"Two additional jumps with midair steering."},
+    {"slot":"secondary","label":"Backflip height and dive range","value":"Unverified","unit":"","source":"https://predecessor.wiki.gg/wiki/Kallari","note":"Backflip upward, then target an enemy to dive."},
+    {"slot":"ultimate","label":"Dash distance","value":"Unverified","unit":"","source":"https://predecessor.wiki.gg/wiki/Kallari","note":"Dashes forward through enemies after a delay."}
+  ],
+  "khaimera": [
+    {"slot":"alternative","label":"Targeted leap range","value":1150,"unit":"units","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes","note":"Requires an enemy target."}
+  ],
+  "kira": [
+    {"slot":"secondary","label":"Dash range","value":"475/525/575/625/675","unit":"units","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes","note":"By ability rank. Dash in the current movement direction."}
+  ],
+  "kwang": [
+    {"slot":"secondary","label":"Dash distance","value":650,"unit":"units","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes"},
+    {"slot":"ultimate","label":"Teleport range","value":"Unverified","unit":"","source":"https://predecessor.wiki.gg/wiki/Kwang","note":"Teleports to the thrown blade before striking."}
+  ],
+  "legion": [
+    {"slot":"alternative","label":"Grenade launch height","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14","note":"Catching Legion in his own blast sends him upward."}
+  ],
+  "maco": [
+    {"slot":"secondary","label":"Leap height","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-11-patch-notes","note":"Leaps into the air and slams back down."}
+  ],
+  "mourn": [
+    {"slot":"alternative","label":"Dreadful Roots dash range","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-6-patch-notes","note":"Pulls Mourn toward terrain struck by the vines.","augment":"dreadful-roots"}
+  ],
+  "muriel": [
+    {"slot":"ultimate","label":"Flight range","value":"Global","unit":"","source":"https://predecessor.wiki.gg/wiki/Muriel","note":"Requires an allied hero as the destination."}
+  ],
+  "neon": [
+    {"slot":"ultimate","label":"Jump height bonus","value":45,"unit":"%","source":"https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4","note":"While Final Thread is active."},
+    {"slot":"alternative","label":"Dash distance","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes","note":"Moves in the current direction. Overclocking allows one additional dash."},
+    {"slot":"ultimate","label":"Recast leap height","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes","note":"The recast launches N3ON upward."}
+  ],
+  "phase": [
+    {"slot":"alternative","label":"Ally pull height limit","value":750,"unit":"units","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes","note":"Applies to the linked ally."},
+    {"slot":"alternative","label":"Ally pull duration","value":0.7,"unit":"s","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes","note":"Flight time for the linked ally."},
+    {"slot":"secondary","label":"Levitation height","value":"Unverified","unit":"","source":"https://predecessor.wiki.gg/wiki/Phase","note":"Casting Energy Lance in midair lets Phase float across gaps."}
+  ],
+  "rampage": [
+    {"slot":"alternative","label":"Leap distance","value":"Unverified","unit":"","source":"https://predecessor.wiki.gg/wiki/Rampage","note":"Basic attack during Pounce to land early."}
+  ],
+  "renna": [
+    {"slot":"passive","label":"Hover height","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-7-patch-notes","note":"Jump again in the air to hover."},
+    {"slot":"secondary","label":"Ascent height","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-7-patch-notes","note":"Rises and floats while preparing the projectile."},
+    {"slot":"ultimate","label":"Teleport range","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-7-patch-notes","note":"Channels before teleporting to a chosen location."}
+  ],
+  "revenant": [
+    {"slot":"basic","label":"Quickdraw jump height bonus","value":25,"unit":"%","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes","note":"Applies while Quickdraw is equipped.","augment":"quickdraw"}
+  ],
+  "scarlett": [
+    {"slot":"secondary","label":"Dash distance","value":1000,"unit":"units","source":"https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16","note":"Passes through enemies."},
+    {"slot":"ultimate","label":"Lantern reach","value":960,"unit":"units","source":"https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4","note":"The first hero caught becomes the target of Scarlett’s diving strike."},
+    {"slot":"alternative","label":"Twirl distance","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16","note":"Twirl speed depends on momentum. The stab range is separate."}
+  ],
+  "serath": [
+    {"slot":"secondary","label":"Dive targeting range","value":1350,"unit":"units","source":"https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-11","note":"Choose a landing area while hovering."},
+    {"slot":"secondary","label":"Maximum hover time","value":1.8,"unit":"s","source":"https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-11","note":"Confirm early to dive."},
+    {"slot":"primary","label":"Teleport range","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-11","note":"Appears at the marked target after the strikes or immediately if it dies."}
+  ],
+  "sevarog": [
+    {"slot":"alternative","label":"Dash range","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes","note":"Phantom Rush can travel vertically."}
+  ],
+  "shinbi": [
+    {"slot":"alternative","label":"Dash range","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes","note":"Rushing Beat can travel vertically."}
+  ],
+  "skylar": [
+    {"slot":"secondary","label":"Thrust duration","value":0.65,"unit":"s","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes","note":"The initial upward burst precedes the hover."},
+    {"slot":"secondary","label":"Hover duration","value":3.75,"unit":"s","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes","note":"Can be cancelled after the initial thrust."},
+    {"slot":"secondary","label":"Assault MK-II extra hover time","value":0.5,"unit":"s","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes","augment":"assault-mk-ii"},
+    {"slot":"passive","label":"Jump height bonus","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/patch-v1-1","note":"The jetpack increases normal jump height."},
+    {"slot":"secondary","label":"Thrust height","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes","note":"The initial burst lifts Skylar before the hover."}
+  ],
+  "steel": [
+    {"slot":"ultimate","label":"Leap range","value":1300,"unit":"units","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes","note":"Base targeting range before augments."},
+    {"slot":"ultimate","label":"Flight time","value":1,"unit":"s","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes"},
+    {"slot":"ultimate","label":"Colossal Crash range multiplier","value":1.1,"unit":"×","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes","note":"Also multiplies impact radius by 1.1.","augment":"colossal-crash"},
+    {"slot":"primary","label":"Charge distance","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes","note":"An unstoppable forward charge."}
+  ],
+  "terra": [
+    {"slot":"alternative","label":"Maximum dash range","value":1550,"unit":"units","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes","note":"Requires a fully charged dash."}
+  ],
+  "twinblast": [
+    {"slot":"secondary","label":"Dash distance","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-12","note":"Rolls on the ground or uses thrusters in midair."}
+  ],
+  "wraith": [
+    {"slot":"secondary","label":"Jump height bonus","value":250,"unit":"%","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes","note":"One boosted jump during camouflage."}
+  ],
+  "wukong": [
+    {"slot":"primary","label":"Cloudwalker path duration","value":4,"unit":"s","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-5-patch-notes","note":"In Spirit stance, walk uphill by looking up and moving forward. Allies can use the path."},
+    {"slot":"alternative","label":"Windsurge dash distance","value":850,"unit":"units","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-5-patch-notes","note":"Spirit stance only."},
+    {"slot":"passive","label":"Second jump height","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-5-patch-notes","note":"Use Somersault while airborne."},
+    {"slot":"primary","label":"Pole Vault height","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-5-patch-notes","note":"In Body stance, vault in the current movement direction."}
+  ],
+  "yin": [
+    {"slot":"primary","label":"Whip reach","value":1350,"unit":"units","source":"https://www.predecessorgame.com/en-US/news/patch-notes/patch-v1-2","note":"Pulls Yin to an enemy or terrain. The follow-up vault adds unmeasured travel."}
+  ],
+  "yurei": [
+    {"slot":"primary","label":"Midair launch height","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-6-patch-notes","note":"An airborne cast propels Yurei upward in her current direction."},
+    {"slot":"secondary","label":"Dash distance","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-6-patch-notes","note":"Dashing through a marked target resets the cooldown."},
+    {"slot":"ultimate","label":"Leap height","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-6-patch-notes","note":"Leaps up after channeling, then strikes downward."}
+  ],
+  "zarus": [
+    {"slot":"secondary","label":"Dash distance","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes","note":"An airborne cast dashes diagonally upward."},
+    {"slot":"ultimate","label":"Leap range","value":"Unverified","unit":"","source":"https://predecessor.wiki.gg/wiki/Zarus","note":"Targets an enemy hero before raising the arena."}
+  ]
+}

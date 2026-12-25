@@ -4,7 +4,7 @@ import {icon} from './icons.js'
 
 function field(label,key,list,id,active) {
   const title = active?.name ?? ''
-  const modeled = active?.rules?.length || ['knell','nihil','breach','broken-wings'].includes(id)
+  const modeled = active?.rules?.length || ['knell','nihil','breach','broken-wings'].includes(id) || active?.movement
   return `<div class="choice">
     <label><small>${label}</small>
       <select aria-label="${label}" data-choice="${key}" required ${!list.length?'disabled':''}>
@@ -34,7 +34,8 @@ export function loadout(db,p,seat,expanded=false) {
       ${field('Eternal','eternal',[...db.eternals.values()],p.eternal,deity && {...deity,name:eternal.name})}
       ${field('Minor blessing 1','first',deity?.minor[0] ?? [],p.minors[0],minors[0])}
       ${field('Minor blessing 2','second',deity?.minor[1] ?? [],p.minors[1],minors[1])}
-      ${field('Hero augment','augment',db.augments[p.hero],p.augment,augment)}
+      ${field('Hero augment','augment',db.augments[p.hero],p.augment,augment && {...augment,
+        movement:db.mobility?.[p.hero]?.some(r=>r.augment===p.augment) || db.movement?.effects?.some(e=>e.when==='augment' && e.id===p.augment)})}
     </div>
     ${n<4?'<p class="reason incomplete">Incomplete · Leave unknown choices blank. Only selected effects count.</p>':''}
   </details>`

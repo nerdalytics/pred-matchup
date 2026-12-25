@@ -695,3 +695,39 @@ dialog.wide:has(.shop-filters) > .estimate { padding-block:.35rem }
 .equation > div { flex-wrap:wrap }
 .skill-changes > span { min-width:0; overflow-wrap:anywhere }
 .skill-changes b { white-space:normal }
+
+
+/* A swap previews a single change to your six equipped items. */
+.swap-label { color: #85eed2; font-size: .81rem; overflow-wrap: anywhere }
+.swap-label.compare-only { color: var(--gold) }
+.item-card:has(.swap-label) { align-items:start }
+.item-card:has(.swap-label:not(.compare-only)) { border-color:#84e8c35e }
+.item-card:has(.swap-label) .item-text { min-width:0; overflow-wrap:anywhere }
+.info .swap-explainer { font-size:.84rem; margin-block:.6rem }
+.swap-option { border:1px solid var(--line); background:#0b1522; margin:.6rem 0; border-radius:.65rem; overflow-wrap:anywhere }
+.swap-option.preferred { border-color:#78e3bf9e; background:linear-gradient(130deg,#133433,#0e1828) }
+.swap-option summary { list-style:none; display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:.68rem; padding:.7rem; cursor:pointer }
+.swap-option summary::-webkit-details-marker { display:none }
+.swap-option[open] summary svg { transform:rotate(180deg) }
+.swap-option .art { width:clamp(2rem,10vw,2.65rem); aspect-ratio:1; border-radius:.4rem }
+.swap-option small { display:block; font-size:.68rem; color:#85eed2 }
+.tradeoff { display:grid; gap:.55rem; padding:0 .7rem .75rem; grid-template-columns:minmax(0,1fr) }
+.tradeoff button { margin:0; height:auto; white-space:normal }
+.tradeoff .changes { font-size:clamp(.71rem, 3.2vw, .84rem) }
+.tradeoff .change { column-gap:.27rem; grid-template-columns:minmax(0,1fr) auto auto }
+
+.attributes { display:grid; gap:var(--gap); grid-template-columns:minmax(0,1fr); min-width:0 }
+.attack-timing { padding:.68rem .8rem; margin-top:.8rem; background:#14273a; border-radius:.6rem; font-size:.8rem; scroll-margin-block:1rem }
+.attack-timing p { color:#c8d8e9; margin-block:.15rem }
+.attack-timing b { color:#87ead4; font-variant-numeric:tabular-nums }
+.attack-timing a,.metric a { text-decoration:none }
+.attack-timing > a { display:inline-block; font-size:.75rem; margin-top:.15rem }
+.movement h3 { margin:.96rem 0 .1rem; font-size:.9rem; color:#f4cd8a }
+.movement .source { gap:.45rem; flex-wrap:wrap }
+.metric { display:grid; align-items:baseline; gap:.1rem .7rem; grid-template-columns: minmax(0,1fr) fit-content(48%); padding-block:.6rem; border-bottom:1px solid var(--line); font-size:.84rem; overflow-wrap:anywhere }
+.metric a { display:block; font-weight:550; color:#c7e9f5 }
+.metric a:hover,.attack-timing a:hover { text-decoration:underline }
+.metric b { text-align:right; font-size:.92rem; color:#fff; font-variant-numeric:tabular-nums }
+.metric span { display:block; color:var(--muted); font-size:.73rem }
+.metric p { grid-column:1/-1; color:#b5c3d7; font-size:.76rem }
+.skill .metric { padding:.5rem .65rem; margin-top:.5rem; border:0; border-radius:.5rem; background:#102436 }

@@ -1,0 +1,337 @@
+{
+  "heroes": {
+    "adele": {
+      "value": 1.15,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/V1-13-patchnotes"
+    },
+    "akeron": {
+      "value": 1.1,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-8-3-patch-notes"
+    },
+    "argus": {
+      "value": 1.4,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-15"
+    },
+    "aurora": {
+      "value": 1.15,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-18-3"
+    },
+    "bayle": {
+      "value": 1.75,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4",
+      "note": "The third swing has a different timer. See the 1.12 chain rules."
+    },
+    "boris": {
+      "value": 1.15,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes"
+    },
+    "countess": {
+      "value": 1.15,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-18-technical-details"
+    },
+    "crunch": {
+      "value": 1.1,
+      "source": "https://crimsonlegion.app/knowledge/heroes/crunch"
+    },
+    "dekker": {
+      "value": 1.4,
+      "source": "https://crimsonlegion.app/knowledge/heroes/dekker"
+    },
+    "drongo": {
+      "value": 1.4,
+      "source": "https://crimsonlegion.app/knowledge/heroes/drongo"
+    },
+    "eden": {
+      "value": 1,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-10-echoes-of-immortals-patch-notes",
+      "note": "Reference timer only. The ranged stance fires 8 rounds per second at a fixed rate."
+    },
+    "faith": {
+      "value": 1.45,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19"
+    },
+    "feng-mao": {
+      "value": 1.15,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-11-2"
+    },
+    "gadget": {
+      "value": 1.4,
+      "source": "https://crimsonlegion.app/knowledge/heroes/gadget"
+    },
+    "gideon": {
+      "value": 1.4,
+      "source": "https://crimsonlegion.app/knowledge/heroes/gideon"
+    },
+    "greystone": {
+      "value": 1.15,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4"
+    },
+    "grim-exe": {
+      "value": 1.3,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-11-patch-notes"
+    },
+    "grux": {
+      "value": 1.1,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-11-2-patch-notes",
+      "note": "Omeda 1.11.2 and Wiki.gg give 1.1 s. Crimson Legion lists the earlier 1.2 s."
+    },
+    "howitzer": {
+      "value": 1.4,
+      "source": "https://crimsonlegion.app/knowledge/heroes/howitzer"
+    },
+    "iggy-scorch": {
+      "value": 1.4,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-13"
+    },
+    "ikra": {
+      "value": 1.4,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15"
+    },
+    "kaelen": {
+      "value": 1.5,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18"
+    },
+    "kallari": {
+      "value": 1.15,
+      "source": "https://crimsonlegion.app/knowledge/heroes/kallari"
+    },
+    "khaimera": {
+      "value": 1.15,
+      "source": "https://crimsonlegion.app/knowledge/heroes/khaimera"
+    },
+    "kira": {
+      "value": 1.5,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-5-7-patch-notes"
+    },
+    "kwang": {
+      "value": 1.15,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-14"
+    },
+    "legion": {
+      "value": 0.2,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14",
+      "note": "Fixed 0.2 s between rounds while firing the unmodified rifle. Reloads interrupt fire."
+    },
+    "lt-belica": {
+      "value": 1.45,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-5-patch-notes",
+      "note": "The SMG fires three rounds in one basic attack."
+    },
+    "maco": {
+      "value": 1.45,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18"
+    },
+    "morigesh": {
+      "value": 1.5,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-4-patchnotes"
+    },
+    "mourn": {
+      "value": 1.15,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-3-patch-notes"
+    },
+    "murdock": {
+      "value": 1.45,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-5-7-patch-notes"
+    },
+    "muriel": {
+      "value": 1.4,
+      "source": "https://crimsonlegion.app/knowledge/heroes/muriel"
+    },
+    "neon": {
+      "value": 1.5,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes"
+    },
+    "narbash": {
+      "value": 1.8,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes"
+    },
+    "phase": {
+      "value": 1.25,
+      "source": "https://crimsonlegion.app/knowledge/heroes/phase"
+    },
+    "rampage": {
+      "value": 1.15,
+      "source": "https://crimsonlegion.app/knowledge/heroes/rampage"
+    },
+    "renna": {
+      "value": 1.45,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-7-patch-notes"
+    },
+    "revenant": {
+      "value": 0.95,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes",
+      "note": "Level 1 only. Subtract 0.006 s per level gained. Attack speed does not shorten the timer."
+    },
+    "riktor": {
+      "value": 1.15,
+      "source": "https://crimsonlegion.app/knowledge/heroes/riktor"
+    },
+    "scarlett": {
+      "value": 1.55,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16",
+      "note": "Individual strike speed multipliers are 2, 2 and 1.05 before a chain reset."
+    },
+    "serath": {
+      "value": 1.1,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-18-technical-details"
+    },
+    "sevarog": {
+      "value": 1.15,
+      "source": "https://crimsonlegion.app/knowledge/heroes/sevarog"
+    },
+    "shinbi": {
+      "value": 1.15,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-6-2-patch-notes"
+    },
+    "skylar": {
+      "value": 1.5,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/patch-v1-1",
+      "note": "This timer applies to ordinary attacks. Hypercharge has its own firing rate."
+    },
+    "sparrow": {
+      "value": 1.4,
+      "source": "https://crimsonlegion.app/knowledge/heroes/sparrow"
+    },
+    "steel": {
+      "value": 1.5,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes",
+      "note": "Punch alternates light and heavy strikes. This is a reference timer."
+    },
+    "terra": {
+      "value": 1.15,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-19"
+    },
+    "the-fey": {
+      "value": 1.4,
+      "source": "https://crimsonlegion.app/knowledge/heroes/the-fey"
+    },
+    "twinblast": {
+      "value": 1.4,
+      "source": "https://crimsonlegion.app/knowledge/heroes/twinblast",
+      "note": "One basic attack fires two projectiles."
+    },
+    "valmont": {
+      "value": 1.4,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17"
+    },
+    "wraith": {
+      "value": 1.45,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-11-patch-notes"
+    },
+    "wukong": {
+      "value": 1.2,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes"
+    },
+    "yin": {
+      "value": 1.3,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-10-echoes-of-immortals-patch-notes"
+    },
+    "yurei": {
+      "value": 1.15,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-6-patch-notes"
+    },
+    "zarus": {
+      "value": 1.15,
+      "source": "https://crimsonlegion.app/knowledge/heroes/zarus"
+    },
+    "zinx": {
+      "value": 1.5,
+      "source": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17"
+    }
+  },
+  "sources": [
+    "https://www.predecessorgame.com/en-US/news/patch-notes/V1-13-patchnotes",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/v1-8-3-patch-notes",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-15",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-18-3",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-18-technical-details",
+    "https://crimsonlegion.app/knowledge/heroes/crunch",
+    "https://crimsonlegion.app/knowledge/heroes/dekker",
+    "https://crimsonlegion.app/knowledge/heroes/drongo",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/v1-10-echoes-of-immortals-patch-notes",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-11-2",
+    "https://crimsonlegion.app/knowledge/heroes/gadget",
+    "https://crimsonlegion.app/knowledge/heroes/gideon",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/v1-11-patch-notes",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/v1-11-2-patch-notes",
+    "https://crimsonlegion.app/knowledge/heroes/howitzer",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-13",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18",
+    "https://crimsonlegion.app/knowledge/heroes/kallari",
+    "https://crimsonlegion.app/knowledge/heroes/khaimera",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/v1-5-7-patch-notes",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-14",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-5-patch-notes",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-4-patchnotes",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/v1-3-patch-notes",
+    "https://crimsonlegion.app/knowledge/heroes/muriel",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes",
+    "https://crimsonlegion.app/knowledge/heroes/phase",
+    "https://crimsonlegion.app/knowledge/heroes/rampage",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/v1-7-patch-notes",
+    "https://crimsonlegion.app/knowledge/heroes/riktor",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16",
+    "https://crimsonlegion.app/knowledge/heroes/sevarog",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/v1-6-2-patch-notes",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/patch-v1-1",
+    "https://crimsonlegion.app/knowledge/heroes/sparrow",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-19",
+    "https://crimsonlegion.app/knowledge/heroes/the-fey",
+    "https://crimsonlegion.app/knowledge/heroes/twinblast",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/v1-6-patch-notes",
+    "https://crimsonlegion.app/knowledge/heroes/zarus",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-9",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15.3",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.19.1",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/v1-10-2-patch-notes",
+    "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.18.2",
+    "https://predecessor.wiki.gg/wiki/Basic_Attacks",
+    "https://predecessor.wiki.gg/wiki/Grux",
+    "https://crimsonlegion.app/knowledge/heroes/adele",
+    "https://crimsonlegion.app/knowledge/heroes/akeron",
+    "https://crimsonlegion.app/knowledge/heroes/argus",
+    "https://crimsonlegion.app/knowledge/heroes/aurora",
+    "https://crimsonlegion.app/knowledge/heroes/bayle",
+    "https://crimsonlegion.app/knowledge/heroes/boris",
+    "https://crimsonlegion.app/knowledge/heroes/countess",
+    "https://crimsonlegion.app/knowledge/heroes/eden",
+    "https://crimsonlegion.app/knowledge/heroes/feng-mao",
+    "https://crimsonlegion.app/knowledge/heroes/greystone",
+    "https://crimsonlegion.app/knowledge/heroes/grim-exe",
+    "https://crimsonlegion.app/knowledge/heroes/grux",
+    "https://crimsonlegion.app/knowledge/heroes/iggy-scorch",
+    "https://crimsonlegion.app/knowledge/heroes/ikra",
+    "https://crimsonlegion.app/knowledge/heroes/kaelen",
+    "https://crimsonlegion.app/knowledge/heroes/kira",
+    "https://crimsonlegion.app/knowledge/heroes/kwang",
+    "https://crimsonlegion.app/knowledge/heroes/legion",
+    "https://crimsonlegion.app/knowledge/heroes/lt-belica",
+    "https://crimsonlegion.app/knowledge/heroes/maco",
+    "https://crimsonlegion.app/knowledge/heroes/morigesh",
+    "https://crimsonlegion.app/knowledge/heroes/mourn",
+    "https://crimsonlegion.app/knowledge/heroes/murdock",
+    "https://crimsonlegion.app/knowledge/heroes/neon",
+    "https://crimsonlegion.app/knowledge/heroes/narbash",
+    "https://crimsonlegion.app/knowledge/heroes/renna",
+    "https://crimsonlegion.app/knowledge/heroes/revenant",
+    "https://crimsonlegion.app/knowledge/heroes/scarlett",
+    "https://crimsonlegion.app/knowledge/heroes/serath",
+    "https://crimsonlegion.app/knowledge/heroes/shinbi",
+    "https://crimsonlegion.app/knowledge/heroes/skylar",
+    "https://crimsonlegion.app/knowledge/heroes/steel",
+    "https://crimsonlegion.app/knowledge/heroes/terra",
+    "https://crimsonlegion.app/knowledge/heroes/valmont",
+    "https://crimsonlegion.app/knowledge/heroes/wraith",
+    "https://crimsonlegion.app/knowledge/heroes/wukong",
+    "https://crimsonlegion.app/knowledge/heroes/yin",
+    "https://crimsonlegion.app/knowledge/heroes/yurei",
+    "https://crimsonlegion.app/knowledge/heroes/zinx"
+  ]
+}

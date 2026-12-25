@@ -67,11 +67,14 @@ export function calculate(db, p, build = buildStats(db,p)) {
       })
       const raw = terms.reduce((sum,t) => sum + t.amount, start ?? 0)
       const damage = ['physical','magical','damage'].includes(row.kind)
-      const factors = damage ? effects.filter(r => r.scope === slot && r.multiplier) : []
+      const factors = damage ? effects.filter(r => (r.scope === slot && r.multiplier) ||
+        (active.includes(slot) && r.scope === 'ability' && r.minMultiplier)) : []
       // Omeda documents the individual boosts but not their combined order.
-      const factor = factors.length === 1 ? factors[0].multiplier : 1
+      const single = factors.length === 1 ? factors[0] : null
+      const factor = single?.multiplier ?? 1
+      const range = single?.minMultiplier ? [raw * single.minMultiplier, raw * single.maxMultiplier] : null
       const healing = ['heal','shield'].includes(row.kind) ? 1 + (total.healShieldPower ?? 0) / 100 : 1
-      rows.push({...row, start, slot, rank:index, terms, raw, factors, factor:factor * healing,
+      rows.push({...row, start, slot, rank:index, terms, raw, factors, range, factor:factor * healing,
         value:raw * factor * healing, partial:start === null || !!row.partial, damage})
     }
     const time = db.timings.heroes?.[p.hero]?.[slot]?.cooldown
@@ -100,7 +103,14 @@ export function compareSkills(db, player, slot, id, current = calculate(db,playe
     const next = after[i]
     if (row.factors?.length > 1 || next.factors?.length > 1) return []
     if (row.partial && row.factor !== next.factor) return []
-    if (row.value.toFixed(2) === next.value.toFixed(2)) return []
+    const equal = row.value.toFixed(2) === next.value.toFixed(2)
+    if (equal && !!row.range === !!next.range) return []
+    if (row.range || next.range) {
+      // The unreported crit curve may differ between builds. Compare bounds
+      // directly. Subtracting them would suggest a precise, unsupported gain.
+      return [{slot:row.slot,label:row.label,kind:row.kind,partial:row.partial,
+        fromRange:row.range ?? [row.value], toRange:next.range ?? [next.value]}]
+    }
     return [{slot:row.slot, label:row.label, kind:row.kind, partial:row.partial,
       from:row.value, to:next.value}]
   })

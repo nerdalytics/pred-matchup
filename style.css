@@ -627,7 +627,8 @@ dialog > .estimate { padding: .65rem 1rem }
 .skill-changes { display: flex; grid-column: 1/-1; gap: .23rem .85rem; flex-wrap: wrap; font-size: .76rem; font-weight: 400; color: #c2d1e4; margin-block: .25rem }
 .skill-changes b { white-space: nowrap; font-variant-numeric: tabular-nums }
 .info > .skill-changes { margin-block: -.35rem 1.1rem }
-.list button:has(.skill-changes) { content-visibility: auto; contain-intrinsic-block-size: auto 13rem }
+/* Keep the first search results ready even when the previous list was scrolled. */
+.list button:nth-child(n + 9):has(.skill-changes) { content-visibility: auto; contain-intrinsic-block-size: auto 13rem }
 .revision { padding-block: .4rem 1rem }
 .revision h3 { color: #93a6bc; font-size: .85rem; padding-block: .5rem }
 .revision h3 a { margin-right: .4rem }

@@ -3,6 +3,7 @@ import {abilities, buildStats, format, replaced} from './stats.js'
 import {attributes, calculate, compareSkills, maxRank, outputs, ratingPercent, remainingArmor, specialEffects} from './scaling.js'
 
 const number = n => format('',n)
+const interval = values => values.map(number).join('–')
 const link = (url, label) => `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)} ↗</a>`
 const ref = (db, source) => db.timings.patches?.[source]?.url ?? source
 const sourceLink = (db,source) => link(ref(db,source), source.startsWith('http') ? 'Source' : source)
@@ -12,11 +13,13 @@ export function abilityChanges(db,p,slot,id,current) {
   if (!p.hero || !db.scaling[p.hero]) return ''
   const rows = compareSkills(db,p,slot,id,current)
   const deltas = rows.map(row => {
-    const diff = row.to - row.from
     const time = row.kind === 'cooldown'
     const name = db.abilities[p.hero][row.slot].name
     const extra = time ? ' cooldown' : rows.filter(r=>r.slot === row.slot && r.kind !== 'cooldown').length > 1 || row.kind === 'heal' || row.kind === 'buff' || row.kind === 'shield' ? ' · ' + row.label : ''
-    return `<span>${esc(name + extra)}${row.partial ? '*' : ''} <b class="${(time ? diff < 0 : diff > 0) ? 'gain' : 'loss'}">${format('',diff,true)}${time ? 's' : ''}</b></span>`
+    const label = esc(name + extra) + (row.partial ? '*' : '')
+    if (row.fromRange) return `<span>${label} <b>${interval(row.fromRange)} → ${interval(row.toRange)}</b></span>`
+    const diff = row.to - row.from
+    return `<span>${label} <b class="${(time ? diff < 0 : diff > 0) ? 'gain' : 'loss'}">${format('',diff,true)}${time ? 's' : ''}</b></span>`
   })
   const old = slot === 'crest' ? p.crest : p.items[slot]
   const hasExtras = key => db.modifiers[key]?.some(r => r.scope === 'ability' && (r.minMultiplier || r.flat != null))
@@ -47,10 +50,12 @@ function equation(db, row) {
     `${t.rate}% ${attributes[t.field]}`)
   if (start != null && (start || !formula.length)) formula.unshift(number(start))
   const expression = formula.join(' + ')
-  const computed = row.factor === 1 ? expression : `(${expression}) × ${number(row.factor)}`
+  const computed = row.range ?
+    `(${expression}) × ${interval([row.factors[0].minMultiplier,row.factors[0].maxMultiplier])}` :
+    row.factor === 1 ? expression : `(${expression}) × ${number(row.factor)}`
   return `<div class="equation" data-output="${kind}">
     <div><span>${esc(label)}${kind === 'buff' ? '' : ' · ' + tag(kind)}</span>
-      <b>${partial ? '+' : ''}${number(value)}</b></div>
+      <b>${partial ? '+' : ''}${row.range ? interval(row.range) : number(value)}</b></div>
     <p>${partial ? 'Known terms only · ' : ''}${esc(computed)} ${[row.source,...(row.also ?? [])].map(s=>sourceLink(db,s)).join(" ")}</p>
     ${row.note ? `<p>${esc(row.note)}</p>` : ''}
     ${row.factors.length > 1 ? '<p>Multiple damage boosts equipped. Their combined effect is unverified and excluded.</p>' : ''}
@@ -88,7 +93,7 @@ export function kit(db, p) {
   return `<section class="panel" id="abilities">
     <div class="row">${title('spark','Abilities')}<a href="#stats">Stats ↑</a></div>
     <p class="reason">Set each rank independently. Values are estimates before defenses. A leading + shows only the verified part of a formula.</p>
-    ${specialEffects(build).map(r=>`<p class="bonus-event">${esc(r.name)} · ${r.amount == null ? esc(r.text) + ' Shown separately because the exact curve is unknown.' :
+    ${specialEffects(build).map(r=>`<p class="bonus-event">${esc(r.name)} · ${r.amount == null ? esc(r.text) + ' Active damage shows the full range where applicable. The exact curve is unknown.' :
       '+' + number(r.amount) + ' damage per eligible ability hit, once per target every ' + r.intervalSeconds + 's.'}</p>`).join('')}
     ${Object.keys(abilities).map(slot => skill(db,p,slot,rows.filter(r=>r.slot === slot))).join('')}
     <div class="source">${link(hero.url,hero.name + ' on Predecessor')}</div>

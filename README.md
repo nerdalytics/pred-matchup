@@ -20,7 +20,8 @@ Open [localhost:8000](http://127.0.0.1:8000/). GitHub Pages serves the same stat
 [Report a bug](https://github.com/nerdalytics/pred-matchup/issues/new) or open a pull request against `main`.
 
 - Add tests for behavior changes. Keep layouts fluid without breakpoints.
-- Run `npm run ci` for lint, coverage and [patch checks](data/continuity.md). [GitHub Actions](.github/workflows/check.yml) also runs Chromium and WebKit.
-- Link balance changes to their source. Review [daily audit results](https://github.com/nerdalytics/pred-matchup/actions/workflows/monitor.yml) before updating the data.
+- Run `npm run ci` for lint, coverage and [patch checks](data/continuity.md). [GitHub Actions](.github/workflows/check.yml) tests the site in Chromium and WebKit and checks the published files.
+- Optionally run `npm run hooks` once per clone. Git checks staged files before commit and runs `npm run verify` on your checkout before push.
+- Link balance changes to their source. The [daily monitor](.github/workflows/monitor.yml) opens review issues for new and edited patch notes.
 
 Unofficial fan project · [MIT license](LICENSE)

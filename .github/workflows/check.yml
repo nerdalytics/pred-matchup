@@ -16,6 +16,11 @@ jobs:
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      publication: ${{ steps.pages.outputs.mode }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -41,6 +46,15 @@ jobs:
           path: reports/patch-audit.json
           retention-days: 14
           if-no-files-found: warn
+      - name: Stage the public site for both browsers and Pages
+        run: |
+          out="$RUNNER_TEMP/site"
+          mkdir "$out" "$out/data" "$out/scripts"
+          cp index.html patches.html *.css *.js "$out/"
+          cp -R assets "$out/"
+          cp data/*.json "$out/data/"
+          cp scripts/{patch-index,continuity}.mjs "$out/scripts/"
+          echo "PRED_SITE_ROOT=$out" >> "$GITHUB_ENV"
       - name: Install browser test tools
         run: |
           npm install --ignore-scripts --no-save --no-audit --no-fund playwright@1.66.1
@@ -49,3 +63,88 @@ jobs:
         run: node --test qa/layout.cjs
       - name: Exercise draft and scoreboard in WebKit
         run: ENGINE=webkit node --test qa/layout.cjs
+      - name: Check the Pages publishing source
+        id: pages
+        if: github.repository == 'nerdalytics/pred-matchup' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo "Main has advanced. Skipping publication of this older commit." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # Older Pages responses may expose only the source branch.
+          mode=$(gh api "repos/$GITHUB_REPOSITORY/pages" \
+            --jq '.build_type // (if .source.branch then "legacy" else "unknown" end)')
+          case "$mode" in
+            workflow) echo "Pages will deploy the verified artifact." >> "$GITHUB_STEP_SUMMARY" ;;
+            legacy) echo "Pages publishes directly from the branch. Switch the Pages source to GitHub Actions to require verification before deployment." >> "$GITHUB_STEP_SUMMARY" ;;
+            *) echo "::error::Unknown Pages publishing source"; exit 1 ;;
+          esac
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+      - name: Upload the tested Pages artifact
+        if: steps.pages.outputs.mode == 'workflow'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    needs: verify
+    if: >-
+      github.repository == 'nerdalytics/pred-matchup' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      needs.verify.outputs.publication == 'workflow'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish the tested site
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  smoke:
+    needs: [verify, deploy]
+    if: >-
+      !cancelled() && needs.verify.result == 'success' &&
+      (needs.verify.outputs.publication == 'legacy' || needs.deploy.result == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare both live pages and the audit with this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base=https://nerdalytics.github.io/pred-matchup/
+          for attempt in {1..20}; do
+            head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+            if [[ "$head" != "$GITHUB_SHA" ]]; then
+              echo "Main has advanced. The newer run will check the live site." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            matched=true
+            for file in index.html patches.html data/audit.json; do
+              url="${base}${file#index.html}?verify=$GITHUB_SHA-$attempt"
+              if ! curl --fail --silent --show-error --max-time 10 "$url" -o "$RUNNER_TEMP/live" ||
+                 ! cmp -s "$file" "$RUNNER_TEMP/live"; then
+                echo "Waiting for $file on Pages (attempt $attempt of 20)"
+                matched=false
+                break
+              fi
+            done
+            if [[ "$matched" == true ]]; then
+              echo "Both live pages and the audit match $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::Pages did not serve the expected commit in time."
+          exit 1

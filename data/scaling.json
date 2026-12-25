@@ -1,0 +1,6857 @@
+{
+  "adele": {
+    "primary": [
+      {
+        "label": "Spin per hit",
+        "kind": "physical",
+        "base": [
+          5,
+          20,
+          35,
+          50,
+          65
+        ],
+        "terms": {
+          "power": [
+            50,
+            60,
+            70,
+            80,
+            90
+          ]
+        },
+        "source": "1.13.2",
+        "note": "Two spins. Base damage updated in 1.16.4."
+      },
+      {
+        "label": "Slam",
+        "kind": "true",
+        "base": [
+          60,
+          80,
+          100,
+          120,
+          140
+        ],
+        "terms": {
+          "bonusHealth": 6
+        },
+        "source": "1.19"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Vine per 0.5s",
+        "kind": "true",
+        "base": [
+          6,
+          8,
+          10,
+          12,
+          14
+        ],
+        "terms": {
+          "bonusHealth": 1
+        },
+        "source": "1.18.2"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Lash",
+        "kind": "true",
+        "base": [
+          40,
+          55,
+          70,
+          85,
+          100
+        ],
+        "terms": {
+          "bonusPower": 80
+        },
+        "source": "1.16.4"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Impact",
+        "kind": "physical",
+        "base": [
+          55,
+          90,
+          125
+        ],
+        "terms": {
+          "bonusHealth": 5
+        },
+        "source": "1.14.1",
+        "note": "Movement damage is separate."
+      }
+    ],
+    "passive": [
+      {
+        "base": 5,
+        "terms": {},
+        "label": "Ally damage as bonus true damage (%)",
+        "kind": "buff",
+        "source": "1.16.4",
+        "note": "Against targets afflicted with Thorns."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 30
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/adele",
+        "note": "Physical portion only."
+      }
+    ]
+  },
+  "akeron": {
+    "primary": [
+      {
+        "label": "Fireball",
+        "kind": "magical",
+        "base": [
+          18,
+          29,
+          40,
+          51,
+          62
+        ],
+        "terms": {
+          "magicalPower": 14
+        },
+        "source": "1.17",
+        "note": "Repeated hits on one target lose damage."
+      },
+      {
+        "label": "Fireball count",
+        "kind": "buff",
+        "base": 10,
+        "terms": {
+          "abilityHaste": 10
+        },
+        "source": "https://predecessor.wiki.gg/wiki/Akeron",
+        "note": "In-game rounding may differ."
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Web shot",
+        "kind": "magical",
+        "base": [
+          70,
+          95,
+          120,
+          145,
+          170
+        ],
+        "terms": {
+          "magicalPower": 30
+        },
+        "source": "1.17"
+      },
+      {
+        "label": "Leap",
+        "kind": "physical",
+        "base": [
+          60,
+          85,
+          110,
+          135,
+          160
+        ],
+        "terms": {
+          "bonusPower": 50,
+          "magicalPower": 30
+        },
+        "source": "1.17",
+        "note": "The physical ratio was added in 1.14.4."
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Cone",
+        "kind": "physical",
+        "base": [
+          70,
+          90,
+          110,
+          130,
+          150
+        ],
+        "terms": {
+          "bonusPower": 65,
+          "magicalPower": 35,
+          "bonusHealth": 4.5
+        },
+        "source": "1.17",
+        "note": "Close targets take 1.35 times the damage."
+      },
+      {
+        "label": "Heal",
+        "kind": "heal",
+        "base": [
+          8,
+          12,
+          16,
+          20,
+          24
+        ],
+        "terms": {
+          "health": [
+            1.75,
+            2.5,
+            3.25,
+            4,
+            4.75
+          ]
+        },
+        "source": "1.14",
+        "note": "Before kill and non-hero modifiers."
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Pull per 0.25s",
+        "kind": "magical",
+        "base": [
+          15,
+          20,
+          25
+        ],
+        "terms": {
+          "magicalPower": 4
+        },
+        "source": "1.17"
+      },
+      {
+        "label": "Bite",
+        "kind": "physical",
+        "base": [
+          55,
+          75,
+          95
+        ],
+        "terms": {
+          "bonusPower": 65,
+          "magicalPower": 35
+        },
+        "source": "1.18.2",
+        "note": "Execute and healing are separate."
+      },
+      {
+        "label": "Bite health component",
+        "kind": "heal",
+        "terms": {
+          "health": [
+            2.5,
+            3.5,
+            4.5
+          ]
+        },
+        "source": "1.15.3",
+        "note": "Health component only. Also restores 40/50/60% of the actual bite damage (1.12).",
+        "base": 0
+      }
+    ],
+    "passive": [
+      {
+        "base": 0.25,
+        "terms": {},
+        "label": "Healing increase per Hunger (%)",
+        "kind": "buff",
+        "source": "1.12",
+        "note": "Per stack."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 75
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/akeron"
+      }
+    ]
+  },
+  "argus": {
+    "primary": [
+      {
+        "label": "Blast",
+        "kind": "magical",
+        "base": [
+          85,
+          125,
+          165,
+          205,
+          245
+        ],
+        "terms": {
+          "magicalPower": 50
+        },
+        "source": "1.12.6",
+        "note": "Base damage updated in 1.15.3."
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Storm per 0.5s",
+        "kind": "magical",
+        "base": [
+          20,
+          30,
+          40,
+          50,
+          60
+        ],
+        "terms": {
+          "magicalPower": 18
+        },
+        "source": "1.12.6"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Each projectile",
+        "kind": "magical",
+        "base": [
+          13,
+          19,
+          25,
+          31,
+          37
+        ],
+        "terms": {
+          "magicalPower": 15
+        },
+        "source": "1.16.4"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Each beam",
+        "kind": "magical",
+        "base": [
+          130,
+          150,
+          170
+        ],
+        "terms": {
+          "magicalPower": 25
+        },
+        "source": "1.12",
+        "note": "Base updated in 1.16.4. Increases against wounded targets."
+      }
+    ],
+    "passive": [
+      {
+        "label": "Disintegration",
+        "kind": "magical",
+        "base": 4,
+        "terms": {
+          "magicalPower": 3
+        },
+        "source": "https://predecessor.wiki.gg/wiki/Argus",
+        "note": "Before additional stacks."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 55
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/argus"
+      }
+    ]
+  },
+  "aurora": {
+    "secondary": [
+      {
+        "label": "Ring",
+        "kind": "magical",
+        "base": [
+          70,
+          110,
+          150,
+          190,
+          230
+        ],
+        "terms": {
+          "magicalPower": 50
+        },
+        "source": "1.12.6"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Wave",
+        "kind": "magical",
+        "base": [
+          40,
+          55,
+          70,
+          85,
+          100
+        ],
+        "terms": {
+          "magicalPower": 35
+        },
+        "source": "https://predecessor.wiki.gg/wiki/Aurora"
+      },
+      {
+        "label": "Explosion",
+        "kind": "magical",
+        "base": [
+          80,
+          110,
+          140,
+          170,
+          200
+        ],
+        "terms": {
+          "magicalPower": 60
+        },
+        "source": "1.14.4"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "First explosion",
+        "kind": "magical",
+        "base": [
+          200,
+          300,
+          400
+        ],
+        "terms": {
+          "magicalPower": 70
+        },
+        "source": "https://predecessor.wiki.gg/wiki/Aurora"
+      },
+      {
+        "label": "Secondary explosion",
+        "kind": "magical",
+        "base": [
+          60,
+          90,
+          120
+        ],
+        "terms": {
+          "magicalPower": 20
+        },
+        "source": "1.12.6"
+      }
+    ],
+    "passive": [
+      {
+        "label": "Frost storm per second",
+        "kind": "magical",
+        "terms": {
+          "magicalPower": 30,
+          "targetHealth": [
+            1,
+            1.2,
+            1.4,
+            1.6,
+            1.8,
+            2,
+            2.2,
+            2.4,
+            2.6,
+            2.8,
+            3,
+            3.2,
+            3.4,
+            3.6,
+            3.8,
+            4,
+            4.2,
+            4.4
+          ]
+        },
+        "source": "https://predecessor.wiki.gg/wiki/Aurora",
+        "note": "Target health ratio increases from 1% to 4.4% by level (1.10.2).",
+        "base": 5,
+        "levels": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18
+        ]
+      },
+      {
+        "base": 0,
+        "terms": {
+          "health": 20,
+          "magicalPower": 150
+        },
+        "label": "Replica health",
+        "kind": "buff",
+        "source": "https://predecessor.wiki.gg/wiki/Module%3AHeroes/data"
+      }
+    ],
+    "primary": [
+      {
+        "label": "Ally movement speed (%)",
+        "kind": "buff",
+        "base": [
+          25,
+          30,
+          35,
+          40,
+          45
+        ],
+        "terms": {},
+        "source": "https://predecessor.wiki.gg/wiki/Module%3AHeroes/data",
+        "note": "While walking on the ice."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 75
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/aurora"
+      },
+      {
+        "label": "On-hit bonus",
+        "kind": "magical",
+        "terms": {
+          "magicalPower": 25
+        },
+        "source": "1.17"
+      }
+    ]
+  },
+  "bayle": {
+    "primary": [
+      {
+        "label": "Each slash",
+        "kind": "physical",
+        "base": [
+          35,
+          50,
+          65,
+          80,
+          95
+        ],
+        "terms": {
+          "bonusPower": 85,
+          "magicalPower": 55
+        },
+        "source": "1.17.2"
+      },
+      {
+        "label": "Bleed per 0.5s",
+        "kind": "physical",
+        "base": [
+          5,
+          10,
+          15,
+          20,
+          25
+        ],
+        "terms": {
+          "bonusPower": 18,
+          "magicalPower": 15
+        },
+        "source": "1.14.4",
+        "note": "Requires all three slashes on one target."
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Howl",
+        "kind": "physical",
+        "base": [
+          50,
+          65,
+          80,
+          95,
+          110
+        ],
+        "terms": {
+          "bonusPower": 30,
+          "magicalPower": 65
+        },
+        "source": "1.14.4"
+      },
+      {
+        "label": "Physical power",
+        "kind": "buff",
+        "base": [
+          8,
+          12,
+          16,
+          20,
+          24
+        ],
+        "terms": {
+          "magicalPower": 25
+        },
+        "source": "1.14.4"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Impact",
+        "kind": "physical",
+        "base": [
+          90,
+          130,
+          170,
+          210,
+          250
+        ],
+        "terms": {
+          "bonusPower": 125
+        },
+        "source": "1.17.2"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Each of eight hits",
+        "kind": "physical",
+        "base": [
+          30,
+          40,
+          50
+        ],
+        "terms": {
+          "bonusPower": 24,
+          "targetHealth": [
+            1,
+            1.3,
+            1.6
+          ]
+        },
+        "source": "https://predecessor.wiki.gg/wiki/Bayle"
+      },
+      {
+        "label": "Slam",
+        "kind": "physical",
+        "base": [
+          70,
+          95,
+          120
+        ],
+        "terms": {
+          "bonusPower": 75,
+          "targetHealth": [
+            3,
+            4,
+            5
+          ]
+        },
+        "source": "https://predecessor.wiki.gg/wiki/Bayle"
+      }
+    ],
+    "passive": [
+      {
+        "base": 4,
+        "terms": {},
+        "label": "Berserk movement speed (%)",
+        "kind": "buff",
+        "source": "1.14.4",
+        "note": "While Berserk.",
+        "perLevel": 0.5
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 65
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/bayle",
+        "note": "Before individual combo multipliers."
+      }
+    ]
+  },
+  "boris": {
+    "secondary": [
+      {
+        "label": "Roar",
+        "kind": "magical",
+        "base": [
+          40,
+          55,
+          70,
+          85,
+          100
+        ],
+        "terms": {
+          "bonusPower": 30,
+          "magicalPower": 85
+        },
+        "source": "1.18.2",
+        "note": "Bonus physical ratio from 1.12."
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Landing before target bonus health",
+        "kind": "physical",
+        "terms": {
+          "bonusPower": 160
+        },
+        "source": "1.12",
+        "note": "Add 30/45/60% of the target’s bonus health (1.8.3).",
+        "base": [
+          250,
+          350,
+          450
+        ]
+      }
+    ],
+    "passive": [
+      {
+        "label": "Core zap",
+        "kind": "magical",
+        "terms": {
+          "bonusPower": 10,
+          "magicalPower": 12
+        },
+        "source": "1.14.4",
+        "note": "Base damage from 1.15.",
+        "base": 5,
+        "perLevel": 2
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Each hit",
+        "kind": "physical",
+        "base": [
+          20,
+          30,
+          40,
+          50,
+          60
+        ],
+        "terms": {
+          "power": [
+            44,
+            48,
+            52,
+            56,
+            60
+          ]
+        },
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Base damage updated in 1.15.3. On-hit effects are separate."
+      }
+    ],
+    "primary": [
+      {
+        "label": "Trail movement speed (%)",
+        "kind": "buff",
+        "base": [
+          45,
+          60,
+          75,
+          90,
+          105
+        ],
+        "terms": {
+          "magicalPower": 15
+        },
+        "source": "1.14.4",
+        "note": "While following the scent trail. Base percentages updated in 1.18.2."
+      },
+      {
+        "label": "Mark slow (%)",
+        "kind": "buff",
+        "base": 40,
+        "terms": {},
+        "source": "1.19",
+        "note": "Lasts 1.5 seconds after consuming the mark."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 75
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/boris"
+      }
+    ]
+  },
+  "countess": {
+    "primary": [
+      {
+        "label": "Dash",
+        "kind": "magical",
+        "base": [
+          45,
+          70,
+          95,
+          120,
+          145
+        ],
+        "terms": {
+          "magicalPower": 35
+        },
+        "source": "1.19.1"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Cloud",
+        "kind": "magical",
+        "base": [
+          110,
+          150,
+          190,
+          230,
+          270
+        ],
+        "terms": {
+          "magicalPower": 85
+        },
+        "source": "1.19.1"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Spin",
+        "kind": "magical",
+        "base": [
+          90,
+          120,
+          150,
+          180,
+          210
+        ],
+        "terms": {
+          "magicalPower": 65
+        },
+        "source": "1.19.1"
+      },
+      {
+        "label": "Heal per target",
+        "kind": "heal",
+        "base": [
+          4,
+          6,
+          8,
+          10,
+          12
+        ],
+        "terms": {
+          "magicalPower": 10
+        },
+        "source": "https://predecessor.wiki.gg/wiki/Countess",
+        "note": "Base updated in 1.14. Hero hits increase healing."
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Feast before modifiers",
+        "kind": "magical",
+        "terms": {
+          "targetHealth": 5
+        },
+        "source": "1.13",
+        "note": "Base damage from 1.17. Excludes the magical power modifier and Haemorrhage.",
+        "base": [
+          135,
+          200,
+          265
+        ],
+        "partial": true
+      }
+    ],
+    "passive": [
+      {
+        "label": "Haemorrhage",
+        "kind": "true",
+        "base": 0,
+        "terms": {
+          "targetHealth": 4
+        },
+        "source": "1.14.4",
+        "note": "Over four seconds after two ability hits."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 75
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/countess"
+      }
+    ]
+  },
+  "crunch": {
+    "primary": [
+      {
+        "label": "First target",
+        "kind": "physical",
+        "terms": {
+          "power": [
+            110,
+            115,
+            120,
+            125,
+            130
+          ],
+          "magicalPower": 75
+        },
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Cleave increased to 100% in 1.15.3.",
+        "base": [
+          20,
+          35,
+          50,
+          65,
+          80
+        ]
+      },
+      {
+        "label": "Empowered",
+        "kind": "true",
+        "base": [
+          30,
+          52.5,
+          75,
+          97.5,
+          120
+        ],
+        "terms": {
+          "power": [
+            120,
+            128,
+            136,
+            144,
+            152
+          ],
+          "magicalPower": 80
+        },
+        "source": "1.13"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Jab",
+        "kind": "physical",
+        "base": [
+          60,
+          90,
+          120,
+          150,
+          180
+        ],
+        "terms": {
+          "bonusPower": 110,
+          "magicalPower": 75
+        },
+        "source": "1.15"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Dash",
+        "kind": "physical",
+        "base": [
+          60,
+          85,
+          110,
+          135,
+          160
+        ],
+        "terms": {
+          "bonusPower": 75,
+          "magicalPower": 45
+        },
+        "source": "1.12.6"
+      }
+    ],
+    "passive": [
+      {
+        "label": "Next attack bonus",
+        "kind": "magical",
+        "base": 0,
+        "terms": {
+          "power": 28,
+          "magicalPower": 30
+        },
+        "source": "1.15"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Third-hit heal",
+        "kind": "heal",
+        "base": [
+          20,
+          60,
+          100
+        ],
+        "terms": {
+          "bonusPower": 70,
+          "magicalPower": 20
+        },
+        "source": "https://predecessor.wiki.gg/wiki/Module%3AHeroes/data",
+        "note": "Passive heal on hits against heroes or monsters. Base healing updated in 1.14. The active repeats an ability."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 80
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/crunch"
+      }
+    ]
+  },
+  "dekker": {
+    "primary": [
+      {
+        "label": "Beam",
+        "kind": "magical",
+        "base": [
+          90,
+          130,
+          170,
+          210,
+          250
+        ],
+        "terms": {
+          "magicalPower": 80
+        },
+        "source": "1.13.2"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Bomb",
+        "kind": "magical",
+        "base": [
+          70,
+          95,
+          110,
+          145,
+          170
+        ],
+        "terms": {
+          "magicalPower": 45
+        },
+        "source": "1.12.6"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Blast",
+        "kind": "magical",
+        "base": [
+          190,
+          300,
+          410
+        ],
+        "terms": {
+          "magicalPower": 80
+        },
+        "source": "https://predecessor.wiki.gg/wiki/Dekker",
+        "note": "Base damage updated in 1.12.6."
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Fence duration (s)",
+        "kind": "buff",
+        "base": [
+          2.6,
+          2.75,
+          2.9,
+          3.05,
+          3.2
+        ],
+        "terms": {},
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-10-2-patch-notes",
+        "note": "Seconds the fence blocks enemy heroes."
+      }
+    ],
+    "passive": [
+      {
+        "base": 20,
+        "terms": {},
+        "label": "Nearby ally movement speed (%)",
+        "kind": "buff",
+        "source": "1.12",
+        "note": "Decays over 1.5 seconds."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 40
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/dekker"
+      }
+    ]
+  },
+  "drongo": {
+    "primary": [
+      {
+        "label": "Initial explosion",
+        "kind": "physical",
+        "base": [
+          40,
+          65,
+          90,
+          115,
+          140
+        ],
+        "terms": {
+          "bonusPower": 80,
+          "magicalPower": 120
+        },
+        "source": "1.16.4"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Each stack",
+        "kind": "physical",
+        "base": [
+          8,
+          15,
+          22,
+          29,
+          36
+        ],
+        "terms": {
+          "power": 22
+        },
+        "source": "1.12.4",
+        "note": "Wastelander applies separately."
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Each pass",
+        "kind": "physical",
+        "terms": {
+          "bonusPower": 55,
+          "magicalPower": 45
+        },
+        "source": "1.13",
+        "note": "Physical ratio from 1.4.5. Base damage updated in 1.14.4.",
+        "base": [
+          45,
+          70,
+          95,
+          120,
+          145
+        ]
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Blast",
+        "kind": "physical",
+        "base": [
+          180,
+          290,
+          400
+        ],
+        "terms": {
+          "bonusPower": 115
+        },
+        "source": "1.14.4"
+      }
+    ],
+    "passive": [
+      {
+        "label": "Bleed",
+        "kind": "physical",
+        "base": 0,
+        "terms": {
+          "targetHealth": 2.25
+        },
+        "source": "1.12.4",
+        "note": "Against heroes, over three seconds."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 80
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/drongo"
+      }
+    ]
+  },
+  "eden": {
+    "primary": [
+      {
+        "label": "Ranged beam",
+        "kind": "physical",
+        "terms": {
+          "bonusPower": [
+            70,
+            75,
+            80,
+            85,
+            90
+          ],
+          "critChance": 100
+        },
+        "source": "1.19.1",
+        "note": "Crit ratio from 1.10.",
+        "base": [
+          75,
+          100,
+          125,
+          150,
+          175
+        ]
+      },
+      {
+        "label": "Melee spin",
+        "kind": "physical",
+        "terms": {
+          "bonusPower": 15,
+          "critChance": 95
+        },
+        "source": "1.13.2",
+        "note": "Base damage updated in 1.19.1.",
+        "base": [
+          15,
+          20,
+          25,
+          30,
+          35
+        ]
+      },
+      {
+        "label": "Melee finisher",
+        "kind": "physical",
+        "terms": {
+          "bonusPower": 45,
+          "critChance": 280
+        },
+        "source": "1.19.1",
+        "note": "Crit ratio from 1.13.2.",
+        "base": [
+          70,
+          90,
+          110,
+          130,
+          150
+        ]
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Ranged railshot",
+        "kind": "physical",
+        "terms": {
+          "bonusPower": 75,
+          "critChance": 85
+        },
+        "source": "1.19",
+        "note": "Crit ratio from 1.11.",
+        "base": [
+          75,
+          110,
+          145,
+          180,
+          215
+        ]
+      },
+      {
+        "label": "Melee uppercut",
+        "kind": "physical",
+        "base": [
+          85,
+          115,
+          145,
+          175,
+          205
+        ],
+        "terms": {
+          "bonusPower": 100
+        },
+        "source": "1.19"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Each beam",
+        "kind": "physical",
+        "base": [
+          55,
+          110,
+          165,
+          220
+        ],
+        "terms": {
+          "bonusPower": 70
+        },
+        "source": "1.19",
+        "note": "Ranged stance, four beams."
+      },
+      {
+        "label": "Melee strike",
+        "kind": "physical",
+        "base": [
+          30,
+          45,
+          60,
+          75
+        ],
+        "terms": {
+          "bonusPower": 27
+        },
+        "source": "1.19.1",
+        "note": "Repeated hits deal reduced damage."
+      },
+      {
+        "label": "Melee finisher",
+        "kind": "physical",
+        "base": [
+          100,
+          195,
+          290,
+          385
+        ],
+        "terms": {
+          "bonusPower": 150
+        },
+        "source": "1.19.1"
+      }
+    ],
+    "passive": [
+      {
+        "label": "Physical power",
+        "kind": "buff",
+        "base": 0,
+        "terms": {
+          "bonusAttackSpeed": 60
+        },
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-10-2-patch-notes",
+        "note": "Included in physical power. Her attack rate stays fixed."
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Ranged physical power",
+        "kind": "buff",
+        "base": [
+          5,
+          12,
+          19,
+          26,
+          33
+        ],
+        "terms": {},
+        "source": "1.16.4",
+        "note": "Flat bonus in ranged stance."
+      },
+      {
+        "label": "Melee healing (%)",
+        "kind": "buff",
+        "base": [
+          6,
+          10,
+          14,
+          18,
+          22
+        ],
+        "terms": {},
+        "source": "1.13",
+        "note": "Percentage of damage dealt to heroes in melee stance."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Ranged round",
+        "kind": "physical",
+        "base": 0,
+        "terms": {
+          "power": 11
+        },
+        "source": "1.13.2"
+      },
+      {
+        "label": "Light strike",
+        "kind": "physical",
+        "base": 0,
+        "terms": {
+          "power": 35
+        },
+        "source": "1.12"
+      },
+      {
+        "label": "Heavy strike",
+        "kind": "physical",
+        "base": 0,
+        "terms": {
+          "power": 100
+        },
+        "source": "1.12"
+      }
+    ]
+  },
+  "faith": {
+    "primary": [
+      {
+        "label": "Sigil",
+        "kind": "magical",
+        "base": [
+          80,
+          115,
+          150,
+          185,
+          220
+        ],
+        "terms": {
+          "magicalPower": 60
+        },
+        "source": "1.19"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Channel",
+        "kind": "heal",
+        "base": [
+          42,
+          66.5,
+          91,
+          115.5,
+          140
+        ],
+        "terms": {
+          "magicalPower": 35
+        },
+        "source": "1.19"
+      },
+      {
+        "label": "Completion",
+        "kind": "heal",
+        "base": [
+          35,
+          60,
+          85,
+          110,
+          135
+        ],
+        "terms": {
+          "magicalPower": 35
+        },
+        "source": "1.19"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Impact",
+        "kind": "magical",
+        "base": [
+          55,
+          80,
+          105,
+          130,
+          155
+        ],
+        "terms": {
+          "magicalPower": 35
+        },
+        "source": "1.19"
+      },
+      {
+        "label": "Each 0.5s",
+        "kind": "magical",
+        "base": [
+          10,
+          15,
+          20,
+          25,
+          30
+        ],
+        "terms": {
+          "magicalPower": 5
+        },
+        "source": "1.19"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Shockwave",
+        "kind": "magical",
+        "base": [
+          100,
+          200,
+          300
+        ],
+        "terms": {
+          "magicalPower": 50
+        },
+        "source": "1.19"
+      },
+      {
+        "label": "Initial heal",
+        "kind": "heal",
+        "base": [
+          125,
+          250,
+          375
+        ],
+        "terms": {
+          "magicalPower": 65
+        },
+        "source": "1.19"
+      },
+      {
+        "label": "Aura over 5.5s",
+        "kind": "heal",
+        "base": [
+          400,
+          680,
+          960
+        ],
+        "terms": {
+          "magicalPower": 110
+        },
+        "source": "1.19.1",
+        "note": "Magical coefficient from 1.19."
+      }
+    ],
+    "passive": [
+      {
+        "base": 0,
+        "terms": {
+          "mana": 4
+        },
+        "label": "Mana regeneration",
+        "kind": "buff",
+        "source": "1.19",
+        "note": "For 2 seconds after shard pickup."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 55
+        },
+        "source": "1.19"
+      }
+    ]
+  },
+  "feng-mao": {
+    "secondary": [
+      {
+        "label": "Each swing",
+        "kind": "physical",
+        "base": [
+          50,
+          65,
+          80,
+          95,
+          110
+        ],
+        "terms": {
+          "bonusPower": 40
+        },
+        "source": "1.19.1"
+      },
+      {
+        "label": "Extra when isolated",
+        "kind": "physical",
+        "base": [
+          25,
+          35,
+          45,
+          55,
+          65
+        ],
+        "terms": {
+          "bonusPower": 20
+        },
+        "source": "1.16.4"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Dash",
+        "kind": "physical",
+        "base": [
+          55,
+          75,
+          95,
+          115,
+          135
+        ],
+        "terms": {
+          "bonusPower": 40,
+          "targetCurrentHealth": 6
+        },
+        "source": "1.19.1",
+        "note": "Current health term from 1.14.4."
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Slam",
+        "kind": "physical",
+        "base": [
+          200,
+          300,
+          400
+        ],
+        "terms": {
+          "bonusPower": 30
+        },
+        "source": "1.19"
+      },
+      {
+        "label": "Execute threshold",
+        "kind": "buff",
+        "base": [
+          200,
+          380,
+          480
+        ],
+        "terms": {
+          "bonusPower": 30,
+          "physicalPenetration": 480
+        },
+        "source": "1.19",
+        "note": "Penetration term from 1.12."
+      }
+    ],
+    "primary": [
+      {
+        "label": "Passive physical power",
+        "kind": "buff",
+        "base": [
+          10,
+          14,
+          18,
+          22,
+          26
+        ],
+        "terms": {},
+        "source": "https://predecessor.wiki.gg/wiki/Module%3AHeroes/data",
+        "note": "Doubles for 5 seconds after blocking an ability."
+      },
+      {
+        "label": "Passive movement speed (%)",
+        "kind": "buff",
+        "base": [
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "terms": {},
+        "source": "1.12",
+        "note": "Doubles for 5 seconds after blocking an ability."
+      }
+    ],
+    "passive": [
+      {
+        "kind": "buff",
+        "label": "At 1 unique takedown",
+        "base": 3,
+        "terms": {
+          "physicalPenetration": 40
+        },
+        "source": "1.14.4",
+        "note": "Physical penetration at this threshold. Uses the 1.12 bonus penetration ratio. Do not combine thresholds."
+      },
+      {
+        "kind": "buff",
+        "label": "At 3 unique takedowns",
+        "base": 7,
+        "terms": {
+          "physicalPenetration": 40
+        },
+        "source": "1.14.4",
+        "note": "Physical penetration at this threshold. Uses the 1.12 bonus penetration ratio. Do not combine thresholds."
+      },
+      {
+        "kind": "buff",
+        "label": "At 5 unique takedowns",
+        "base": 12,
+        "terms": {
+          "physicalPenetration": 40
+        },
+        "source": "1.14.4",
+        "note": "Physical penetration at this threshold. Uses the 1.12 bonus penetration ratio. Do not combine thresholds."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 75
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/feng-mao"
+      }
+    ]
+  },
+  "gadget": {
+    "primary": [
+      {
+        "label": "Mine",
+        "kind": "magical",
+        "base": [
+          90,
+          120,
+          150,
+          180,
+          210
+        ],
+        "terms": {
+          "magicalPower": 70
+        },
+        "source": "1.15.3"
+      },
+      {
+        "label": "Empowered mine",
+        "kind": "magical",
+        "base": [
+          110,
+          155,
+          200,
+          245,
+          290
+        ],
+        "terms": {
+          "magicalPower": 95
+        },
+        "source": "1.12.6",
+        "note": "Base damage updated in 1.17."
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Gate",
+        "kind": "magical",
+        "base": [
+          70,
+          90,
+          110,
+          130,
+          150
+        ],
+        "terms": {
+          "magicalPower": 75
+        },
+        "source": "https://predecessor.wiki.gg/wiki/Gadget",
+        "note": "Base damage updated in 1.15.3."
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Full duration",
+        "kind": "magical",
+        "base": [
+          100,
+          160,
+          220,
+          280,
+          340
+        ],
+        "terms": {
+          "magicalPower": 105
+        },
+        "source": "1.13.2",
+        "note": "Base damage updated in 1.15.3."
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Full dome",
+        "kind": "magical",
+        "base": [
+          480,
+          780,
+          1080
+        ],
+        "terms": {
+          "magicalPower": 220
+        },
+        "source": "1.12",
+        "note": "Over five seconds."
+      }
+    ],
+    "passive": [
+      {
+        "base": 1,
+        "terms": {},
+        "label": "Magical power per six stacks",
+        "kind": "buff",
+        "source": "https://predecessor.wiki.gg/wiki/Module%3AHeroes/data",
+        "note": "Permanent bonus from FDA."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 55
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/gadget"
+      }
+    ]
+  },
+  "gideon": {
+    "primary": [
+      {
+        "label": "Meteor",
+        "kind": "magical",
+        "base": [
+          110,
+          155,
+          200,
+          245,
+          290
+        ],
+        "terms": {
+          "magicalPower": 60,
+          "bonusMana": 5
+        },
+        "source": "1.12.4",
+        "note": "Mana term from 1.12, base updated in 1.15.3."
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Comet",
+        "kind": "magical",
+        "base": [
+          90,
+          130,
+          170,
+          210,
+          250
+        ],
+        "terms": {
+          "magicalPower": 45,
+          "bonusMana": 2
+        },
+        "source": "1.12",
+        "note": "Base damage updated in 1.17."
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Full channel",
+        "kind": "magical",
+        "base": [
+          500,
+          760,
+          1020
+        ],
+        "terms": {
+          "magicalPower": 250
+        },
+        "source": "1.15.3",
+        "note": "Base damage updated in 1.17."
+      }
+    ],
+    "passive": [
+      {
+        "label": "Tether",
+        "kind": "magical",
+        "terms": {
+          "magicalPower": 20
+        },
+        "source": "1.12.6",
+        "note": "Total damage over the tether.",
+        "base": 40,
+        "perLevel": 9
+      },
+      {
+        "kind": "buff",
+        "label": "Bonus max mana (%)",
+        "base": 0,
+        "terms": {
+          "magicalPower": 5
+        },
+        "step": 20,
+        "note": "Included in mana. One percentage point per full 20 magical power.",
+        "source": "1.17"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Bonus mana for 8s",
+        "kind": "buff",
+        "base": [
+          50,
+          75,
+          100,
+          125,
+          150
+        ],
+        "terms": {},
+        "source": "1.12"
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 55
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/gideon"
+      },
+      {
+        "label": "On-hit bonus",
+        "kind": "magical",
+        "base": 0,
+        "terms": {
+          "bonusMana": 2
+        },
+        "source": "1.12"
+      }
+    ]
+  },
+  "greystone": {
+    "primary": [
+      {
+        "label": "Whirlwind",
+        "kind": "physical",
+        "base": [
+          90,
+          145,
+          200,
+          255,
+          310
+        ],
+        "terms": {
+          "bonusPower": 90,
+          "magicalPower": 80
+        },
+        "source": "1.15.3",
+        "note": "Magical ratio added in 1.14.4."
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Next attack bonus",
+        "kind": "physical",
+        "base": [
+          10,
+          45,
+          80,
+          115,
+          150
+        ],
+        "terms": {
+          "power": 20,
+          "bonusHealth": 4
+        },
+        "source": "1.16.1",
+        "note": "Physical ratio from 1.12, base updated in 1.16.4."
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Landing",
+        "kind": "physical",
+        "base": [
+          85,
+          130,
+          175,
+          220,
+          265
+        ],
+        "terms": {
+          "bonusPower": 100
+        },
+        "source": "1.13.2",
+        "note": "Base damage updated in 1.15.3."
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Crash",
+        "kind": "physical",
+        "base": [
+          250,
+          400,
+          550
+        ],
+        "terms": {
+          "bonusPower": 180,
+          "magicalPower": 100
+        },
+        "source": "1.14.4",
+        "note": "Base damage updated in 1.15.3. Healing scales separately."
+      }
+    ],
+    "passive": [
+      {
+        "label": "Regen per second",
+        "kind": "heal",
+        "base": 0,
+        "terms": {
+          "health": 0.1
+        },
+        "source": "1.14"
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 85
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/greystone"
+      }
+    ]
+  },
+  "grim-exe": {
+    "primary": [
+      {
+        "label": "Shot",
+        "kind": "magical",
+        "base": [
+          30,
+          75,
+          120,
+          165,
+          210
+        ],
+        "terms": {
+          "bonusPower": 115,
+          "magicalPower": 105
+        },
+        "source": "1.18.2",
+        "note": "The latest notes specify bonus physical power. Older ones used total."
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Bonus on hit",
+        "kind": "magical",
+        "base": 0,
+        "terms": {
+          "power": 10,
+          "magicalPower": 8
+        },
+        "source": "1.15.3",
+        "note": "Before critical strikes."
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Orb",
+        "kind": "magical",
+        "base": [
+          300,
+          520,
+          740
+        ],
+        "terms": {
+          "bonusPower": 135,
+          "magicalPower": 110
+        },
+        "source": "1.12.4"
+      }
+    ],
+    "passive": [
+      {
+        "label": "Pulsefire",
+        "kind": "true",
+        "base": 15,
+        "terms": {
+          "power": 15,
+          "magicalPower": 30
+        },
+        "source": "1.12"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Missing mana restored (%)",
+        "kind": "buff",
+        "base": [
+          20,
+          25,
+          30,
+          35,
+          40
+        ],
+        "terms": {},
+        "source": "https://predecessor.wiki.gg/wiki/Module%3AHeroes/data",
+        "note": "Percentage of missing mana recovered on a successful block."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 67.5
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/grim-exe"
+      }
+    ]
+  },
+  "grux": {
+    "primary": [
+      {
+        "label": "Shockwave",
+        "kind": "physical",
+        "base": [
+          60,
+          85,
+          110,
+          135,
+          160
+        ],
+        "terms": {
+          "bonusPower": 100
+        },
+        "source": "1.19.1"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Charge",
+        "kind": "physical",
+        "base": [
+          85,
+          130,
+          175,
+          220,
+          265
+        ],
+        "terms": {
+          "bonusPower": 120
+        },
+        "source": "1.19.1"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Cleave",
+        "kind": "physical",
+        "base": 0,
+        "terms": {
+          "power": [
+            115,
+            127.5,
+            140,
+            152.5,
+            165
+          ]
+        },
+        "note": "Applies on-hit effects twice.",
+        "source": "1.15.3"
+      },
+      {
+        "label": "Heal per target",
+        "kind": "heal",
+        "base": 0,
+        "terms": {
+          "health": 2,
+          "missingHealth": [
+            4,
+            6.5,
+            9,
+            11.5,
+            14
+          ]
+        },
+        "note": "Once per hero or camp leader hit. Both health terms use Grux’s own health.",
+        "source": "1.14.4",
+        "also": [
+          "1.14",
+          "1.12"
+        ]
+      }
+    ],
+    "passive": [
+      {
+        "label": "One bleed over 5s",
+        "kind": "physical",
+        "base": 8,
+        "terms": {
+          "bonusPower": 30,
+          "magicalPower": 20
+        },
+        "note": "One stack. Up to six stacks.",
+        "source": "1.12.6",
+        "perLevel": 1
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Power stolen per hit",
+        "kind": "buff",
+        "terms": {
+          "magicalPower": 1.5
+        },
+        "source": "1.14.4",
+        "base": [
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "label": "Stun duration (s)",
+        "kind": "buff",
+        "terms": {},
+        "base": 1,
+        "source": "1.19"
+      },
+      {
+        "label": "Attack speed (%)",
+        "kind": "buff",
+        "terms": {},
+        "base": [
+          30,
+          60,
+          90
+        ],
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-8-3-patch-notes",
+        "note": "Last explicit patch value. The wiki lists the older 40/70/100% bonus."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 85
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/grux"
+      }
+    ]
+  },
+  "howitzer": {
+    "primary": [
+      {
+        "label": "Charged rocket",
+        "kind": "magical",
+        "base": [
+          100,
+          145,
+          190,
+          235,
+          280
+        ],
+        "terms": {
+          "magicalPower": [
+            80,
+            85,
+            90,
+            95,
+            100
+          ],
+          "bonusPower": 50
+        },
+        "note": "Before direct-hit bonuses.",
+        "source": "1.15.3"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Land mine",
+        "kind": "magical",
+        "base": [
+          90,
+          125,
+          160,
+          195,
+          230
+        ],
+        "terms": {
+          "magicalPower": 50
+        },
+        "source": "1.15.3"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Full barrage",
+        "kind": "magical",
+        "base": [
+          544,
+          768,
+          992
+        ],
+        "terms": {
+          "magicalPower": 240,
+          "bonusPower": 120
+        },
+        "note": "Assumes every missile lands.",
+        "source": "1.15.3"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "First mine",
+        "kind": "magical",
+        "base": [
+          40,
+          60,
+          80,
+          100,
+          120
+        ],
+        "terms": {
+          "magicalPower": 30
+        },
+        "source": "https://predecessor.wiki.gg/wiki/Module%3AHeroes/data",
+        "note": "Base damage updated in 1.18.2."
+      },
+      {
+        "label": "Each additional mine",
+        "kind": "magical",
+        "base": [
+          12,
+          18,
+          24,
+          30,
+          36
+        ],
+        "terms": {
+          "magicalPower": 8
+        },
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-8-3-patch-notes",
+        "note": "Same target. Base damage updated in 1.15.3."
+      }
+    ],
+    "passive": [
+      {
+        "base": 20,
+        "terms": {
+          "magicalPower": 32
+        },
+        "label": "Empowered attack splash",
+        "kind": "magical",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-8-3-patch-notes",
+        "note": "Base damage from 1.9.",
+        "perLevel": 5
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 70
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/howitzer"
+      }
+    ]
+  },
+  "iggy-scorch": {
+    "primary": [
+      {
+        "label": "Turret shot",
+        "kind": "magical",
+        "base": [
+          13,
+          18,
+          23,
+          28,
+          33
+        ],
+        "terms": {
+          "magicalPower": 32
+        },
+        "source": "1.19.1"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Impact",
+        "kind": "magical",
+        "base": [
+          75,
+          110,
+          145,
+          180,
+          215
+        ],
+        "terms": {
+          "magicalPower": 55
+        },
+        "source": "1.19.1"
+      },
+      {
+        "label": "Burn tick",
+        "kind": "magical",
+        "base": [
+          10,
+          15,
+          20,
+          25,
+          30
+        ],
+        "terms": {
+          "magicalPower": 15
+        },
+        "source": "1.19.1"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Impact",
+        "kind": "magical",
+        "base": [
+          60,
+          80,
+          100,
+          120,
+          140
+        ],
+        "terms": {
+          "magicalPower": 45
+        },
+        "source": "1.19"
+      },
+      {
+        "label": "Burn",
+        "kind": "magical",
+        "base": [
+          65,
+          100,
+          135,
+          170,
+          205
+        ],
+        "terms": {
+          "magicalPower": 60
+        },
+        "source": "1.19.1"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Final blast",
+        "kind": "magical",
+        "base": [
+          135,
+          200,
+          265
+        ],
+        "terms": {
+          "magicalPower": 65
+        },
+        "source": "1.19"
+      },
+      {
+        "label": "Breath",
+        "kind": "magical",
+        "terms": {
+          "magicalPower": 260
+        },
+        "source": "1.15.3",
+        "base": [
+          375,
+          600,
+          825
+        ],
+        "note": "Full breath before the final blast (1.12)."
+      }
+    ],
+    "passive": [
+      {
+        "kind": "magical",
+        "label": "Ignite per stack per second",
+        "base": 3,
+        "terms": {
+          "magicalPower": 3
+        },
+        "perLevel": 0.4,
+        "source": "https://predecessor.wiki.gg/wiki/Patch_History/V1.9",
+        "note": "Base damage from 1.8.3."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 55
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/iggy-scorch"
+      }
+    ]
+  },
+  "ikra": {
+    "secondary": [
+      {
+        "label": "Early burst",
+        "kind": "magical",
+        "base": [
+          35,
+          45,
+          55,
+          65,
+          75
+        ],
+        "terms": {
+          "magicalPower": 10
+        },
+        "source": "1.18.2"
+      },
+      {
+        "label": "Amplified burst",
+        "kind": "magical",
+        "base": [
+          75,
+          120,
+          165,
+          210,
+          255
+        ],
+        "terms": {
+          "magicalPower": 80
+        },
+        "source": "1.16.4"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Beam",
+        "kind": "magical",
+        "terms": {
+          "magicalPower": 45
+        },
+        "source": "1.16",
+        "base": [
+          80,
+          115,
+          150,
+          185,
+          220
+        ]
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Twister",
+        "kind": "magical",
+        "base": [
+          320,
+          450,
+          580
+        ],
+        "terms": {
+          "magicalPower": 80
+        },
+        "source": "1.18.2"
+      }
+    ],
+    "passive": [
+      {
+        "label": "Harbinger on-hit",
+        "kind": "magical",
+        "terms": {
+          "magicalPower": 10
+        },
+        "source": "1.17.2",
+        "base": 0
+      },
+      {
+        "base": [
+          5,
+          8,
+          11,
+          14,
+          17
+        ],
+        "terms": {
+          "magicalPower": 12
+        },
+        "label": "Divine bubble healing",
+        "kind": "heal",
+        "source": "1.17.2",
+        "note": "Conditional on Eternal and Hydroclasm rank.",
+        "rankSlot": "secondary"
+      }
+    ],
+    "primary": [
+      {
+        "label": "Orb",
+        "kind": "magical",
+        "base": [
+          85,
+          115,
+          145,
+          175,
+          205
+        ],
+        "terms": {
+          "magicalPower": 50
+        },
+        "source": "1.15.3"
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 70
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/ikra"
+      }
+    ]
+  },
+  "kaelen": {
+    "passive": [
+      {
+        "label": "Frostbite tick",
+        "kind": "true",
+        "base": 0,
+        "terms": {
+          "targetHealth": 0.4
+        },
+        "source": "1.19"
+      }
+    ],
+    "primary": [
+      {
+        "label": "Per spin hit",
+        "kind": "physical",
+        "base": [
+          7.5,
+          10,
+          12.5,
+          15,
+          17.5
+        ],
+        "terms": {
+          "power": [
+            8,
+            9.5,
+            11,
+            12.5,
+            14
+          ],
+          "health": [
+            0.5,
+            0.7,
+            0.9,
+            1.1,
+            1.3
+          ]
+        },
+        "source": "1.19",
+        "note": "Each 0.25s. Armor gained during the spin is a separate buff."
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Dash",
+        "kind": "physical",
+        "base": [
+          70,
+          95,
+          120,
+          145,
+          170
+        ],
+        "terms": {
+          "bonusPower": 100
+        },
+        "note": "Multiply by 1.75 against Frostbite.",
+        "source": "1.18"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Spirit",
+        "kind": "physical",
+        "base": 0,
+        "terms": {
+          "targetHealth": [
+            11,
+            12,
+            13,
+            14,
+            15
+          ]
+        },
+        "source": "1.18"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Landing",
+        "kind": "physical",
+        "base": [
+          200,
+          300,
+          400
+        ],
+        "terms": {
+          "bonusPower": 85,
+          "bonusHealth": 6
+        },
+        "source": "1.18.2"
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 80
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/kaelen"
+      }
+    ]
+  },
+  "kallari": {
+    "passive": [
+      {
+        "label": "Death Mark",
+        "kind": "true",
+        "terms": {
+          "targetMissingHealth": 7
+        },
+        "note": "Base from 1.11.2. Excludes the bonus physical power modifier to the missing-health ratio.",
+        "source": "1.16.4",
+        "base": 15,
+        "perLevel": 4,
+        "partial": true
+      }
+    ],
+    "primary": [
+      {
+        "label": "Regen out of vision",
+        "kind": "buff",
+        "terms": {
+          "physicalPenetration": 75
+        },
+        "source": "1.16.4",
+        "base": 2,
+        "note": "Only while out of vision."
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Dash",
+        "kind": "physical",
+        "base": [
+          35,
+          55,
+          75,
+          95,
+          115
+        ],
+        "terms": {
+          "bonusPower": 45
+        },
+        "note": "Deals more against marked targets.",
+        "source": "1.16.4"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Dagger",
+        "kind": "physical",
+        "base": [
+          60,
+          90,
+          120,
+          150,
+          180
+        ],
+        "terms": {
+          "bonusPower": 90
+        },
+        "source": "1.18"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Slash",
+        "kind": "physical",
+        "terms": {
+          "power": [
+            65,
+            75,
+            85
+          ]
+        },
+        "note": "Base damage from 1.9.2. Missing health can amplify this hit.",
+        "source": "1.12.4",
+        "base": [
+          120,
+          250,
+          380
+        ]
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 75
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/kallari"
+      }
+    ]
+  },
+  "khaimera": {
+    "passive": [
+      {
+        "label": "Regeneration per stack",
+        "kind": "buff",
+        "terms": {
+          "magicalPower": 0.3
+        },
+        "source": "1.14.4"
+      }
+    ],
+    "primary": [
+      {
+        "label": "Empowered attack",
+        "kind": "physical",
+        "terms": {
+          "power": [
+            54,
+            58,
+            62,
+            65,
+            70
+          ],
+          "magicalPower": 12
+        },
+        "source": "1.14.4",
+        "base": 0
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Instant heal",
+        "kind": "heal",
+        "base": 0,
+        "terms": {
+          "health": [
+            5,
+            7,
+            9,
+            11,
+            13
+          ],
+          "healthRegen": 400
+        },
+        "note": "Excludes additional regeneration from Rage.",
+        "source": "1.16.4"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Leap",
+        "kind": "physical",
+        "base": [
+          75,
+          105,
+          135,
+          165,
+          195
+        ],
+        "terms": {
+          "bonusPower": 80
+        },
+        "note": "Before missing-health amplification.",
+        "source": "1.17.2"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Cull",
+        "kind": "physical",
+        "terms": {
+          "bonusPower": 110,
+          "magicalPower": 100
+        },
+        "source": "1.14.4",
+        "base": [
+          200,
+          400,
+          600
+        ],
+        "note": "Six hits in total (1.12). The final strike carries the 110% bonus physical power ratio (1.11)."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 85
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/khaimera"
+      }
+    ]
+  },
+  "kira": {
+    "primary": [
+      {
+        "label": "Per Vengeance stack",
+        "kind": "physical",
+        "base": [
+          7,
+          9,
+          11,
+          13,
+          15
+        ],
+        "terms": {
+          "bonusPower": 15
+        },
+        "note": "Added to the initial damage.",
+        "source": "1.19.1"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Mercy shot",
+        "kind": "physical",
+        "base": [
+          25,
+          30,
+          35,
+          40,
+          45
+        ],
+        "terms": {
+          "power": [
+            74,
+            78,
+            82,
+            86,
+            90
+          ]
+        },
+        "source": "1.17"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Full barrage",
+        "kind": "physical",
+        "terms": {
+          "power": 460
+        },
+        "source": "1.12.6",
+        "base": [
+          225,
+          330,
+          435
+        ],
+        "note": "Full duration, before critical strikes."
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Dash range (units)",
+        "kind": "buff",
+        "base": [
+          475,
+          525,
+          575,
+          625,
+          675
+        ],
+        "terms": {},
+        "source": "1.12",
+        "note": "Distance in game units."
+      },
+      {
+        "label": "Physical power per stack",
+        "kind": "buff",
+        "base": [
+          5,
+          10,
+          15,
+          20,
+          25
+        ],
+        "terms": {},
+        "source": "https://predecessor.wiki.gg/wiki/Module%3AHeroes/data",
+        "note": "Lasts 4 seconds and stacks up to five times."
+      }
+    ],
+    "passive": [
+      {
+        "base": [
+          15,
+          30,
+          45,
+          60
+        ],
+        "terms": {
+          "targetCurrentHealth": 5
+        },
+        "label": "Raven hit",
+        "kind": "physical",
+        "source": "1.18",
+        "note": "Against the target’s current health.",
+        "levels": [
+          1,
+          6,
+          11,
+          16
+        ]
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 80
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/kira"
+      }
+    ]
+  },
+  "kwang": {
+    "passive": [
+      {
+        "label": "Energized strike",
+        "kind": "magical",
+        "terms": {
+          "magicalPower": 20
+        },
+        "source": "1.12"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Dash",
+        "kind": "magical",
+        "base": [
+          75,
+          105,
+          135,
+          165,
+          195
+        ],
+        "terms": {
+          "magicalPower": 45
+        },
+        "source": "1.17.2"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Blade held",
+        "kind": "magical",
+        "base": [
+          75,
+          110,
+          145,
+          180,
+          215
+        ],
+        "terms": {
+          "magicalPower": 60,
+          "bonusPower": 70
+        },
+        "source": "1.14.4"
+      },
+      {
+        "label": "Blade placed",
+        "kind": "true",
+        "base": [
+          90,
+          125,
+          160,
+          195,
+          230
+        ],
+        "terms": {
+          "magicalPower": 65,
+          "bonusPower": 80
+        },
+        "source": "1.14.4"
+      },
+      {
+        "label": "Shield",
+        "kind": "shield",
+        "terms": {
+          "bonusHealth": 9,
+          "magicalPower": 40
+        },
+        "source": "1.12.6",
+        "base": [
+          65,
+          95,
+          125,
+          155,
+          185
+        ],
+        "note": "When holding the blade. Magical power ratio from 1.8.3."
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Strike",
+        "kind": "magical",
+        "base": [
+          250,
+          360,
+          470
+        ],
+        "terms": {
+          "magicalPower": 80
+        },
+        "source": "1.17.2"
+      }
+    ],
+    "primary": [
+      {
+        "label": "Blade impact",
+        "kind": "magical",
+        "base": [
+          90,
+          115,
+          140,
+          165,
+          190
+        ],
+        "terms": {
+          "magicalPower": 40
+        },
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Base damage updated in 1.14.4."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 90
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/kwang"
+      }
+    ]
+  },
+  "legion": {
+    "alternative": [
+      {
+        "label": "Explosion",
+        "kind": "physical",
+        "base": [
+          80,
+          120,
+          160,
+          200,
+          240
+        ],
+        "terms": {
+          "bonusPower": [
+            65,
+            70,
+            75,
+            80,
+            85
+          ],
+          "magicalPower": 60
+        },
+        "source": "1.18"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Health regeneration",
+        "kind": "buff",
+        "terms": {
+          "physicalPenetration": 100,
+          "magicalPower": 10
+        },
+        "source": "1.16.4",
+        "base": [
+          5,
+          8,
+          11,
+          14,
+          17
+        ]
+      },
+      {
+        "label": "Knockback",
+        "kind": "physical",
+        "base": [
+          20,
+          25,
+          30,
+          35,
+          40
+        ],
+        "terms": {
+          "bonusPower": 20
+        },
+        "source": "1.14"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Strike",
+        "kind": "physical",
+        "base": [
+          30,
+          50,
+          70
+        ],
+        "terms": {
+          "bonusPower": 24,
+          "magicalPower": 10
+        },
+        "source": "1.18.2"
+      }
+    ],
+    "passive": [
+      {
+        "label": "Ability haste from attack speed",
+        "kind": "buff",
+        "terms": {
+          "bonusAttackSpeed": 70
+        },
+        "source": "1.18.2",
+        "note": "Included in the haste total.",
+        "base": 0
+      }
+    ],
+    "primary": [
+      {
+        "label": "First mine",
+        "kind": "physical",
+        "base": [
+          35,
+          45,
+          55,
+          65,
+          75
+        ],
+        "terms": {
+          "bonusPower": 50,
+          "magicalPower": 40
+        },
+        "source": "1.14"
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "terms": {
+          "bonusPower": 17
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/legion",
+        "note": "Penetration also affects each shot."
+      }
+    ]
+  },
+  "lt-belica": {
+    "alternative": [
+      {
+        "label": "Explosion",
+        "kind": "magical",
+        "base": [
+          95,
+          135,
+          175,
+          215,
+          255
+        ],
+        "terms": {
+          "magicalPower": 70
+        },
+        "source": "1.17.2"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Drone zap",
+        "kind": "magical",
+        "terms": {
+          "magicalPower": 17.5
+        },
+        "source": "1.17.2",
+        "base": [
+          60,
+          70,
+          80,
+          90,
+          100
+        ]
+      }
+    ],
+    "primary": [
+      {
+        "label": "Wave",
+        "kind": "magical",
+        "base": [
+          100,
+          140,
+          180,
+          220,
+          260
+        ],
+        "terms": {
+          "magicalPower": 60
+        },
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Base damage updated in 1.17.2."
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Blast before missing resource bonus",
+        "kind": "magical",
+        "base": [
+          200,
+          325,
+          450
+        ],
+        "terms": {
+          "magicalPower": 65
+        },
+        "source": "https://predecessor.wiki.gg/wiki/Module%3AHeroes/data",
+        "note": "Base damage updated in 1.15.3. Add 25/30/35% of the target’s missing mana or 20/25/30% of missing health for heroes without mana."
+      }
+    ],
+    "passive": [
+      {
+        "base": 8,
+        "terms": {},
+        "label": "Haste per maxed ability",
+        "kind": "buff",
+        "source": "1.17.2"
+      }
+    ],
+    "basic": [
+      {
+        "label": "Per bullet",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 25
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/lt-belica"
+      }
+    ]
+  },
+  "maco": {
+    "primary": [
+      {
+        "label": "Gem heal",
+        "kind": "heal",
+        "terms": {
+          "magicalPower": 45,
+          "targetHealth": [
+            1,
+            1.5,
+            2,
+            2.5,
+            3
+          ]
+        },
+        "note": "Set target health to the recipient’s maximum health.",
+        "source": "1.19",
+        "base": [
+          50,
+          75,
+          100,
+          125,
+          150
+        ]
+      },
+      {
+        "base": [
+          75,
+          105,
+          135,
+          165,
+          195
+        ],
+        "terms": {
+          "magicalPower": 45
+        },
+        "label": "Gem hit",
+        "kind": "magical",
+        "source": "1.12.4",
+        "note": "On hitting an enemy."
+      },
+      {
+        "base": [
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "terms": {
+          "magicalPower": 3
+        },
+        "label": "Ally movement speed (%)",
+        "kind": "buff",
+        "source": "https://predecessor.wiki.gg/wiki/Module%3AHeroes/data",
+        "note": "Base speed from 1.16.4."
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Shield",
+        "kind": "shield",
+        "base": [
+          65,
+          125,
+          185,
+          245,
+          305
+        ],
+        "terms": {
+          "health": 4,
+          "magicalPower": 70
+        },
+        "source": "1.19"
+      },
+      {
+        "label": "Leap",
+        "kind": "magical",
+        "terms": {
+          "magicalPower": 70
+        },
+        "source": "1.13",
+        "base": [
+          75,
+          105,
+          135,
+          165,
+          195
+        ],
+        "note": "Base damage from 1.11."
+      },
+      {
+        "base": 40,
+        "terms": {
+          "magicalPower": 4
+        },
+        "label": "Enemy slow (%)",
+        "kind": "buff",
+        "source": "1.19"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Explosion",
+        "kind": "magical",
+        "base": [
+          100,
+          160,
+          220
+        ],
+        "terms": {
+          "magicalPower": 50
+        },
+        "source": "1.16.4"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Gem explosion",
+        "kind": "magical",
+        "base": [
+          70,
+          95,
+          120,
+          145,
+          170
+        ],
+        "terms": {
+          "magicalPower": 45
+        },
+        "source": "https://predecessor.wiki.gg/wiki/Module%3AHeroes/data",
+        "note": "Stun duration increases with distance travelled."
+      }
+    ],
+    "passive": [
+      {
+        "base": 10,
+        "terms": {},
+        "label": "Maximum movement speed bonus (%)",
+        "kind": "buff",
+        "source": "1.12.4",
+        "note": "At full stacks.",
+        "perLevel": 0.6
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 55
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/maco"
+      }
+    ]
+  },
+  "morigesh": {
+    "primary": [
+      {
+        "label": "Hive",
+        "kind": "magical",
+        "base": [
+          100,
+          140,
+          180,
+          220,
+          260
+        ],
+        "terms": {
+          "magicalPower": 65
+        },
+        "source": "1.14.4"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Mark",
+        "kind": "magical",
+        "base": [
+          60,
+          80,
+          100,
+          120,
+          140
+        ],
+        "terms": {
+          "magicalPower": 45
+        },
+        "source": "1.15.3"
+      },
+      {
+        "label": "Healing",
+        "kind": "heal",
+        "base": [
+          8,
+          18,
+          28,
+          38,
+          48
+        ],
+        "terms": {
+          "magicalPower": 20
+        },
+        "note": "Before additional healing from stacks.",
+        "source": "1.14"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Swarm",
+        "kind": "magical",
+        "base": [
+          110,
+          150,
+          190,
+          230,
+          270
+        ],
+        "terms": {
+          "magicalPower": 75
+        },
+        "source": "1.12.6"
+      },
+      {
+        "label": "Damage reduction (%)",
+        "kind": "buff",
+        "terms": {
+          "magicalPower": 1.5
+        },
+        "note": "Base from 1.12.4.",
+        "source": "1.12.6",
+        "base": 12
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Marked target",
+        "kind": "magical",
+        "base": [
+          320,
+          450,
+          580
+        ],
+        "terms": {
+          "magicalPower": 80
+        },
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-11-2-patch-notes",
+        "note": "Base damage updated in 1.17."
+      }
+    ],
+    "passive": [
+      {
+        "base": 0,
+        "terms": {
+          "targetHealth": 0.14
+        },
+        "label": "Pestilence per stack per 0.5s",
+        "kind": "magical",
+        "source": "1.12.6",
+        "note": "Before the magical power modifier to the target’s max-health percentage.",
+        "partial": true
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 55
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/morigesh"
+      }
+    ]
+  },
+  "mourn": {
+    "passive": [
+      {
+        "label": "Healing",
+        "kind": "heal",
+        "terms": {
+          "health": 6
+        },
+        "source": "1.14",
+        "base": 0
+      },
+      {
+        "base": 20,
+        "terms": {
+          "magicalPower": 50,
+          "bonusHealth": 7
+        },
+        "label": "Empowered strike",
+        "kind": "magical",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-7-3-patch-notes",
+        "note": "Base damage and magical power scaling from 1.5.",
+        "perLevel": 8
+      }
+    ],
+    "primary": [
+      {
+        "label": "Damage per tick",
+        "kind": "magical",
+        "terms": {
+          "magicalPower": 8
+        },
+        "source": "1.12.4",
+        "base": [
+          8,
+          12,
+          16,
+          20,
+          24
+        ],
+        "note": "Every 0.5 seconds. Base damage from 1.9."
+      },
+      {
+        "base": [
+          4.5,
+          7,
+          9.5,
+          12,
+          14.5
+        ],
+        "terms": {
+          "magicalPower": 7
+        },
+        "label": "Healing per tick",
+        "kind": "heal",
+        "source": "1.19",
+        "note": "Every 0.5 seconds."
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Beguile",
+        "kind": "magical",
+        "base": [
+          80,
+          110,
+          140,
+          170,
+          200
+        ],
+        "terms": {
+          "magicalPower": 45
+        },
+        "source": "1.12"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Vine impact",
+        "kind": "magical",
+        "base": [
+          80,
+          125,
+          170,
+          215,
+          260
+        ],
+        "terms": {
+          "magicalPower": 85
+        },
+        "source": "https://predecessor.wiki.gg/wiki/Module%3AHeroes/data",
+        "note": "Rank four uses 215 from the wiki. Patch 1.12 lists 2125."
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Movement speed (%)",
+        "kind": "buff",
+        "base": [
+          40,
+          60,
+          80
+        ],
+        "terms": {},
+        "source": "https://predecessor.wiki.gg/wiki/Module%3AHeroes/data",
+        "note": "Lasts 4 seconds. Contagion effects are separate."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 85
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/mourn"
+      }
+    ]
+  },
+  "murdock": {
+    "primary": [
+      {
+        "label": "Trap",
+        "kind": "magical",
+        "base": [
+          40,
+          80,
+          120,
+          160,
+          200
+        ],
+        "terms": {
+          "power": 100,
+          "magicalPower": 120
+        },
+        "note": "Applies to each triggered trap.",
+        "source": "1.12"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Point-blank",
+        "kind": "physical",
+        "base": [
+          60,
+          90,
+          120,
+          150,
+          180
+        ],
+        "terms": {
+          "power": [
+            100,
+            120,
+            140,
+            160,
+            180
+          ]
+        },
+        "note": "Damage falls by up to 50% with distance.",
+        "source": "1.17",
+        "also": [
+          "1.12.4"
+        ]
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Sniper shot",
+        "kind": "physical",
+        "base": [
+          280,
+          430,
+          580
+        ],
+        "terms": {
+          "bonusPower": 120,
+          "magicalPower": 100
+        },
+        "note": "Ignores physical armor. The magical power term comes from 1.12.",
+        "source": "1.17",
+        "also": [
+          "1.12"
+        ]
+      }
+    ],
+    "passive": [
+      {
+        "label": "Extra shot damage",
+        "kind": "damage",
+        "base": 0,
+        "terms": {
+          "power": [
+            40,
+            48,
+            56,
+            64
+          ]
+        },
+        "note": "Only on the empowered shot.",
+        "source": "1.17",
+        "levels": [
+          1,
+          6,
+          11,
+          16
+        ]
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Attack speed",
+        "kind": "buff",
+        "base": [
+          15,
+          20,
+          25,
+          30,
+          35
+        ],
+        "terms": {},
+        "source": "https://predecessor.wiki.gg/wiki/Murdock",
+        "note": "Percentage points per activation. Takedowns reset this ability."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 90
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/murdock"
+      }
+    ]
+  },
+  "muriel": {
+    "secondary": [
+      {
+        "label": "Shield",
+        "kind": "shield",
+        "base": [
+          85,
+          125,
+          165,
+          205,
+          245
+        ],
+        "terms": {
+          "magicalPower": 60
+        },
+        "source": "1.19"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Uncharged",
+        "kind": "magical",
+        "base": [
+          70,
+          105,
+          140,
+          175,
+          210
+        ],
+        "terms": {
+          "magicalPower": 50
+        },
+        "source": "1.12"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Shield",
+        "kind": "shield",
+        "base": [
+          280,
+          480,
+          680
+        ],
+        "terms": {
+          "magicalPower": 100
+        },
+        "source": "1.12.4"
+      }
+    ],
+    "primary": [
+      {
+        "label": "Full zone damage",
+        "kind": "magical",
+        "base": [
+          90,
+          120,
+          150,
+          180,
+          210
+        ],
+        "terms": {
+          "magicalPower": 50
+        },
+        "source": "1.12",
+        "note": "Base damage updated in 1.13."
+      },
+      {
+        "label": "Full zone healing",
+        "kind": "heal",
+        "base": [
+          80,
+          100,
+          120,
+          140,
+          160
+        ],
+        "terms": {
+          "magicalPower": 20
+        },
+        "source": "1.12",
+        "note": "Base healing updated in 1.19."
+      },
+      {
+        "label": "Ally attack speed (%)",
+        "kind": "buff",
+        "base": [
+          10,
+          12.5,
+          15,
+          17.5,
+          20
+        ],
+        "terms": {},
+        "source": "1.12",
+        "note": "Percentage of total attack speed in the zone."
+      },
+      {
+        "label": "Enemy attack speed reduction (%)",
+        "kind": "buff",
+        "base": [
+          10,
+          11.5,
+          13,
+          14.5,
+          16
+        ],
+        "terms": {},
+        "source": "1.12",
+        "note": "Percentage of total attack speed in the zone."
+      }
+    ],
+    "passive": [
+      {
+        "kind": "buff",
+        "label": "Enemy healing reduction (%)",
+        "base": [
+          25,
+          35,
+          45
+        ],
+        "terms": {},
+        "source": "https://predecessor.wiki.gg/wiki/Module%3AHeroes/data",
+        "levels": [
+          1,
+          7,
+          13
+        ],
+        "note": "On enemies damaged by Muriel’s abilities."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 80
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/muriel"
+      }
+    ]
+  },
+  "neon": {
+    "primary": [
+      {
+        "label": "Outbound orb",
+        "kind": "magical",
+        "base": [
+          48,
+          69,
+          90,
+          111,
+          132
+        ],
+        "terms": {
+          "magicalPower": 40
+        },
+        "source": "1.19"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Explosion",
+        "kind": "magical",
+        "base": [
+          85,
+          120,
+          155,
+          190,
+          225
+        ],
+        "terms": {
+          "magicalPower": 60
+        },
+        "source": "1.14.4"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Dash follow-up",
+        "kind": "magical",
+        "base": [
+          60,
+          85,
+          110,
+          135,
+          160
+        ],
+        "terms": {
+          "magicalPower": 35
+        },
+        "source": "1.19"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Recast explosion",
+        "kind": "magical",
+        "base": [
+          155,
+          225,
+          295
+        ],
+        "terms": {
+          "magicalPower": [
+            55,
+            60,
+            65
+          ]
+        },
+        "source": "1.12",
+        "note": "Base damage updated in 1.16.4. Excludes up to 90% additional damage based on missing health (1.12.6).",
+        "partial": true
+      }
+    ],
+    "passive": [
+      {
+        "base": 3,
+        "terms": {},
+        "label": "Flow stacks to overclock",
+        "kind": "buff",
+        "source": "1.12"
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 60
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/neon"
+      }
+    ]
+  },
+  "narbash": {
+    "primary": [
+      {
+        "label": "Regeneration",
+        "kind": "buff",
+        "terms": {
+          "magicalPower": 20
+        },
+        "source": "1.14.4",
+        "base": [
+          15,
+          23,
+          31,
+          39,
+          47
+        ],
+        "note": "Health regeneration from the healing song. Base updated in 1.19."
+      },
+      {
+        "base": [
+          15,
+          17.5,
+          20,
+          22.5,
+          25
+        ],
+        "terms": {
+          "magicalPower": 4.5
+        },
+        "label": "Speed song movement speed (%)",
+        "kind": "buff",
+        "source": "1.12"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Regeneration",
+        "kind": "buff",
+        "base": [
+          1.5,
+          2.5,
+          3.5,
+          4.5,
+          5.5
+        ],
+        "terms": {
+          "magicalPower": 2
+        },
+        "source": "1.15.3"
+      },
+      {
+        "label": "Movement speed (%)",
+        "kind": "buff",
+        "terms": {
+          "abilityHaste": 2.5
+        },
+        "note": "Base movement speed from 1.18.2.",
+        "source": "1.15.3",
+        "base": [
+          4,
+          4.5,
+          5,
+          5.5,
+          6
+        ]
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Drumstick",
+        "kind": "magical",
+        "terms": {
+          "bonusPower": 130,
+          "magicalPower": 85
+        },
+        "source": "1.16.4",
+        "base": [
+          95,
+          140,
+          185,
+          230,
+          275
+        ],
+        "note": "Rank four uses 230 from the wiki. Patch 1.9 lists 190."
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Drum beats",
+        "kind": "magical",
+        "terms": {
+          "magicalPower": 40,
+          "bonusPower": 70
+        },
+        "source": "1.16.4",
+        "base": [
+          50,
+          75,
+          100
+        ],
+        "note": "Total before the final strike. Base from 1.12."
+      },
+      {
+        "label": "Final strike",
+        "kind": "magical",
+        "base": [
+          80,
+          150,
+          220
+        ],
+        "terms": {
+          "magicalPower": 80,
+          "bonusPower": 120
+        },
+        "source": "1.16.4"
+      }
+    ],
+    "passive": [
+      {
+        "base": 2,
+        "terms": {},
+        "label": "Power and armor per hero",
+        "kind": "buff",
+        "source": "1.12",
+        "note": "Flat physical power and both armors per nearby hero.",
+        "perLevel": 0.5
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 100
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/narbash"
+      }
+    ]
+  },
+  "phase": {
+    "primary": [
+      {
+        "label": "Flare",
+        "kind": "magical",
+        "base": [
+          75,
+          110,
+          145,
+          180,
+          215
+        ],
+        "terms": {
+          "magicalPower": 80
+        },
+        "source": "1.13.2"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Full beam",
+        "kind": "magical",
+        "base": [
+          80,
+          120,
+          160,
+          200,
+          240
+        ],
+        "terms": {
+          "magicalPower": 90
+        },
+        "source": "1.12"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Ally power increase (%)",
+        "kind": "buff",
+        "base": [
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "terms": {},
+        "source": "1.16.4",
+        "note": "Applies to the linked ally’s physical and magical power."
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Attack speed (%)",
+        "kind": "buff",
+        "base": [
+          35,
+          55,
+          75
+        ],
+        "terms": {},
+        "source": "1.17",
+        "note": "For Phase and the linked ally."
+      },
+      {
+        "label": "Ability haste",
+        "kind": "buff",
+        "base": [
+          40,
+          60,
+          80
+        ],
+        "terms": {},
+        "source": "https://predecessor.wiki.gg/wiki/Module%3AHeroes/data",
+        "note": "Flat haste for Phase and the linked ally."
+      }
+    ],
+    "passive": [
+      {
+        "base": 10,
+        "terms": {
+          "magicalPower": 40
+        },
+        "label": "Healing over 3s",
+        "kind": "heal",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-7-3-patch-notes",
+        "note": "Base from 1.17. Also heals the linked ally.",
+        "perLevel": 3
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 55,
+          "magicalPower": 15
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/phase"
+      }
+    ]
+  },
+  "rampage": {
+    "primary": [
+      {
+        "label": "Boulder",
+        "kind": "magical",
+        "base": [
+          100,
+          135,
+          170,
+          205,
+          240
+        ],
+        "terms": {
+          "bonusPower": 60,
+          "magicalPower": 80
+        },
+        "source": "1.14.4"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Two hits",
+        "kind": "physical",
+        "base": [
+          50,
+          75,
+          100,
+          125,
+          150
+        ],
+        "terms": {
+          "bonusPower": 50
+        },
+        "source": "1.12"
+      },
+      {
+        "label": "Power from health",
+        "kind": "buff",
+        "base": 0,
+        "terms": {
+          "health": [
+            1.5,
+            1.75,
+            2,
+            2.25,
+            2.5
+          ]
+        },
+        "note": "This passive gain is displayed separately.",
+        "source": "1.18.2"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Healing per second",
+        "kind": "heal",
+        "terms": {
+          "health": [
+            1.5,
+            3,
+            4.5
+          ]
+        },
+        "note": "Based on build health before temporary health and nearby enemy bonuses.",
+        "source": "1.19",
+        "base": 0
+      },
+      {
+        "base": 3,
+        "terms": {
+          "magicalPower": 10
+        },
+        "label": "Movement speed (%)",
+        "kind": "buff",
+        "source": "1.14.4",
+        "note": "Base movement speed from 1.16.4."
+      },
+      {
+        "base": [
+          200,
+          450,
+          700
+        ],
+        "terms": {},
+        "label": "Temporary maximum health",
+        "kind": "buff",
+        "source": "1.12.6"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Landing",
+        "kind": "physical",
+        "base": [
+          80,
+          110,
+          140,
+          170,
+          200
+        ],
+        "terms": {
+          "bonusHealth": 5
+        },
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-4-patch-notes",
+        "note": "Scales with bonus health. Base damage from 1.9."
+      }
+    ],
+    "passive": [
+      {
+        "base": 0,
+        "terms": {
+          "health": [
+            0.1,
+            0.115,
+            0.13,
+            0.145,
+            0.16,
+            0.175,
+            0.19,
+            0.205,
+            0.22,
+            0.235,
+            0.25,
+            0.265,
+            0.28,
+            0.295,
+            0.31,
+            0.325,
+            0.34,
+            0.355
+          ]
+        },
+        "label": "Bonus health regeneration",
+        "kind": "buff",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-7-patch-notes",
+        "note": "Doubles in the jungle.",
+        "levels": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18
+        ]
+      },
+      {
+        "base": 0,
+        "terms": {
+          "health": 3
+        },
+        "label": "Healing when immobilized",
+        "kind": "heal",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-4-patch-notes",
+        "note": "Over 4 seconds."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 65
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/rampage"
+      }
+    ]
+  },
+  "renna": {
+    "primary": [
+      {
+        "label": "Orb",
+        "kind": "magical",
+        "base": [
+          70,
+          105,
+          140,
+          175,
+          210
+        ],
+        "terms": {
+          "magicalPower": 60
+        },
+        "source": "1.17.2"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Per wave",
+        "kind": "magical",
+        "base": [
+          50,
+          57,
+          64,
+          71,
+          78
+        ],
+        "terms": {
+          "magicalPower": 21
+        },
+        "source": "1.12"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Per hit",
+        "kind": "magical",
+        "base": [
+          60,
+          78,
+          96
+        ],
+        "terms": {
+          "magicalPower": 21
+        },
+        "source": "1.19"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Orb explosion",
+        "kind": "magical",
+        "base": [
+          70,
+          95,
+          120,
+          145,
+          170
+        ],
+        "terms": {
+          "magicalPower": 50
+        },
+        "source": "https://predecessor.wiki.gg/wiki/Module%3AHeroes/data",
+        "note": "Base damage updated in 1.15.3. Add 1% of the target’s current health per 30 Essence consumed."
+      }
+    ],
+    "passive": [
+      {
+        "kind": "buff",
+        "label": "Essence per fallen hero",
+        "base": 3,
+        "terms": {},
+        "source": "1.19"
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 55
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/renna"
+      }
+    ]
+  },
+  "revenant": {
+    "primary": [
+      {
+        "label": "First missile",
+        "kind": "physical",
+        "base": [
+          30,
+          45,
+          60,
+          75,
+          90
+        ],
+        "terms": {
+          "bonusPower": [
+            40,
+            55,
+            70,
+            85,
+            100
+          ],
+          "magicalPower": [
+            60,
+            65,
+            70,
+            75,
+            80
+          ]
+        },
+        "source": "1.17.2"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Orb or one mark stack",
+        "kind": "physical",
+        "terms": {
+          "bonusPower": 20,
+          "magicalPower": 30
+        },
+        "source": "1.15",
+        "base": [
+          15,
+          20,
+          25,
+          30,
+          35
+        ]
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Fourth-shot movement speed (%)",
+        "kind": "buff",
+        "base": 10,
+        "terms": {
+          "bonusAttackSpeed": 18
+        },
+        "source": "1.15",
+        "note": "On a fourth-shot hit. Base speed updated in 1.17.2. The shot’s missing-health damage is separate."
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Target power stolen (%)",
+        "kind": "buff",
+        "base": [
+          6,
+          7,
+          8
+        ],
+        "terms": {},
+        "source": "1.17.2",
+        "note": "Applies to physical and magical power for 5/6/7 seconds (1.18.2)."
+      }
+    ],
+    "passive": [
+      {
+        "base": 3,
+        "terms": {
+          "critChance": 10,
+          "bonusAttackSpeed": 20
+        },
+        "label": "Physical power increase (%)",
+        "kind": "buff",
+        "source": "https://predecessor.wiki.gg/wiki/Module%3AHeroes/data",
+        "note": "Base bonus updated in 1.17.2. Shown separately from gear stats.",
+        "perLevel": 0.5
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 90
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/revenant",
+        "note": "First three shots, before crit."
+      }
+    ]
+  },
+  "riktor": {
+    "primary": [
+      {
+        "label": "Swing",
+        "kind": "magical",
+        "terms": {
+          "bonusPower": 70,
+          "magicalPower": 60
+        },
+        "source": "1.14.4",
+        "base": [
+          80,
+          115,
+          150,
+          185,
+          220
+        ],
+        "note": "Base damage from 1.12."
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Shield",
+        "kind": "shield",
+        "terms": {
+          "health": [
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "magicalPower": 35
+        },
+        "source": "1.19",
+        "base": 20,
+        "note": "Base and magical power ratio from 1.12."
+      },
+      {
+        "label": "Aura",
+        "kind": "magical",
+        "terms": {
+          "bonusHealth": 6,
+          "magicalPower": 50
+        },
+        "source": "1.12",
+        "base": [
+          60,
+          95,
+          130,
+          165,
+          200
+        ],
+        "note": "Total over 4.5 seconds, before additional pulses. Base from 1.13."
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Hook",
+        "kind": "magical",
+        "terms": {
+          "targetHealth": 10,
+          "magicalPower": 100
+        },
+        "note": "Uses the target’s maximum health.",
+        "source": "1.13",
+        "base": [
+          10,
+          50,
+          90,
+          130,
+          170
+        ]
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Skewer",
+        "kind": "magical",
+        "base": [
+          110,
+          200,
+          290
+        ],
+        "terms": {
+          "magicalPower": 45
+        },
+        "source": "1.16.4"
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 95
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/riktor"
+      }
+    ]
+  },
+  "scarlett": {
+    "passive": [
+      {
+        "label": "Physical power from mana",
+        "kind": "buff",
+        "base": 0,
+        "terms": {
+          "bonusMana": 2.5
+        },
+        "note": "Included in physical power. One point for every full 40 bonus mana.",
+        "source": "1.16",
+        "step": 40
+      }
+    ],
+    "primary": [
+      {
+        "label": "Swing",
+        "kind": "physical",
+        "base": [
+          50,
+          75,
+          105,
+          125,
+          150
+        ],
+        "terms": {
+          "bonusPower": 60
+        },
+        "source": "1.16"
+      },
+      {
+        "label": "Outer bonus",
+        "kind": "physical",
+        "base": [
+          25,
+          50,
+          75,
+          100,
+          125
+        ],
+        "terms": {
+          "bonusPower": 100
+        },
+        "source": "1.16"
+      },
+      {
+        "label": "Empowered Cindara bonus",
+        "kind": "physical",
+        "base": 10,
+        "terms": {
+          "bonusPower": 12,
+          "targetHealth": [
+            2.5,
+            3,
+            3.5,
+            4,
+            4.5
+          ]
+        },
+        "source": "1.19"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Dash",
+        "kind": "physical",
+        "base": [
+          65,
+          85,
+          105,
+          125,
+          145
+        ],
+        "terms": {
+          "bonusPower": 80
+        },
+        "source": "1.16"
+      },
+      {
+        "label": "Shield",
+        "kind": "shield",
+        "base": [
+          30,
+          75,
+          120,
+          165,
+          210
+        ],
+        "terms": {
+          "power": [
+            40,
+            45,
+            50,
+            55,
+            60
+          ]
+        },
+        "note": "Before bonus per hero hit.",
+        "source": "1.19"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Per stab",
+        "kind": "physical",
+        "base": [
+          21,
+          31,
+          41,
+          51,
+          61
+        ],
+        "terms": {
+          "power": [
+            24,
+            28.5,
+            33,
+            37.5,
+            42
+          ]
+        },
+        "note": "Excludes final stab and Ablaze bonuses.",
+        "source": "1.16"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Swan Song",
+        "kind": "physical",
+        "base": [
+          180,
+          270,
+          360
+        ],
+        "terms": {
+          "bonusPower": 100
+        },
+        "source": "1.19"
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 80
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/scarlett",
+        "note": "Before individual combo multipliers."
+      }
+    ]
+  },
+  "serath": {
+    "primary": [
+      {
+        "label": "First hit",
+        "kind": "physical",
+        "base": [
+          45,
+          65,
+          85,
+          105,
+          125
+        ],
+        "terms": {
+          "bonusPower": 20
+        },
+        "source": "1.19.1"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Landing",
+        "kind": "physical",
+        "base": [
+          80,
+          100,
+          120,
+          140,
+          160
+        ],
+        "terms": {
+          "bonusPower": 80,
+          "magicalPower": 55
+        },
+        "source": "1.19.1"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Strike",
+        "kind": "physical",
+        "base": [
+          90,
+          115,
+          140,
+          165,
+          190
+        ],
+        "terms": {
+          "bonusPower": 50,
+          "magicalPower": 40
+        },
+        "source": "1.19.1"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Activation",
+        "kind": "physical",
+        "base": [
+          60,
+          90,
+          120
+        ],
+        "terms": {
+          "bonusPower": 50,
+          "magicalPower": 80
+        },
+        "source": "1.19.1"
+      },
+      {
+        "label": "Burn",
+        "kind": "true",
+        "base": [
+          15,
+          30,
+          45
+        ],
+        "terms": {
+          "bonusPower": 25,
+          "magicalPower": 20
+        },
+        "source": "1.19.1"
+      }
+    ],
+    "passive": [
+      {
+        "kind": "buff",
+        "label": "Basic ability cooldown reduction (%)",
+        "base": 70,
+        "terms": {},
+        "source": "https://predecessor.wiki.gg/wiki/Module%3AHeroes/data",
+        "note": "When collecting the visage."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 75
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/serath"
+      },
+      {
+        "label": "On-hit bonus",
+        "kind": "magical",
+        "terms": {
+          "power": 10
+        },
+        "source": "1.17"
+      }
+    ]
+  },
+  "sevarog": {
+    "primary": [
+      {
+        "label": "Siphon",
+        "kind": "magical",
+        "terms": {
+          "bonusHealth": 3,
+          "magicalPower": 40
+        },
+        "source": "1.19",
+        "base": [
+          80,
+          95,
+          110,
+          125,
+          140
+        ],
+        "note": "Base damage from 1.13.2. Excludes effects from Soul stacks."
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Root",
+        "kind": "magical",
+        "base": [
+          60,
+          75,
+          90,
+          105,
+          120
+        ],
+        "terms": {
+          "magicalPower": 40
+        },
+        "source": "1.15.3"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Dash",
+        "kind": "magical",
+        "terms": {
+          "bonusHealth": 2.5
+        },
+        "source": "1.12",
+        "base": [
+          40,
+          60,
+          80,
+          100,
+          120
+        ]
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Hammer strike",
+        "kind": "magical",
+        "base": [
+          220,
+          320,
+          420
+        ],
+        "terms": {
+          "magicalPower": 75
+        },
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-6-2-patch-notes",
+        "note": "Base damage updated in 1.19."
+      }
+    ],
+    "passive": [
+      {
+        "base": 2,
+        "terms": {},
+        "label": "Health per Soul",
+        "kind": "buff",
+        "source": "1.15",
+        "note": "Excludes bonuses at tier thresholds."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 75
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/sevarog"
+      }
+    ]
+  },
+  "shinbi": {
+    "primary": [
+      {
+        "label": "Wolf",
+        "kind": "magical",
+        "base": [
+          100,
+          140,
+          180,
+          220,
+          260
+        ],
+        "terms": {
+          "magicalPower": 60
+        },
+        "source": "1.19.1"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Each wolf",
+        "kind": "magical",
+        "base": [
+          35,
+          50,
+          65,
+          80,
+          95
+        ],
+        "terms": {
+          "magicalPower": 25
+        },
+        "source": "1.19"
+      },
+      {
+        "label": "Shield",
+        "kind": "shield",
+        "terms": {
+          "magicalPower": 35
+        },
+        "source": "1.13.2",
+        "base": [
+          45,
+          65,
+          85,
+          105,
+          125
+        ],
+        "note": "Base shield from 1.8.3."
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Dash",
+        "kind": "magical",
+        "base": [
+          60,
+          100,
+          140,
+          180,
+          220
+        ],
+        "terms": {
+          "magicalPower": 60
+        },
+        "source": "1.19.1"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Per wolf",
+        "kind": "magical",
+        "base": [
+          45,
+          70,
+          95
+        ],
+        "terms": {
+          "magicalPower": 18
+        },
+        "source": "1.19.1"
+      }
+    ],
+    "passive": [
+      {
+        "label": "On-hit",
+        "kind": "magical",
+        "terms": {
+          "bonusPower": 10,
+          "magicalPower": 10
+        },
+        "source": "1.14.4",
+        "base": 12,
+        "note": "Before the empowered strike multiplier."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 80
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/shinbi"
+      }
+    ]
+  },
+  "skylar": {
+    "primary": [
+      {
+        "label": "Explosion",
+        "kind": "physical",
+        "base": [
+          75,
+          105,
+          135,
+          165,
+          195
+        ],
+        "terms": {
+          "bonusPower": 150,
+          "magicalPower": 85
+        },
+        "source": "1.19.1"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Missile",
+        "kind": "physical",
+        "base": [
+          15,
+          20,
+          25,
+          30,
+          35
+        ],
+        "terms": {
+          "bonusPower": 30,
+          "magicalPower": 10
+        },
+        "source": "1.19.1"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Beam tick",
+        "kind": "physical",
+        "terms": {
+          "power": 10,
+          "bonusAttackSpeed": 10,
+          "magicalPower": 4
+        },
+        "note": "Before ramping damage. Base from 1.19. Magical power ratio from 1.6.",
+        "source": "1.16.4",
+        "base": [
+          5,
+          9,
+          13,
+          17,
+          21
+        ]
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Blast",
+        "kind": "physical",
+        "base": [
+          210,
+          345,
+          480
+        ],
+        "terms": {
+          "bonusPower": 155,
+          "magicalPower": 90,
+          "targetMissingHealth": [
+            20,
+            25,
+            30
+          ]
+        },
+        "note": "Against heroes, before mitigation.",
+        "source": "1.19.1"
+      }
+    ],
+    "passive": [
+      {
+        "base": 30,
+        "terms": {},
+        "label": "Unit explosion",
+        "kind": "physical",
+        "source": "https://predecessor.wiki.gg/wiki/Module%3AHeroes/data",
+        "note": "Hero explosions deal triple damage.",
+        "perLevel": 5
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 75
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/skylar"
+      }
+    ]
+  },
+  "sparrow": {
+    "primary": [
+      {
+        "label": "Arrow rain",
+        "kind": "physical",
+        "terms": {
+          "bonusPower": 110,
+          "magicalPower": 90
+        },
+        "source": "1.19",
+        "base": [
+          105,
+          140,
+          175,
+          210,
+          245
+        ]
+      },
+      {
+        "base": [
+          35,
+          37.5,
+          40,
+          42.5,
+          45
+        ],
+        "terms": {
+          "magicalPower": 5
+        },
+        "label": "Slow (%)",
+        "kind": "buff",
+        "source": "1.12"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Extra damage",
+        "kind": "physical",
+        "terms": {
+          "power": 15
+        },
+        "source": "1.14.4",
+        "base": 0,
+        "note": "Every second attack against the same target."
+      },
+      {
+        "base": 30,
+        "terms": {
+          "magicalPower": 15
+        },
+        "label": "Movement speed (%)",
+        "kind": "buff",
+        "source": "1.12",
+        "note": "For 1.5 seconds."
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Charged shot",
+        "kind": "physical",
+        "base": [
+          85,
+          120,
+          155,
+          190,
+          225
+        ],
+        "terms": {
+          "bonusPower": [
+            145,
+            155,
+            165,
+            175,
+            185
+          ]
+        },
+        "source": "1.19.1"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Main arrow",
+        "kind": "physical",
+        "terms": {
+          "power": 75,
+          "magicalPower": 40
+        },
+        "source": "1.14.4",
+        "base": 0
+      },
+      {
+        "label": "Side arrow",
+        "kind": "physical",
+        "terms": {
+          "power": 58,
+          "magicalPower": 30
+        },
+        "source": "1.12",
+        "base": 0,
+        "note": "Physical power ratio from 1.7."
+      }
+    ],
+    "passive": [
+      {
+        "label": "Per stack",
+        "kind": "physical",
+        "base": 0,
+        "terms": {
+          "targetHealth": 0.25
+        },
+        "source": "1.16"
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 85
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/sparrow"
+      }
+    ]
+  },
+  "steel": {
+    "primary": [
+      {
+        "label": "Rush",
+        "kind": "magical",
+        "terms": {
+          "magicalPower": 70,
+          "bonusHealth": 5
+        },
+        "source": "1.19",
+        "base": [
+          85,
+          125,
+          165,
+          205,
+          245
+        ],
+        "note": "Base from 1.12. Magical power ratio from 1.9."
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Barrier",
+        "kind": "magical",
+        "base": [
+          50,
+          75,
+          100,
+          125,
+          150
+        ],
+        "terms": {
+          "magicalPower": 30
+        },
+        "source": "1.12"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Bash",
+        "kind": "magical",
+        "terms": {
+          "magicalPower": 50,
+          "targetHealth": [
+            5,
+            5.5,
+            6,
+            6.5,
+            7
+          ]
+        },
+        "note": "Base from 1.13. Magical power ratio from 1.6.2.",
+        "source": "1.19",
+        "base": [
+          35,
+          65,
+          95,
+          125,
+          155
+        ]
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Landing",
+        "kind": "magical",
+        "base": [
+          200,
+          320,
+          440
+        ],
+        "terms": {
+          "magicalPower": 90
+        },
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-6-2-patch-notes",
+        "note": "Base damage updated in 1.12. Stuns for 1.75 seconds (1.19.1)."
+      }
+    ],
+    "passive": [
+      {
+        "base": 0,
+        "terms": {
+          "health": 8
+        },
+        "label": "Passive shield",
+        "kind": "shield",
+        "source": "https://predecessor.wiki.gg/wiki/Steel"
+      },
+      {
+        "base": 0,
+        "terms": {
+          "bonusMagicalArmor": 10
+        },
+        "label": "Extra physical armor",
+        "kind": "buff",
+        "source": "1.14",
+        "note": "Conversion shown separately from gear stats."
+      },
+      {
+        "base": 0,
+        "terms": {
+          "bonusPhysicalArmor": 10
+        },
+        "label": "Extra magical armor",
+        "kind": "buff",
+        "source": "1.14",
+        "note": "Conversion shown separately from gear stats."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Light",
+        "kind": "physical",
+        "terms": {
+          "bonusPower": 36
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/steel"
+      },
+      {
+        "label": "Heavy",
+        "kind": "physical",
+        "terms": {
+          "bonusPower": 100
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/steel"
+      }
+    ]
+  },
+  "terra": {
+    "primary": [
+      {
+        "label": "Axe strike",
+        "kind": "physical",
+        "base": [
+          50,
+          85,
+          120,
+          155,
+          190
+        ],
+        "terms": {
+          "bonusPhysicalArmor": 35,
+          "bonusMagicalArmor": 35
+        },
+        "source": "1.19"
+      },
+      {
+        "label": "Empowered third strike bonus",
+        "kind": "physical",
+        "base": 0,
+        "terms": {
+          "targetHealth": [
+            5,
+            6.25,
+            7.5,
+            8.75,
+            10
+          ]
+        },
+        "source": "1.16.4"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Axe throw",
+        "kind": "physical",
+        "base": [
+          85,
+          125,
+          165,
+          205,
+          245
+        ],
+        "terms": {
+          "bonusPhysicalArmor": 40,
+          "bonusMagicalArmor": 40
+        },
+        "source": "1.19"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Minimum charge",
+        "kind": "physical",
+        "base": [
+          27,
+          48,
+          69,
+          90,
+          111
+        ],
+        "terms": {
+          "bonusPhysicalArmor": 40,
+          "bonusMagicalArmor": 40
+        },
+        "source": "1.16.4"
+      },
+      {
+        "label": "Maximum charge",
+        "kind": "physical",
+        "base": [
+          81,
+          144,
+          207,
+          270,
+          333
+        ],
+        "terms": {
+          "bonusPhysicalArmor": 120,
+          "bonusMagicalArmor": 120
+        },
+        "source": "1.16.4"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Passive armor",
+        "kind": "buff",
+        "base": [
+          6,
+          9,
+          12
+        ],
+        "terms": {},
+        "source": "1.14",
+        "note": "Flat bonus to each armor type."
+      },
+      {
+        "label": "Active armor",
+        "kind": "buff",
+        "base": [
+          16,
+          30,
+          44
+        ],
+        "terms": {},
+        "source": "1.14",
+        "note": "Temporary bonus to each armor type."
+      },
+      {
+        "label": "Active tenacity",
+        "kind": "buff",
+        "base": [
+          50,
+          100,
+          150
+        ],
+        "terms": {},
+        "source": "1.16.4",
+        "note": "Tenacity rating during the active effect."
+      }
+    ],
+    "passive": [
+      {
+        "base": 0,
+        "terms": {
+          "physicalArmor": 10
+        },
+        "label": "Extra physical armor",
+        "kind": "buff",
+        "source": "1.12",
+        "note": "Under a tower."
+      },
+      {
+        "base": 0,
+        "terms": {
+          "magicalArmor": 10
+        },
+        "label": "Extra magical armor",
+        "kind": "buff",
+        "source": "1.12",
+        "note": "Under a tower."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 100
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/terra"
+      }
+    ]
+  },
+  "the-fey": {
+    "primary": [
+      {
+        "label": "Bramble",
+        "kind": "magical",
+        "base": [
+          90,
+          130,
+          170,
+          210,
+          250
+        ],
+        "terms": {
+          "magicalPower": 70
+        },
+        "source": "1.15"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Full growth",
+        "kind": "magical",
+        "base": [
+          100,
+          150,
+          200,
+          250,
+          300
+        ],
+        "terms": {
+          "magicalPower": 100
+        },
+        "source": "1.12"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Trap",
+        "kind": "magical",
+        "terms": {
+          "magicalPower": 100
+        },
+        "source": "1.12",
+        "base": [
+          250,
+          375,
+          500
+        ]
+      }
+    ],
+    "secondary": [
+      {
+        "label": "First hit",
+        "kind": "magical",
+        "base": [
+          80,
+          115,
+          150,
+          185,
+          220
+        ],
+        "terms": {
+          "magicalPower": 55
+        },
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-10-2-patch-notes",
+        "note": "Base damage updated in 1.17.2. Excludes the bonus for repeated hits."
+      }
+    ],
+    "passive": [
+      {
+        "base": 30,
+        "terms": {},
+        "label": "Movement speed (%)",
+        "kind": "buff",
+        "source": "https://predecessor.wiki.gg/wiki/Module%3AHeroes/data",
+        "note": "For 3 seconds after a takedown."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 55
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/the-fey"
+      }
+    ]
+  },
+  "twinblast": {
+    "primary": [
+      {
+        "label": "Blast",
+        "kind": "physical",
+        "base": [
+          105,
+          150,
+          195,
+          240,
+          285
+        ],
+        "terms": {
+          "bonusPower": 95,
+          "magicalPower": 130
+        },
+        "source": "1.19.1"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Grenade",
+        "kind": "magical",
+        "base": [
+          40,
+          70,
+          100,
+          130,
+          160
+        ],
+        "terms": {
+          "bonusPower": 45
+        },
+        "source": "1.19.1"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Per shot",
+        "kind": "physical",
+        "base": [
+          15,
+          20,
+          25
+        ],
+        "terms": {
+          "bonusPower": 10,
+          "magicalPower": 10
+        },
+        "source": "1.19.1"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Hero hit cooldown refund (%)",
+        "kind": "buff",
+        "base": [
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "terms": {},
+        "source": "1.13",
+        "note": "Percentage of Rocket Dash cooldown refunded against heroes."
+      },
+      {
+        "label": "Non-hero hit cooldown refund (%)",
+        "kind": "buff",
+        "base": [
+          3.2,
+          3.6,
+          4,
+          4.4,
+          4.8
+        ],
+        "terms": {},
+        "source": "1.13",
+        "note": "Percentage of Rocket Dash cooldown refunded against non-heroes."
+      }
+    ],
+    "passive": [
+      {
+        "kind": "buff",
+        "label": "On-hit modifier (%)",
+        "base": 60,
+        "terms": {},
+        "source": "1.12",
+        "note": "For the enhanced attack."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Per bullet",
+        "kind": "physical",
+        "terms": {
+          "bonusPower": 45
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/twinblast"
+      }
+    ]
+  },
+  "valmont": {
+    "passive": [
+      {
+        "label": "Lilith strike",
+        "kind": "magical",
+        "base": [
+          12,
+          20,
+          28,
+          36,
+          44
+        ],
+        "terms": {
+          "magicalPower": 15
+        },
+        "note": "Uses the rank of Bloodbound.",
+        "source": "1.17.2",
+        "rankSlot": "secondary"
+      }
+    ],
+    "primary": [
+      {
+        "label": "Per blade",
+        "kind": "magical",
+        "base": [
+          20,
+          28,
+          36,
+          44,
+          52
+        ],
+        "terms": {
+          "magicalPower": 16
+        },
+        "source": "1.18"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Impact",
+        "kind": "magical",
+        "base": [
+          70,
+          90,
+          110,
+          130,
+          150
+        ],
+        "terms": {
+          "magicalPower": 60
+        },
+        "source": "1.17"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Full tether",
+        "kind": "magical",
+        "base": [
+          80,
+          120,
+          160,
+          200,
+          240
+        ],
+        "terms": {
+          "magicalPower": 60
+        },
+        "source": "1.17"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Bat swarm",
+        "kind": "magical",
+        "base": [
+          40,
+          62,
+          84
+        ],
+        "terms": {
+          "magicalPower": 20
+        },
+        "source": "1.18"
+      },
+      {
+        "label": "Heal per hero",
+        "kind": "heal",
+        "base": [
+          16,
+          34,
+          52
+        ],
+        "terms": {
+          "magicalPower": 20
+        },
+        "source": "1.18"
+      },
+      {
+        "label": "Heal per minion",
+        "kind": "heal",
+        "base": [
+          2,
+          4.25,
+          6.5
+        ],
+        "terms": {
+          "magicalPower": 2.5
+        },
+        "source": "1.18"
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 60
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/valmont"
+      }
+    ]
+  },
+  "wraith": {
+    "primary": [
+      {
+        "label": "Projectile",
+        "kind": "physical",
+        "base": [
+          45,
+          70,
+          95,
+          120,
+          145
+        ],
+        "terms": {
+          "bonusPower": 60,
+          "magicalPower": 50
+        },
+        "source": "1.19"
+      },
+      {
+        "label": "Mark detonation",
+        "kind": "magical",
+        "terms": {
+          "targetHealth": [
+            5.5,
+            6,
+            6.5,
+            7,
+            7.5
+          ]
+        },
+        "note": "Magical power also increases this percentage.",
+        "source": "1.15"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Shot",
+        "kind": "physical",
+        "base": [
+          25,
+          40,
+          55,
+          70,
+          85
+        ],
+        "terms": {
+          "power": 95,
+          "magicalPower": 65
+        },
+        "source": "1.19.1"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Movement speed (%)",
+        "kind": "buff",
+        "base": 25,
+        "terms": {},
+        "source": "1.15",
+        "note": "While camouflaged."
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Cast range (units)",
+        "kind": "buff",
+        "base": [
+          1350,
+          1450,
+          1550
+        ],
+        "terms": {},
+        "source": "https://predecessor.wiki.gg/wiki/Module%3AHeroes/data",
+        "note": "Maximum distance to the target in game units."
+      }
+    ],
+    "passive": [
+      {
+        "kind": "buff",
+        "label": "Solstone drone magical power",
+        "base": 20,
+        "terms": {},
+        "source": "1.13.2",
+        "note": "Only with the Solstone Drone."
+      },
+      {
+        "kind": "buff",
+        "label": "Solstone drone ability haste",
+        "base": 10,
+        "terms": {},
+        "source": "1.13.2",
+        "note": "Only with the Solstone Drone."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 90,
+          "magicalPower": 20
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/wraith"
+      }
+    ]
+  },
+  "wukong": {
+    "primary": [
+      {
+        "label": "Body attack speed (%)",
+        "kind": "buff",
+        "terms": {
+          "physicalPenetration": 70
+        },
+        "note": "After leaping in Body stance.",
+        "source": "1.18.2",
+        "base": [
+          25,
+          30,
+          35,
+          40,
+          45,
+          50
+        ]
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Body stance",
+        "kind": "damage",
+        "base": [
+          60,
+          100,
+          140,
+          180,
+          220,
+          260
+        ],
+        "terms": {
+          "bonusPower": 135
+        },
+        "source": "1.13.2"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Spirit stance",
+        "kind": "damage",
+        "base": [
+          60,
+          85,
+          110,
+          135,
+          160,
+          185
+        ],
+        "terms": {
+          "bonusPower": 100
+        },
+        "source": "1.17"
+      },
+      {
+        "label": "Body stance",
+        "kind": "damage",
+        "terms": {
+          "bonusPower": 100
+        },
+        "source": "1.15",
+        "base": [
+          60,
+          90,
+          120,
+          150,
+          180,
+          210
+        ]
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Clone hit",
+        "kind": "physical",
+        "terms": {
+          "power": 15
+        },
+        "source": "1.18.2",
+        "base": 0
+      },
+      {
+        "label": "Clone health",
+        "kind": "buff",
+        "terms": {
+          "health": 16
+        },
+        "source": "1.15",
+        "base": 0
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 82.5
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/wukong"
+      }
+    ],
+    "passive": [
+      {
+        "label": "Base cooldown (s)",
+        "kind": "buff",
+        "base": 19,
+        "perLevel": -0.75,
+        "terms": {},
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-10-echoes-of-immortals-patch-notes",
+        "note": "Before haste. Decreases by 0.75s per level."
+      }
+    ]
+  },
+  "yin": {
+    "primary": [
+      {
+        "label": "Kick",
+        "kind": "physical",
+        "base": [
+          35,
+          65,
+          95,
+          125,
+          155
+        ],
+        "terms": {
+          "bonusPower": 120,
+          "magicalPower": 95
+        },
+        "source": "1.19"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Third attack bonus",
+        "kind": "physical",
+        "base": 0,
+        "terms": {
+          "targetHealth": [
+            2,
+            2.5,
+            3,
+            3.5,
+            4
+          ]
+        },
+        "source": "1.16.1"
+      },
+      {
+        "label": "Third attack heal",
+        "kind": "heal",
+        "base": 0,
+        "terms": {
+          "power": [
+            10,
+            12,
+            14,
+            16,
+            18
+          ]
+        },
+        "source": "1.15"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Strike",
+        "kind": "physical",
+        "base": [
+          25,
+          50,
+          75,
+          100,
+          125
+        ],
+        "terms": {
+          "power": 110,
+          "magicalPower": 65
+        },
+        "source": "1.19.1"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Area slow (%)",
+        "kind": "buff",
+        "base": 20,
+        "terms": {},
+        "source": "1.19",
+        "note": "Affects enemies within the gale."
+      }
+    ],
+    "passive": [
+      {
+        "kind": "buff",
+        "label": "Maximum stacks",
+        "base": 6,
+        "terms": {},
+        "source": "1.14.4",
+        "note": "Each stack grants 3/4/5/6% total attack speed."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 80
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/yin"
+      }
+    ]
+  },
+  "yurei": {
+    "primary": [
+      {
+        "label": "Burst",
+        "kind": "physical",
+        "base": [
+          75,
+          100,
+          125,
+          150,
+          175
+        ],
+        "terms": {
+          "bonusPower": 70
+        },
+        "source": "1.19.1"
+      },
+      {
+        "label": "Heal",
+        "kind": "heal",
+        "base": [
+          20,
+          35,
+          50,
+          65,
+          80
+        ],
+        "terms": {
+          "bonusPower": 75
+        },
+        "note": "Before the low-health bonus.",
+        "source": "1.14"
+      }
+    ],
+    "secondary": [
+      {
+        "label": "Dash",
+        "kind": "physical",
+        "base": [
+          55,
+          75,
+          95,
+          115,
+          135
+        ],
+        "terms": {
+          "bonusPower": 115
+        },
+        "source": "1.15.3"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Strike",
+        "kind": "physical",
+        "base": [
+          75,
+          125,
+          175
+        ],
+        "terms": {
+          "bonusPower": 50
+        },
+        "source": "1.19.1"
+      },
+      {
+        "label": "Final strike",
+        "kind": "physical",
+        "base": [
+          150,
+          245,
+          340
+        ],
+        "terms": {
+          "bonusPower": 80
+        },
+        "source": "1.19.1"
+      }
+    ],
+    "passive": [
+      {
+        "label": "Bonus damage",
+        "kind": "physical",
+        "terms": {
+          "power": 8
+        },
+        "source": "1.14",
+        "base": 0
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Each projectile",
+        "kind": "physical",
+        "base": [
+          30,
+          40,
+          50,
+          60,
+          70
+        ],
+        "terms": {
+          "bonusPower": 35
+        },
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-7-3-patch-notes",
+        "note": "Base damage updated in 1.9. The wiki lists 40% while patch 1.7.3 lists 35%."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 65
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/yurei"
+      }
+    ]
+  },
+  "zarus": {
+    "secondary": [
+      {
+        "label": "Attack speed (%)",
+        "kind": "buff",
+        "terms": {
+          "magicalPower": 20
+        },
+        "note": "Percentage points.",
+        "source": "1.14.4",
+        "base": [
+          12,
+          16,
+          20,
+          24,
+          28
+        ]
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Spear",
+        "kind": "physical",
+        "base": [
+          70,
+          105,
+          140,
+          175,
+          210
+        ],
+        "terms": {
+          "bonusPower": 125,
+          "magicalPower": 80
+        },
+        "note": "Before the low-health bonus.",
+        "source": "1.14.4"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Leap",
+        "kind": "physical",
+        "base": [
+          180,
+          305,
+          430
+        ],
+        "terms": {
+          "bonusPower": 90
+        },
+        "source": "1.17.2"
+      }
+    ],
+    "primary": [
+      {
+        "label": "Immediate release",
+        "kind": "physical",
+        "base": [
+          54,
+          70,
+          86,
+          102,
+          118
+        ],
+        "terms": {
+          "bonusPower": 90
+        },
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "note": "Base damage updated in 1.12."
+      },
+      {
+        "label": "Fully charged",
+        "kind": "physical",
+        "base": [
+          135,
+          175,
+          215,
+          255,
+          295
+        ],
+        "terms": {
+          "bonusPower": 225
+        },
+        "source": "1.12"
+      }
+    ],
+    "passive": [
+      {
+        "base": 0,
+        "terms": {
+          "health": [
+            0.3,
+            0.6,
+            1.2,
+            2.4
+          ]
+        },
+        "label": "Healing per consumed stack",
+        "kind": "heal",
+        "source": "1.12.4",
+        "note": "After leaving combat.",
+        "levels": [
+          1,
+          6,
+          11,
+          16
+        ]
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 75
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/zarus"
+      }
+    ]
+  },
+  "zinx": {
+    "secondary": [
+      {
+        "label": "Impact",
+        "kind": "magical",
+        "base": [
+          45,
+          65,
+          85,
+          105,
+          125
+        ],
+        "terms": {
+          "magicalPower": 40
+        },
+        "source": "1.13"
+      }
+    ],
+    "alternative": [
+      {
+        "label": "Heal",
+        "kind": "heal",
+        "base": [
+          70,
+          105,
+          140,
+          175,
+          210
+        ],
+        "terms": {
+          "magicalPower": 50
+        },
+        "note": "Before missing-health amplification.",
+        "source": "1.19.1"
+      }
+    ],
+    "ultimate": [
+      {
+        "label": "Resurrection",
+        "kind": "heal",
+        "base": [
+          500,
+          900,
+          1300
+        ],
+        "terms": {
+          "magicalPower": 235
+        },
+        "source": "1.14"
+      },
+      {
+        "label": "Mana restore",
+        "kind": "buff",
+        "terms": {
+          "magicalPower": 110
+        },
+        "source": "1.14",
+        "base": [
+          250,
+          400,
+          550
+        ],
+        "note": "Base mana from 1.12."
+      }
+    ],
+    "primary": [
+      {
+        "label": "Disc impact",
+        "kind": "magical",
+        "base": [
+          65,
+          90,
+          115,
+          140,
+          165
+        ],
+        "terms": {
+          "magicalPower": 40
+        },
+        "source": "https://predecessor.wiki.gg/wiki/Module%3AHeroes/data",
+        "note": "Base damage from 1.12."
+      }
+    ],
+    "passive": [
+      {
+        "kind": "buff",
+        "label": "Infuse healing bonus (%)",
+        "base": 40,
+        "terms": {},
+        "source": "https://predecessor.wiki.gg/wiki/Module%3AHeroes/data",
+        "note": "While Triage Protocol is active."
+      }
+    ],
+    "basic": [
+      {
+        "label": "Basic hit",
+        "kind": "physical",
+        "base": "basePower",
+        "terms": {
+          "bonusPower": 55
+        },
+        "source": "https://crimsonlegion.app/knowledge/heroes/zinx"
+      },
+      {
+        "label": "On-hit over 3s",
+        "kind": "magical",
+        "terms": {
+          "magicalPower": 12
+        },
+        "source": "1.15"
+      }
+    ]
+  }
+}

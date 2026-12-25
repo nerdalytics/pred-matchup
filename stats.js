@@ -3,7 +3,7 @@ export const stats = {
   health: 'Health', mana: 'Mana',
   physicalPower: 'Physical power', magicalPower: 'Magical power',
   attackSpeed: 'Attack speed', critChance: 'Crit chance', abilityHaste: 'Ability haste',
-  physicalArmor: 'Physical armor', magicalArmor: 'Magical armor',
+  ultimateHaste: 'Ultimate haste', physicalArmor: 'Physical armor', magicalArmor: 'Magical armor',
   tenacity: 'Tenacity', physicalPenetration: 'Physical pen.', magicalPenetration: 'Magical pen.',
   hybridPenetration: 'Hybrid pen.', lifesteal: 'Lifesteal', magicalLifesteal: 'Magic lifesteal',
   omnivamp: 'Omnivamp', healShieldPower: 'Heal & shield power',
@@ -53,15 +53,51 @@ export function buildStats(db, player) {
       else total[key] = (total[key] ?? 0) + amount
     }
   }
-  return {base, total}
+  const ids = [player.crest, ...player.items].filter(Boolean)
+  const effects = ids.flatMap(id => db.modifiers?.[id] ?? [])
+  const statRules = effects.filter(effect => effect.stat)
+  const add = (key, n) => { if (n) total[key] = (total[key] ?? 0) + n }
+  const manaFromItems = ids.reduce((n,id) => n + (db.itemStats[id]?.mana ?? 0), 0)
+
+  // Apply fixed and level grants first. Every conversion reads one shared snapshot so
+  // changing inventory order never changes cross-stat effects.
+  for (const rule of statRules) {
+    if (rule.flat != null) add(rule.stat, rule.flat)
+    if (rule.from === 'level' && player.hero) add(rule.stat, player.level * rule.ratio)
+  }
+  const inputs = {
+    bonusHealth: (total.health ?? 0) - (base.health ?? 0),
+    maxMana:total.mana, itemAbilityHaste:total.abilityHaste, physicalPenetration:total.physicalPenetration
+  }
+  for (const rule of statRules) {
+    if (rule.from && rule.from !== 'level') add(rule.stat, (inputs[rule.from] ?? 0) * rule.ratio)
+  }
+  for (const rule of statRules) {
+    if (!rule.multiplier || !total[rule.stat]) continue
+    const factor = ids.includes('aegis-of-agawar') && rule.name === 'Agawar’s Protection' && player.hp < 40
+      ? 1.2 : rule.multiplier
+    total[rule.stat] *= factor
+  }
+  if (player.hero === 'scarlett') add('physicalPower', Math.floor(manaFromItems / 40))
+  const speed = (total.attackSpeed ?? 0) - (base.attackSpeed ?? 0)
+  if (player.hero === 'legion') add('abilityHaste', 0.7 * speed)
+  if (player.hero === 'eden') add('physicalPower', 0.6 * speed)
+  if (player.hero === 'gideon' && total.magicalPower) {
+    total.mana *= 1 + Math.floor(total.magicalPower / 20) / 100
+  }
+  return {base, total, effects, manaFromItems}
+}
+
+export function replaced(player, slot, id) {
+  const next = {...player, items: player.items.slice()}
+  if (slot === 'crest') next.crest = id
+  else next.items[slot] = id
+  return next
 }
 
 // Leave all equipped items intact until the player commits to a choice.
 export function preview(db, player, slot, id, before = buildStats(db, player).total) {
-  const next = {...player, items: player.items.slice()}
-  if (slot === 'crest') next.crest = id
-  else next.items[slot] = id
-  const after = buildStats(db, next).total
+  const after = buildStats(db, replaced(player, slot, id)).total
   const changes = []
   for (const key of Object.keys(stats)) {
     const from = before[key] ?? 0

@@ -1,5 +1,6 @@
 import {owner, selectedSeat} from './match.js'
-import {stats, abilities, buildStats, format, maxLevel} from './stats.js'
+import {stats, buildStats, format, maxLevel} from './stats.js'
+import {kit, scaleSummary, percentGuide} from './ability-view.js'
 import {esc, art, selected, title, control} from './ui.js'
 import {icon} from './icons.js'
 
@@ -29,7 +30,7 @@ export function inventory(db, p, showEternal = true) {
 
 export function estimate(db, p) {
   const hero = db.heroes.get(p.hero)
-  return `<span class="estimate">${hero ? esc(hero.name) + ' · Level ' + p.level : 'Equipment only'} · Before caps and passive effects</span>`
+  return `<span class="estimate">${hero ? esc(hero.name) + ' · Level ' + p.level : 'Equipment only'} · Raw estimates · * Partial scaling</span>`
 }
 
 const signed = (key, value) => `<b class="${value > 0 ? 'gain' : 'loss'}">${format(key, value, true)}</b>`
@@ -42,7 +43,7 @@ export function changes(rows) {
 }
 
 export function recentChanges(recent) {
-  return recent ? `<div class="recent" role="status"><small>${esc(recent.label)}</small>${changes(recent.rows)}</div>` : ''
+  return recent ? `<div class="recent" role="status"><small>${esc(recent.label)}</small>${changes(recent.rows)}${recent.skills ?? ''}</div>` : ''
 }
 
 function statTable(db, p, recent) {
@@ -50,7 +51,7 @@ function statTable(db, p, recent) {
   const rows = Object.entries(stats).filter(([key]) => key in total)
   return `<section class="panel" id="stats">
     <div class="row">${title('In game','Hero stats')}<a href="#abilities">Abilities ↓</a></div>
-    <p class="reason">Level ${p.level} estimates include fixed gear bonuses. Caps, passives, stacks, Eternals and temporary effects are excluded.</p>
+    <p class="reason">Level ${p.level} estimates include listed gear and selected stat conversions. Open item effects for conditions.</p>
     <table aria-label="Hero stats at level ${p.level}"><thead><tr>
       <th scope="col">Stat</th><th scope="col">Base</th><th scope="col">Gear</th><th scope="col">Total</th>
     </tr></thead><tbody>
@@ -62,21 +63,7 @@ function statTable(db, p, recent) {
         <td>${format(key, start)}</td><td>${bonus ? signed(key, bonus) : '–'}</td>
         <td>${format(key, total[key])}</td></tr>`
     }).join('')}</tbody></table>
-  </section>`
-}
-
-function kit(db, hero) {
-  const skills = db.abilities[hero.id]
-  return `<section class="panel" id="abilities">
-    <div class="row">${title('spark','Abilities')}<a href="#stats">Stats ↑</a></div>
-    ${Object.entries(abilities).map(([key,label]) => {
-      const skill = skills[key]
-      return `<div class="skill" data-ability="${key}">${art(skill)}
-        <div><small>${label}</small><h3>${esc(skill.name)}</h3>
-        ${skill.hint ? `<p class="reason">${esc(skill.hint)}</p>` : ''}</div>
-      </div>`
-    }).join('')}
-    <a class="source" href="${esc(hero.url)}" rel="noopener" target="_blank">${esc(hero.name)} on Predecessor ${icon('external',15)}</a>
+    ${percentGuide(db,p)}
   </section>`
 }
 
@@ -99,6 +86,7 @@ export function profile(db, m, recent) {
       ${trial && (p.crest || p.items.some(Boolean)) ? '<button data-do="clearTrial" class="link">Clear items</button>' : ''}</div>
     ${inventory(db, p, false)}
     ${recentChanges(recent)}
+    ${scaleSummary(db, p)}
   </section>
-  <div class="profile-grid">${statTable(db, p, recent)}${kit(db, hero)}</div>`
+  <div class="profile-grid">${statTable(db, p, recent)}${kit(db, p)}</div>`
 }

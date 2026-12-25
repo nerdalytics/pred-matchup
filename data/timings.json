@@ -1,0 +1,3663 @@
+{
+  "patches": {
+    "1.19.1": {
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.19.1",
+      "date": "2026-12-17"
+    },
+    "1.19": {
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19",
+      "date": "2026-12-15"
+    },
+    "1.18.2": {
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.18.2",
+      "date": "2026-11-24"
+    },
+    "1.18": {
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18",
+      "date": "2026-11-03"
+    },
+    "1.17.2": {
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17.2",
+      "date": "2026-10-13"
+    },
+    "1.17": {
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17",
+      "date": "2026-09-22"
+    },
+    "1.16.4": {
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4",
+      "date": "2026-09-01"
+    },
+    "1.16.1": {
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16",
+      "date": "2026-08-14"
+    },
+    "1.16": {
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16",
+      "date": "2026-08-11"
+    },
+    "1.15.3": {
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15.3",
+      "date": "2026-07-21"
+    },
+    "1.15": {
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15",
+      "date": "2026-06-30"
+    },
+    "1.14.4": {
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/v1.14.4_Patch_Notes",
+      "date": "2026-06-09"
+    },
+    "1.14.1": {
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14",
+      "date": null
+    },
+    "1.14": {
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14",
+      "date": "2026-05-19"
+    },
+    "1.13.2": {
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/1.13.2_Patch_Notes",
+      "date": "2026-04-28"
+    },
+    "1.13": {
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/V1-13-patchnotes",
+      "date": "2026-04-01"
+    },
+    "1.12.6": {
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-6-patchnotes",
+      "date": "2026-03-18"
+    },
+    "1.12.4": {
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-4-patchnotes",
+      "date": "2026-03-06"
+    },
+    "1.12": {
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes",
+      "date": "2026-02-19"
+    }
+  },
+  "heroes": {
+    "adele": {
+      "secondary": {
+        "cooldown": {
+          "values": [
+            17,
+            16,
+            15,
+            14,
+            13
+          ],
+          "version": "1.18.2"
+        },
+        "cost": {
+          "values": [
+            60
+          ],
+          "version": "1.15.3"
+        }
+      },
+      "primary": {
+        "cost": {
+          "values": [
+            40,
+            45,
+            50,
+            55,
+            60
+          ],
+          "version": "1.15.3"
+        },
+        "cooldown": {
+          "values": [
+            14
+          ],
+          "version": "1.15.3"
+        }
+      },
+      "alternative": {
+        "cost": {
+          "values": [
+            50,
+            55,
+            60,
+            65,
+            70
+          ],
+          "version": "1.15.3"
+        },
+        "cooldown": {
+          "values": [
+            13.5,
+            12.25,
+            11,
+            9.75,
+            8.5
+          ],
+          "version": "1.15.3"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            120,
+            95,
+            75
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            100
+          ],
+          "version": "1.13"
+        }
+      }
+    },
+    "akeron": {
+      "primary": {
+        "cooldown": {
+          "values": [
+            16,
+            14.75,
+            13.5,
+            12.25,
+            11
+          ],
+          "version": "1.14.4"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            25,
+            22.5,
+            20,
+            17.5,
+            15
+          ],
+          "version": "1.14"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            11,
+            10,
+            9,
+            8,
+            7
+          ],
+          "version": "1.14"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            135,
+            115,
+            95
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "argus": {
+      "primary": {
+        "cooldown": {
+          "values": [
+            16,
+            15.25,
+            14.5,
+            13.75,
+            13
+          ],
+          "version": "1.16.4"
+        },
+        "cost": {
+          "values": [
+            50
+          ],
+          "version": "1.12"
+        }
+      },
+      "alternative": {
+        "cost": {
+          "values": [
+            13,
+            14,
+            15,
+            16,
+            17
+          ],
+          "version": "1.16"
+        },
+        "cooldown": {
+          "values": [
+            3.5
+          ],
+          "version": "1.16"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            16,
+            15.5,
+            15,
+            14.5,
+            14
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            70,
+            80,
+            90,
+            100,
+            110
+          ],
+          "version": "1.12"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            135,
+            120,
+            105
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "aurora": {
+      "alternative": {
+        "cost": {
+          "values": [
+            50,
+            55,
+            60,
+            65,
+            70
+          ],
+          "version": "1.19"
+        },
+        "cooldown": {
+          "values": [
+            12.5,
+            11.25,
+            10,
+            8.75,
+            7.5
+          ],
+          "version": "1.14"
+        }
+      },
+      "primary": {
+        "cooldown": {
+          "values": [
+            26,
+            24,
+            22,
+            20,
+            18
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            80,
+            85,
+            90,
+            95,
+            100
+          ],
+          "version": "1.12"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            14,
+            13.5,
+            13,
+            12.5,
+            12
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            60
+          ],
+          "version": "1.12"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            140,
+            125,
+            110
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "bayle": {
+      "secondary": {
+        "cost": {
+          "values": [
+            60,
+            65,
+            70,
+            75,
+            80
+          ],
+          "version": "1.17.2"
+        },
+        "cooldown": {
+          "values": [
+            16
+          ],
+          "version": "1.15"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            16,
+            14.5,
+            13,
+            11.5,
+            10
+          ],
+          "version": "1.17.2"
+        },
+        "cost": {
+          "values": [
+            40,
+            45,
+            50,
+            55,
+            60
+          ],
+          "version": "1.17.2"
+        }
+      },
+      "primary": {
+        "cooldown": {
+          "values": [
+            18,
+            16.5,
+            15,
+            13.5,
+            12
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            70,
+            65,
+            60,
+            55,
+            50
+          ],
+          "version": "1.12"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            135,
+            125,
+            115
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "boris": {
+      "alternative": {
+        "cooldown": {
+          "values": [
+            11,
+            10,
+            9,
+            8,
+            7
+          ],
+          "version": "1.15.3"
+        },
+        "cost": {
+          "values": [
+            65,
+            70,
+            75,
+            80,
+            85
+          ],
+          "version": "1.12"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            18,
+            16.5,
+            15,
+            13.5,
+            12
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            45
+          ],
+          "version": "1.12"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            120,
+            100,
+            80
+          ],
+          "version": "1.14"
+        }
+      },
+      "primary": {
+        "cooldown": {
+          "values": [
+            50,
+            46,
+            42,
+            38,
+            34
+          ],
+          "version": "1.13"
+        }
+      }
+    },
+    "countess": {
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            125,
+            105,
+            85
+          ],
+          "version": "1.16.4"
+        }
+      },
+      "primary": {
+        "cooldown": {
+          "values": [
+            18,
+            17.5,
+            17,
+            16.5,
+            16
+          ],
+          "version": "1.14.1"
+        },
+        "cost": {
+          "values": [
+            80
+          ],
+          "version": "1.12.4"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            11,
+            10,
+            9,
+            8,
+            7
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            55
+          ],
+          "version": "1.12"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            11,
+            10,
+            9,
+            8,
+            7
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            50,
+            60,
+            70,
+            80,
+            90
+          ],
+          "version": "1.12"
+        }
+      }
+    },
+    "crunch": {
+      "primary": {
+        "cooldown": {
+          "values": [
+            10,
+            9,
+            8,
+            7,
+            6
+          ],
+          "version": "1.14"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            13,
+            12,
+            11,
+            10,
+            9
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            50,
+            55,
+            60,
+            65,
+            70
+          ],
+          "version": "1.12"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            19,
+            18,
+            17,
+            16,
+            15
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            70
+          ],
+          "version": "1.12"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            50,
+            35,
+            20
+          ],
+          "version": "1.12.6"
+        }
+      }
+    },
+    "dekker": {
+      "primary": {
+        "cooldown": {
+          "values": [
+            12,
+            11,
+            10,
+            9,
+            8
+          ],
+          "version": "1.15.3"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            22,
+            21,
+            20,
+            19,
+            18
+          ],
+          "version": "1.15.3"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            15,
+            14.5,
+            14,
+            13.5,
+            13
+          ],
+          "version": "1.14"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            115,
+            95,
+            75
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "drongo": {
+      "primary": {
+        "cooldown": {
+          "values": [
+            18,
+            17,
+            16,
+            15,
+            14
+          ],
+          "version": "1.16.4"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            20,
+            18,
+            16,
+            14,
+            12
+          ],
+          "version": "1.16.4"
+        },
+        "cost": {
+          "values": [
+            50
+          ],
+          "version": "1.16.4"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            12,
+            11,
+            10,
+            9,
+            8
+          ],
+          "version": "1.14"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            125,
+            115,
+            105
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "eden": {},
+    "faith": {
+      "primary": {
+        "cooldown": {
+          "values": [
+            13,
+            12.5,
+            12,
+            11.5,
+            11
+          ],
+          "version": "1.19"
+        },
+        "cost": {
+          "values": [
+            60
+          ],
+          "version": "1.19"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            12,
+            11,
+            10,
+            9,
+            8
+          ],
+          "version": "1.19"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            12,
+            11,
+            10,
+            9,
+            8
+          ],
+          "version": "1.19"
+        },
+        "cost": {
+          "values": [
+            60,
+            65,
+            70,
+            75,
+            80
+          ],
+          "version": "1.19"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            135,
+            125,
+            115
+          ],
+          "version": "1.19"
+        },
+        "cost": {
+          "values": [
+            100,
+            125,
+            150
+          ],
+          "version": "1.19"
+        }
+      }
+    },
+    "feng-mao": {
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            125,
+            105,
+            85
+          ],
+          "version": "1.16.4"
+        }
+      },
+      "primary": {
+        "cost": {
+          "values": [
+            60
+          ],
+          "version": "1.14"
+        },
+        "cooldown": {
+          "values": [
+            22,
+            20,
+            18,
+            16,
+            14
+          ],
+          "version": "1.14"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            9,
+            8.25,
+            7.5,
+            6.75,
+            6
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            50,
+            45,
+            40,
+            35,
+            30
+          ],
+          "version": "1.12"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            22,
+            20,
+            18,
+            16,
+            14
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            60
+          ],
+          "version": "1.12"
+        }
+      }
+    },
+    "gadget": {
+      "primary": {
+        "cost": {
+          "values": [
+            55,
+            60,
+            65,
+            70,
+            75
+          ],
+          "version": "1.18.2"
+        },
+        "cooldown": {
+          "values": [
+            11,
+            10.25,
+            9.5,
+            8.75,
+            8
+          ],
+          "version": "1.14"
+        }
+      },
+      "secondary": {
+        "cost": {
+          "values": [
+            75
+          ],
+          "version": "1.17"
+        },
+        "cooldown": {
+          "values": [
+            22,
+            20,
+            18,
+            16,
+            14
+          ],
+          "version": "1.14"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            14,
+            13,
+            12,
+            11,
+            10
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            60,
+            70,
+            80,
+            90,
+            100
+          ],
+          "version": "1.12"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            125,
+            110,
+            95
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "gideon": {
+      "primary": {
+        "cooldown": {
+          "values": [
+            12,
+            11.25,
+            10.5,
+            9.75,
+            9
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            50,
+            65,
+            80,
+            95,
+            110
+          ],
+          "version": "1.12"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            24,
+            21.5,
+            19,
+            16.5,
+            14
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            100,
+            150,
+            200,
+            250,
+            300
+          ],
+          "version": "1.12"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            11,
+            10.5,
+            10,
+            9.5,
+            9
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            40,
+            50,
+            60,
+            70,
+            80
+          ],
+          "version": "1.12"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            135,
+            120,
+            105
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            100,
+            150,
+            200
+          ],
+          "version": "1.12"
+        }
+      }
+    },
+    "greystone": {
+      "secondary": {
+        "cost": {
+          "values": [
+            40
+          ],
+          "version": "1.16.4"
+        },
+        "cooldown": {
+          "values": [
+            11,
+            10.5,
+            10,
+            9.5,
+            9
+          ],
+          "version": "1.14"
+        }
+      },
+      "primary": {
+        "cooldown": {
+          "values": [
+            12,
+            11.5,
+            11,
+            10.5,
+            10
+          ],
+          "version": "1.15.3"
+        },
+        "cost": {
+          "values": [
+            30,
+            35,
+            40,
+            45,
+            50
+          ],
+          "version": "1.12"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            175,
+            160,
+            145
+          ],
+          "version": "1.14.4"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            18,
+            16.5,
+            15,
+            13.5,
+            12
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            60,
+            55,
+            50,
+            45,
+            40
+          ],
+          "version": "1.12"
+        }
+      }
+    },
+    "grim-exe": {
+      "primary": {
+        "cooldown": {
+          "values": [
+            13,
+            12,
+            11,
+            10,
+            9
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            60,
+            65,
+            70,
+            75,
+            80
+          ],
+          "version": "1.12"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            26,
+            24,
+            22,
+            20,
+            18
+          ],
+          "version": "1.14"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            105,
+            90,
+            75
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "grux": {
+      "alternative": {
+        "cost": {
+          "values": [
+            40,
+            45,
+            50,
+            55,
+            60
+          ],
+          "version": "1.17.2"
+        },
+        "cooldown": {
+          "values": [
+            10.5,
+            9.5,
+            8.5,
+            7.5,
+            6.5
+          ],
+          "version": "1.15.3"
+        }
+      },
+      "primary": {
+        "cooldown": {
+          "values": [
+            25,
+            23.5,
+            22,
+            20.5,
+            19
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            65,
+            60,
+            55,
+            50,
+            45
+          ],
+          "version": "1.12.6"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            22,
+            21,
+            20,
+            19,
+            18
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            50
+          ],
+          "version": "1.12.6"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            130,
+            110,
+            90
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "howitzer": {
+      "primary": {
+        "cooldown": {
+          "values": [
+            11,
+            10,
+            9,
+            8,
+            7
+          ],
+          "version": "1.14"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            20,
+            18,
+            16,
+            14,
+            12
+          ],
+          "version": "1.14"
+        }
+      },
+      "alternative": {
+        "cost": {
+          "values": [
+            60,
+            70,
+            80,
+            90,
+            100
+          ],
+          "version": "1.14"
+        },
+        "cooldown": {
+          "values": [
+            17,
+            16.5,
+            16,
+            15.5,
+            15
+          ],
+          "version": "1.14"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            135,
+            120,
+            105
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "iggy-scorch": {
+      "primary": {
+        "cost": {
+          "values": [
+            30
+          ],
+          "version": "1.14.4"
+        },
+        "cooldown": {
+          "values": [
+            22,
+            20.5,
+            19,
+            17.5,
+            16
+          ],
+          "version": "1.14"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            14
+          ],
+          "version": "1.14"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            12,
+            11,
+            10,
+            9,
+            8
+          ],
+          "version": "1.14"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            125,
+            105,
+            85
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "ikra": {
+      "primary": {
+        "cooldown": {
+          "values": [
+            16,
+            15.5,
+            15,
+            14.5,
+            14
+          ],
+          "version": "1.17.2"
+        },
+        "cost": {
+          "values": [
+            50
+          ],
+          "version": "1.15"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            7,
+            6.25,
+            5.5,
+            4.75,
+            4
+          ],
+          "version": "1.15.3"
+        },
+        "cost": {
+          "values": [
+            40,
+            45,
+            50,
+            55,
+            60
+          ],
+          "version": "1.15"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            15,
+            13.75,
+            12.5,
+            11.25,
+            10
+          ],
+          "version": "1.15"
+        },
+        "cost": {
+          "values": [
+            60
+          ],
+          "version": "1.15"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            130,
+            110,
+            90
+          ],
+          "version": "1.15"
+        },
+        "cost": {
+          "values": [
+            100
+          ],
+          "version": "1.15"
+        }
+      }
+    },
+    "kaelen": {
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            135,
+            120,
+            105
+          ],
+          "version": "1.19"
+        },
+        "cost": {
+          "values": [
+            100
+          ],
+          "version": "1.18"
+        }
+      },
+      "primary": {
+        "cooldown": {
+          "values": [
+            13,
+            12,
+            11,
+            10,
+            9
+          ],
+          "version": "1.18.2"
+        },
+        "cost": {
+          "values": [
+            60,
+            65,
+            70,
+            75,
+            80
+          ],
+          "version": "1.18"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            16,
+            15.5,
+            15,
+            14.5,
+            14
+          ],
+          "version": "1.18"
+        },
+        "cost": {
+          "values": [
+            80
+          ],
+          "version": "1.18"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            15,
+            14.5,
+            14,
+            13.5,
+            13
+          ],
+          "version": "1.18"
+        },
+        "cost": {
+          "values": [
+            50,
+            55,
+            60,
+            65,
+            70
+          ],
+          "version": "1.18"
+        }
+      }
+    },
+    "kallari": {
+      "primary": {
+        "cooldown": {
+          "values": [
+            15,
+            13,
+            11,
+            9,
+            7
+          ],
+          "version": "1.15.3"
+        },
+        "cost": {
+          "values": [
+            40
+          ],
+          "version": "1.12"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            19,
+            18,
+            17,
+            16,
+            15
+          ],
+          "version": "1.14.4"
+        },
+        "cost": {
+          "values": [
+            70,
+            65,
+            60,
+            55,
+            50
+          ],
+          "version": "1.12"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            10,
+            9.5,
+            9,
+            8.5,
+            8
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            35
+          ],
+          "version": "1.12"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            135,
+            110,
+            85
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "khaimera": {
+      "secondary": {
+        "cooldown": {
+          "values": [
+            27,
+            25.5,
+            24,
+            22.5,
+            21
+          ],
+          "version": "1.14.4"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            140,
+            100,
+            60
+          ],
+          "version": "1.14.4"
+        }
+      },
+      "primary": {
+        "cooldown": {
+          "values": [
+            9,
+            8.5,
+            8,
+            7.5,
+            7
+          ],
+          "version": "1.14"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            15,
+            14,
+            13,
+            12,
+            11
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "kira": {
+      "secondary": {
+        "cooldown": {
+          "values": [
+            20,
+            19,
+            18,
+            17,
+            16
+          ],
+          "version": "1.19"
+        },
+        "cost": {
+          "values": [
+            50
+          ],
+          "version": "1.12.6"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            8.5,
+            7.5,
+            6.5,
+            5.5,
+            4.5
+          ],
+          "version": "1.14.4"
+        },
+        "cost": {
+          "values": [
+            30
+          ],
+          "version": "1.12"
+        }
+      },
+      "primary": {
+        "cooldown": {
+          "values": [
+            13,
+            12,
+            11,
+            10,
+            9
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            50
+          ],
+          "version": "1.12.6"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            125,
+            115,
+            105
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "kwang": {
+      "primary": {
+        "cooldown": {
+          "values": [
+            16,
+            15.25,
+            14.5,
+            13.75,
+            13
+          ],
+          "version": "1.14.4"
+        },
+        "cost": {
+          "values": [
+            50
+          ],
+          "version": "1.12"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            14,
+            13.25,
+            12.5,
+            11.75,
+            11
+          ],
+          "version": "1.14.4"
+        },
+        "cost": {
+          "values": [
+            50,
+            45,
+            40,
+            35,
+            30
+          ],
+          "version": "1.12"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            12,
+            11,
+            10,
+            9,
+            8
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            70
+          ],
+          "version": "1.13"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            125,
+            105,
+            85
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "legion": {
+      "primary": {
+        "cooldown": {
+          "values": [
+            18,
+            17,
+            16,
+            15,
+            14
+          ],
+          "version": "1.18"
+        },
+        "cost": {
+          "values": [
+            70,
+            75,
+            80,
+            85,
+            90
+          ],
+          "version": "1.14"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            30,
+            28.5,
+            27,
+            25.5,
+            24
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            35
+          ],
+          "version": "1.14"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            16,
+            15,
+            14,
+            13,
+            12
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            50
+          ],
+          "version": "1.14"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            140,
+            125,
+            110
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            100
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "lt-belica": {
+      "primary": {
+        "cooldown": {
+          "values": [
+            17,
+            16,
+            15,
+            14,
+            13
+          ],
+          "version": "1.17.2"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            10,
+            9.25,
+            8.5,
+            7.75,
+            7
+          ],
+          "version": "1.15.3"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            34,
+            31,
+            28,
+            25,
+            22
+          ],
+          "version": "1.14"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            125,
+            105,
+            85
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "maco": {
+      "alternative": {
+        "cooldown": {
+          "values": [
+            16
+          ],
+          "version": "1.19"
+        },
+        "cost": {
+          "values": [
+            60,
+            65,
+            70,
+            75,
+            80
+          ],
+          "version": "1.14.4"
+        }
+      },
+      "primary": {
+        "cost": {
+          "values": [
+            70,
+            75,
+            80,
+            85,
+            90
+          ],
+          "version": "1.14.4"
+        },
+        "cooldown": {
+          "values": [
+            10,
+            9,
+            8,
+            7,
+            6
+          ],
+          "version": "1.14"
+        }
+      },
+      "secondary": {
+        "cost": {
+          "values": [
+            80,
+            85,
+            90,
+            95,
+            100
+          ],
+          "version": "1.14.4"
+        },
+        "cooldown": {
+          "values": [
+            16,
+            15,
+            14,
+            13,
+            12
+          ],
+          "version": "1.14"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            130,
+            110,
+            90
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            100,
+            125,
+            150
+          ],
+          "version": "1.12.6"
+        }
+      }
+    },
+    "morigesh": {
+      "primary": {
+        "cooldown": {
+          "values": [
+            12.5,
+            11.75,
+            11,
+            10.25,
+            9.5
+          ],
+          "version": "1.19"
+        },
+        "cost": {
+          "values": [
+            60
+          ],
+          "version": "1.12"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            8.5,
+            7.75,
+            7,
+            6.25,
+            5.5
+          ],
+          "version": "1.19"
+        },
+        "cost": {
+          "values": [
+            45,
+            50,
+            55,
+            60,
+            65
+          ],
+          "version": "1.12"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            24,
+            22,
+            20,
+            18,
+            16
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            60,
+            70,
+            80,
+            90,
+            100
+          ],
+          "version": "1.12.6"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            135,
+            105,
+            75
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "mourn": {
+      "primary": {
+        "cooldown": {
+          "values": [
+            15,
+            14.25,
+            13.5,
+            12.75,
+            12
+          ],
+          "version": "1.14"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            18,
+            17.25,
+            16.5,
+            15.75,
+            15
+          ],
+          "version": "1.14"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            18,
+            17,
+            16,
+            15,
+            14
+          ],
+          "version": "1.14"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            155,
+            135,
+            115
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "murdock": {
+      "primary": {
+        "cooldown": {
+          "values": [
+            24,
+            20,
+            16,
+            12,
+            8
+          ],
+          "version": "1.14"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            22,
+            20,
+            18,
+            16,
+            14
+          ],
+          "version": "1.14"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            15,
+            13.5,
+            12,
+            10.5,
+            9
+          ],
+          "version": "1.14"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            145,
+            120,
+            95
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "muriel": {
+      "ultimate": {
+        "cost": {
+          "values": [
+            100,
+            125,
+            150
+          ],
+          "version": "1.17"
+        },
+        "cooldown": {
+          "values": [
+            165,
+            150,
+            135
+          ],
+          "version": "1.14"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            12,
+            11.5,
+            11,
+            10.5,
+            10
+          ],
+          "version": "1.15"
+        },
+        "cost": {
+          "values": [
+            60,
+            65,
+            70,
+            75,
+            80
+          ],
+          "version": "1.12"
+        }
+      },
+      "primary": {
+        "cooldown": {
+          "values": [
+            26,
+            24.5,
+            23,
+            21.5,
+            20
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            80,
+            90,
+            100,
+            110,
+            120
+          ],
+          "version": "1.12"
+        }
+      },
+      "alternative": {
+        "cost": {
+          "values": [
+            50,
+            55,
+            60,
+            65,
+            70
+          ],
+          "version": "1.14"
+        },
+        "cooldown": {
+          "values": [
+            13,
+            12.25,
+            11.5,
+            10.75,
+            10
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "neon": {
+      "primary": {
+        "cost": {
+          "values": [
+            55,
+            60,
+            65,
+            70,
+            75
+          ],
+          "version": "1.16.4"
+        },
+        "cooldown": {
+          "values": [
+            10,
+            9.25,
+            8.5,
+            7.75,
+            7
+          ],
+          "version": "1.14.4"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            15,
+            14.5,
+            14,
+            13.5,
+            13
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            60
+          ],
+          "version": "1.12"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            18,
+            16.5,
+            15,
+            13.5,
+            12
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            80,
+            85,
+            90,
+            95,
+            100
+          ],
+          "version": "1.12"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            125,
+            110,
+            95
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            100
+          ],
+          "version": "1.12"
+        }
+      }
+    },
+    "narbash": {
+      "primary": {
+        "cooldown": {
+          "values": [
+            15,
+            13.75,
+            12.5,
+            11.25,
+            10
+          ],
+          "version": "1.18.2"
+        },
+        "cost": {
+          "values": [
+            80,
+            85,
+            90,
+            95,
+            100
+          ],
+          "version": "1.12"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            13,
+            12,
+            11,
+            10,
+            9
+          ],
+          "version": "1.16.4"
+        },
+        "cost": {
+          "values": [
+            50,
+            55,
+            60,
+            65,
+            70
+          ],
+          "version": "1.12"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            125,
+            105,
+            85
+          ],
+          "version": "1.14"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            1
+          ],
+          "version": "1.13"
+        },
+        "cost": {
+          "values": [
+            0
+          ],
+          "version": "1.12"
+        }
+      }
+    },
+    "phase": {
+      "primary": {
+        "cooldown": {
+          "values": [
+            14,
+            13,
+            12,
+            11,
+            10
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            50,
+            55,
+            60,
+            65,
+            70
+          ],
+          "version": "1.12"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            20,
+            18,
+            16,
+            14,
+            12
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            60,
+            65,
+            70,
+            75,
+            80
+          ],
+          "version": "1.12"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            24,
+            22,
+            20,
+            18,
+            16
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            40
+          ],
+          "version": "1.12"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            125,
+            105,
+            85
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "rampage": {
+      "primary": {
+        "cooldown": {
+          "values": [
+            18,
+            17,
+            16,
+            15,
+            14
+          ],
+          "version": "1.19.1"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            18,
+            17,
+            16,
+            15,
+            14
+          ],
+          "version": "1.19"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            9,
+            8,
+            7,
+            6,
+            5
+          ],
+          "version": "1.14"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            130,
+            120,
+            110
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "renna": {
+      "ultimate": {
+        "cost": {
+          "values": [
+            100,
+            125,
+            150
+          ],
+          "version": "1.16.4"
+        },
+        "cooldown": {
+          "values": [
+            145,
+            120,
+            95
+          ],
+          "version": "1.14"
+        }
+      },
+      "primary": {
+        "cooldown": {
+          "values": [
+            18,
+            17.5,
+            17,
+            16.5,
+            16
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            60,
+            65,
+            70,
+            75,
+            80
+          ],
+          "version": "1.12"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            18,
+            17.25,
+            16.5,
+            15.75,
+            15
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            65
+          ],
+          "version": "1.12"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            11,
+            9.5,
+            8,
+            6.5,
+            5
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            40,
+            45,
+            50,
+            55,
+            60
+          ],
+          "version": "1.12"
+        }
+      }
+    },
+    "revenant": {
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            140,
+            125,
+            110
+          ],
+          "version": "1.17.2"
+        }
+      },
+      "primary": {
+        "cooldown": {
+          "values": [
+            10,
+            9.5,
+            9,
+            8.5,
+            8
+          ],
+          "version": "1.16.4"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            15,
+            14,
+            13,
+            12,
+            11
+          ],
+          "version": "1.16.4"
+        }
+      }
+    },
+    "riktor": {
+      "secondary": {
+        "cost": {
+          "values": [
+            80,
+            90,
+            100,
+            110,
+            120
+          ],
+          "version": "1.18.2"
+        },
+        "cooldown": {
+          "values": [
+            15,
+            13.5,
+            12,
+            10.5,
+            9
+          ],
+          "version": "1.16.4"
+        }
+      },
+      "alternative": {
+        "cost": {
+          "values": [
+            70
+          ],
+          "version": "1.18.2"
+        },
+        "cooldown": {
+          "values": [
+            20,
+            18.5,
+            17,
+            15.5,
+            14
+          ],
+          "version": "1.16.4"
+        }
+      },
+      "primary": {
+        "cooldown": {
+          "values": [
+            10,
+            9.5,
+            9,
+            8.5,
+            8
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            40,
+            45,
+            50,
+            55,
+            60
+          ],
+          "version": "1.12"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            125,
+            105,
+            85
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "scarlett": {
+      "secondary": {
+        "cooldown": {
+          "values": [
+            17,
+            16,
+            15,
+            14,
+            13
+          ],
+          "version": "1.19"
+        }
+      },
+      "primary": {
+        "cooldown": {
+          "values": [
+            9.5,
+            8.75,
+            8,
+            7.25,
+            6.5
+          ],
+          "version": "1.17.2"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            7.5,
+            6.75,
+            6,
+            5.25,
+            4.5
+          ],
+          "version": "1.17.2"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            125,
+            105,
+            85
+          ],
+          "version": "1.16"
+        },
+        "cost": {
+          "values": [
+            0
+          ],
+          "version": "1.16"
+        }
+      }
+    },
+    "serath": {
+      "primary": {
+        "cooldown": {
+          "values": [
+            18,
+            17.25,
+            16.5,
+            15.75,
+            15
+          ],
+          "version": "1.14"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            16,
+            15.5,
+            15,
+            14.5,
+            14
+          ],
+          "version": "1.14"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            11,
+            10.25,
+            9.5,
+            8.75,
+            8
+          ],
+          "version": "1.14"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            125,
+            105,
+            85
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "sevarog": {
+      "secondary": {
+        "cost": {
+          "values": [
+            50,
+            60,
+            70,
+            80,
+            90
+          ],
+          "version": "1.18.2"
+        },
+        "cooldown": {
+          "values": [
+            15,
+            14,
+            13,
+            12,
+            11
+          ],
+          "version": "1.18.2"
+        }
+      },
+      "primary": {
+        "cost": {
+          "values": [
+            25
+          ],
+          "version": "1.14.4"
+        },
+        "cooldown": {
+          "values": [
+            7,
+            6,
+            5,
+            4,
+            3
+          ],
+          "version": "1.14"
+        }
+      },
+      "alternative": {
+        "cost": {
+          "values": [
+            100
+          ],
+          "version": "1.14.4"
+        },
+        "cooldown": {
+          "values": [
+            20,
+            19.5,
+            19,
+            18.5,
+            18
+          ],
+          "version": "1.14"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            125,
+            95,
+            65
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "shinbi": {
+      "alternative": {
+        "cooldown": {
+          "values": [
+            14,
+            13,
+            12,
+            11,
+            10
+          ],
+          "version": "1.18.2"
+        },
+        "cost": {
+          "values": [
+            50
+          ],
+          "version": "1.12.6"
+        }
+      },
+      "primary": {
+        "cooldown": {
+          "values": [
+            7,
+            6,
+            5,
+            4,
+            3
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            50,
+            55,
+            60,
+            65,
+            70
+          ],
+          "version": "1.12"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            16,
+            14.5,
+            13,
+            11.5,
+            10
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            50,
+            55,
+            60,
+            65,
+            70
+          ],
+          "version": "1.12"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            125,
+            105,
+            85
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "skylar": {
+      "secondary": {
+        "cooldown": {
+          "values": [
+            21,
+            19.75,
+            18.5,
+            17.25,
+            16
+          ],
+          "version": "1.18"
+        },
+        "cost": {
+          "values": [
+            80,
+            85,
+            90,
+            95,
+            100
+          ],
+          "version": "1.12"
+        }
+      },
+      "primary": {
+        "cooldown": {
+          "values": [
+            14,
+            12.75,
+            11.5,
+            10.25,
+            9
+          ],
+          "version": "1.14"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            125,
+            105,
+            85
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "sparrow": {
+      "primary": {
+        "cooldown": {
+          "values": [
+            18,
+            16,
+            14,
+            12,
+            10
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            80
+          ],
+          "version": "1.12"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            22,
+            21,
+            20,
+            19,
+            18
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            40
+          ],
+          "version": "1.12"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            16,
+            15,
+            14,
+            13,
+            12
+          ],
+          "version": "1.14"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            135,
+            120,
+            105
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "steel": {
+      "primary": {
+        "cooldown": {
+          "values": [
+            15,
+            14,
+            13,
+            12,
+            11
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            70,
+            75,
+            80,
+            85,
+            90
+          ],
+          "version": "1.12"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            28,
+            25,
+            22,
+            19,
+            16
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            50
+          ],
+          "version": "1.12"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            10,
+            9.5,
+            9,
+            8.5,
+            8
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            30,
+            35,
+            40,
+            45,
+            50
+          ],
+          "version": "1.12"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            135,
+            115,
+            95
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "terra": {
+      "primary": {
+        "cost": {
+          "values": [
+            50
+          ],
+          "version": "1.15.3"
+        },
+        "cooldown": {
+          "values": [
+            13,
+            11.75,
+            10.5,
+            9.25,
+            8
+          ],
+          "version": "1.14"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            13.5,
+            12.5,
+            11.5,
+            10.5,
+            9.5
+          ],
+          "version": "1.14"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            18,
+            17,
+            16,
+            15,
+            14
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            80
+          ],
+          "version": "1.12"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            135,
+            120,
+            105
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "the-fey": {
+      "primary": {
+        "cooldown": {
+          "values": [
+            13,
+            12.5,
+            12,
+            11.5,
+            11
+          ],
+          "version": "1.18.2"
+        },
+        "cost": {
+          "values": [
+            60,
+            70,
+            80,
+            90,
+            100
+          ],
+          "version": "1.15"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            130,
+            115,
+            100
+          ],
+          "version": "1.18.2"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            5,
+            4.5,
+            4,
+            3.5,
+            3
+          ],
+          "version": "1.14"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            14,
+            12.5,
+            11,
+            9.5,
+            8
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            60,
+            70,
+            80,
+            90,
+            100
+          ],
+          "version": "1.12"
+        }
+      }
+    },
+    "twinblast": {
+      "primary": {
+        "cooldown": {
+          "values": [
+            13,
+            11.5,
+            10,
+            8.5,
+            7
+          ],
+          "version": "1.18.2"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            10.5,
+            9.5,
+            8.5,
+            7.5,
+            6.5
+          ],
+          "version": "1.16"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            22
+          ],
+          "version": "1.14"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            125,
+            105,
+            85
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "valmont": {
+      "primary": {
+        "cooldown": {
+          "values": [
+            9,
+            8.5,
+            8,
+            7.5,
+            7
+          ],
+          "version": "1.17.2"
+        },
+        "cost": {
+          "values": [
+            60,
+            65,
+            70,
+            75,
+            80
+          ],
+          "version": "1.17"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            12,
+            11,
+            10,
+            9,
+            8
+          ],
+          "version": "1.17"
+        },
+        "cost": {
+          "values": [
+            40,
+            50,
+            60,
+            70,
+            80
+          ],
+          "version": "1.17"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            16,
+            15,
+            14,
+            13,
+            12
+          ],
+          "version": "1.17"
+        },
+        "cost": {
+          "values": [
+            80,
+            90,
+            100,
+            110,
+            120
+          ],
+          "version": "1.17"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            25,
+            15,
+            5
+          ],
+          "version": "1.17"
+        }
+      }
+    },
+    "wraith": {
+      "secondary": {
+        "cooldown": {
+          "values": [
+            23,
+            21.5,
+            20,
+            18.5,
+            17
+          ],
+          "version": "1.15"
+        },
+        "cost": {
+          "values": [
+            70
+          ],
+          "version": "1.12"
+        }
+      },
+      "primary": {
+        "cooldown": {
+          "values": [
+            13,
+            12.25,
+            11.5,
+            10.75,
+            10
+          ],
+          "version": "1.14"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            11,
+            9.75,
+            8.5,
+            7.25,
+            6
+          ],
+          "version": "1.14"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            135,
+            115,
+            95
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "wukong": {
+      "primary": {
+        "cost": {
+          "values": [
+            50
+          ],
+          "version": "1.12"
+        }
+      },
+      "secondary": {
+        "cost": {
+          "values": [
+            40
+          ],
+          "version": "1.12"
+        }
+      },
+      "alternative": {
+        "cost": {
+          "values": [
+            50
+          ],
+          "version": "1.12"
+        }
+      }
+    },
+    "yin": {
+      "secondary": {
+        "cooldown": {
+          "values": [
+            13,
+            12,
+            11,
+            10,
+            9
+          ],
+          "version": "1.15"
+        },
+        "cost": {
+          "values": [
+            50,
+            45,
+            40,
+            35,
+            30
+          ],
+          "version": "1.12"
+        }
+      },
+      "primary": {
+        "cooldown": {
+          "values": [
+            23,
+            20,
+            17,
+            14,
+            11
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            50
+          ],
+          "version": "1.12"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            11.5,
+            10.75,
+            10,
+            9.25,
+            8.5
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            60,
+            50,
+            40,
+            30,
+            20
+          ],
+          "version": "1.12"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            125,
+            105,
+            85
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "yurei": {
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            140,
+            125,
+            110
+          ],
+          "version": "1.14.4"
+        }
+      },
+      "primary": {
+        "cooldown": {
+          "values": [
+            13
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            80
+          ],
+          "version": "1.12"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            20,
+            19,
+            18,
+            17,
+            16
+          ],
+          "version": "1.14"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            11,
+            10.5,
+            10,
+            9.5,
+            9
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            35
+          ],
+          "version": "1.13"
+        }
+      }
+    },
+    "zarus": {
+      "primary": {
+        "cost": {
+          "values": [
+            70
+          ],
+          "version": "1.14.4"
+        },
+        "cooldown": {
+          "values": [
+            18,
+            17.5,
+            17,
+            16.5,
+            16
+          ],
+          "version": "1.14.4"
+        }
+      },
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            150,
+            135,
+            120
+          ],
+          "version": "1.14.4"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            16,
+            15,
+            14,
+            13,
+            12
+          ],
+          "version": "1.14"
+        },
+        "cost": {
+          "values": [
+            50,
+            55,
+            60,
+            65,
+            70
+          ],
+          "version": "1.12.4"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            13,
+            12.25,
+            11.5,
+            10.75,
+            10
+          ],
+          "version": "1.14"
+        }
+      }
+    },
+    "zinx": {
+      "ultimate": {
+        "cooldown": {
+          "values": [
+            150,
+            135,
+            120
+          ],
+          "version": "1.17"
+        }
+      },
+      "primary": {
+        "cooldown": {
+          "values": [
+            16,
+            15.5,
+            15,
+            14.5,
+            14
+          ],
+          "version": "1.15.3"
+        }
+      },
+      "secondary": {
+        "cooldown": {
+          "values": [
+            10,
+            9,
+            8,
+            7,
+            6
+          ],
+          "version": "1.14"
+        }
+      },
+      "alternative": {
+        "cooldown": {
+          "values": [
+            11,
+            10,
+            9,
+            8,
+            7
+          ],
+          "version": "1.14"
+        }
+      }
+    }
+  }
+}

@@ -3,6 +3,8 @@ import {suggestHeroes, suggestItems} from './advice.js'
 import {icon} from './icons.js'
 import {esc, selected, title, control, art} from './ui.js'
 import {buildStats, preview, stats} from './stats.js'
+import {calculate} from './scaling.js'
+import {abilityChanges, gearEffects} from './ability-view.js'
 import {profile, changes, inventory, levelSelect, recentChanges, who, estimate} from './profile.js'
 
 const roleButton = (role, current) => `<button data-role="${role}" ${selected(role === current)}>${icon(role, 26)}<span>${role}</span></button>`
@@ -116,6 +118,10 @@ export function dialogHead(text) {
     <button class="quiet" data-do="close" aria-label="Close">${icon('close')}</button></div>`
 }
 
+function comparison(db,p,slot,id,before,skills) {
+  return changes(preview(db,p,slot,id,before)) + abilityChanges(db,p,slot,id,skills)
+}
+
 export function picker(db, m, target) {
   const {type, seat, slot} = target
   const p = owner(m, seat)
@@ -139,7 +145,7 @@ export function picker(db, m, target) {
     (current ? `<div class="current">${art(current, type)}<span><strong>${esc(current.name)}</strong>
       <span class="reason">${esc(current.hint)}</span></span>
       <button class="remove" data-value="">Remove</button>
-      ${gear ? `<span class="removal">If removed${changes(preview(db, p, slot ?? type, ''))}</span>` : ''}</div>` : '') +
+      ${gear ? `<span class="removal">If removed${comparison(db,p,slot ?? type,'')}</span>` : ''}</div>` : '') +
     `<div class="filters"><label class="search">${icon('search')}<input type="search" autocapitalize="off" autocomplete="off" spellcheck="false"
       aria-label="${placeholder}" placeholder="${placeholder}" id="query"></label>
     ${menu.length ? `<div class="chips">${menu.map(f => `<button data-filter="${f}" ${selected(f === 'All')}>${f}</button>`).join('')}</div>` : ''}
@@ -154,7 +160,8 @@ export function results(db, m, target, query, filter) {
   const rows = []
   const p = owner(m, seat)
   const gear = type === 'item' || type === 'crest'
-  const before = gear ? buildStats(db, p).total : null
+  const before = gear ? buildStats(db, p) : null
+  const skills = gear ? calculate(db, p, before) : null
   for (const entry of entries.values()) {
     if (type === 'item' && entry.tier === 'crest') continue
     if (type === 'crest' && entry.tier !== 'crest') continue
@@ -166,7 +173,8 @@ export function results(db, m, target, query, filter) {
     }
     const name = searchText(entry.name)
     const bonuses = gear ? Object.keys(db.itemStats[entry.id] ?? {}).map(key => stats[key]) : []
-    const searchable = hero ? name : name + ' ' + searchText([entry.hint, ...entry.tags, ...bonuses].join(' '))
+    const effects = gear ? db.modifiers[entry.id]?.flatMap(e => [e.name,e.text]) ?? [] : []
+    const searchable = hero ? name : name + ' ' + searchText([entry.hint, ...entry.tags, ...bonuses, ...effects].join(' '))
     if (!terms.every(s => searchable.includes(s))) continue
     const unavailable = type === 'browse' ? '' : hero ? blocked(m, entry.id, seat, type === 'ban') :
       type === 'item' && conflicts(db, p, entry, slot) ? 'Already equipped or conflicts' : ''
@@ -175,7 +183,7 @@ export function results(db, m, target, query, filter) {
       `<button ${attrs}>${art(entry)}<strong>${esc(entry.name)}</strong>${unavailable ? `<small>${unavailable}</small>` : ''}</button>` :
       `<button ${attrs}>${art(entry, type)}<span><strong>${esc(entry.name)}</strong><span class="reason">${esc(unavailable || entry.hint)}</span></span>
         ${entry.cost ? `<span class="cost">${icon('coin', 14)}${entry.cost}</span>` : ''}
-        ${gear && !unavailable ? changes(preview(db, p, slot ?? type, entry.id, before)) : ''}</button>`
+        ${gear && !unavailable ? comparison(db,p,slot ?? type,entry.id,before.total,skills) : ''}</button>`
     rows.push({content, score: (unavailable ? 4 : 0) + (terms.length && !name.includes(terms.join('')) ? 2 : 0)})
   }
   return rows.sort((a,b) => a.score - b.score).map(row => row.content).join('') || '<p>No matches. Try another name or filter.</p>'
@@ -185,10 +193,10 @@ export function details(db, m, id) {
   const {entry, reason, kind} = suggestItems(db, m).find(r => r.entry.id === id)
   const p = m.players[0]
   const free = p.items.indexOf('')
-  const action = free >= 0 ? `${changes(preview(db, p, free, id))}<button class="primary" data-buy="${free}">${icon('plus')}Add to your build</button>` :
+  const action = free >= 0 ? `${comparison(db,p,free,id)}<button class="primary" data-buy="${free}">${icon('plus')}Add to your build</button>` :
     `<p>Replace one of your items</p><div class="list">${p.items.map((old, i) =>
-      `<button data-buy="${i}">${art(db.items.get(old))}${esc(db.items.get(old).name)}${changes(preview(db, p, i, id))}</button>`).join('')}</div>`
+      `<button data-buy="${i}">${art(db.items.get(old))}${esc(db.items.get(old).name)}${comparison(db,p,i,id)}</button>`).join('')}</div>`
   return dialogHead(entry.name) + `<div class="info"><div class="current">${art(entry)}<span><span class="cost">${icon('coin', 16)}${entry.cost} gold</span>
     <p>${esc(entry.hint)}</p></span></div>
-    ${kind === 'Core' ? '' : `<p><b>${kind}</b> · ${esc(reason)}</p>`}${estimate(db, p)}${action}</div>`
+    ${kind === 'Core' ? '' : `<p><b>${kind}</b> · ${esc(reason)}</p>`}${gearEffects(db,[id])}${estimate(db, p)}${action}</div>`
 }

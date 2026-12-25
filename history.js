@@ -1,0 +1,58 @@
+import {abilities} from './stats.js'
+import {esc} from './ui.js'
+import {dialogHead} from './view.js'
+
+const labels = {general:'Base stats', ...abilities}
+const cache = new Map()
+const files = ['patch-history', 'history-legacy']
+
+async function read(file) {
+  if (!cache.has(file)) {
+    const response = await fetch('./data/' + file + '.json')
+    if (!response.ok) throw new Error('Patch data unavailable')
+    cache.set(file, await response.json())
+  }
+  return cache.get(file)
+}
+
+export function records(history, id, key, query) {
+  const groups = new Map()
+  for (const row of history.heroes[id] ?? []) {
+    if (key !== 'all' && row.slot !== key) continue
+    const text = [row.version, labels[row.slot], row.stat, row.before, row.after].join(' ').toLowerCase()
+    if (!query.toLowerCase().split(/\s+/).every(term => text.includes(term))) continue
+    if (!groups.has(row.version)) groups.set(row.version, [])
+    groups.get(row.version).push(row)
+  }
+  return [...groups].map(([version,rows]) => {
+    const patch = history.patches[version]
+    return `<section class="revision"><h3><a href="${esc(patch.url)}" rel="noopener" target="_blank">
+      Patch ${esc(version)} ↗</a> ${esc(patch.date ?? '')}</h3>
+      ${rows.map(r => `<div><span>${esc(labels[r.slot] ?? r.slot)} · ${esc(r.stat)}</span>
+        <span>${r.before != null ? esc(r.before) + ' → ' : ''}<b>${esc(r.after ?? 'Removed')}</b></span></div>`).join('')}
+    </section>`
+  }).join('')
+}
+
+export async function showHistory(db, id, dialog, open) {
+  open(dialogHead(db.heroes.get(id).name + ' · Patch history') +
+    `<div class="filters"><label class="search"><input id="history-search" type="search" placeholder="Search stats or patch number" aria-label="Search patch history"></label>
+    <div class="chips"><select id="history-slot" aria-label="Ability filter"><option value="all">All attributes</option>
+      ${Object.entries(labels).map(([slot, label])=>`<option value="${slot}">${label}</option>`).join('')}</select>
+      <span class="reason">Recorded changes, newest first</span></div></div>
+      <div id="options" class="history">Loading changes…</div>`, true)
+  const box = dialog.querySelector('.history')
+  const field = dialog.querySelector('#history-search')
+  const filter = dialog.querySelector('#history-slot')
+  const data = await Promise.allSettled(files.map(read))
+  if (!box.isConnected) return
+  const filterRows = () => {
+    const html = data.map(r => r.status === 'fulfilled' ? records(r.value,id,filter.value,field.value) :
+      '<p>Part of the history could not be loaded. Reopen to retry.</p>').join('')
+    box.innerHTML = html || '<p>No matching changes.</p>'
+    box.scrollTop = 0
+  }
+  field.oninput = filterRows
+  filter.onchange = filterRows
+  filterRows()
+}

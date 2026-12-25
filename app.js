@@ -1,5 +1,7 @@
 import {catalog, newMatch, restore, mirrors, player, owner, selectedSeat} from './match.js'
 import {render, picker, results, dialogHead, details} from './view.js'
+import {abilityChanges} from './ability-view.js'
+import {showHistory} from './history.js'
 import {preview} from './stats.js'
 import {icon} from './icons.js'
 
@@ -77,7 +79,11 @@ function chooseHero(seat, id) {
     confirmChange('Clear this build?', 'Changing this hero will remove their Eternal, crest and items.', 'replace', 'Clear build')
     return
   }
-  if (p.hero && p.hero !== id) p.level = 1
+  if (p.hero && p.hero !== id) {
+    p.level = 1
+    p.ranks = {}
+    p.hp = 100
+  }
   p.hero = id
   update(id ? db.heroes.get(id).name + ' selected' : 'Hero removed', `[data-seat="${seat}"]`)
 }
@@ -85,11 +91,12 @@ function chooseHero(seat, id) {
 function equip(p, slot, id) {
   const old = slot === 'crest' ? p.crest : p.items[slot]
   const rows = preview(db, p, slot, id)
+  const skills = abilityChanges(db,p,slot,id)
   const name = key => db.items.get(key).name
   const label = old && id ? name(old) + ' → ' + name(id) : id ? name(id) + ' added' : name(old) + ' removed'
   if (slot === 'crest') p.crest = id
   else p.items[slot] = id
-  return {label, rows}
+  return {label, rows, skills}
 }
 
 function assign(id) {
@@ -97,6 +104,7 @@ function assign(id) {
   if (type === 'hero') return chooseHero(seat, id)
   if (type === 'browse') {
     match.trying = true
+    if (match.trial.hero !== id) match.trial.ranks = {}
     match.trial.hero = id
     return update('', '[data-do="browse"]')
   }
@@ -121,7 +129,7 @@ function help() {
     <p>Ranked tracks two confirmed bans per team and blocks mirror picks. Standard and Other allow opposing teams to share a hero and have no bans.</p>
     <h3>In game</h3><p>Select a player to edit their Eternal, crest and items. You can fill in equipment even before you know the hero. Tap a suggested item to see its effect and add it to your build.</p>
     <h3>Heroes</h3><p>Browse any hero to try gear without changing the match. Your test items stay equipped when you switch heroes. Select a player to edit their match build instead.</p>
-    <p>Set the hero level to estimate base stats. Each item shows the change from the current build, including any stats lost in a swap. Percent stats show changes in percentage points. The estimates cover listed bonuses before caps, Eternals, passives, stacks and temporary effects.</p>
+    <p>Set the hero level to estimate base stats. Each item shows the change from the current build, including any stats lost in a swap. Percent stats show changes in percentage points. Change an ability’s rank to see its ratios. Totals include listed bonuses and selected conversions. Caps, Eternals, stacks and most triggered effects are excluded. Open Patch history for the original changes.</p>
     <h3>Why these picks?</h3><p>Suggestions start with your role. Your hero sets the build type. Enemy healing, armor and other threats raise matching counters. Ally abilities and purchases affect which gaps to fill. No other player’s role is assumed.</p>
     <p>These are tactical suggestions, not win-rate predictions. Check item conditions before buying. Gold is the full shop price.</p>
     <h3>Match data</h3><p>This browser saves your match locally. Images load from external sites. Use Reset to start over.</p>
@@ -134,6 +142,7 @@ function action(name) {
     case 'close': return dialog.close()
     case 'heroes': return choose('hero', 0)
     case 'editHero': return choose('hero', match.active)
+    case 'history': return showHistory(db, owner(match, selectedSeat(match)).hero, dialog, open)
     case 'browse': return choose('browse', 'trial')
     case 'clearTrial':
       match.trial.items.fill('')
@@ -167,6 +176,22 @@ document.querySelector('#reset').onclick = () => {
 }
 
 app.addEventListener('change', event => {
+  const {rank,scenario} = event.target.dataset
+  if (rank || scenario) {
+    const p = owner(match, selectedSeat(match))
+    if (rank) p.ranks[rank] = Number(event.target.value)
+    if (scenario) {
+      if (!event.target.value || !event.target.validity.valid) {
+        event.target.value = p[scenario]
+        return notify('Enter a whole number from 1 to ' + event.target.max)
+      }
+      p[scenario] = Number(event.target.value)
+    }
+    const expanded = [...app.querySelectorAll('details')].map(node=>node.open)
+    update('', rank ? `[data-rank="${rank}"]` : `[data-scenario="${scenario}"]`)
+    app.querySelectorAll('details').forEach((node,i)=>{node.open = expanded[i]})
+    return
+  }
   if (event.target.id === 'level') {
     owner(match, selectedSeat(match)).level = Number(event.target.value)
     return update('', '#level')
@@ -250,7 +275,7 @@ dialog.addEventListener('click', event => {
 })
 
 async function start() {
-  const data = await Promise.all(['heroes', 'items', 'eternals', 'strategy', 'hero-stats', 'item-stats', 'abilities'].map(async name => {
+  const data = await Promise.all(['heroes', 'items', 'eternals', 'strategy', 'hero-stats', 'item-stats', 'abilities', 'scaling', 'modifiers', 'timings'].map(async name => {
     const response = await fetch('./data/' + name + '.json')
     if (!response.ok) throw new Error('Failed to load ' + name)
     return response.json()
@@ -260,6 +285,12 @@ async function start() {
   try { saved = JSON.parse(localStorage.getItem(storageKey)) } catch { /* Use an empty match. */ }
   match = restore(db, saved)
   if (['#heroes','#stats','#abilities'].includes(location.hash)) match.view = 'Heroes'
+  const hero = location.hash.match(/^#heroes\/([a-z0-9-]+)$/)?.[1]
+  if (hero && db.heroes.has(hero)) {
+    match.view = 'Heroes'
+    match.trying = true
+    match.trial = player(hero)
+  }
   draw()
 }
 

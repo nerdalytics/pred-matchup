@@ -4,13 +4,13 @@ export const roles = ['Offlane', 'Jungle', 'Midlane', 'Carry', 'Support']
 export const modes = ['Ranked', 'Standard', 'Other']
 export const teamName = ['Your team', 'Enemy team']
 
-export function catalog(heroes, items, eternals, strategy, heroStats = {}, itemStats = {}, abilities = {}) {
+export function catalog(heroes, items, eternals, strategy, heroStats = {}, itemStats = {}, abilities = {}, scaling = {}, modifiers = {}, timings = {}) {
   const index = rows => new Map(rows.map(row => [row.id, row]))
-  return {heroes: index(heroes), items: index(items), eternals: index(eternals), strategy, heroStats, itemStats, abilities}
+  return {heroes: index(heroes), items: index(items), eternals: index(eternals), strategy, heroStats, itemStats, abilities, scaling, modifiers, timings}
 }
 
 export function player(hero = '') {
-  return {hero, level: 1, eternal: '', crest: '', items: Array(6).fill('')}
+  return {hero, level: 1, ranks: {}, hp: 100, targetHp: 100, targetMax: 2000, eternal: '', crest: '', items: Array(6).fill('')}
 }
 
 export function owner(m, seat) {
@@ -69,6 +69,14 @@ export function restore(db, data) {
     if (!raw) continue
     if (db.heroes.has(raw.hero) && (i === 'trial' || !blocked(m, raw.hero, i))) p.hero = raw.hero
     if (Number.isInteger(raw.level) && raw.level >= 1 && raw.level <= maxLevel) p.level = raw.level
+    for (const key of ['hp','targetHp','targetMax']) {
+      const limit = key === 'targetMax' ? 100000 : 100
+      if (Number.isInteger(raw[key]) && raw[key] >= 1 && raw[key] <= limit) p[key] = raw[key]
+    }
+    for (const slot of ['primary','secondary','alternative','ultimate']) {
+      const rank = raw.ranks?.[slot]
+      if (Number.isInteger(rank) && rank >= 1 && rank <= 6) p.ranks[slot] = rank
+    }
     if (db.eternals.has(raw.eternal)) p.eternal = raw.eternal
     if (db.items.get(raw.crest)?.tier === 'crest') p.crest = raw.crest
     for (const j of p.items.keys()) {
@@ -88,4 +96,3 @@ export function restore(db, data) {
 export function searchText(text) {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, '')
 }
-

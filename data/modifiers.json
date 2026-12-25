@@ -1,0 +1,2178 @@
+{
+  "absolution": [
+    {
+      "name": "Bravery",
+      "text": "When immobilized, take 25% less damage and move 40% faster for 3s.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "abyssal-dart": [
+    {
+      "name": "Preyseeker",
+      "text": "Mark a hero for 2.5s with a 10 damage dart. Recast to teleport to them, dealing 80 + 20% physical power and slowing by 70% for 1s.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "aegis-of-agawar": [
+    {
+      "name": "Bludgeon",
+      "text": "Gain physical power equal to 2% of your bonus health.",
+      "scope": "stats",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19",
+      "stat": "physicalPower",
+      "from": "bonusHealth",
+      "ratio": 0.02
+    },
+    {
+      "name": "Agawar’s Protection",
+      "text": "Gain 10% total physical armor. Below 40% health, this becomes 20%.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items",
+      "stat": "physicalArmor",
+      "multiplier": 1.1
+    },
+    {
+      "name": "Agawar’s Protection",
+      "text": "Gain 10% total magical armor. Below 40% health, this becomes 20%.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items",
+      "stat": "magicalArmor",
+      "multiplier": 1.1
+    }
+  ],
+  "alchemical-rod": [
+    {
+      "name": "Font",
+      "text": "Kills grant 4 mana or 15 for camp leaders. At 400 bonus mana from this effect, gain 3% of bonus mana as magical power.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "alternata": [
+    {
+      "name": "Alternate Reality",
+      "text": "Alternative ability damage increases by 15%.",
+      "scope": "alternative",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/1.13.2_Patch_Notes",
+      "multiplier": 1.15
+    },
+    {
+      "name": "Nata Style",
+      "text": "Casting your alternative ability removes 12% of the remaining cooldowns on your other basic abilities.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "alternator": [
+    {
+      "name": "Alternate Reality",
+      "text": "Alternative ability damage increases by 15%.",
+      "scope": "alternative",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/1.13.2_Patch_Notes",
+      "multiplier": 1.15
+    },
+    {
+      "name": "Adeptus",
+      "text": "Hit heroes with 15 casts of your alternative ability, then return to base to evolve.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "amulet-of-chaos": [
+    {
+      "name": "Deadly Wish",
+      "text": "Takedowns refund 65% of remaining basic ability cooldowns and 35% of missing mana.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "ashbringer": [
+    {
+      "name": "Chrono Strikes",
+      "text": "Basic hits reduce remaining basic ability cooldowns by 8% once per ability. Halve this against non-heroes. Crits give 1.5× the refund.",
+      "scope": "basic",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "assassin-crest": [
+    {
+      "name": "Legendary Rogue",
+      "text": "Ability hits on heroes or monsters heal 3. Kills heal 4. Return to base after 200 healing to upgrade.",
+      "scope": "ability",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "astral-catalyst": [
+    {
+      "name": "Event Horizon",
+      "text": "Deal 40% more damage to shields, capped by the remaining shield.",
+      "scope": "all",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Ravenous",
+      "text": "Hero kills refund 25% of your ultimate cooldown. Assists refund 15%.",
+      "scope": "ultimate",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "augmentation": [
+    {
+      "name": "True Strike",
+      "text": "After a cast, the next basic attack within 4s adds 90% of base physical power on hit.",
+      "scope": "onHit",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "azure-core": [
+    {
+      "name": "Font",
+      "text": "Gain 4 mana per kill or 15 per camp leader. At 400 bonus mana from this effect, gain 3% of bonus mana as magical power.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Spirit Shield",
+      "text": "Falling below 40% health grants a mana-scaling shield for 5s.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "bandits-toll": [
+    {
+      "name": "Extortion",
+      "text": "Basic hits deal 15 extra damage plus 4% physical power per basic ability on cooldown.",
+      "scope": "onHit",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Padfoot",
+      "text": "Basic attacks slow your movement 50% less in melee and 20% less at range.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "barbaric-cleaver": [
+    {
+      "name": "Cleave",
+      "text": "Basic hits splash up to 25% of physical power. Damage falls by up to half with distance.",
+      "scope": "basic",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "barbed-pauldron": [
+    {
+      "name": "Lesser Stifle",
+      "text": "Each basic hit against you slows the attacker’s attack speed by 2.5% for 2.5s, up to 5 stacks.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "basilisk": [
+    {
+      "name": "Corrode",
+      "text": "Each damaging hit on a hero strips 4.5% physical armor for 3s. At 6 stacks the target becomes Eroded.",
+      "scope": "physical",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Eminence",
+      "text": "Damaging an Eroded hero grants 8% movement speed for 2s.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "berserkers-axe": [
+    {
+      "name": "Blitz",
+      "text": "Within 3s of a dash or leap, your next basic attack adds 50 + 35% bonus physical power and slows by 55% for 1s.",
+      "scope": "basic",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Mist Runner",
+      "text": "Crossing a fog wall grants 15% movement speed for 1.5s.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "brimstone": [
+    {
+      "name": "Blaze",
+      "text": "Burn nearby enemies for 10 damage each second.",
+      "scope": "all",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "brutallax": [
+    {
+      "name": "Purifying Rage",
+      "text": "Clear debuffs and gain 100 tenacity for 4s. Basic hits add 0.5s each.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "catalytic-drive": [
+    {
+      "name": "Deconstruct",
+      "text": "Execute a minion or small monster to heal, deal area damage and gain 8 gold. Return to base after 20 executions to evolve.",
+      "scope": "onHit",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "caustica": [
+    {
+      "name": "Magus",
+      "text": "Ignore 35% of magical armor.",
+      "scope": "magical",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Arcane Might",
+      "text": "Against heroes above half health, ability damage gains 0.2% per point of their bonus magical armor.",
+      "scope": "ability",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "champion-crest": [
+    {
+      "name": "Legendary Warrior",
+      "text": "Damaging a hero or monster or killing a unit restores 8% physical power as health over 10s. Upgrade at base after 200 healing.",
+      "scope": "all",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "citadel": [
+    {
+      "name": "Intimidation",
+      "text": "Nearby enemy heroes lose 20% physical armor.",
+      "scope": "physical",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Fortification",
+      "text": "Gain 5 physical armor per nearby enemy hero.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "claw-of-hermes": [
+    {
+      "name": "Mindflare",
+      "text": "Your abilities deal up to 12% extra damage as the target loses mana.",
+      "scope": "ability",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Mana Burn",
+      "text": "Basic attacks drain 2.5% of melee or 4% of ranged enemy max mana. Deal 75% of the drain as true damage. Halved if you are ranged.",
+      "scope": "basic",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "combustion": [
+    {
+      "name": "Pyro",
+      "text": "Ability hits can explode for 50 + 18% magical power in an area. Damaging heroes shortens the cooldown by 0.5s.",
+      "scope": "ability",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "composite-bow": [
+    {
+      "name": "Honed Strikes",
+      "text": "Basic hits add 15 damage.",
+      "scope": "onHit",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "consort-crest": [
+    {
+      "name": "Consort",
+      "text": "Near an ally, deal 10 extra damage and earn 15 gold per charge. One charge every 30s, up to 3. Upgrade after 150 gold.",
+      "scope": "all",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Pacifist",
+      "text": "Minion kills award diminishing gold.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "crescelia": [
+    {
+      "name": "Moonblade",
+      "text": "After a cast, the next basic attack within 4s adds 50 + 20% magical power. Hitting a hero grants 12 gold.",
+      "scope": "onHit",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "crystal-tear": [
+    {
+      "name": "Elation",
+      "text": "Healing or shielding a hero grants both of you 30 magical power and 15 ability haste for 5s.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "crystalline-cuirass": [
+    {
+      "name": "Celestite",
+      "text": "Taking magic damage grants 5 magical armor for 5s, once per 0.5s. Gain 12% move speed at 5 stacks.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "cursed-ring": [
+    {
+      "name": "Curse of Swiftness",
+      "text": "Multiply total attack speed by 1.2.",
+      "scope": "stats",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-10-2-patch-notes",
+      "stat": "attackSpeed",
+      "multiplier": 1.2
+    },
+    {
+      "name": "Curse of Swiftness",
+      "text": "Lose 25% of basic attack damage.",
+      "scope": "basic",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-10-2-patch-notes",
+      "multiplier": 0.75
+    },
+    {
+      "name": "Broken Chains",
+      "text": "Raise the attack rate cap from 3 to 4 attacks per second. Only one cursed item fits.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "cursed-scroll": [
+    {
+      "name": "Curse of Pain",
+      "text": "Basic attacks deal 20 + 2% of your max health to both you and the enemy. This effect cannot push you below 35% health.",
+      "scope": "basic",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19"
+    },
+    {
+      "name": "Forbidden Art",
+      "text": "Each 100 missing health grants 1.5% attack speed and 20% base health regeneration. Only one cursed item fits.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "cybernetic-drive": [
+    {
+      "name": "Cybernetic Conversion",
+      "text": "Increase total physical armor by 12%.",
+      "scope": "stats",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-10-echoes-of-immortals-patch-notes",
+      "stat": "physicalArmor",
+      "multiplier": 1.12
+    },
+    {
+      "name": "Cybernetic Conversion",
+      "text": "Increase total magical armor by 12%.",
+      "scope": "stats",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-10-echoes-of-immortals-patch-notes",
+      "stat": "magicalArmor",
+      "multiplier": 1.12
+    },
+    {
+      "name": "Lesser Deconstruct",
+      "text": "Execute a minion or small monster on hit to heal and damage nearby enemies. Both effects scale with health.",
+      "scope": "onHit",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "dawnstar": [
+    {
+      "name": "Debilitating Strikes",
+      "text": "Basic attacks make heroes deal 2.5% less damage per stack for 3s. Melee applies 2 stacks per hit, up to 5 total.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Crusader",
+      "text": "Immobilizing a hero adds one damage reduction stack and grants 30% attack speed for 3s.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "deathstalker": [
+    {
+      "name": "Onslaught",
+      "text": "Each point of physical penetration adds 1 percentage point of attack speed.",
+      "scope": "stats",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-18-3",
+      "stat": "attackSpeed",
+      "from": "physicalPenetration",
+      "ratio": 1
+    },
+    {
+      "name": "Virulent Strikes",
+      "text": "Basic hits strip 3 physical armor from a hero for 3s, up to 4 stacks.",
+      "scope": "physical",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "demolisher": [
+    {
+      "name": "Puncture",
+      "text": "Ignore 25% of physical armor.",
+      "scope": "physical",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Trauma",
+      "text": "Basic attacks and critical hits also ignore 30% of bonus physical armor.",
+      "scope": "basic",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "demon-edge": [
+    {
+      "name": "Demonic",
+      "text": "Hitting a shield gives 20% move speed for 2s. Deal 45% more damage, capped by the remaining shield.",
+      "scope": "all",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "devotion": [
+    {
+      "name": "Fidelity",
+      "text": "Heals and shields on allies below 40% health are 10% stronger.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Mystica",
+      "text": "Reduce incoming magic damage by 15% when a hit exceeds 150.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "draconum": [
+    {
+      "name": "Surge",
+      "text": "Damaging heroes or monsters increases healing by 2% for 5s, up to 10 stacks.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Flow",
+      "text": "Takedowns heal you based on physical power and health.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "dread": [
+    {
+      "name": "Vital Shield",
+      "text": "When a hero hits you with magic damage, block 25% magic damage for 3s. Recharges after 15s without hero damage.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "dreambinder": [
+    {
+      "name": "Chilling Spells",
+      "text": "Ability damage slows by 30% for 1s, or 20% for damage over time. Item procs cannot trigger it.",
+      "scope": "ability",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "dust-devil": [
+    {
+      "name": "Menace",
+      "text": "Basic hits against heroes add 3% attack speed for 3s per stack. Crits grant two. At 5 stacks, gain 12% move speed.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "dynamo": [
+    {
+      "name": "Adaptive Aggression",
+      "text": "Gain 20 physical power. If magical power exceeds bonus physical power, gain 30 magical power instead.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Immobilizer",
+      "text": "Enemies you immobilize take 8% extra damage for 2.5s.",
+      "scope": "all",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "earthshaker": [
+    {
+      "name": "Battleborn",
+      "text": "Damaging a hero or monster adds 1.25% ability damage per stack for 3s, up to 10 stacks. Melee heroes stack twice as fast.",
+      "scope": "ability",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "echelon-cloak": [
+    {
+      "name": "Unseen Threat",
+      "text": "After standing still unharmed for 2s, gain camouflage, 8% damage and 1% of missing health and mana each second. Bonuses linger 3s.",
+      "scope": "all",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "elafrost": [
+    {
+      "name": "Frostblade",
+      "text": "After a cast, the next basic within 4s splashes 50 + 2% bonus health and slows by 35% for 1.5s. Monsters take 60% more.",
+      "scope": "onHit",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "elysia": [
+    {
+      "name": "Verdant Bloom",
+      "text": "Basic ability cooldowns run 50% faster for 6s after casting your ultimate.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Nature’s Edge",
+      "text": "Gain 25 haste for your ultimate only.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items",
+      "stat": "ultimateHaste",
+      "flat": 25
+    }
+  ],
+  "enras-blessing": [
+    {
+      "name": "Enra’s Protection",
+      "text": "Immobilized allies within 1,000 units receive a 3.5s shield scaling with magical power and health. Each ally has a separate cooldown.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "entropy": [
+    {
+      "name": "Degradation",
+      "text": "Ability hits add 3 + 3.5% of magical power. Each ability triggers once per target every 0.2s at most.",
+      "scope": "ability",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15.3",
+      "flat": 3,
+      "from": "magicalPower",
+      "ratio": 0.035,
+      "intervalSeconds": 0.2
+    }
+  ],
+  "envy": [
+    {
+      "name": "Sacrificial Strike",
+      "text": "After dashing, leaping or leaving camouflage, your next basic attack within 2.5s crits and silences heroes for 0.8s.",
+      "scope": "basic",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "epoch": [
+    {
+      "name": "Stasis Device",
+      "text": "Enter stasis for 2.5s.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "equinox": [
+    {
+      "name": "Adamance",
+      "text": "Falling below 40% health gives a 350–750 shield for 4s, based on level.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "everbloom": [
+    {
+      "name": "Divine Protection",
+      "text": "An ally you heal or shield gains 20 tenacity and takes 5% less damage for 2s.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "eviscerator": [
+    {
+      "name": "Rending Strikes",
+      "text": "Activate for 6s of 20% attack speed, 8% omnivamp and 10% physical power as extra on-hit damage.",
+      "scope": "onHit",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "exodus": [
+    {
+      "name": "Eviction Grenade",
+      "text": "Terrain impact deals 90 + 80% physical power. Knocked-back heroes take 20% more damage from you for 1s.",
+      "scope": "all",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "fire-blossom": [
+    {
+      "name": "Heatwave",
+      "text": "Nearby enemies burn for 15 + 1% bonus health each second. Damage rises 5% per second, up to 40%, resetting after 2.5s away.",
+      "scope": "magical",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "fist-of-razuul": [
+    {
+      "name": "Razuul’s Might",
+      "text": "Trade damage to build 4 stacks. Your next basic adds 2.5% of your max health, multiplied by 1.5 against heroes or monsters. Heal for half the bonus.",
+      "scope": "basic",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Minion Crusher",
+      "text": "Deal 25% more damage to minions.",
+      "scope": "all",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "florescence": [
+    {
+      "name": "Starshroom",
+      "text": "Place a jump pad for 150s. Each hero can use it once every 5s.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Pacifist",
+      "text": "Minion kills award diminishing gold.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Visionary",
+      "text": "Gain Solstone and raise your ward limit from 2 to 3.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "flux-matrix": [
+    {
+      "name": "Unstable Shackles",
+      "text": "Nearby enemy heroes take 10% more magic damage and lose half their tenacity.",
+      "scope": "magical",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "forticus": [
+    {
+      "name": "Immovable + Swell",
+      "text": "Hero damage grants a 3s shield. Trading hits grants 0.5% of base health as max health and 0.5% size each second until 3s out of combat.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "frosted-lure": [
+    {
+      "name": "Frostwave",
+      "text": "After 4s near enemy heroes, damage and slow them by 40% for 1.5s. Gain a 4s shield worth 150% of the damage.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "frostguard": [
+    {
+      "name": "Stifle",
+      "text": "Slow enemy attack speed by 3.5% per stack for 2.5s, up to 5 stacks. Apply on taking basic hits and each second near enemy heroes.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "gaia-greaves": [
+    {
+      "name": "Tremor",
+      "text": "Moving builds 100 charges for up to 40 move speed. Spend them on a basic attack for up to 40 + 60% physical power + 4% bonus health.",
+      "scope": "basic",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "galaxy-greaves": [
+    {
+      "name": "ZeroG",
+      "text": "Move to charge a high jump at 100 stacks. Gain 7% move speed outside combat.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "gamma-gloop": [
+    {
+      "name": "Gob Glue",
+      "text": "Ground nearby enemies for 1.5s and leave a 30% slow zone for 5s. Using it midair delays damage and control until landing.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "gaussian-greaves": [
+    {
+      "name": "System Shock",
+      "text": "Double jump, then land to deal 120 + 70% magical power and slow by 50% for 1.75s. Gain 7% move speed outside combat.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "giants-ring": [
+    {
+      "name": "Retribution + Gigantism",
+      "text": "Taking a basic hit refunds 0.25s on basic abilities. Your ultimate doubles that refund and grants 20% size and 8% mitigation for 6s.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "golems-gift": [
+    {
+      "name": "Stone Skin",
+      "text": "Leave combat with 5 stacks of 4 magical power and 4 physical armor each. Physical hero damage consumes one and ability casts restore one.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "goliath-crest": [
+    {
+      "name": "Legendary Titan",
+      "text": "Taking damage or killing a unit restores health over 10s. Upgrade at base after 340 healing.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "gravitum": [
+    {
+      "name": "Polarity Blast",
+      "text": "Fire an unlimited-range projectile through non-heroes. The first hero takes 80 + 20% physical power and is grounded for 2s.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "guardian-crest": [
+    {
+      "name": "Guardian",
+      "text": "Near an ally, damaging an enemy restores 20 health and grants 15 gold per charge. Gain 1 charge every 30s, up to 3. Upgrade at 150 gold.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Pacifist",
+      "text": "Minion kills award diminishing gold.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "helix-treads": [
+    {
+      "name": "Echostep",
+      "text": "Dashing, leaping or teleporting with a basic ability refunds half its cooldown and grants 8 physical penetration for 5s.",
+      "scope": "utility",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.19.1"
+    }
+  ],
+  "heretics-blade": [
+    {
+      "name": "Villainous Strikes",
+      "text": "Basic hits add 20 + 1 per level, multiplied by 1.5 against slowed or immobilized targets. Your ultimate lets you slow on hit for 7s.",
+      "scope": "onHit",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "hexbound-bracers": [
+    {
+      "name": "Hexed Guard",
+      "text": "Take 8 + 1 per level less damage from hero basic attacks. Recover 15% of incoming damage as mana, or 5% from non-heroes.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "horned-plate": [
+    {
+      "name": "Blighted Skin",
+      "text": "When a basic attack hits you, cut the attacker’s healing by 35% for 3s.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "iceskorn-talons": [
+    {
+      "name": "Glacial Colosseum",
+      "text": "Create an 8s ice field. Allies gain 12% physical power and 12% movement speed for 3s. Enemies move 10% slower.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "imperator": [
+    {
+      "name": "Precision",
+      "text": "Increase critical strike damage by 30%.",
+      "scope": "basic",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "infernum": [
+    {
+      "name": "Cinder",
+      "text": "Four stacks from basic attacks or damaging abilities ignite the enemy for 2s. Damage scales with the target’s max health and your physical power.",
+      "scope": "all",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Furnace",
+      "text": "Each point of enemy bonus armor increases Cinder damage by 0.8%.",
+      "scope": "all",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "inquisition": [
+    {
+      "name": "Psywave",
+      "text": "Casting an ability releases a wave of 45 base damage plus health scaling. It hits monsters 45% harder.",
+      "scope": "ability",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "judgement": [
+    {
+      "name": "Thunder Cleaver",
+      "text": "Deal 70 + 40% physical power around you. Heal based on physical power and health for each hero hit, halved after the first.",
+      "scope": "all",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "keeper-crest": [
+    {
+      "name": "Legendary Consort",
+      "text": "Near an ally, deal 15 extra damage and gain 15 gold per charge. Gain 1 charge every 30s, up to 3. Upgrade at base after 150 gold.",
+      "scope": "all",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Pacifist",
+      "text": "Minion kills award diminishing gold.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "kingsbane": [
+    {
+      "name": "Regicide",
+      "text": "Basic hits add 25 damage. Each hero hit adds 4 more, up to 80 total. Resets after 2.5s without a hero hit.",
+      "scope": "onHit",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "leafsong": [
+    {
+      "name": "Phantom Rush",
+      "text": "Give nearby allies 30% move speed, slow immunity and freedom to pass through heroes for 4s.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Pacifist",
+      "text": "Minion kills award diminishing gold.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Visionary",
+      "text": "Gain Solstone and raise your ward limit from 2 to 3.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "legacy": [
+    {
+      "name": "Tenacious Bravery",
+      "text": "Falling below 40% health cleanses you and grants 3s of crowd control immunity.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "liberator": [
+    {
+      "name": "Purifying Guard",
+      "text": "Cleanse debuffs and gain a shield of 80 + 100% physical power for 2.5s.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "lifebinder": [
+    {
+      "name": "Twilight Sonata",
+      "text": "For each 10% health missing, gain 2.5 magical power and 1% magical lifesteal.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "lifecore": [
+    {
+      "name": "Life Extraction",
+      "text": "Store 15% of damage to heroes. At 100 charge, hit a hero to heal the lowest-health ally within 1,000 units for 100 + 40% magical power.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "lightning-hawk": [
+    {
+      "name": "Chilling Momentum",
+      "text": "Moving and landing basic attacks builds 100 charges. The next basic adds 40 + 20% physical power and slows by 20% for 0.75s.",
+      "scope": "onHit",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "loch-shawl": [
+    {
+      "name": "Blighted Veil",
+      "text": "When magic damage hits you, reduce the attacker’s healing by 35% for 3s.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "lucky-feather": [
+    {
+      "name": "Profiteer",
+      "text": "Deal 5% more damage to monsters and minions. Earn 5 extra gold per unit, 15 for camp leaders or siege minions and 40 for heroes. Breaks on death.",
+      "scope": "all",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "lunaria": [
+    {
+      "name": "Mending",
+      "text": "Store 25% of hero damage, capped at 100–250 by level. Healing or shielding an ally spends the charge as healing, favoring the lowest-health target.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "luxforge-lantern": [
+    {
+      "name": "Lumos",
+      "text": "Takedowns and ward kills grant 2 permanent physical power each, up to 30. Gain 7% move speed outside combat.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "magician-crest": [
+    {
+      "name": "Magician",
+      "text": "Ability hits on heroes or monsters restore 4 mana. Kills restore 5. Upgrade after 300 mana restored.",
+      "scope": "ability",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "magnify": [
+    {
+      "name": "Shredding Spells",
+      "text": "Damaging abilities strip 6% magical armor from heroes for 3.5s, up to 5 stacks.",
+      "scope": "magical",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "malady": [
+    {
+      "name": "Demise",
+      "text": "Hitting a hero below 40% health adds 20 + 15% physical power and earns a stack worth 4 future damage. Takedowns reset the cooldown.",
+      "scope": "all",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Parting Gift",
+      "text": "Units you kill explode for damage based on their maximum health.",
+      "scope": "all",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "manta-scythe": [
+    {
+      "name": "Divide & Conquer",
+      "text": "Deal 8% more to enemies within 2,500 units who have no ally within 1,000 units.",
+      "scope": "all",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Insatiable Harvest",
+      "text": "Basic attacks hit minions and small monsters 50% harder. Gain 0.5 permanent physical power per siege minion or camp leader killed.",
+      "scope": "basic",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "marksman-crest": [
+    {
+      "name": "Marksman",
+      "text": "Basic hits on heroes or monsters heal 1. Kills heal 3. Upgrade after 150 healing.",
+      "scope": "basic",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "marshal": [
+    {
+      "name": "Sheriff",
+      "text": "You and nearby allies gain 15% attack speed and 10 + 1 per level as extra on-hit damage.",
+      "scope": "onHit",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "megacosm": [
+    {
+      "name": "Disintegrate",
+      "text": "Ability hits burn for 2.5% of target max health over 3s. New hits refresh the burn.",
+      "scope": "ability",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Star Killer",
+      "text": "Against heroes, ability hits also burn for 6% of target bonus health over 3s.",
+      "scope": "ability",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "mesmer": [
+    {
+      "name": "Vengeful Shroud",
+      "text": "A spell shield absorbs the next ability.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "mindrazor": [
+    {
+      "name": "Technician",
+      "text": "Gain physical power equal to 2% of your maximum mana.",
+      "scope": "stats",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes",
+      "stat": "physicalPower",
+      "from": "maxMana",
+      "ratio": 0.02
+    },
+    {
+      "name": "Razor Cleave",
+      "text": "Basic attacks splash up to 40% physical power around the target. Damage falls by up to half with distance.",
+      "scope": "onHit",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "mistmeadow-buckler": [
+    {
+      "name": "Mistwood Guard",
+      "text": "Spend 1 charge per magic damage blocked, up to half of each hit. Recover 5 charges per second and gain 15 magical armor at 100.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "mutilator": [
+    {
+      "name": "Mutilate",
+      "text": "Basic attacks add 1% of the target’s maximum health as damage.",
+      "scope": "onHit",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Devour",
+      "text": "Each ability that hits a hero applies Mutilate 3.5 times, once per ability.",
+      "scope": "ability",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "necrosis": [
+    {
+      "name": "Matter Disruptor",
+      "text": "Ultimate damage increases by 15%.",
+      "scope": "ultimate",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-10-echoes-of-immortals-patch-notes",
+      "multiplier": 1.15
+    },
+    {
+      "name": "Necro’s Edge",
+      "text": "Gain 25 haste for your ultimate only.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items",
+      "stat": "ultimateHaste",
+      "flat": 25
+    }
+  ],
+  "nether-shard": [
+    {
+      "name": "Monster Slayer",
+      "text": "Abilities hit monsters for 12% more damage.",
+      "scope": "ability",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "nex": [
+    {
+      "name": "Sow + Reap",
+      "text": "Store 18% of hero damage for 4s, or 8% from area abilities. Release it around you with 100% physical power and a 20% slow for 1s.",
+      "scope": "all",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "nightfall": [
+    {
+      "name": "Eclipse",
+      "text": "Heal for 6% of your ability damage against heroes.",
+      "scope": "ability",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Dusk Reaver",
+      "text": "Takedowns grant a level-based 200–400 shield for 3.5s.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "noxia": [
+    {
+      "name": "Evil Eye + Dark Matter",
+      "text": "Hit a hero with two different abilities within 3s to add damage equal to 6% of their max health.",
+      "scope": "ability",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "nuclear-rounds": [
+    {
+      "name": "Havoc",
+      "text": "Critical strike chance increases ability damage by 10–20%.",
+      "scope": "ability",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-5-7-patch-notes",
+      "minMultiplier": 1.1,
+      "maxMultiplier": 1.2
+    }
+  ],
+  "nyr-warboots": [
+    {
+      "name": "Resilience",
+      "text": "Gain 50% fading move speed and heal 3% of max health per second for 5s.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "oathkeeper": [
+    {
+      "name": "Celestial Spellblade",
+      "text": "After a cast, the next basic attack within 4s adds 65 + 35% magical power.",
+      "scope": "onHit",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "obelisk": [
+    {
+      "name": "Condemn",
+      "text": "Empower a basic hit for 50 + 15% magical power. If the target dies within 3s, gain a soul worth 6 future damage and 1 magical power.",
+      "scope": "basic",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "oblivion-crown": [
+    {
+      "name": "Eradicate",
+      "text": "Multiply magical power by 1.25.",
+      "scope": "stats",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-8-patch-notes",
+      "stat": "magicalPower",
+      "multiplier": 1.25
+    }
+  ],
+  "occult-crest": [
+    {
+      "name": "Occultist",
+      "text": "Ability damage to heroes or monsters heals 3. Kills heal 4. Upgrade after 200 healing.",
+      "scope": "ability",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "omen": [
+    {
+      "name": "Bestial Momentum",
+      "text": "At 100 charges from moving and attacking, the next basic adds 30 + 20% physical power and refunds 20% of basic ability cooldowns.",
+      "scope": "onHit",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "onixian-quiver": [
+    {
+      "name": "Multishot",
+      "text": "Ranged basic attacks fire two extra shots for 10–35% physical power each by distance. They can crit and apply lifesteal.",
+      "scope": "basic",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Onixia",
+      "text": "Melee heroes gain 25% more total crit chance and 1% mitigation per 10% missing health.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "orb-of-enlightenment": [
+    {
+      "name": "Enlightened",
+      "text": "Gain 3 magical power per hero level.",
+      "scope": "stats",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-18-technical-details",
+      "stat": "magicalPower",
+      "from": "level",
+      "ratio": 3
+    },
+    {
+      "name": "Enlightened",
+      "text": "Gain 12 health per hero level.",
+      "scope": "stats",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-18-technical-details",
+      "stat": "health",
+      "from": "level",
+      "ratio": 12
+    },
+    {
+      "name": "Art of Fortitude",
+      "text": "Casting an ability restores 3% of missing health over 5s.",
+      "scope": "ability",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "orb-of-growth": [
+    {
+      "name": "Art of Fortitude",
+      "text": "Casting an ability restores 3% of missing health over 5s.",
+      "scope": "ability",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Inner Growth",
+      "text": "Get 6 extra XP per minion or monster, 15 per camp leader and 50 per takedown. Return to base at 500 bonus XP to evolve.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "orion": [
+    {
+      "name": "Hasty",
+      "text": "Each point of item ability haste adds 0.8 percentage points of attack speed.",
+      "scope": "stats",
+      "url": "https://predecessor.wiki.gg/wiki/Orion",
+      "stat": "attackSpeed",
+      "from": "itemAbilityHaste",
+      "ratio": 0.8
+    },
+    {
+      "name": "Interstellar",
+      "text": "On-hit attacks raise your damage to that target by 2% each for 3.5s, up to 16%.",
+      "scope": "all",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "ortus": [
+    {
+      "name": "Limit Breaker",
+      "text": "For 7s, gain 20% move speed and 10% physical power. Takedowns during this time grant 3 permanent physical power and reset the timer.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "overlord": [
+    {
+      "name": "Colossal Cleave",
+      "text": "Basic hits add 1% of your max health. Nearby targets take up to 30% physical power + 2.5% max health, falling by up to half with distance.",
+      "scope": "basic",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Devourer",
+      "text": "Gain 1 permanent health per kill, 3 for camp leaders or 5 for heroes. Receive another 125 health at 100 stacks.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "overseer": [
+    {
+      "name": "Exalted",
+      "text": "Ultimate damage increases by 15%. Heal for 25% of its damage to heroes.",
+      "scope": "ultimate",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/patch-v1-1",
+      "multiplier": 1.15
+    }
+  ],
+  "pacifier": [
+    {
+      "name": "Adrenalize",
+      "text": "Dash to add 30 + 25% physical power to the next physical hit within 3s, multiplied by 2.5 on enemies below 20% health.",
+      "scope": "physical",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "painweaver": [
+    {
+      "name": "Splice",
+      "text": "Each cast grants 2 physical penetration and 2% move speed for 4s, up to 4 stacks.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "penumbra": [
+    {
+      "name": "Essence Reaper",
+      "text": "Takedowns remove 4s from basic ability cooldowns.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "plasma-blade": [
+    {
+      "name": "Vibro Cutter",
+      "text": "Basic attacks against heroes grant 4% crit chance for 3s per stack, up to 5 stacks.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "polar-treads": [
+    {
+      "name": "Celerity",
+      "text": "Gain 5% move speed outside combat.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "prophecy": [
+    {
+      "name": "Magical Strikes",
+      "text": "Basic hits deal an extra 20 + 15% magical power.",
+      "scope": "onHit",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "pygmy-dust": [
+    {
+      "name": "Minimize",
+      "text": "Shrink a hero for 3.5s. Allies gain 40% fading move speed. Enemies move 40% slower and deal 30% less damage.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Pacifist",
+      "text": "Minion kills award diminishing gold.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Visionary",
+      "text": "Gain Solstone and raise your ward limit from 2 to 3.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "raiment-of-renewal": [
+    {
+      "name": "Regenerator",
+      "text": "Restore 3% of missing health each second outside combat.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Synthesis",
+      "text": "Gain 5% base health regeneration per hero level.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "rapid-rapier": [
+    {
+      "name": "Momentum",
+      "text": "At 100 charges from moving and attacking, the next basic deals 30 extra damage.",
+      "scope": "onHit",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "rapture": [
+    {
+      "name": "Nearsight",
+      "text": "Basic hits within 475 units deal another 20 + 2.5% bonus health + 15% physical power.",
+      "scope": "onHit",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "razorback": [
+    {
+      "name": "Echidna",
+      "text": "For 5s, gain 20% of both armors and reflect 15% of incoming hero damage measured before mitigation.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "rebirth": [
+    {
+      "name": "Mechanica",
+      "text": "When ready, revive 3s after death with half your base health and restored mana.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "reclamation": [
+    {
+      "name": "Purify",
+      "text": "Remove debuffs from yourself and nearby allies.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Pacifist",
+      "text": "Minion kills award diminishing gold.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Visionary",
+      "text": "Gain Solstone and raise your ward limit from 2 to 3.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "resolution": [
+    {
+      "name": "Darksteel",
+      "text": "Basic hits add 2.5% of maximum mana as damage.",
+      "scope": "onHit",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Potent Font",
+      "text": "Gain 4 mana per kill or 15 per camp leader. At 400 bonus mana from this effect, gain physical power equal to 2.5% of bonus mana.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "rift-walkers": [
+    {
+      "name": "Rift Snatcher",
+      "text": "Dash forward to pull nearby heroes together.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Pacifist",
+      "text": "Minion kills award diminishing gold.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Visionary",
+      "text": "Gain Solstone and raise your ward limit from 2 to 3.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "rogue-crest": [
+    {
+      "name": "Rogue",
+      "text": "Ability hits on heroes or monsters heal 3. Kills heal 4. Upgrade after 200 healing.",
+      "scope": "ability",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "ruination": [
+    {
+      "name": "Spirit Bleed",
+      "text": "Drain 30 + 8% target max mana over 4s, dealing 80% of the drain as true damage. Ability damage refreshes the bleed.",
+      "scope": "onHit",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "ruthless-broadsword": [
+    {
+      "name": "Corrode",
+      "text": "Each damaging hit on a hero strips 4.5% physical armor for 3s. Six stacks make them Eroded.",
+      "scope": "physical",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "salvation": [
+    {
+      "name": "Aegis",
+      "text": "Falling below 30% health grants a health-based shield and 10% omnivamp for 6s. The shield is halved for ranged heroes.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "sanctification": [
+    {
+      "name": "Safeguard",
+      "text": "Shield yourself and nearby heroes for 3s. The health-scaling shield grants tenacity while intact.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Pacifist",
+      "text": "Minion kills award diminishing gold.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Visionary",
+      "text": "Gain Solstone and raise your ward limit from 2 to 3.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "saphirs-mantle": [
+    {
+      "name": "Atlas",
+      "text": "Grow 10% in size and maximum health for 6s. Damage nearby heroes and permanently gain 20% of that damage as maximum health afterward.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "scalding-sceptre": [
+    {
+      "name": "Magi",
+      "text": "Ignore 18% of magical armor.",
+      "scope": "magical",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "scattershot": [
+    {
+      "name": "Scatter",
+      "text": "On-hit attacks create two shots worth 40% physical power each. They can crit, carry half on-hit effects and deal 1.7× damage to minions.",
+      "scope": "onHit",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "serrated-blade": [
+    {
+      "name": "Blighted Strikes",
+      "text": "Physical damage cuts healing by 35% for 3s.",
+      "scope": "physical",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "shadebinder": [
+    {
+      "name": "Exorcizing Strikes",
+      "text": "Three basic attacks within 3s splash 25 + 25% magical power + 100% item ability haste. The hit requirement scales with on-hit effectiveness.",
+      "scope": "onHit",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.18.2"
+    }
+  ],
+  "sharpshooter-crest": [
+    {
+      "name": "Legendary Marksman",
+      "text": "Basic hits on heroes or monsters heal 1. Kills heal 3. Upgrade at base after 150 healing.",
+      "scope": "basic",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "silentium": [
+    {
+      "name": "Muzzle",
+      "text": "Silence a hero for 0.75s and deal 50 + 20% magical power + 20% physical power.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Pacifist",
+      "text": "Minion kills award diminishing gold.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Visionary",
+      "text": "Gain Solstone and raise your ward limit from 2 to 3.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "sky-splitter": [
+    {
+      "name": "Rend",
+      "text": "Basic hits add 5% of the target’s current health as damage, or 3.5% for ranged attackers. Minimum 12 damage.",
+      "scope": "onHit",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "solaris": [
+    {
+      "name": "Solarblade",
+      "text": "After a cast, the next basic attack within 4s adds 45 + 35% bonus physical power. This damage can crit and heals you for half its value.",
+      "scope": "onHit",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "solstice": [
+    {
+      "name": "Mornfall",
+      "text": "Spend charges on a basic attack for 10 + 0–35% total physical power. Double at full charge. Hero hits heal for 135% of this damage.",
+      "scope": "basic",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Pendulum",
+      "text": "Gain 25 charges per second, up to 100. Takedowns refill all charges.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "soul-chalice": [
+    {
+      "name": "Potent Font",
+      "text": "Kills grant 4 mana or 15 for camp leaders. At 400 bonus mana from this effect, gain physical power equal to 2.5% of bonus mana.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "soulbearer": [
+    {
+      "name": "Anima",
+      "text": "Gain a shield scaling with mana and magical power, 20% magical lifesteal and 10% movement speed for 8s.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "soulbinder": [
+    {
+      "name": "Arcane Salvo + Farseer",
+      "text": "At 1,450 range or more, abilities hit heroes for 8% extra damage and grant 1 permanent magical power.",
+      "scope": "ability",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "spear-of-desolation": [
+    {
+      "name": "Final Hour",
+      "text": "Casting your ultimate increases damage dealt by 10% for 6s.",
+      "scope": "all",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Razor’s Edge",
+      "text": "Gain 25 haste for your ultimate only.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items",
+      "stat": "ultimateHaste",
+      "flat": 25
+    }
+  ],
+  "spectra": [
+    {
+      "name": "Prisma",
+      "text": "Three basic hits within 3s add 60 + 3 per level, rising with enemy missing health. The hit requirement adjusts to on-hit effectiveness.",
+      "scope": "onHit",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.19.1"
+    }
+  ],
+  "spectral-schematics": [
+    {
+      "name": "Breakthrough",
+      "text": "Immobilizing an enemy deals 40 + 5% of the target’s current health as extra damage.",
+      "scope": "all",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "spell-slasher": [
+    {
+      "name": "Spellblade",
+      "text": "After a cast, the next basic attack within 4s adds 45 damage.",
+      "scope": "onHit",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "spellbreaker": [
+    {
+      "name": "Malefic",
+      "text": "Gain 15% magical power while your spell shield is intact. The shield blocks one ability.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "spiked-birch": [
+    {
+      "name": "Blighted Spells",
+      "text": "Magic damage cuts healing by 35% for 3s.",
+      "scope": "magical",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "spirit-locket": [
+    {
+      "name": "Mana Conductor",
+      "text": "Gain 0.5–2.5 extra mana regeneration as mana falls.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "spirit-of-amir": [
+    {
+      "name": "Natural Selection",
+      "text": "Gain 8% magical lifesteal in the jungle or 8% magical power outside it.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Monster Slayer",
+      "text": "Abilities hit monsters for 12% more damage.",
+      "scope": "ability",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "stigmata": [
+    {
+      "name": "Hexfire",
+      "text": "Ability hits burn for 5 damage every 0.75s over 3s. Monsters take 65% more.",
+      "scope": "ability",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "stonewall": [
+    {
+      "name": "Bulwark",
+      "text": "Reduce physical damage taken by 5% plus 0.05 percentage points per point of bonus physical armor.",
+      "scope": "defense",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-18-3"
+    }
+  ],
+  "storm-breaker": [
+    {
+      "name": "Electric Momentum",
+      "text": "Move or attack to build 100 charges. The next basic attack chains to 7 targets, dealing 70 + 20% physical power and applying on-hit effects.",
+      "scope": "onHit",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "syonic-echo": [
+    {
+      "name": "Duplicity",
+      "text": "After casting, gain 30% total attack speed for 3 basic attacks within 3s. Melee heroes also reset their basic attack timer.",
+      "scope": "basic",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "tainted-bastion": [
+    {
+      "name": "Blighted Veil + Colossus",
+      "text": "Incoming magic damage cuts the attacker’s healing by 45% for 3s. Take 3.5% less damage, doubled against blighted enemies.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "tainted-blade": [
+    {
+      "name": "Hex",
+      "text": "Physical damage cuts healing by 45% for 3s. Ability damage against an affected enemy raises damage taken by 5% for 3s.",
+      "scope": "all",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "tainted-charm": [
+    {
+      "name": "Blighted Presence",
+      "text": "Nearby enemy heroes suffer 45% less healing and a 12% slow.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "tainted-guard": [
+    {
+      "name": "Blighted Thorns",
+      "text": "Basic attackers lose 45% healing for 3s and bleed for 30 + 30% physical armor over 3s.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "tainted-rounds": [
+    {
+      "name": "Blighted Strikes",
+      "text": "Basic attacks reduce healing by 45% for 3s. Extra on-hit damage scales with physical power and crit chance, doubling at most as the target loses health.",
+      "scope": "basic",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "tainted-scepter": [
+    {
+      "name": "Malice",
+      "text": "Gain 1 charge per second, up to 15. Takedowns fill charges. Ability damage to heroes adds 1.5 + 1% magical power per charge.",
+      "scope": "ability",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Blighted Spells",
+      "text": "Magic damage cuts healing by 45% for 4s.",
+      "scope": "magical",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "tainted-totem": [
+    {
+      "name": "Blighted Touch",
+      "text": "Damage cuts healing by 45% for 3s. Allies you heal or shield can apply the same debuff for 4s.",
+      "scope": "all",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "tainted-trident": [
+    {
+      "name": "Woundseeker",
+      "text": "Physical damage cuts healing by 45% for 3s. Abilities deal extra damage to affected targets, scaling with physical penetration.",
+      "scope": "ability",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "tempest": [
+    {
+      "name": "Overcharge",
+      "text": "For 7s, hit 3 nearby heroes each second for 15 + 15% magical power and heal for 35% of damage. Extra hits on one target deal 20%.",
+      "scope": "magical",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "terminus": [
+    {
+      "name": "Anon",
+      "text": "Excess lifesteal forms a shield capped at 85% physical power. It starts to decay 15s after combat.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "the-perforator": [
+    {
+      "name": "Puncture",
+      "text": "Ignore 30% of physical armor.",
+      "scope": "physical",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Chilling Spells",
+      "text": "Ability damage slows by 10% for 1s.",
+      "scope": "ability",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "time-flux-band": [
+    {
+      "name": "Turntable",
+      "text": "Mark a location and move 15% faster for 4s. Return there, reset basic abilities and recover 20% of missing mana.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "timewarp": [
+    {
+      "name": "Chime",
+      "text": "Every 8s, remove 1s from basic ability cooldowns.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "titan-crest": [
+    {
+      "name": "Titan",
+      "text": "Taking damage or killing a unit heals you over 10s. Upgrade after 340 healing.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "tranquility": [
+    {
+      "name": "Grace",
+      "text": "Heal yourself and nearby heroes for 150 + 70% magical power and reduce damage taken by 10% for 2s.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Pacifist",
+      "text": "Minion kills award diminishing gold.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Visionary",
+      "text": "Gain Solstone and raise your ward limit from 2 to 3.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "transference": [
+    {
+      "name": "Shield Transference",
+      "text": "When a shield expires, recover half its unused strength as health over 3s. Allied shields restore one quarter.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Ionizing Charge",
+      "text": "While shielded, gain 8% movement speed and 10% of both armors.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "truesilver-bracelet": [
+    {
+      "name": "Reprisal",
+      "text": "Your ultimate grants a health-scaling shield and control immunity for up to 4s. Losing the shield deals 40% of its initial strength in an explosion.",
+      "scope": "ultimate",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "typhoon": [
+    {
+      "name": "Cyclone",
+      "text": "Basic hits stack an attack speed bonus scaling with magical power for 3s. At 4 stacks, you can dash.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "tyranny": [
+    {
+      "name": "Oppression",
+      "text": "Casting your ultimate grants 30% fading move speed for 4s and 20 ability haste for 8s. Takedowns refresh this window.",
+      "scope": "ultimate",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Tyrant’s Edge",
+      "text": "Gain 20 haste for your ultimate only.",
+      "scope": "stats",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15.3",
+      "stat": "ultimateHaste",
+      "flat": 20
+    }
+  ],
+  "unbroken-will": [
+    {
+      "name": "Undying",
+      "text": "When immobilized, increase both armor values by 25% for 2.5s.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "vainglory": [
+    {
+      "name": "Pride + In Vain",
+      "text": "Trading hero damage grants 0.5% of both armors per stack for 4s. At 10 stacks, gain another 12%.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "vanguardian": [
+    {
+      "name": "Guardian",
+      "text": "Nearby allied heroes gain 15 physical armor and 15 magical armor.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "vanquisher": [
+    {
+      "name": "Annihilate",
+      "text": "Execute an enemy hero when your damage takes them below 5% health.",
+      "scope": "all",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "viper": [
+    {
+      "name": "Corrode",
+      "text": "Each damaging hit on a hero strips 4.5% physical armor for 3s. Six stacks make them Eroded.",
+      "scope": "physical",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Diligence",
+      "text": "Against Eroded heroes, raise ability and on-hit damage by 10%.",
+      "scope": "ability",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "void-conduit": [
+    {
+      "name": "Relativity",
+      "text": "You and a nearby ally both gain 6% omnivamp and restore 1.25% of missing mana per second.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "void-crystal": [
+    {
+      "name": "Lesser Fiend",
+      "text": "Dealing magic damage to heroes raises your magic damage by 2% for 4.5s, up to 4 stacks.",
+      "scope": "magical",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "void-helm": [
+    {
+      "name": "Abyssal Gift",
+      "text": "Increase all healing you receive by 20%.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "voidbinder": [
+    {
+      "name": "Voidfire",
+      "text": "Ability and passive damage burns for 30 + 6% magical power over 3s. Monsters take 65% more. Heroes take up to double as their health falls.",
+      "scope": "ability",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19"
+    }
+  ],
+  "voidgazer": [
+    {
+      "name": "Eldritch Grasp",
+      "text": "Hit for 100 + 35% magical power and apply a 35% slow for 2s. Your damage against those targets increases 15% for 3s.",
+      "scope": "all",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "volcanica": [
+    {
+      "name": "Hellstorm",
+      "text": "Casts remove 0.5s from other basic ability cooldowns, or 1.5s if casting an ultimate. Stance switchers receive 40% of this benefit.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "vortex-stone": [
+    {
+      "name": "Eye of the Storm",
+      "text": "Immobilizing a hero refunds 20% of current basic ability cooldowns and gives a 4s health-based shield. Ranged heroes get half the shield.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "vyzar-carapace": [
+    {
+      "name": "Shell Shock",
+      "text": "Land 3 basic attacks or abilities on one hero to deal 60–170 damage by level and gain a 3s shield. Each ability counts only once.",
+      "scope": "all",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "warden-crest": [
+    {
+      "name": "Legendary Guardian",
+      "text": "Near an ally, damaging an enemy heals 30 and earns 15 gold per charge. Gain 1 charge every 30s, up to 3. Upgrade at base after 150 gold.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Pacifist",
+      "text": "Minion kills award diminishing gold.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "wardens-faith": [
+    {
+      "name": "Stalwart + Mocking Presence",
+      "text": "Take 20% less critical strike damage. Nearby enemies lose 8% physical power.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "warlock-crest": [
+    {
+      "name": "Legendary Occultist",
+      "text": "Ability damage to heroes or monsters heals 3. Kills heal 4. Upgrade at base after 200 healing.",
+      "scope": "ability",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "warp-stream": [
+    {
+      "name": "Tele-Blink",
+      "text": "Replace Blink with a shorter cooldown teleport, disabled for 2s after taking damage.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    },
+    {
+      "name": "Quantum Edge",
+      "text": "Gain 25 haste for your ultimate only.",
+      "scope": "stats",
+      "url": "https://statz.gg/predecessor/items",
+      "stat": "ultimateHaste",
+      "flat": 25
+    }
+  ],
+  "warrior-crest": [
+    {
+      "name": "Warrior",
+      "text": "Damaging heroes or monsters or killing a unit heals for 8% physical power over 10s. Upgrade after 200 healing.",
+      "scope": "all",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "windcaller": [
+    {
+      "name": "Zephyr",
+      "text": "Healing or shielding an ally gives both of you 8% move speed for 1.5s. Each ally has a separate cooldown.",
+      "scope": "utility",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "winters-fury": [
+    {
+      "name": "Chillrend",
+      "text": "The expanding zone deals 100 + 20% magical power and applies a 50% fading slow. Affected enemies take 10% more magic damage for 3s.",
+      "scope": "magical",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "witchstalker": [
+    {
+      "name": "Purifying Strike",
+      "text": "Clear debuffs. Your next hit within 8s adds 4% of target max health and heals you for that damage. Double it if you cleansed a debuff.",
+      "scope": "all",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "wizard-crest": [
+    {
+      "name": "Legendary Magician",
+      "text": "Ability hits on heroes or monsters restore 4 mana. Kills restore 5. Upgrade at base after restoring 300 mana.",
+      "scope": "ability",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "world-breaker": [
+    {
+      "name": "Maya",
+      "text": "Gain magical power equal to 5% of your bonus health.",
+      "scope": "stats",
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14",
+      "stat": "magicalPower",
+      "from": "bonusHealth",
+      "ratio": 0.05
+    },
+    {
+      "name": "Fiend",
+      "text": "Magic damage against heroes raises your magic damage by 2% per stack for 4.5s, up to 6 stacks.",
+      "scope": "magical",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "wraith-leggings": [
+    {
+      "name": "Carnage",
+      "text": "Abilities deal 12% bonus magic damage against heroes below 40% health.",
+      "scope": "ability",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "xenia": [
+    {
+      "name": "Xenos Guard",
+      "text": "Moving within 200 units of an ally gives them a 4s shield scaling with health and level. Repeating on that ally within 10s halves it.",
+      "scope": "defense",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ],
+  "zealous-tomahawk": [
+    {
+      "name": "Desolate",
+      "text": "Ignore 18% of physical armor.",
+      "scope": "physical",
+      "url": "https://statz.gg/predecessor/items"
+    }
+  ]
+}

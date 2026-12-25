@@ -26,7 +26,7 @@ const percent = new Set(['attackSpeed', 'critChance', 'lifesteal', 'magicalLifes
   'omnivamp', 'healShieldPower', 'cleave'])
 
 export function format(key, number, signed = false) {
-  const value = Number(number.toFixed(key==='basicAttackTime' ? 3 : 2))
+  const value = Number(number.toFixed(key==='basicAttackTime' || key==='attackRate' ? 3 : 2))
   const unit = key.endsWith('Percent') || percent.has(key) ? '%' : key === 'basicAttackTime' ? 's' : ''
   return (value < 0 ? '−' : signed && value ? '+' : '') + Math.abs(value) + unit
 }

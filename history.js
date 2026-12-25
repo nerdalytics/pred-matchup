@@ -17,12 +17,13 @@ async function read(file) {
 
 export function records(history, id, key, query) {
   const groups = new Map()
+  const terms = query.toLowerCase().replace(/\bbas(?:e|ic)\s+attack\s+timer?\b/g,'bat').split(/\s+/)
   for (const row of history.heroes[id] ?? []) {
     if (key !== 'all' && row.slot !== key) continue
     const aliases = /\b(?:bat|bas(?:e|ic) attack time[r]?)\b/i.test(row.stat)
       ? 'bat basic attack timer base attack timer' : ''
     const text = [row.version, labels[row.slot], row.stat, row.before, row.after, aliases].join(' ').toLowerCase()
-    if (!query.toLowerCase().split(/\s+/).every(term => text.includes(term))) continue
+    if (!terms.every(term => term==='bat' ? Boolean(aliases) : text.includes(term))) continue
     if (!groups.has(row.version)) groups.set(row.version, [])
     groups.get(row.version).push(row)
   }

@@ -52,7 +52,7 @@
     {"slot":"alternative","label":"Dash range","value":"Unverified","unit":"","source":"https://predecessor.wiki.gg/wiki/Feng_Mao","note":"Strikes enemies along the path and at the destination."}
   ],
   "gadget": [
-    {"slot":"passive","label":"Eureka! jump height bonus","value":65,"unit":"%","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes","note":"Requires 500 FDA stacks.","augment":"eureka"}
+    {"slot":"passive","label":"Eureka! jump height bonus","value":65,"unit":"%","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes","note":"Omeda lists 65%. The community tooltip lists 60%.","augment":"eureka","stack":"fda","stackLabel":"FDA stacks","minStacks":500}
   ],
   "gideon": [
     {"slot":"secondary","label":"Teleport range","value":"800/875/950/1025/1100","unit":"units","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes","note":"By ability rank. Allies can follow through the portal."}

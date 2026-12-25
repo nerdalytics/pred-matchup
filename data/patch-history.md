@@ -9,6 +9,8 @@ The [Omeda archive](https://www.predecessorgame.com/en-US/news/patch-notes) docu
 
 Across both files, every one of the 57 [heroes](heroes.json) has at least one recorded number for each of the six [ability slots](abilities.md). A slot may have only a historical cooldown or an old launch value. The records alone cannot reconstruct every live coefficient. See [hero stats](hero-stats.md) and [the Murdock and Grux calculations](examples.md) for the assumptions behind the item preview.
 
+Search for **BAT**, **Basic Attack Timer**, **Basic Attack Time** or **Base Attack Time** to find the same timer changes. The history preserves Omeda’s wording. For current values, the [timer reference](bat.md) combines the last explicit change with launch tables or a cited baseline. [Blink and jumping](movement.md) include shared changes that apply across the roster. [Ability travel](mobility.md) distinguishes targeting range, dash distance and movement time.
+
 ## Reading the data
 
 - `heroes[id]` lists changes in descending version order. `patches[entry.version].url` opens the source. The date comes from the article heading or dated hotfix section and may differ from the live deployment. [1.14.1](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14) has no separate date in the parent article, so its date is `null`.

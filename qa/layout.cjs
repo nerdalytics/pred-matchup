@@ -175,6 +175,7 @@ test('match flow and viewport widths, no external traffic', async t => {
   await go('Heroes')
   await go('Browse heroes')
   await choose('kira')
+  assert.equal(await page.locator('#movement h2').textContent(),'Movement & Blink')
   const dash=page.locator('#movement [data-movement="Dash range"] b')
   assert.equal(await dash.innerText(),'475 units')
   await page.getByLabel('Shadow Glide rank').selectOption({label:'5'})

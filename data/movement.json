@@ -409,6 +409,13 @@
     ],
     "phase": [
       {
+        "label": "Blink distance",
+        "value": "Unverified",
+        "unit": "",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes",
+        "note": "Phase replaces standard Blink. No separate distance was confirmed."
+      },
+      {
         "label": "Basic attack move penalty",
         "value": 35,
         "unit": "%",
@@ -539,7 +546,7 @@
       },
       {
         "label": "Jump height",
-        "value": "Increased",
+        "value": "Unverified",
         "unit": "",
         "source": "https://predecessor.wiki.gg/wiki/Skylar",
         "note": "Dissonance increases jump height. The amount is unspecified."
@@ -814,7 +821,7 @@
       "rows": [
         {
           "label": "Blink distance",
-          "value": "Unknown",
+          "value": "Unverified",
           "unit": "",
           "source": "https://statz.gg/predecessor/items",
           "note": "Warp Stream replaces Blink. Tele-Blink range is unverified."
@@ -832,6 +839,71 @@
           "unit": "s",
           "source": "https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18",
           "note": "After taking damage."
+        }
+      ]
+    },
+    {
+      "when": "crest",
+      "id": "abyssal-dart",
+      "rows": [
+        {
+          "label": "Abyssal Dart teleport range",
+          "value": "Unverified",
+          "unit": "",
+          "source": "https://statz.gg/predecessor/items",
+          "note": "Reactivate to teleport to a marked enemy."
+        }
+      ]
+    },
+    {
+      "when": "crest",
+      "id": "pacifier",
+      "rows": [
+        {
+          "label": "Pacifier dash distance",
+          "value": "Unverified",
+          "unit": "",
+          "source": "https://statz.gg/predecessor/items",
+          "note": "Adrenalize grants a short dash."
+        }
+      ]
+    },
+    {
+      "when": "crest",
+      "id": "rift-walkers",
+      "rows": [
+        {
+          "label": "Rift Walkers dash distance",
+          "value": "Unverified",
+          "unit": "",
+          "source": "https://statz.gg/predecessor/items",
+          "note": "Dash forward before pulling nearby heroes."
+        }
+      ]
+    },
+    {
+      "when": "crest",
+      "id": "time-flux-band",
+      "rows": [
+        {
+          "label": "Time-Flux Band return delay",
+          "value": 4,
+          "unit": "s",
+          "source": "https://statz.gg/predecessor/items",
+          "note": "Teleport back to the marked location. Travel distance depends on where you move."
+        }
+      ]
+    },
+    {
+      "when": "crest",
+      "id": "typhoon",
+      "rows": [
+        {
+          "label": "Typhoon dash distance",
+          "value": "Unverified",
+          "unit": "",
+          "source": "https://statz.gg/predecessor/items",
+          "note": "Mirage grants a short dash at maximum Cyclone stacks."
         }
       ]
     }

@@ -106,7 +106,7 @@ function itemPicks(db, m) {
   return `<section class="suggest">
     <div class="row">${title('shop', heading)}
     ${m.view === 'Draft' ? control(name ? 'Change hero' : 'Pick hero', 'heroes') : control('Your build', 'mine')}</div>
-    ${full ? `<p class="note" data-full-build>${guidance}</p>` : ''}
+    ${full && picks.length ? `<p class="note" data-full-build>${guidance}</p>` : ''}
     ${shopFilters(db,'suggested',m.shop)}
     ${!picks.length ? '<p class="reason">No suggestions match. Clear the filters or choose an inventory slot to browse all items.</p>' : ''}
     <div class="items">${shown.map(({entry, reason, kind, swap}) => `
@@ -238,7 +238,7 @@ export function details(db, m, id) {
   const p = against(db,m,0)
   const free = p.items.indexOf('')
   const action = free >= 0 ? `${comparison(db,p,free,id)}<button class="primary" data-buy="${free}">${icon('plus')}Add to your build</button>` :
-    `<p class="swap-explainer">${swap ? 'Compare this swap with keeping your build. Other slots are listed below.' :
+    `<p class="swap-explainer">${swap ? 'Compare this swap with keeping your build.' + (swaps.length>1 ? ' Other slots are listed below.' : '') :
         'Comparison only. There’s no clear reason to sell an item for this one.'} Prices exclude resale gold.</p>
     ${swaps.map((option,i)=>compareSwap(db,p,id,option,i===0)).join('')}`
   return dialogHead(entry.name) + `<div class="info"><div class="current">${art(entry)}<span><span class="cost">${icon('coin', 16)}${entry.cost} gold</span>

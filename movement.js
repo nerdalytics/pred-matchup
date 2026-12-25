@@ -18,7 +18,7 @@ export function attackTiming(db,p,total) {
     <strong>${ref(record.source,'BAT')} · Basic Attack Timer</strong>
     <p>${fixed ? 'This hero has a special attack pattern.' :
       'At 100% attack speed, a lower timer means faster attacks.'}</p>
-    ${rate ? `<p>${fixed?'':format('attackSpeed',total.attackSpeed)+' speed · '}<b>${format('',rate)} ${unit}/s</b> · ${format('basicAttackTime',1/rate)} apart</p>` : ''}
+    ${rate ? `<p>${fixed?'':format('attackSpeed',total.attackSpeed)+' speed · '}<b>${format('attackRate',rate)} ${unit}/s</b> · ${format('basicAttackTime',1/rate)} apart</p>` : ''}
     ${note ? `<p>${esc(note)}</p>` : ''}
     ${ref(guide('bat'),'Timing and limits')}
   </div>`
@@ -68,6 +68,9 @@ export function movementChanges(db,p,next,old,id) {
 
 export function travelRows(db,p) {
   return (db.mobility?.[p.hero] ?? []).filter(r=>!r.augment || r.augment===p.augment).map(row=>{
+    if (row.stack && (p.conditions[row.stack] ?? 0)<row.minStacks) {
+      return {...row,value:'Locked',unit:'',note:`+${display(row)} at ${row.minStacks} ${row.stackLabel}. ${row.note}`}
+    }
     const values=String(row.value).split('/')
     if (!row.slot || values.length<2 || !values.every(v=>/^\d+(\.\d+)?$/.test(v))) return row
     const rank = Math.min(values.length,p.ranks[row.slot] ?? 1)
@@ -93,7 +96,7 @@ export function movementPanel(db,p) {
   const travel=travelRows(db,p)
   const blink=r=>/^(Tele-)?Blink/.test(r.label)
   return `<section class="panel movement" id="movement">
-    <div class="row">${title('spark','Movement &amp; Blink')}<a href="#stats">Stats ↑</a></div>
+    <div class="row">${title('spark','Movement & Blink')}<a href="#stats">Stats ↑</a></div>
     <p class="reason">Distances use game units. Tap a label for its source.</p>
     <div class="metrics">${global.filter(blink).map(r=>metric(r)).join('')}</div>
     ${travel.length ? `<h3>Hero abilities</h3>

@@ -9,6 +9,8 @@
 - `Global` means the target can be anywhere on the map, as with [Muriel’s ultimate](https://predecessor.wiki.gg/wiki/Muriel). `Unverified` means the movement is documented but the source does not establish a current value. It never means zero.
 - This snapshot has 90 rows for 46 heroes. Of these, 25 measurements across 22 heroes are expressed in game units. A further 18 rows give durations or modifiers and one has global range. The remaining 46 rows identify unverified measurements.
 
+Gadget’s Eureka! requires 500 FDA stacks for the height bonus. The app displays *Locked* below that threshold. It uses [Omeda’s 65%](https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes) and flags the [community tooltip discrepancy](augments.md).
+
 ## Source checks
 
 | Ability | Evidence and limits |

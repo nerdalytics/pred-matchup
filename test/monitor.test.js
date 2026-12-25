@@ -159,3 +159,15 @@ test('ignore misleading markup, embedded documents and script end tags with attr
   assert.equal(result.status, 'matched')
   assert.equal(recent(`${index}<template><a href="/news/patch-notes/unpublished"></a></template>`).length, 10)
 })
+
+test('track ordered image-only headings without fetching linked files', () => {
+  const html = page(
+    `<img src="https://d3tyjtqxpxwenc.cloudfront.net/abc/Web_Banner_Argus_6674157027.png"><img src="/_next/image?url=%2Fbanner.png"><img src="https://other.invalid/example.png"><img>10 20 30 40 50`,
+  )
+  assert.deepEqual(comparePage(html, source).images, [
+    'Web_Banner_Argus_6674157027.png',
+    'banner.png',
+    '',
+    '',
+  ])
+})

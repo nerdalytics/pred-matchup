@@ -32,13 +32,30 @@ function* walk(html, locations = false) {
   }
 }
 
-export function articleText(html, lines = false) {
+// Omeda often uses an image as the sole heading for a hero or item.
+// Preserve ordered filenames as evidence, without requesting assets.
+function artwork(node) {
+  const src = node.attrs.find((a) => a.name === 'src')?.value
+  if (!src || !URL.canParse(src, index)) return ''
+  const url = new URL(src, index)
+  const nested = url.searchParams.get('url')
+  const asset = nested && URL.canParse(nested, index) ? new URL(nested, index) : url
+  if (asset.origin !== origin && asset.hostname !== 'd3tyjtqxpxwenc.cloudfront.net') return ''
+  return asset.pathname
+    .split('/')
+    .at(-1)
+    .replace(/[^A-Za-z0-9_.%()-]/g, '')
+    .slice(0, 160)
+}
+
+export function articleText(html, lines = false, images = []) {
   const parts = []
   let active = false
   for (const { name, node, end } of walk(html, !lines)) {
     if (name === 'h1') active = true
     if (!active) continue
     if (name === 'footer') break
+    if (name === 'img' && !end) images.push(artwork(node))
     if (name === '#text') {
       // Retain original entity spellings in the established fingerprint format.
       // For imported text the parser has already decoded entities exactly once.
@@ -134,7 +151,8 @@ function replacements(rows, actual, shortages, text) {
 }
 
 export function comparePage(html, evidence, reference) {
-  const text = articleText(html)
+  const images = []
+  const text = articleText(html, false, images)
   const fingerprint = createHash('sha256').update(text.trim()).digest('hex')
   const edited = Boolean(reference && fingerprint !== reference)
   const actual = numericTokens(text)
@@ -167,6 +185,7 @@ export function comparePage(html, evidence, reference) {
   return {
     status,
     fingerprint,
+    images,
     edited,
     expected: expected.length,
     observed: actual.length,
@@ -299,6 +318,16 @@ if (import.meta.main) {
     if (article.fingerprint)
       console.log('ARTICLE', slug(article.url), article.fingerprint, article.status, article.missing)
   }
+  const ids = new Map()
+  for (const article of report.articles) {
+    if (!article.images?.length) continue
+    const order = article.images.map((image) => {
+      if (!ids.has(image)) ids.set(image, ids.size)
+      return ids.get(image)
+    })
+    console.log('ARTWORK', slug(article.url), order.join(','))
+  }
+  for (const [name, id] of ids) console.log('IMAGE', id, name || '-')
   const markdown = summary(report)
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown)
   console.log(markdown)

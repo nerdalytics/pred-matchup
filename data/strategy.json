@@ -1,0 +1,192 @@
+{
+  "starters": {
+    "Offlane": [
+      "greystone",
+      "grux",
+      "aurora",
+      "zarus",
+      "steel",
+      "shinbi",
+      "sevarog"
+    ],
+    "Jungle": [
+      "khaimera",
+      "rampage",
+      "serath",
+      "kaelen",
+      "grux",
+      "kallari",
+      "feng-mao"
+    ],
+    "Midlane": [
+      "gideon",
+      "gadget",
+      "argus",
+      "the-fey",
+      "howitzer",
+      "morigesh",
+      "countess"
+    ],
+    "Carry": [
+      "murdock",
+      "kira",
+      "sparrow",
+      "twinblast",
+      "drongo",
+      "revenant",
+      "skylar"
+    ],
+    "Support": [
+      "steel",
+      "dekker",
+      "faith",
+      "riktor",
+      "muriel",
+      "phase",
+      "narbash"
+    ]
+  },
+  "roleBuild": {
+    "Offlane": "fighter",
+    "Jungle": "fighter",
+    "Midlane": "mage",
+    "Carry": "marksman",
+    "Support": "enchanter"
+  },
+  "core": {
+    "marksman": [
+      "sky-splitter",
+      "lightning-hawk",
+      "vanquisher",
+      "demolisher",
+      "imperator",
+      "dust-devil"
+    ],
+    "mage": [
+      "megacosm",
+      "combustion",
+      "wraith-leggings",
+      "caustica",
+      "oblivion-crown",
+      "dreambinder"
+    ],
+    "fighter": [
+      "mutilator",
+      "basilisk",
+      "augmentation",
+      "citadel",
+      "overlord",
+      "draconum"
+    ],
+    "assassin": [
+      "malady",
+      "painweaver",
+      "the-perforator",
+      "omen",
+      "infernum",
+      "deathstalker"
+    ],
+    "tank": [
+      "fire-blossom",
+      "fist-of-razuul",
+      "tainted-guard",
+      "raiment-of-renewal",
+      "giants-ring",
+      "stonewall"
+    ],
+    "enchanter": [
+      "marshal",
+      "lunaria",
+      "windcaller",
+      "crystal-tear",
+      "everbloom",
+      "galaxy-greaves"
+    ]
+  },
+  "antiheal": {
+    "enchanter": "tainted-totem",
+    "assassin": "tainted-trident",
+    "tank": "tainted-charm",
+    "marksman": "tainted-rounds",
+    "mage": "tainted-scepter",
+    "fighter": "tainted-blade"
+  },
+  "requirements": [
+    {
+      "trigger": "Heal or shield an ally",
+      "items": [
+        "windcaller",
+        "lunaria",
+        "crystal-tear",
+        "everbloom",
+        "devotion"
+      ],
+      "heroes": [
+        "faith",
+        "maco",
+        "muriel",
+        "narbash",
+        "phase",
+        "zinx",
+        "mourn"
+      ]
+    },
+    {
+      "trigger": "Immobilize an enemy",
+      "items": [
+        "dynamo",
+        "spectral-schematics",
+        "vortex-stone"
+      ],
+      "heroes": [
+        "adele",
+        "akeron",
+        "argus",
+        "aurora",
+        "countess",
+        "dekker",
+        "faith",
+        "gadget",
+        "gideon",
+        "howitzer",
+        "ikra",
+        "kaelen",
+        "kwang",
+        "lt-belica",
+        "mourn",
+        "narbash",
+        "phase",
+        "rampage",
+        "renna",
+        "riktor",
+        "sevarog",
+        "steel",
+        "the-fey",
+        "zinx"
+      ]
+    },
+    {
+      "trigger": "Use a dash or leap",
+      "items": [
+        "helix-treads",
+        "berserkers-axe",
+        "envy"
+      ],
+      "heroes": [
+        "boris",
+        "crunch",
+        "feng-mao",
+        "greystone",
+        "kallari",
+        "khaimera",
+        "grux",
+        "scarlett",
+        "serath",
+        "terra",
+        "wukong",
+        "yurei",
+        "zarus"
+      ]
+    }
+  ]
+}

@@ -1,1 +1,27 @@
-# pred-matchup
+# Pred Matchup
+
+[Open Pred Matchup](https://nerdalytics.github.io/pred-matchup/) to plan a Predecessor draft or choose your next item.
+
+Choose a role and enter the heroes you know in any order. Tap a suggested hero to pick them. Ranked has two bans per team and blocks mirror picks. Standard and Other follow the no-ban rules for five-player teams. Record the heroes that won the ban votes.
+
+Switch to **In game** and select any player to enter their Eternal, crest and up to six pieces of equipment. Tap an item suggestion to see its effect and record the purchase. Reset clears the match and keeps your role and mode. The browser stores one match locally when storage is available.
+
+## Recommendations
+
+[Strategy](data/strategy.json) supplies role shortlists, common builds and requirements for conditional items. The [ranking logic](advice.js) uses the known heroes and equipment on each side. Each player contributes at most once to each signal. For example, enemy healing raises anti-heal items, an ally who already provides anti-heal reduces their priority, and confirmed physical armor raises percentage penetration for physical attackers.
+
+The weights are editorial. They do not measure win rates, model gold income or predict lane assignments. A build category is an approximation, especially for hybrid heroes. Suggestions are alternatives, not a purchase sequence. Tap a recommendation to check how its passive triggers.
+
+## Data
+
+The snapshot targets [1.19](https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19) and [1.19.1](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.19.1). Sources and update instructions accompany the [heroes](data/heroes.md), [Eternals](data/eternals.md) and [items](data/items.md). Check [patch notes](https://www.predecessorgame.com/en-US/news/patch-notes) when the game changes. Stable IDs preserve saved matches.
+
+Omeda documents [mirror picks](https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-18-3), [four bans](https://www.predecessorgame.com/en-US/news/patch-notes/v1-5-patch-notes) and [six item slots](https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-18).
+
+## Development
+
+Serve the repository root with `python3 -m http.server 8000` and open [localhost](http://localhost:8000/). The site has no build step or runtime package dependencies. GitHub Pages serves the root of `main`.
+
+Run `node --test` with Node 24 or 26. The [browser checks](qa/layout.cjs) run against local fixtures with external requests blocked. To run both engines, use the commands in [Check matchups](.github/workflows/check.yml). The CSS uses intrinsic layout, fluid sizing and scroll snapping. Keep viewport breakpoints out of CSS and JavaScript.
+
+This is an unofficial fan project. Predecessor and game imagery belong to their respective owners. Game images load from the sources in the JSON files and fall back to initials. [Barlow Condensed](assets/OFL.txt) is distributed under the SIL Open Font License.

@@ -1,0 +1,2626 @@
+[
+  {
+    "id": "absolution",
+    "name": "Absolution",
+    "tier": "complete",
+    "cost": 3100,
+    "builds": ["marksman", "fighter"],
+    "tags": ["physical", "attacks", "magicResist", "tenacity", "defense"],
+    "hint": "Gain speed and damage reduction when immobilized.",
+    "image": "https://statz.gg/images/predecessor/item-images/Absolution.webp"
+  },
+  {
+    "id": "abyssal-dart",
+    "name": "Abyssal Dart",
+    "tier": "crest",
+    "builds": ["assassin"],
+    "tags": ["physical", "haste", "dive", "cc"],
+    "hint": "Mark an enemy with a dart and teleport to them for a slow.",
+    "image": "https://statz.gg/images/predecessor/item-images/Abyssal-Dart.webp"
+  },
+  {
+    "id": "aegis-of-agawar",
+    "name": "Aegis Of Agawar",
+    "tier": "complete",
+    "cost": 3150,
+    "builds": ["fighter", "tank"],
+    "tags": ["physical", "health", "crit", "armor", "magicResist", "scaling"],
+    "hint": "Convert bonus health to power and gain more armor at low health.",
+    "image": "https://statz.gg/images/predecessor/item-images/Aegis-Of-Agawar.webp"
+  },
+  {
+    "id": "alchemical-rod",
+    "name": "Alchemical Rod",
+    "tier": "component",
+    "cost": 1200,
+    "builds": ["mage"],
+    "tags": ["magical", "mana", "scaling"],
+    "hint": "Farm for extra mana and magic power.",
+    "image": "https://statz.gg/images/predecessor/item-images/Alchemical-Rod.webp"
+  },
+  {
+    "id": "alternata",
+    "name": "Alternata",
+    "tier": "complete",
+    "builds": ["assassin"],
+    "tags": ["physical", "mana", "haste"],
+    "hint": "Cast your alternate ability to speed up your other basic abilities.",
+    "image": "https://statz.gg/images/predecessor/item-images/Alternator.webp",
+    "evolvesFrom": "alternator"
+  },
+  {
+    "id": "alternator",
+    "name": "Alternator",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["assassin"],
+    "tags": ["physical", "mana", "haste", "scaling"],
+    "hint": "Empower your alternate ability, then evolve it by hitting heroes.",
+    "image": "https://statz.gg/images/predecessor/item-images/Alternator.webp"
+  },
+  {
+    "id": "amulet-of-chaos",
+    "name": "Amulet Of Chaos",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["mage"],
+    "tags": ["magical", "mana"],
+    "hint": "Recover mana and refresh basic abilities after takedowns.",
+    "image": "https://statz.gg/images/predecessor/item-images/Amulet-Of-Chaos.webp"
+  },
+  {
+    "id": "ashbringer",
+    "name": "Ashbringer",
+    "tier": "complete",
+    "cost": 2900,
+    "builds": ["marksman"],
+    "tags": ["physical", "attacks", "crit", "haste"],
+    "hint": "Basic attacks shorten ability cooldowns, especially on crits.",
+    "image": "https://statz.gg/images/predecessor/item-images/Ashbringer.webp"
+  },
+  {
+    "id": "assassin-crest",
+    "name": "Assassin Crest",
+    "tier": "crest",
+    "builds": ["assassin"],
+    "tags": ["physical", "haste", "heal"],
+    "hint": "Sustain from ability hits and kills toward an assassin upgrade.",
+    "image": "https://statz.gg/images/predecessor/item-images/Assassin-Crest.webp"
+  },
+  {
+    "id": "astral-catalyst",
+    "name": "Astral Catalyst",
+    "tier": "complete",
+    "cost": 2950,
+    "builds": ["mage"],
+    "tags": ["magical", "mana", "haste", "antiShield", "burst"],
+    "hint": "Hit shields harder and shorten your ultimate cooldown on takedowns.",
+    "image": "https://statz.gg/images/predecessor/item-images/Astral-Catalyst.webp"
+  },
+  {
+    "id": "augmentation",
+    "name": "Augmentation",
+    "tier": "complete",
+    "cost": 3100,
+    "builds": ["fighter"],
+    "tags": ["physical", "attacks", "health", "haste", "onHit", "burst"],
+    "hint": "Follow a spell with an empowered basic attack.",
+    "image": "https://statz.gg/images/predecessor/item-images/Augmentation.webp"
+  },
+  {
+    "id": "azure-core",
+    "name": "Azure Core",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["mage"],
+    "tags": ["magical", "mana", "haste", "shield", "scaling"],
+    "hint": "Stack mana by farming and gain a shield when health gets low.",
+    "image": "https://statz.gg/images/predecessor/item-images/Azure-Core.webp"
+  },
+  {
+    "id": "banded-emerald",
+    "name": "Banded Emerald",
+    "tier": "component",
+    "cost": 850,
+    "builds": ["tank", "fighter"],
+    "tags": ["health"],
+    "hint": "Increase maximum health.",
+    "image": "https://statz.gg/images/predecessor/item-images/Banded-Emerald.webp"
+  },
+  {
+    "id": "bandits-toll",
+    "name": "Bandit's Toll",
+    "tier": "complete",
+    "cost": 2750,
+    "builds": ["marksman", "fighter"],
+    "tags": ["attacks", "health", "heal", "mobile", "onHit"],
+    "hint": "Deal extra on-hit damage for each basic ability on cooldown.",
+    "image": "https://statz.gg/images/predecessor/item-images/Bandit%27s-Toll.webp"
+  },
+  {
+    "id": "barbaric-cleaver",
+    "name": "Barbaric Cleaver",
+    "tier": "component",
+    "cost": 1200,
+    "builds": ["fighter", "assassin"],
+    "tags": ["physical", "attacks"],
+    "hint": "Hit nearby targets with cleaving attacks.",
+    "image": "https://statz.gg/images/predecessor/item-images/Barbaric-Cleaver.webp"
+  },
+  {
+    "id": "barbed-pauldron",
+    "name": "Barbed Pauldron",
+    "tier": "component",
+    "cost": 1000,
+    "builds": ["tank"],
+    "tags": ["armor", "antiAttack"],
+    "hint": "Reduce the attack speed of heroes who hit you.",
+    "image": "https://statz.gg/images/predecessor/item-images/Barbed-Pauldron.webp"
+  },
+  {
+    "id": "basilisk",
+    "name": "Basilisk",
+    "tier": "complete",
+    "cost": 3050,
+    "builds": ["fighter"],
+    "tags": ["physical", "health", "haste", "shred", "mobile"],
+    "hint": "Repeated hits strip physical armor for your whole team.",
+    "image": "https://statz.gg/images/predecessor/item-images/Basilisk.webp"
+  },
+  {
+    "id": "berserkers-axe",
+    "name": "Berserker's Axe",
+    "tier": "complete",
+    "cost": 3050,
+    "builds": ["fighter"],
+    "tags": ["physical", "health", "haste", "mobile", "dive", "cc"],
+    "hint": "After a dash or leap, hit a basic attack to slow the target.",
+    "image": "https://statz.gg/images/predecessor/item-images/Berserker%27s-Axe.webp"
+  },
+  {
+    "id": "blood-tome",
+    "name": "Blood Tome",
+    "tier": "component",
+    "cost": 900,
+    "builds": ["mage"],
+    "tags": ["magical", "heal"],
+    "hint": "Recover health by dealing magic damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Blood-Tome.webp"
+  },
+  {
+    "id": "bloodletter",
+    "name": "Bloodletter",
+    "tier": "component",
+    "cost": 1200,
+    "builds": ["fighter", "assassin"],
+    "tags": ["physical", "heal"],
+    "hint": "Gain physical power and omnivamp.",
+    "image": "https://statz.gg/images/predecessor/item-images/Bloodletter.webp"
+  },
+  {
+    "id": "brimstone",
+    "name": "Brimstone",
+    "tier": "component",
+    "cost": 1000,
+    "builds": ["tank"],
+    "tags": ["health"],
+    "hint": "Burn enemies around you.",
+    "image": "https://statz.gg/images/predecessor/item-images/Brimstone.webp"
+  },
+  {
+    "id": "brutallax",
+    "name": "Brutallax",
+    "tier": "crest",
+    "builds": ["fighter"],
+    "tags": ["physical", "health", "heal", "cleanse", "tenacity"],
+    "hint": "Clear debuffs, then keep attacking to extend tenacity.",
+    "image": "https://statz.gg/images/predecessor/item-images/Brutallax.webp"
+  },
+  {
+    "id": "catalytic-drive",
+    "name": "Catalytic Drive",
+    "tier": "complete",
+    "cost": 2900,
+    "builds": ["tank"],
+    "tags": ["health", "magicResist", "defense", "haste", "heal", "scaling"],
+    "hint": "Execute minions or small monsters to heal and grow into Cybernetic Drive.",
+    "image": "https://statz.gg/images/predecessor/item-images/Catalytic-Drive.webp"
+  },
+  {
+    "id": "caustica",
+    "name": "Caustica",
+    "tier": "complete",
+    "cost": 2900,
+    "builds": ["mage"],
+    "tags": ["magical", "mana", "magicPen"],
+    "hint": "Ignore a share of magic armor and punish resistance stacking.",
+    "image": "https://statz.gg/images/predecessor/item-images/Caustica.webp"
+  },
+  {
+    "id": "cerulean-stone",
+    "name": "Cerulean Stone",
+    "tier": "component",
+    "cost": 1000,
+    "builds": ["tank", "enchanter"],
+    "tags": ["armor", "mana"],
+    "hint": "Regenerate mana and resist physical damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Cerulean-Stone.webp"
+  },
+  {
+    "id": "champion-crest",
+    "name": "Champion Crest",
+    "tier": "crest",
+    "builds": ["fighter"],
+    "tags": ["physical", "health", "heal"],
+    "hint": "Trade damage and farm toward a fighter upgrade.",
+    "image": "https://statz.gg/images/predecessor/item-images/Champion-Crest.webp"
+  },
+  {
+    "id": "chaotic-core",
+    "name": "Chaotic Core",
+    "tier": "component",
+    "cost": 1100,
+    "builds": ["mage"],
+    "tags": ["magical", "health"],
+    "hint": "Combine magic power and health.",
+    "image": "https://statz.gg/images/predecessor/item-images/Chaotic-Core.webp"
+  },
+  {
+    "id": "chronomatic-wand",
+    "name": "Chronomatic Wand",
+    "tier": "component",
+    "cost": 1000,
+    "builds": ["mage"],
+    "tags": ["magical", "haste"],
+    "hint": "Increase magic power and shorten cooldowns.",
+    "image": "https://statz.gg/images/predecessor/item-images/Chronomatic-Wand.webp"
+  },
+  {
+    "id": "citadel",
+    "name": "Citadel",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["fighter", "tank"],
+    "tags": ["physical", "health", "armor", "shred"],
+    "hint": "Stand near enemies to lower their physical armor and raise yours.",
+    "image": "https://statz.gg/images/predecessor/item-images/Citadel.webp"
+  },
+  {
+    "id": "claw-of-hermes",
+    "name": "Claw Of Hermes",
+    "tier": "complete",
+    "cost": 2900,
+    "builds": ["mage"],
+    "tags": ["magical", "health", "defense", "mana", "attacks"],
+    "hint": "Drain mana with basic attacks and punish low mana with spells.",
+    "image": "https://statz.gg/images/predecessor/item-images/Claw-Of-Hermes.webp"
+  },
+  {
+    "id": "claymore",
+    "name": "Claymore",
+    "tier": "component",
+    "cost": 1250,
+    "builds": ["marksman"],
+    "tags": ["physical", "crit"],
+    "hint": "Boost physical power and critical strike chance.",
+    "image": "https://statz.gg/images/predecessor/item-images/Claymore.webp"
+  },
+  {
+    "id": "codex",
+    "name": "Codex",
+    "tier": "component",
+    "cost": 350,
+    "builds": ["mage", "enchanter"],
+    "tags": ["magical"],
+    "hint": "Basic magic power.",
+    "image": "https://statz.gg/images/predecessor/item-images/Codex.webp"
+  },
+  {
+    "id": "combustion",
+    "name": "Combustion",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["mage"],
+    "tags": ["magical", "mana", "burst", "poke"],
+    "hint": "Hit clustered enemies with explosive spell damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Combustion.webp"
+  },
+  {
+    "id": "composite-bow",
+    "name": "Composite Bow",
+    "tier": "component",
+    "cost": 850,
+    "builds": ["marksman"],
+    "tags": ["attacks", "onHit"],
+    "hint": "Land faster attacks with extra on-hit damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Composite-Bow.webp"
+  },
+  {
+    "id": "consort-crest",
+    "name": "Consort Crest",
+    "tier": "crest",
+    "builds": ["enchanter"],
+    "tags": ["health", "mana", "poke"],
+    "hint": "Damage enemies near an ally to gain gold and progress your crest.",
+    "image": "https://statz.gg/images/predecessor/item-images/Consort-Crest.webp"
+  },
+  {
+    "id": "crescelia",
+    "name": "Crescelia",
+    "tier": "complete",
+    "cost": 2300,
+    "builds": ["enchanter"],
+    "tags": ["magical", "mana", "haste", "onHit"],
+    "hint": "Weave attacks after spells to earn extra gold from hitting heroes.",
+    "image": "https://statz.gg/images/predecessor/item-images/Crescelia.webp"
+  },
+  {
+    "id": "crimson-edge",
+    "name": "Crimson Edge",
+    "tier": "component",
+    "cost": 800,
+    "builds": ["marksman", "fighter"],
+    "tags": ["physical", "heal"],
+    "hint": "Add physical power and steal health on attacks.",
+    "image": "https://statz.gg/images/predecessor/item-images/Crimson-Edge.webp"
+  },
+  {
+    "id": "crossbow",
+    "name": "Crossbow",
+    "tier": "component",
+    "cost": 450,
+    "builds": ["marksman"],
+    "tags": ["crit"],
+    "hint": "Increase critical strike chance.",
+    "image": "https://statz.gg/images/predecessor/item-images/Crossbow.webp"
+  },
+  {
+    "id": "crystal-tear",
+    "name": "Crystal Tear",
+    "tier": "complete",
+    "cost": 2400,
+    "builds": ["enchanter"],
+    "tags": ["magical", "haste", "mana"],
+    "hint": "Healing or shielding a teammate grants both of you spell power and haste.",
+    "image": "https://statz.gg/images/predecessor/item-images/Crystal-Tear.webp"
+  },
+  {
+    "id": "crystalline-cuirass",
+    "name": "Crystalline Cuirass",
+    "tier": "complete",
+    "cost": 3100,
+    "builds": ["tank"],
+    "tags": ["health", "magicResist", "mobile", "defense"],
+    "hint": "Repeated magic hits build resistance and eventually grant speed.",
+    "image": "https://statz.gg/images/predecessor/item-images/Crystalline-Cuirass.webp"
+  },
+  {
+    "id": "cursed-ring",
+    "name": "Cursed Ring",
+    "tier": "complete",
+    "cost": 2900,
+    "builds": ["marksman"],
+    "tags": ["physical", "magical", "attacks"],
+    "hint": "Trade basic attack damage for attack speed and a higher cap. Only one cursed item fits.",
+    "image": "https://statz.gg/images/predecessor/item-images/Cursed-Ring.webp",
+    "group": "cursed"
+  },
+  {
+    "id": "cursed-scroll",
+    "name": "Cursed Scroll",
+    "tier": "complete",
+    "cost": 3150,
+    "builds": ["tank", "fighter"],
+    "tags": ["attacks", "armor", "magicResist", "defense", "onHit"],
+    "hint": "Trade health for extra damage and faster attacks. Only one cursed item fits.",
+    "image": "https://statz.gg/images/predecessor/item-images/Cursed-Scroll.webp",
+    "group": "cursed"
+  },
+  {
+    "id": "cybernetic-drive",
+    "name": "Cybernetic Drive",
+    "tier": "complete",
+    "builds": ["tank"],
+    "tags": ["health", "magicResist", "defense", "haste", "heal", "armor"],
+    "hint": "Gain both armor types and sustain from executing minions or small monsters.",
+    "image": "https://statz.gg/images/predecessor/item-images/Cybernetic-Drive.webp",
+    "evolvesFrom": "catalytic-drive"
+  },
+  {
+    "id": "dawnstar",
+    "name": "Dawnstar",
+    "tier": "complete",
+    "cost": 2300,
+    "builds": ["tank", "enchanter"],
+    "tags": ["health", "defense", "armor", "haste", "peel"],
+    "hint": "Weaken an enemy’s damage by attacking or immobilizing them.",
+    "image": "https://statz.gg/images/predecessor/item-images/Dawnstar.webp"
+  },
+  {
+    "id": "deathstalker",
+    "name": "Deathstalker",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["assassin"],
+    "tags": ["physical", "attacks", "shred"],
+    "hint": "Land repeated basic attacks to strip physical armor.",
+    "image": "https://statz.gg/images/predecessor/item-images/Deathstalker.webp"
+  },
+  {
+    "id": "demolisher",
+    "name": "Demolisher",
+    "tier": "complete",
+    "cost": 3100,
+    "builds": ["marksman"],
+    "tags": ["physical", "crit", "physicalPen"],
+    "hint": "Bypass physical armor and ignore extra bonus armor with basics and crits.",
+    "image": "https://statz.gg/images/predecessor/item-images/Demolisher.webp"
+  },
+  {
+    "id": "demon-edge",
+    "name": "Demon Edge",
+    "tier": "complete",
+    "cost": 2900,
+    "builds": ["assassin", "fighter"],
+    "tags": ["physical", "health", "haste", "antiShield", "mobile"],
+    "hint": "Strike shields harder and gain speed when you do.",
+    "image": "https://statz.gg/images/predecessor/item-images/Demon-Edge.webp"
+  },
+  {
+    "id": "devotion",
+    "name": "Devotion",
+    "tier": "complete",
+    "cost": 2550,
+    "builds": ["enchanter"],
+    "tags": ["magical", "magicResist", "mana", "peel", "defense"],
+    "hint": "Resist heavy magic hits and improve heals and shields on wounded allies.",
+    "image": "https://statz.gg/images/predecessor/item-images/Devotion.webp"
+  },
+  {
+    "id": "diffusal-cane",
+    "name": "Diffusal Cane",
+    "tier": "component",
+    "cost": 1200,
+    "builds": ["mage"],
+    "tags": ["magical"],
+    "hint": "Gain magic power and penetration.",
+    "image": "https://statz.gg/images/predecessor/item-images/Diffusal-Cane.webp"
+  },
+  {
+    "id": "divine-pouch",
+    "name": "Divine Pouch",
+    "tier": "component",
+    "cost": 800,
+    "builds": ["enchanter"],
+    "tags": ["health"],
+    "hint": "Strengthen heals and shields while building health.",
+    "image": "https://www.predbuilds.com/images/items/divine-pouch.webp"
+  },
+  {
+    "id": "divine-wreath",
+    "name": "Divine Wreath",
+    "tier": "component",
+    "cost": 800,
+    "builds": ["enchanter"],
+    "tags": ["magical"],
+    "hint": "Strengthen heals and shields.",
+    "image": "https://statz.gg/images/predecessor/item-images/Divine-Wreath.webp"
+  },
+  {
+    "id": "draconum",
+    "name": "Draconum",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["fighter"],
+    "tags": ["physical", "armor", "haste", "heal"],
+    "hint": "Stack healing bonuses while fighting and recover health on takedowns.",
+    "image": "https://statz.gg/images/predecessor/item-images/Draconum.webp"
+  },
+  {
+    "id": "dread",
+    "name": "Dread",
+    "tier": "complete",
+    "cost": 2900,
+    "builds": ["assassin"],
+    "tags": ["physical", "magicResist", "defense"],
+    "hint": "Soften the opening burst of magic damage after a break in combat.",
+    "image": "https://statz.gg/images/predecessor/item-images/Dread.webp"
+  },
+  {
+    "id": "dreambinder",
+    "name": "Dreambinder",
+    "tier": "complete",
+    "cost": 2650,
+    "builds": ["mage"],
+    "tags": ["magical", "health", "cc", "peel"],
+    "hint": "Slow enemies with spell damage to keep them in reach.",
+    "image": "https://statz.gg/images/predecessor/item-images/Dreambinder.webp"
+  },
+  {
+    "id": "dusk-stave",
+    "name": "Dusk Stave",
+    "tier": "component",
+    "cost": 1250,
+    "builds": ["mage"],
+    "tags": ["magical", "mana"],
+    "hint": "Increase magic power and maximum mana.",
+    "image": "https://statz.gg/images/predecessor/item-images/Dusk-Stave.webp"
+  },
+  {
+    "id": "dust-devil",
+    "name": "Dust Devil",
+    "tier": "complete",
+    "cost": 2950,
+    "builds": ["marksman"],
+    "tags": ["physical", "attacks", "crit", "mobile"],
+    "hint": "Stack attack speed on hero hits, then gain movement speed.",
+    "image": "https://statz.gg/images/predecessor/item-images/Dust-Devil.webp"
+  },
+  {
+    "id": "dynamo",
+    "name": "Dynamo",
+    "tier": "complete",
+    "cost": 2400,
+    "builds": ["tank", "enchanter"],
+    "tags": ["health", "armor", "haste", "engage", "burst"],
+    "hint": "Immobilize an enemy to increase damage against them.",
+    "image": "https://statz.gg/images/predecessor/item-images/Dynamo.webp"
+  },
+  {
+    "id": "earthshaker",
+    "name": "Earthshaker",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["fighter"],
+    "tags": ["physical", "health", "haste", "scaling"],
+    "hint": "Ramp up ability damage by staying in combat.",
+    "image": "https://statz.gg/images/predecessor/item-images/Earthshaker.webp"
+  },
+  {
+    "id": "echelon-cloak",
+    "name": "Echelon Cloak",
+    "tier": "complete",
+    "cost": 2800,
+    "builds": ["assassin", "fighter"],
+    "tags": ["physical", "attacks", "health", "haste", "burst", "heal"],
+    "hint": "Stand still to camouflage, regenerate and set up an ambush.",
+    "image": "https://statz.gg/images/predecessor/item-images/Echelon-Cloak.webp"
+  },
+  {
+    "id": "elafrost",
+    "name": "Elafrost",
+    "tier": "complete",
+    "cost": 2900,
+    "builds": ["tank"],
+    "tags": ["health", "armor", "mana", "haste", "onHit", "cc", "peel"],
+    "hint": "Weave attacks between abilities to slow nearby enemies.",
+    "image": "https://statz.gg/images/predecessor/item-images/Elafrost.webp"
+  },
+  {
+    "id": "elysia",
+    "name": "Elysia",
+    "tier": "complete",
+    "cost": 2300,
+    "builds": ["enchanter"],
+    "tags": ["magical", "mana", "haste"],
+    "hint": "Cast your ultimate more often and recover basic abilities faster afterward.",
+    "image": "https://statz.gg/images/predecessor/item-images/Elysia.webp"
+  },
+  {
+    "id": "energy-stream",
+    "name": "Energy Stream",
+    "tier": "component",
+    "cost": 350,
+    "builds": ["enchanter", "mage"],
+    "tags": ["mana"],
+    "hint": "Recover mana over time.",
+    "image": "https://statz.gg/images/predecessor/item-images/Energy-Stream.webp"
+  },
+  {
+    "id": "enras-blessing",
+    "name": "Enra's Blessing",
+    "tier": "complete",
+    "cost": 2400,
+    "builds": ["enchanter"],
+    "tags": ["magical", "health", "mana", "haste", "shield", "peel"],
+    "hint": "Shield nearby allies when they are immobilized.",
+    "image": "https://statz.gg/images/predecessor/item-images/Enra%27s-Blessing.webp"
+  },
+  {
+    "id": "entropy",
+    "name": "Entropy",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["mage"],
+    "tags": ["magical", "haste", "poke"],
+    "hint": "Repeated spell hits add extra damage to each target.",
+    "image": "https://statz.gg/images/predecessor/item-images/Entropy.webp"
+  },
+  {
+    "id": "envy",
+    "name": "Envy",
+    "tier": "complete",
+    "cost": 2900,
+    "builds": ["assassin"],
+    "tags": ["physical", "mana", "dive", "cc", "burst", "crit"],
+    "hint": "Dash, leap or leave camouflage to land a silencing crit.",
+    "image": "https://statz.gg/images/predecessor/item-images/Envy.webp"
+  },
+  {
+    "id": "epoch",
+    "name": "Epoch",
+    "tier": "crest",
+    "builds": ["mage"],
+    "tags": ["magical", "mana", "haste", "defense"],
+    "hint": "Time stasis to dodge a burst of damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Epoch.webp"
+  },
+  {
+    "id": "equinox",
+    "name": "Equinox",
+    "tier": "complete",
+    "cost": 2950,
+    "builds": ["marksman"],
+    "tags": ["physical", "attacks", "crit", "tenacity", "shield", "defense"],
+    "hint": "Gain a shield at low health to help survive a dive.",
+    "image": "https://statz.gg/images/predecessor/item-images/Equinox.webp"
+  },
+  {
+    "id": "essence-ring",
+    "name": "Essence Ring",
+    "tier": "component",
+    "cost": 900,
+    "builds": ["enchanter", "mage"],
+    "tags": ["mana", "haste"],
+    "hint": "Regenerate mana and shorten cooldowns.",
+    "image": "https://statz.gg/images/predecessor/item-images/Essence-Ring.webp"
+  },
+  {
+    "id": "everbloom",
+    "name": "Everbloom",
+    "tier": "complete",
+    "cost": 2450,
+    "builds": ["enchanter"],
+    "tags": ["magical", "health", "peel", "defense"],
+    "hint": "Add tenacity and damage reduction to allied heals and shields.",
+    "image": "https://statz.gg/images/predecessor/item-images/Everbloom.webp"
+  },
+  {
+    "id": "eviscerator",
+    "name": "Eviscerator",
+    "tier": "crest",
+    "builds": ["marksman"],
+    "tags": ["physical", "attacks", "heal", "onHit"],
+    "hint": "Gain attack speed, omnivamp and bonus on-hit damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Eviscerator.webp"
+  },
+  {
+    "id": "exodus",
+    "name": "Exodus",
+    "tier": "crest",
+    "builds": ["marksman"],
+    "tags": ["physical", "attacks", "heal", "cc", "peel"],
+    "hint": "Knock enemies away and punish them with a follow-up shot.",
+    "image": "https://statz.gg/images/predecessor/item-images/Exodus.webp"
+  },
+  {
+    "id": "fire-blossom",
+    "name": "Fire Blossom",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["tank"],
+    "tags": ["health", "armor", "scaling"],
+    "hint": "Burn nearby enemies for increasing damage while they stay close.",
+    "image": "https://statz.gg/images/predecessor/item-images/Fire-Blossom.webp"
+  },
+  {
+    "id": "fist-of-razuul",
+    "name": "Fist Of Razuul",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["tank"],
+    "tags": ["health", "haste", "heal", "attacks"],
+    "hint": "Stay in combat to charge a hit that restores health.",
+    "image": "https://statz.gg/images/predecessor/item-images/Fist-Of-Razuul.webp"
+  },
+  {
+    "id": "florescence",
+    "name": "Florescence",
+    "tier": "crest",
+    "builds": ["tank", "enchanter"],
+    "tags": ["health", "defense", "mobile"],
+    "hint": "Plant a mushroom that heroes can use as a jump pad.",
+    "image": "https://statz.gg/images/predecessor/item-images/Florescence.webp"
+  },
+  {
+    "id": "flux-matrix",
+    "name": "Flux Matrix",
+    "tier": "complete",
+    "cost": 2800,
+    "builds": ["tank"],
+    "tags": ["health", "magicResist", "haste", "engage"],
+    "hint": "Make nearby enemies take more magic damage and lose tenacity.",
+    "image": "https://statz.gg/images/predecessor/item-images/Flux-Matrix.webp"
+  },
+  {
+    "id": "forticus",
+    "name": "Forticus",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["tank"],
+    "tags": ["health", "armor", "tenacity", "shield", "mobile"],
+    "hint": "Gain a shield when hit and grow faster and tougher in combat.",
+    "image": "https://statz.gg/images/predecessor/item-images/Forticus.webp"
+  },
+  {
+    "id": "fortified-mantle",
+    "name": "Fortified Mantle",
+    "tier": "component",
+    "cost": 1300,
+    "builds": ["fighter"],
+    "tags": ["physical", "armor"],
+    "hint": "Improve physical damage and armor.",
+    "image": "https://statz.gg/images/predecessor/item-images/Fortified-Mantle.webp"
+  },
+  {
+    "id": "frosted-lure",
+    "name": "Frosted Lure",
+    "tier": "complete",
+    "cost": 2350,
+    "builds": ["tank", "enchanter"],
+    "tags": ["health", "armor", "haste", "shield", "cc", "peel"],
+    "hint": "Stay close to slow enemies and earn a shield.",
+    "image": "https://statz.gg/images/predecessor/item-images/Frosted-Lure.webp"
+  },
+  {
+    "id": "frostguard",
+    "name": "Frostguard",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["tank", "fighter"],
+    "tags": ["health", "armor", "magicResist", "antiAttack"],
+    "hint": "Slow the attack speed of nearby heroes and enemies hitting you.",
+    "image": "https://statz.gg/images/predecessor/item-images/Frostguard.webp"
+  },
+  {
+    "id": "gaia-greaves",
+    "name": "Gaia Greaves",
+    "tier": "complete",
+    "cost": 2600,
+    "builds": ["fighter", "tank"],
+    "tags": ["health", "armor", "haste", "mobile"],
+    "hint": "Build speed while moving, then spend it on a stronger attack.",
+    "image": "https://statz.gg/images/predecessor/item-images/Gaia-Greaves.webp"
+  },
+  {
+    "id": "galaxy-greaves",
+    "name": "Galaxy Greaves",
+    "tier": "complete",
+    "cost": 2350,
+    "builds": ["tank", "enchanter"],
+    "tags": ["armor", "magicResist", "mana", "haste", "mobile"],
+    "hint": "Charge a high jump while moving and roam faster between fights.",
+    "image": "https://statz.gg/images/predecessor/item-images/Galaxy-Greaves.webp"
+  },
+  {
+    "id": "gamma-gloop",
+    "name": "Gamma Gloop",
+    "tier": "crest",
+    "builds": ["tank"],
+    "tags": ["health", "armor", "magicResist", "cc", "peel"],
+    "hint": "Ground nearby enemies and leave a slowing field.",
+    "image": "https://statz.gg/images/predecessor/item-images/Gamma-Gloop.webp"
+  },
+  {
+    "id": "gaussian-greaves",
+    "name": "Gaussian Greaves",
+    "tier": "complete",
+    "cost": 2900,
+    "builds": ["mage"],
+    "tags": ["magical", "health", "armor", "haste", "mobile", "cc"],
+    "hint": "Double jump and slow enemies when you land.",
+    "image": "https://statz.gg/images/predecessor/item-images/Gaussian-Greaves.webp"
+  },
+  {
+    "id": "giants-ring",
+    "name": "Giant's Ring",
+    "tier": "complete",
+    "cost": 2900,
+    "builds": ["tank"],
+    "tags": ["health", "armor", "haste", "antiAttack", "defense"],
+    "hint": "Enemy basic attacks shorten your cooldowns. Cast your ultimate to take less damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Giant%27s-Ring.webp"
+  },
+  {
+    "id": "gilded-pendant",
+    "name": "Gilded Pendant",
+    "tier": "component",
+    "cost": 1000,
+    "builds": ["tank"],
+    "tags": ["armor", "haste"],
+    "hint": "Cast more often and resist physical damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Gilded-Pendant.webp"
+  },
+  {
+    "id": "golems-gift",
+    "name": "Golem's Gift",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["mage"],
+    "tags": ["magical", "armor", "mana", "haste", "defense"],
+    "hint": "Restore physical armor and magic power by casting between incoming hits.",
+    "image": "https://statz.gg/images/predecessor/item-images/Golem%27s-Gift.webp"
+  },
+  {
+    "id": "goliath-crest",
+    "name": "Goliath Crest",
+    "tier": "crest",
+    "builds": ["tank"],
+    "tags": ["health", "armor", "magicResist", "heal"],
+    "hint": "Take damage or farm to restore health toward a tank upgrade.",
+    "image": "https://statz.gg/images/predecessor/item-images/Goliath-Crest.webp"
+  },
+  {
+    "id": "gravitum",
+    "name": "Gravitum",
+    "tier": "crest",
+    "builds": ["fighter"],
+    "tags": ["physical", "health", "heal", "cc"],
+    "hint": "Land a long-range projectile to ground the first enemy hero.",
+    "image": "https://statz.gg/images/predecessor/item-images/Gravitum.webp"
+  },
+  {
+    "id": "greatsword",
+    "name": "Greatsword",
+    "tier": "component",
+    "cost": 1200,
+    "builds": ["marksman", "fighter", "assassin"],
+    "tags": ["physical"],
+    "hint": "A large physical power component.",
+    "image": "https://statz.gg/images/predecessor/item-images/Greatsword.webp"
+  },
+  {
+    "id": "guardian-crest",
+    "name": "Guardian Crest",
+    "tier": "crest",
+    "builds": ["tank", "enchanter"],
+    "tags": ["health", "defense", "heal"],
+    "hint": "Trade near an ally to restore health and earn support gold.",
+    "image": "https://statz.gg/images/predecessor/item-images/Guardian-Crest.webp"
+  },
+  {
+    "id": "helix-treads",
+    "name": "Helix Treads",
+    "tier": "complete",
+    "cost": 2900,
+    "builds": ["assassin", "fighter"],
+    "tags": ["physical", "haste", "mobile", "dive"],
+    "hint": "Dash, leap or teleport with a basic ability to reclaim cooldown and gain penetration.",
+    "image": "https://statz.gg/images/predecessor/item-images/Helix-Treads.webp"
+  },
+  {
+    "id": "heretics-blade",
+    "name": "Heretic's Blade",
+    "tier": "complete",
+    "cost": 2900,
+    "builds": ["fighter", "marksman"],
+    "tags": ["attacks", "armor", "haste", "onHit", "cc"],
+    "hint": "Punish slowed or immobilized targets and slow with attacks after your ultimate.",
+    "image": "https://statz.gg/images/predecessor/item-images/Heretic%27s-Blade.webp"
+  },
+  {
+    "id": "heroic-guard",
+    "name": "Heroic Guard",
+    "tier": "component",
+    "cost": 900,
+    "builds": ["tank", "fighter"],
+    "tags": ["magicResist", "tenacity"],
+    "hint": "Build tenacity and resist magic damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Heroic-Guard.webp"
+  },
+  {
+    "id": "hexbound-bracers",
+    "name": "Hexbound Bracers",
+    "tier": "complete",
+    "cost": 2450,
+    "builds": ["tank", "enchanter"],
+    "tags": ["health", "mana", "haste", "antiAttack", "defense"],
+    "hint": "Reduce incoming basic attack damage and recover mana when hit.",
+    "image": "https://statz.gg/images/predecessor/item-images/Hexbound-Bracers.webp"
+  },
+  {
+    "id": "honed-kris",
+    "name": "Honed Kris",
+    "tier": "component",
+    "cost": 1000,
+    "builds": ["assassin"],
+    "tags": ["physical"],
+    "hint": "Add physical power and penetration.",
+    "image": "https://statz.gg/images/predecessor/item-images/Honed-Kris.webp"
+  },
+  {
+    "id": "horned-plate",
+    "name": "Horned Plate",
+    "tier": "component",
+    "cost": 850,
+    "builds": ["tank"],
+    "tags": ["armor", "antiheal"],
+    "hint": "Cut healing when basic attackers hit you.",
+    "image": "https://statz.gg/images/predecessor/item-images/Horned-Plate.webp"
+  },
+  {
+    "id": "iceskorn-talons",
+    "name": "Iceskorn Talons",
+    "tier": "crest",
+    "builds": ["fighter"],
+    "tags": ["physical", "health", "heal", "cc", "mobile"],
+    "hint": "Slow enemies on ice while speeding up and empowering allies.",
+    "image": "https://statz.gg/images/predecessor/item-images/Iceskorn-Talons.webp"
+  },
+  {
+    "id": "imbued-amulet",
+    "name": "Imbued Amulet",
+    "tier": "component",
+    "cost": 900,
+    "builds": ["tank", "enchanter", "mage"],
+    "tags": ["health", "mana"],
+    "hint": "Increase maximum mana and health.",
+    "image": "https://www.predbuilds.com/images/items/imbued-amulet.webp"
+  },
+  {
+    "id": "imperator",
+    "name": "Imperator",
+    "tier": "complete",
+    "cost": 3400,
+    "builds": ["marksman"],
+    "tags": ["physical", "crit", "scaling"],
+    "hint": "Make critical strikes hit harder once you have crit chance.",
+    "image": "https://statz.gg/images/predecessor/item-images/Imperator.webp"
+  },
+  {
+    "id": "infernum",
+    "name": "Infernum",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["assassin", "fighter"],
+    "tags": ["physical", "mana", "haste", "antiHealth"],
+    "hint": "Ignite targets for a share of max health, scaling with bonus armor.",
+    "image": "https://statz.gg/images/predecessor/item-images/Infernum.webp"
+  },
+  {
+    "id": "infused-bracers",
+    "name": "Infused Bracers",
+    "tier": "component",
+    "cost": 450,
+    "builds": ["marksman", "fighter"],
+    "tags": ["physical", "magical"],
+    "hint": "Bypass some of both armor types.",
+    "image": "https://mobastats.com/api/item-image/infused-bracers?w=128"
+  },
+  {
+    "id": "inquisition",
+    "name": "Inquisition",
+    "tier": "complete",
+    "cost": 2900,
+    "builds": ["tank"],
+    "tags": ["health", "mana", "magicResist", "haste", "poke"],
+    "hint": "Cast abilities to send out damaging waves that hit monsters harder.",
+    "image": "https://statz.gg/images/predecessor/item-images/Inquisition.webp"
+  },
+  {
+    "id": "ironwood-warbow",
+    "name": "Ironwood Warbow",
+    "tier": "component",
+    "cost": 1350,
+    "builds": ["marksman", "fighter"],
+    "tags": ["physical", "attacks"],
+    "hint": "Build physical power and attack speed.",
+    "image": "https://statz.gg/images/predecessor/item-images/Ironwood-Warbow.webp"
+  },
+  {
+    "id": "judgement",
+    "name": "Judgement",
+    "tier": "crest",
+    "builds": ["fighter"],
+    "tags": ["physical", "health", "heal"],
+    "hint": "Cleave nearby enemies and recover health for each hero struck.",
+    "image": "https://statz.gg/images/predecessor/item-images/Judgement.webp"
+  },
+  {
+    "id": "keeper-crest",
+    "name": "Keeper Crest",
+    "tier": "crest",
+    "builds": ["enchanter"],
+    "tags": ["health", "mana", "poke"],
+    "hint": "Spend charges near an ally for bonus damage and gold.",
+    "image": "https://statz.gg/images/predecessor/item-images/Keeper-Crest.webp"
+  },
+  {
+    "id": "kingsbane",
+    "name": "Kingsbane",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["marksman", "fighter"],
+    "tags": ["attacks", "haste", "onHit", "scaling"],
+    "hint": "Keep landing attacks on heroes to build on-hit damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Kingsbane.webp"
+  },
+  {
+    "id": "leafsong",
+    "name": "Leafsong",
+    "tier": "crest",
+    "builds": ["tank", "enchanter"],
+    "tags": ["health", "defense", "mobile", "peel"],
+    "hint": "Speed up allies and grant immunity to slows.",
+    "image": "https://statz.gg/images/predecessor/item-images/Leafsong.webp"
+  },
+  {
+    "id": "leather-tunic",
+    "name": "Leather Tunic",
+    "tier": "component",
+    "cost": 1300,
+    "builds": ["tank", "fighter"],
+    "tags": ["armor", "magicResist"],
+    "hint": "Build both types of armor.",
+    "image": "https://statz.gg/images/predecessor/item-images/Leather-Tunic.webp"
+  },
+  {
+    "id": "legacy",
+    "name": "Legacy",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["fighter"],
+    "tags": ["physical", "health", "magicResist", "tenacity", "cleanse", "defense"],
+    "hint": "Cleanse control and gain temporary immunity at low health.",
+    "image": "https://statz.gg/images/predecessor/item-images/Legacy.webp"
+  },
+  {
+    "id": "liberator",
+    "name": "Liberator",
+    "tier": "crest",
+    "builds": ["marksman"],
+    "tags": ["physical", "attacks", "heal", "cleanse", "shield"],
+    "hint": "Clear debuffs and gain a short shield.",
+    "image": "https://statz.gg/images/predecessor/item-images/Liberator.webp"
+  },
+  {
+    "id": "life-ring",
+    "name": "Life Ring",
+    "tier": "component",
+    "cost": 900,
+    "builds": ["tank"],
+    "tags": ["defense", "armor"],
+    "hint": "Recover health and resist physical damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Life-Ring.webp"
+  },
+  {
+    "id": "life-stream",
+    "name": "Life Stream",
+    "tier": "component",
+    "cost": 350,
+    "builds": ["tank", "fighter"],
+    "tags": ["defense"],
+    "hint": "Regenerate health between trades.",
+    "image": "https://statz.gg/images/predecessor/item-images/Life-Stream.webp"
+  },
+  {
+    "id": "lifebinder",
+    "name": "Lifebinder",
+    "tier": "complete",
+    "cost": 2800,
+    "builds": ["mage"],
+    "tags": ["magical", "heal", "haste", "scaling"],
+    "hint": "Gain more magic lifesteal and power as health falls.",
+    "image": "https://statz.gg/images/predecessor/item-images/Lifebinder.webp"
+  },
+  {
+    "id": "lifecore",
+    "name": "Lifecore",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["mage", "enchanter"],
+    "tags": ["magical", "mana", "haste", "peel", "heal", "allyHeal"],
+    "hint": "Damage enemies to heal the most wounded ally in reach.",
+    "image": "https://statz.gg/images/predecessor/item-images/Lifecore.webp"
+  },
+  {
+    "id": "lightning-hawk",
+    "name": "Lightning Hawk",
+    "tier": "complete",
+    "cost": 3100,
+    "builds": ["marksman"],
+    "tags": ["physical", "attacks", "crit", "cc", "onHit"],
+    "hint": "Move and attack to charge a slowing shot.",
+    "image": "https://statz.gg/images/predecessor/item-images/Lightning-Hawk.webp"
+  },
+  {
+    "id": "loch-shawl",
+    "name": "Loch Shawl",
+    "tier": "component",
+    "cost": 850,
+    "builds": ["tank"],
+    "tags": ["magicResist", "defense", "antiheal"],
+    "hint": "Reduce healing for enemies dealing magic damage to you.",
+    "image": "https://statz.gg/images/predecessor/item-images/Loch-Shawl.webp"
+  },
+  {
+    "id": "longbow",
+    "name": "Longbow",
+    "tier": "component",
+    "cost": 350,
+    "builds": ["marksman", "fighter"],
+    "tags": ["attacks"],
+    "hint": "Improve attack speed.",
+    "image": "https://statz.gg/images/predecessor/item-images/Longbow.webp"
+  },
+  {
+    "id": "lucky-feather",
+    "name": "Lucky Feather",
+    "tier": "starter",
+    "cost": 750,
+    "builds": ["marksman", "fighter", "assassin", "mage"],
+    "tags": ["heal", "haste"],
+    "hint": "Earn extra gold from kills. This item breaks on death.",
+    "image": "https://statz.gg/images/predecessor/item-images/Lucky-Feather.webp"
+  },
+  {
+    "id": "lunaria",
+    "name": "Lunaria",
+    "tier": "complete",
+    "cost": 2450,
+    "builds": ["enchanter"],
+    "tags": ["magical", "haste", "peel", "heal", "allyHeal"],
+    "hint": "Charge extra healing by damaging heroes, then heal or shield an ally.",
+    "image": "https://statz.gg/images/predecessor/item-images/Lunaria.webp"
+  },
+  {
+    "id": "luxforge-lantern",
+    "name": "Luxforge Lantern",
+    "tier": "complete",
+    "cost": 2300,
+    "builds": ["assassin", "fighter"],
+    "tags": ["physical", "health", "haste", "mobile", "scaling"],
+    "hint": "Roam faster between fights and build power from wards and takedowns.",
+    "image": "https://www.predbuilds.com/images/items/luxforge-lantern.webp"
+  },
+  {
+    "id": "magician-crest",
+    "name": "Magician Crest",
+    "tier": "crest",
+    "builds": ["mage"],
+    "tags": ["magical", "mana", "haste"],
+    "hint": "Restore mana with spell hits and kills to earn Wizard Crest.",
+    "image": "https://statz.gg/images/predecessor/item-images/Magician-Crest.webp"
+  },
+  {
+    "id": "magnify",
+    "name": "Magnify",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["mage"],
+    "tags": ["magical", "health", "haste", "heal", "shred"],
+    "hint": "Strip magic armor with repeated spell hits.",
+    "image": "https://statz.gg/images/predecessor/item-images/Magnify.webp"
+  },
+  {
+    "id": "malady",
+    "name": "Malady",
+    "tier": "complete",
+    "cost": 2900,
+    "builds": ["assassin"],
+    "tags": ["physical", "haste", "burst", "scaling"],
+    "hint": "Explode defeated units and stack damage against low-health heroes.",
+    "image": "https://statz.gg/images/predecessor/item-images/Malady.webp"
+  },
+  {
+    "id": "manta-scythe",
+    "name": "Manta Scythe",
+    "tier": "complete",
+    "cost": 2800,
+    "builds": ["assassin", "marksman"],
+    "tags": ["physical", "attacks", "heal", "scaling"],
+    "hint": "Farm siege minions and jungle leaders for power and punish isolated targets.",
+    "image": "https://statz.gg/images/predecessor/item-images/Manta-Scythe.webp"
+  },
+  {
+    "id": "marksman-crest",
+    "name": "Marksman Crest",
+    "tier": "crest",
+    "builds": ["marksman"],
+    "tags": ["attacks", "physical", "heal"],
+    "hint": "Attack heroes or monsters and farm toward Sharpshooter Crest.",
+    "image": "https://statz.gg/images/predecessor/item-images/Marksman-Crest.webp"
+  },
+  {
+    "id": "marshal",
+    "name": "Marshal",
+    "tier": "complete",
+    "cost": 2400,
+    "builds": ["enchanter"],
+    "tags": ["magical", "mana", "haste", "attacks", "onHit"],
+    "hint": "Give nearby allies attack speed and extra on-hit damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Marshal.webp"
+  },
+  {
+    "id": "megacosm",
+    "name": "Megacosm",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["mage"],
+    "tags": ["magical", "health", "haste", "antiHealth", "poke"],
+    "hint": "Keep spells landing to burn through maximum and bonus health.",
+    "image": "https://statz.gg/images/predecessor/item-images/Megacosm.webp"
+  },
+  {
+    "id": "mesmer",
+    "name": "Mesmer",
+    "tier": "complete",
+    "cost": 2850,
+    "builds": ["assassin"],
+    "tags": ["physical", "health", "defense"],
+    "hint": "Block the next enemy ability with a spell shield.",
+    "image": "https://statz.gg/images/predecessor/item-images/Mesmer.webp"
+  },
+  {
+    "id": "mindrazor",
+    "name": "Mindrazor",
+    "tier": "complete",
+    "cost": 2900,
+    "builds": ["fighter", "assassin"],
+    "tags": ["physical", "mana", "haste", "attacks", "scaling"],
+    "hint": "Cleave nearby targets with basic attacks and turn mana into power.",
+    "image": "https://statz.gg/images/predecessor/item-images/Mindrazor.webp"
+  },
+  {
+    "id": "mistmeadow-buckler",
+    "name": "Mistmeadow Buckler",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["fighter"],
+    "tags": ["physical", "magicResist", "defense", "haste"],
+    "hint": "Spend regenerating charges to absorb magic damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Mistmeadow-Buckler.webp"
+  },
+  {
+    "id": "mutilator",
+    "name": "Mutilator",
+    "tier": "complete",
+    "cost": 3150,
+    "builds": ["fighter"],
+    "tags": ["physical", "haste", "heal", "antiHealth", "attacks"],
+    "hint": "Deal damage based on enemy max health with basics and abilities.",
+    "image": "https://statz.gg/images/predecessor/item-images/Mutilator.webp"
+  },
+  {
+    "id": "mystic-cane",
+    "name": "Mystic Cane",
+    "tier": "component",
+    "cost": 950,
+    "builds": ["enchanter", "mage"],
+    "tags": ["magical", "mana"],
+    "hint": "Add spell power and regenerate mana.",
+    "image": "https://statz.gg/images/predecessor/item-images/Mystic-Cane.webp"
+  },
+  {
+    "id": "necrosis",
+    "name": "Necrosis",
+    "tier": "complete",
+    "cost": 2900,
+    "builds": ["marksman"],
+    "tags": ["physical", "attacks", "crit", "burst", "haste"],
+    "hint": "Use your ultimate more often and increase its damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Necrosis.webp"
+  },
+  {
+    "id": "nether-shard",
+    "name": "Nether Shard",
+    "tier": "component",
+    "cost": 1100,
+    "builds": ["mage"],
+    "tags": ["magical", "haste"],
+    "hint": "Clear jungle monsters faster with spells.",
+    "image": "https://statz.gg/images/predecessor/item-images/Nether-Shard.webp"
+  },
+  {
+    "id": "nex",
+    "name": "Nex",
+    "tier": "crest",
+    "builds": ["assassin"],
+    "tags": ["physical", "haste", "burst", "cc"],
+    "hint": "Store part of your damage and release it around you with a slow.",
+    "image": "https://statz.gg/images/predecessor/item-images/Nex.webp"
+  },
+  {
+    "id": "nightfall",
+    "name": "Nightfall",
+    "tier": "complete",
+    "cost": 2900,
+    "builds": ["assassin"],
+    "tags": ["physical", "heal", "shield"],
+    "hint": "Heal through spell damage and pick up a shield after takedowns.",
+    "image": "https://statz.gg/images/predecessor/item-images/Nightfall.webp"
+  },
+  {
+    "id": "noxia",
+    "name": "Noxia",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["mage"],
+    "tags": ["magical", "haste", "antiHealth", "burst"],
+    "hint": "Chain two different abilities to deal extra max-health damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Noxia.webp"
+  },
+  {
+    "id": "nuclear-rounds",
+    "name": "Nuclear Rounds",
+    "tier": "complete",
+    "cost": 2650,
+    "builds": ["marksman"],
+    "tags": ["attacks", "crit", "haste", "burst"],
+    "hint": "Raise ability damage with your critical strike chance.",
+    "image": "https://statz.gg/images/predecessor/item-images/Nuclear-Rounds.webp"
+  },
+  {
+    "id": "nullifying-mask",
+    "name": "Nullifying Mask",
+    "tier": "component",
+    "cost": 700,
+    "builds": ["tank", "fighter"],
+    "tags": ["magicResist"],
+    "hint": "Resist magic damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Nullifying-Mask.webp"
+  },
+  {
+    "id": "nyr-warboots",
+    "name": "Nyr Warboots",
+    "tier": "crest",
+    "builds": ["tank"],
+    "tags": ["health", "armor", "magicResist", "mobile", "heal"],
+    "hint": "Sprint and recover health while repositioning.",
+    "image": "https://statz.gg/images/predecessor/item-images/Nyr-Warboots.webp"
+  },
+  {
+    "id": "oathkeeper",
+    "name": "Oathkeeper",
+    "tier": "complete",
+    "cost": 3100,
+    "builds": ["mage"],
+    "tags": ["magical", "health", "mana", "haste", "onHit", "burst"],
+    "hint": "Follow spell casts with empowered basic attacks.",
+    "image": "https://statz.gg/images/predecessor/item-images/Oathkeeper.webp"
+  },
+  {
+    "id": "obelisk",
+    "name": "Obelisk",
+    "tier": "crest",
+    "builds": ["mage"],
+    "tags": ["magical", "health", "haste", "attacks", "scaling"],
+    "hint": "Finish enemies with empowered basics to gain lasting magic power.",
+    "image": "https://statz.gg/images/predecessor/item-images/Obelisk.webp"
+  },
+  {
+    "id": "oblivion-crown",
+    "name": "Oblivion Crown",
+    "tier": "complete",
+    "cost": 3450,
+    "builds": ["mage"],
+    "tags": ["magical", "scaling", "burst"],
+    "hint": "Multiply the magic power you have already built.",
+    "image": "https://statz.gg/images/predecessor/item-images/Oblivion-Crown.webp"
+  },
+  {
+    "id": "occult-crest",
+    "name": "Occult Crest",
+    "tier": "crest",
+    "builds": ["mage"],
+    "tags": ["magical", "health", "haste", "heal"],
+    "hint": "Recover health with spell damage and kills to earn Warlock Crest.",
+    "image": "https://statz.gg/images/predecessor/item-images/Occult-Crest.webp"
+  },
+  {
+    "id": "omen",
+    "name": "Omen",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["assassin"],
+    "tags": ["physical", "haste", "onHit"],
+    "hint": "Move and attack to charge a strike that shortens basic ability cooldowns.",
+    "image": "https://statz.gg/images/predecessor/item-images/Omen.webp"
+  },
+  {
+    "id": "onixian-quiver",
+    "name": "Onixian Quiver",
+    "tier": "complete",
+    "cost": 2750,
+    "builds": ["marksman", "fighter"],
+    "tags": ["attacks", "crit", "heal"],
+    "hint": "Split ranged shots or gain crit and mitigation in melee.",
+    "image": "https://statz.gg/images/predecessor/item-images/Onixian-Quiver.webp"
+  },
+  {
+    "id": "orb-of-enlightenment",
+    "name": "Orb Of Enlightenment",
+    "tier": "complete",
+    "builds": ["mage"],
+    "tags": ["magical", "health", "mana", "scaling", "heal"],
+    "hint": "Gain power and health per level after Orb of Growth evolves.",
+    "image": "https://statz.gg/images/predecessor/item-images/Orb-Of-Enlightenment.webp",
+    "evolvesFrom": "orb-of-growth"
+  },
+  {
+    "id": "orb-of-growth",
+    "name": "Orb Of Growth",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["mage"],
+    "tags": ["magical", "health", "mana", "scaling", "heal"],
+    "hint": "Earn bonus experience from kills and recover health by casting spells.",
+    "image": "https://statz.gg/images/predecessor/item-images/Orb-Of-Growth.webp"
+  },
+  {
+    "id": "orion",
+    "name": "Orion",
+    "tier": "complete",
+    "cost": 2850,
+    "builds": ["mage"],
+    "tags": ["magical", "mana", "haste", "attacks", "onHit", "scaling"],
+    "hint": "Turn item haste into attack speed and stack damage on one target.",
+    "image": "https://statz.gg/images/predecessor/item-images/Orion.webp"
+  },
+  {
+    "id": "ortus",
+    "name": "Ortus",
+    "tier": "crest",
+    "builds": ["assassin"],
+    "tags": ["physical", "haste", "mobile", "scaling"],
+    "hint": "Chain takedowns to extend a speed boost and earn lasting power.",
+    "image": "https://statz.gg/images/predecessor/item-images/Ortus.webp"
+  },
+  {
+    "id": "overlord",
+    "name": "Overlord",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["fighter", "tank"],
+    "tags": ["physical", "health", "attacks", "scaling"],
+    "hint": "Cleave with basics and stack permanent health by farming.",
+    "image": "https://statz.gg/images/predecessor/item-images/Overlord.webp"
+  },
+  {
+    "id": "overseer",
+    "name": "Overseer",
+    "tier": "complete",
+    "cost": 3100,
+    "builds": ["mage"],
+    "tags": ["magical", "heal", "burst"],
+    "hint": "Boost ultimate damage and heal when it hits heroes.",
+    "image": "https://statz.gg/images/predecessor/item-images/Overseer.webp"
+  },
+  {
+    "id": "pacifier",
+    "name": "Pacifier",
+    "tier": "crest",
+    "builds": ["marksman"],
+    "tags": ["physical", "attacks", "heal", "mobile", "burst"],
+    "hint": "Dash and strike a wounded enemy to set up a reset.",
+    "image": "https://statz.gg/images/predecessor/item-images/Pacifier.webp"
+  },
+  {
+    "id": "painweaver",
+    "name": "Painweaver",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["assassin"],
+    "tags": ["physical", "mobile"],
+    "hint": "Stack movement speed and penetration by casting abilities.",
+    "image": "https://statz.gg/images/predecessor/item-images/Painweaver.webp"
+  },
+  {
+    "id": "pendant",
+    "name": "Pendant",
+    "tier": "component",
+    "cost": 350,
+    "builds": ["mage", "enchanter", "assassin", "fighter", "tank"],
+    "tags": ["haste"],
+    "hint": "Shorten ability cooldowns.",
+    "image": "https://statz.gg/images/predecessor/item-images/Pendant.webp"
+  },
+  {
+    "id": "penumbra",
+    "name": "Penumbra",
+    "tier": "complete",
+    "cost": 2850,
+    "builds": ["assassin"],
+    "tags": ["physical", "health", "haste", "burst"],
+    "hint": "Get basic abilities back sooner after each takedown.",
+    "image": "https://statz.gg/images/predecessor/item-images/Penumbra.webp"
+  },
+  {
+    "id": "plasma-blade",
+    "name": "Plasma Blade",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["marksman"],
+    "tags": ["physical", "magical", "attacks", "crit", "scaling"],
+    "hint": "Stack critical strike chance by attacking heroes.",
+    "image": "https://statz.gg/images/predecessor/item-images/Plasma-Blade.webp"
+  },
+  {
+    "id": "polar-treads",
+    "name": "Polar Treads",
+    "tier": "component",
+    "cost": 550,
+    "builds": ["tank", "enchanter"],
+    "tags": ["haste", "mobile"],
+    "hint": "Move faster out of combat and shorten cooldowns.",
+    "image": "https://statz.gg/images/predecessor/item-images/Polar-Treads.webp"
+  },
+  {
+    "id": "potent-staff",
+    "name": "Potent Staff",
+    "tier": "component",
+    "cost": 1150,
+    "builds": ["mage"],
+    "tags": ["magical"],
+    "hint": "A large magic power component.",
+    "image": "https://statz.gg/images/predecessor/item-images/Potent-Staff.webp"
+  },
+  {
+    "id": "prophecy",
+    "name": "Prophecy",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["mage"],
+    "tags": ["magical", "attacks", "haste", "onHit"],
+    "hint": "Add damage to basic attacks as your magic power grows.",
+    "image": "https://statz.gg/images/predecessor/item-images/Prophecy.webp"
+  },
+  {
+    "id": "pygmy-dust",
+    "name": "Pygmy Dust",
+    "tier": "crest",
+    "builds": ["enchanter"],
+    "tags": ["health", "mana", "mobile", "cc", "peel"],
+    "hint": "Speed up allies or weaken and slow an enemy.",
+    "image": "https://statz.gg/images/predecessor/item-images/Pygmy-Dust.webp"
+  },
+  {
+    "id": "raiment-of-renewal",
+    "name": "Raiment of Renewal",
+    "tier": "complete",
+    "cost": 3100,
+    "builds": ["tank"],
+    "tags": ["health", "defense", "haste", "tenacity", "heal"],
+    "hint": "Recover missing health between fights.",
+    "image": "https://statz.gg/images/predecessor/item-images/Raiment-of-Renewal.webp"
+  },
+  {
+    "id": "rapid-rapier",
+    "name": "Rapid Rapier",
+    "tier": "component",
+    "cost": 900,
+    "builds": ["marksman", "assassin"],
+    "tags": ["physical", "onHit"],
+    "hint": "Charge a harder hit by moving and attacking.",
+    "image": "https://statz.gg/images/predecessor/item-images/Rapid-Rapier.webp"
+  },
+  {
+    "id": "rapture",
+    "name": "Rapture",
+    "tier": "complete",
+    "cost": 3100,
+    "builds": ["fighter"],
+    "tags": ["attacks", "health", "heal", "onHit"],
+    "hint": "Stay close for extra damage on each attack.",
+    "image": "https://statz.gg/images/predecessor/item-images/Rapture.webp"
+  },
+  {
+    "id": "razorback",
+    "name": "Razorback",
+    "tier": "crest",
+    "builds": ["tank"],
+    "tags": ["health", "armor", "magicResist", "defense"],
+    "hint": "Raise both armor types and reflect some hero damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Razorback.webp"
+  },
+  {
+    "id": "razorclaw",
+    "name": "Razorclaw",
+    "tier": "component",
+    "cost": 850,
+    "builds": ["marksman", "fighter"],
+    "tags": ["attacks", "heal"],
+    "hint": "Attack faster and recover health with lifesteal.",
+    "image": "https://statz.gg/images/predecessor/item-images/Razorclaw.webp"
+  },
+  {
+    "id": "rebirth",
+    "name": "Rebirth",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["fighter"],
+    "tags": ["physical", "health", "defense"],
+    "hint": "Return to the fight after lethal damage while the passive is ready.",
+    "image": "https://statz.gg/images/predecessor/item-images/Rebirth.webp"
+  },
+  {
+    "id": "reclamation",
+    "name": "Reclamation",
+    "tier": "crest",
+    "builds": ["enchanter"],
+    "tags": ["health", "mana", "cleanse", "peel"],
+    "hint": "Cleanse yourself and nearby teammates together.",
+    "image": "https://statz.gg/images/predecessor/item-images/Reclamation.webp"
+  },
+  {
+    "id": "redwood-shortbow",
+    "name": "Redwood Shortbow",
+    "tier": "component",
+    "cost": 950,
+    "builds": ["marksman", "fighter"],
+    "tags": ["attacks", "haste"],
+    "hint": "Attack faster and reduce ability cooldowns.",
+    "image": "https://statz.gg/images/predecessor/item-images/Redwood-Shortbow.webp"
+  },
+  {
+    "id": "rejuvenation-robe",
+    "name": "Rejuvenation Robe",
+    "tier": "component",
+    "cost": 1000,
+    "builds": ["tank"],
+    "tags": ["magicResist", "defense"],
+    "hint": "Regenerate health and resist magic damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Rejuvenation-Robe.webp"
+  },
+  {
+    "id": "resolution",
+    "name": "Resolution",
+    "tier": "complete",
+    "cost": 3100,
+    "builds": ["marksman"],
+    "tags": ["physical", "attacks", "mana", "onHit", "scaling"],
+    "hint": "Stack mana while farming to strengthen basic attacks.",
+    "image": "https://statz.gg/images/predecessor/item-images/Resolution.webp"
+  },
+  {
+    "id": "rift-walkers",
+    "name": "Rift Walkers",
+    "tier": "crest",
+    "builds": ["tank", "enchanter"],
+    "tags": ["health", "defense", "engage", "cc"],
+    "hint": "Dash in and pull nearby heroes together.",
+    "image": "https://statz.gg/images/predecessor/item-images/Rift-Walkers.webp"
+  },
+  {
+    "id": "robust-arbalest",
+    "name": "Robust Arbalest",
+    "tier": "component",
+    "cost": 1100,
+    "builds": ["marksman"],
+    "tags": ["attacks", "crit"],
+    "hint": "Combine attack speed and critical strike chance.",
+    "image": "https://statz.gg/images/predecessor/item-images/Robust-Arbalest.webp"
+  },
+  {
+    "id": "rogue-crest",
+    "name": "Rogue Crest",
+    "tier": "crest",
+    "builds": ["assassin"],
+    "tags": ["physical", "haste", "heal"],
+    "hint": "Use ability hits and kills to sustain and evolve into Assassin Crest.",
+    "image": "https://statz.gg/images/predecessor/item-images/Rogue-Crest.webp"
+  },
+  {
+    "id": "ruination",
+    "name": "Ruination",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["marksman"],
+    "tags": ["physical", "crit", "haste", "onHit"],
+    "hint": "Drain mana with attacks, then refresh the damaging effect with abilities.",
+    "image": "https://statz.gg/images/predecessor/item-images/Ruination.webp"
+  },
+  {
+    "id": "rune-bow",
+    "name": "Rune Bow",
+    "tier": "component",
+    "cost": 1100,
+    "builds": ["mage"],
+    "tags": ["magical", "attacks"],
+    "hint": "Combine spell power and faster basic attacks.",
+    "image": "https://statz.gg/images/predecessor/item-images/Rune-Bow.webp"
+  },
+  {
+    "id": "runic-veil",
+    "name": "Runic Veil",
+    "tier": "component",
+    "cost": 1000,
+    "builds": ["tank", "fighter"],
+    "tags": ["health", "magicResist"],
+    "hint": "Add maximum health and magic armor.",
+    "image": "https://www.predbuilds.com/images/items/runic-veil.webp"
+  },
+  {
+    "id": "ruthless-broadsword",
+    "name": "Ruthless Broadsword",
+    "tier": "component",
+    "cost": 1250,
+    "builds": ["fighter", "marksman"],
+    "tags": ["physical", "shred"],
+    "hint": "Strip physical armor with repeated damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Ruthless-Broadsword.webp"
+  },
+  {
+    "id": "sabre",
+    "name": "Sabre",
+    "tier": "component",
+    "cost": 650,
+    "builds": ["marksman", "fighter", "assassin"],
+    "tags": ["physical"],
+    "hint": "Build physical power.",
+    "image": "https://statz.gg/images/predecessor/item-images/Sabre.webp"
+  },
+  {
+    "id": "sai",
+    "name": "Sai",
+    "tier": "component",
+    "cost": 950,
+    "builds": ["marksman", "assassin"],
+    "tags": ["attacks"],
+    "hint": "Speed up attacks and bypass some armor.",
+    "image": "https://statz.gg/images/predecessor/item-images/Sai.webp"
+  },
+  {
+    "id": "salvation",
+    "name": "Salvation",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["fighter"],
+    "tags": ["physical", "health", "tenacity", "shield", "heal", "defense"],
+    "hint": "Gain a shield and omnivamp at low health, with a stronger shield in melee.",
+    "image": "https://statz.gg/images/predecessor/item-images/Salvation.webp"
+  },
+  {
+    "id": "sanctification",
+    "name": "Sanctification",
+    "tier": "crest",
+    "builds": ["tank", "enchanter"],
+    "tags": ["health", "defense", "shield", "tenacity", "peel"],
+    "hint": "Shield nearby allies and grant tenacity while the shields hold.",
+    "image": "https://statz.gg/images/predecessor/item-images/Sanctification.webp"
+  },
+  {
+    "id": "saphirs-mantle",
+    "name": "Saphir's Mantle",
+    "tier": "crest",
+    "builds": ["tank"],
+    "tags": ["health", "armor", "magicResist", "scaling"],
+    "hint": "Grow in size and health, gaining lasting health by hitting nearby heroes.",
+    "image": "https://statz.gg/images/predecessor/item-images/Saphir%27s-Mantle.webp"
+  },
+  {
+    "id": "scalding-sceptre",
+    "name": "Scalding Sceptre",
+    "tier": "component",
+    "cost": 1300,
+    "builds": ["mage"],
+    "tags": ["magical", "magicPen"],
+    "hint": "Ignore a share of magic armor.",
+    "image": "https://statz.gg/images/predecessor/item-images/Scalding-Sceptre.webp"
+  },
+  {
+    "id": "scattershot",
+    "name": "Scattershot",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["marksman"],
+    "tags": ["physical", "attacks", "crit", "onHit"],
+    "hint": "Spread crits and on-hit effects to enemies around the target.",
+    "image": "https://statz.gg/images/predecessor/item-images/Scattershot.webp"
+  },
+  {
+    "id": "scepter",
+    "name": "Scepter",
+    "tier": "component",
+    "cost": 850,
+    "builds": ["mage", "enchanter"],
+    "tags": ["magical"],
+    "hint": "Build magic power.",
+    "image": "https://statz.gg/images/predecessor/item-images/Scepter.webp"
+  },
+  {
+    "id": "serrated-blade",
+    "name": "Serrated Blade",
+    "tier": "component",
+    "cost": 900,
+    "builds": ["marksman", "fighter", "assassin"],
+    "tags": ["physical", "antiheal"],
+    "hint": "Apply healing reduction with physical damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Serrated-Blade.webp"
+  },
+  {
+    "id": "shadebinder",
+    "name": "Shadebinder",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["mage"],
+    "tags": ["magical", "attacks", "health", "haste", "onHit"],
+    "hint": "Chain basic attacks to deal extra area damage linked to item haste.",
+    "image": "https://statz.gg/images/predecessor/item-images/Shadebinder.webp"
+  },
+  {
+    "id": "sharpshooter-crest",
+    "name": "Sharpshooter Crest",
+    "tier": "crest",
+    "builds": ["marksman"],
+    "tags": ["physical", "attacks", "heal"],
+    "hint": "Sustain through basic attacks while earning a marksman upgrade.",
+    "image": "https://statz.gg/images/predecessor/item-images/Sharpshooter-Crest.webp"
+  },
+  {
+    "id": "shortsword",
+    "name": "Shortsword",
+    "tier": "component",
+    "cost": 350,
+    "builds": ["marksman", "fighter", "assassin"],
+    "tags": ["physical"],
+    "hint": "Basic physical power.",
+    "image": "https://statz.gg/images/predecessor/item-images/Shortsword.webp"
+  },
+  {
+    "id": "silentium",
+    "name": "Silentium",
+    "tier": "crest",
+    "builds": ["enchanter"],
+    "tags": ["health", "mana", "cc", "peel"],
+    "hint": "Silence a hero to interrupt a key spell.",
+    "image": "https://statz.gg/images/predecessor/item-images/Silentium.webp"
+  },
+  {
+    "id": "sky-splitter",
+    "name": "Sky Splitter",
+    "tier": "complete",
+    "cost": 3100,
+    "builds": ["marksman", "fighter"],
+    "tags": ["physical", "attacks", "heal", "onHit", "antiHealth"],
+    "hint": "Basic attacks deal extra damage based on current health.",
+    "image": "https://statz.gg/images/predecessor/item-images/Sky-Splitter.webp"
+  },
+  {
+    "id": "solaris",
+    "name": "Solaris",
+    "tier": "complete",
+    "cost": 3100,
+    "builds": ["marksman"],
+    "tags": ["physical", "crit", "mana", "haste", "onHit", "heal", "burst"],
+    "hint": "After casting, land an empowered attack that can crit and heal you.",
+    "image": "https://statz.gg/images/predecessor/item-images/Solaris.webp"
+  },
+  {
+    "id": "solstice",
+    "name": "Solstice",
+    "tier": "complete",
+    "cost": 3100,
+    "builds": ["fighter"],
+    "tags": ["physical", "armor", "magicResist", "heal", "attacks"],
+    "hint": "Charge your next hit over time and heal when it lands on a hero.",
+    "image": "https://statz.gg/images/predecessor/item-images/Solstice.webp"
+  },
+  {
+    "id": "soul-chalice",
+    "name": "Soul Chalice",
+    "tier": "component",
+    "cost": 1200,
+    "builds": ["marksman"],
+    "tags": ["physical", "mana", "scaling"],
+    "hint": "Farm for extra mana and physical power.",
+    "image": "https://statz.gg/images/predecessor/item-images/Soul-Chalice.webp"
+  },
+  {
+    "id": "soulbearer",
+    "name": "Soulbearer",
+    "tier": "crest",
+    "builds": ["mage"],
+    "tags": ["magical", "mana", "haste", "shield", "heal", "mobile"],
+    "hint": "Gain a shield, magic lifesteal and speed for a sustained fight.",
+    "image": "https://statz.gg/images/predecessor/item-images/Soulbearer.webp"
+  },
+  {
+    "id": "soulbinder",
+    "name": "Soulbinder",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["mage"],
+    "tags": ["magical", "mana", "haste", "poke", "scaling"],
+    "hint": "Hit distant heroes with spells to gain permanent magic power.",
+    "image": "https://statz.gg/images/predecessor/item-images/Soulbinder.webp"
+  },
+  {
+    "id": "spear-of-desolation",
+    "name": "Spear Of Desolation",
+    "tier": "complete",
+    "cost": 2900,
+    "builds": ["assassin"],
+    "tags": ["physical", "haste", "burst"],
+    "hint": "Cast your ultimate more often and follow it with extra damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Spear-Of-Desolation.webp"
+  },
+  {
+    "id": "spectra",
+    "name": "Spectra",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["marksman"],
+    "tags": ["physical", "attacks", "mobile", "onHit", "burst", "magical"],
+    "hint": "Chain hits for extra magic damage against wounded targets.",
+    "image": "https://statz.gg/images/predecessor/item-images/Spectra.webp"
+  },
+  {
+    "id": "spectral-schematics",
+    "name": "Spectral Schematics",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["mage", "enchanter"],
+    "tags": ["magical", "health", "haste", "antiHealth"],
+    "hint": "Immobilize an enemy to deal extra damage based on current health.",
+    "image": "https://statz.gg/images/predecessor/item-images/Spectral-Schematics.webp"
+  },
+  {
+    "id": "spell-slasher",
+    "name": "Spell Slasher",
+    "tier": "component",
+    "cost": 650,
+    "builds": ["fighter", "mage", "marksman"],
+    "tags": ["haste", "onHit"],
+    "hint": "Weave a basic attack after each spell for extra damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Spell-Slasher.webp"
+  },
+  {
+    "id": "spellbreaker",
+    "name": "Spellbreaker",
+    "tier": "complete",
+    "cost": 2900,
+    "builds": ["mage"],
+    "tags": ["magical", "magicResist", "haste", "defense"],
+    "hint": "Block an incoming spell and gain extra power until it breaks.",
+    "image": "https://statz.gg/images/predecessor/item-images/Spellbreaker.webp"
+  },
+  {
+    "id": "spiked-birch",
+    "name": "Spiked Birch",
+    "tier": "component",
+    "cost": 850,
+    "builds": ["mage", "enchanter"],
+    "tags": ["magical", "antiheal"],
+    "hint": "Cut healing by dealing magic damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Spiked-Birch.webp"
+  },
+  {
+    "id": "spirit-beads",
+    "name": "Spirit Beads",
+    "tier": "component",
+    "cost": 350,
+    "builds": ["mage", "enchanter"],
+    "tags": ["mana"],
+    "hint": "Increase maximum mana.",
+    "image": "https://statz.gg/images/predecessor/item-images/Spirit-Beads.webp"
+  },
+  {
+    "id": "spirit-locket",
+    "name": "Spirit Locket",
+    "tier": "component",
+    "cost": 450,
+    "builds": ["mage", "enchanter"],
+    "tags": ["mana"],
+    "hint": "Regenerate more mana when your reserves run low.",
+    "image": "https://www.predbuilds.com/images/items/spirit-locket.webp"
+  },
+  {
+    "id": "spirit-of-amir",
+    "name": "Spirit Of Amir",
+    "tier": "complete",
+    "cost": 2950,
+    "builds": ["mage"],
+    "tags": ["magical", "health", "haste", "heal"],
+    "hint": "Clear monsters with stronger spells and gain spell lifesteal in the jungle.",
+    "image": "https://statz.gg/images/predecessor/item-images/Spirit-Of-Amir.webp"
+  },
+  {
+    "id": "spirit-shiv",
+    "name": "Spirit Shiv",
+    "tier": "component",
+    "cost": 800,
+    "builds": ["marksman", "assassin"],
+    "tags": ["physical", "mana"],
+    "hint": "Increase mana and physical power.",
+    "image": "https://statz.gg/images/predecessor/item-images/Spirit-Shiv.webp"
+  },
+  {
+    "id": "stalwart-gauntlets",
+    "name": "Stalwart Gauntlets",
+    "tier": "component",
+    "cost": 1000,
+    "builds": ["fighter", "tank"],
+    "tags": ["health", "defense"],
+    "hint": "Combine maximum health and regeneration.",
+    "image": "https://statz.gg/images/predecessor/item-images/Stalwart-Gauntlets.webp"
+  },
+  {
+    "id": "steel-mail",
+    "name": "Steel Mail",
+    "tier": "component",
+    "cost": 1000,
+    "builds": ["tank"],
+    "tags": ["armor"],
+    "hint": "Build physical armor.",
+    "image": "https://statz.gg/images/predecessor/item-images/Steel-Mail.webp"
+  },
+  {
+    "id": "stigmata",
+    "name": "Stigmata",
+    "tier": "component",
+    "cost": 1000,
+    "builds": ["mage"],
+    "tags": ["magical", "haste", "poke"],
+    "hint": "Burn targets hit by abilities, especially monsters.",
+    "image": "https://mobastats.com/api/item-image/stigmata?w=128"
+  },
+  {
+    "id": "stone-of-strength",
+    "name": "Stone Of Strength",
+    "tier": "component",
+    "cost": 1300,
+    "builds": ["fighter"],
+    "tags": ["physical", "health"],
+    "hint": "Add power and health for longer trades.",
+    "image": "https://statz.gg/images/predecessor/item-images/Stone-Of-Strength.webp"
+  },
+  {
+    "id": "stonewall",
+    "name": "Stonewall",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["tank"],
+    "tags": ["health", "armor", "defense"],
+    "hint": "Reduce incoming physical damage beyond your armor.",
+    "image": "https://statz.gg/images/predecessor/item-images/Stonewall.webp"
+  },
+  {
+    "id": "storm-breaker",
+    "name": "Storm Breaker",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["marksman"],
+    "tags": ["physical", "magical", "attacks", "onHit", "poke"],
+    "hint": "Charge chain lightning that spreads on-hit effects.",
+    "image": "https://statz.gg/images/predecessor/item-images/Storm-Breaker.webp"
+  },
+  {
+    "id": "syonic-echo",
+    "name": "Syonic Echo",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["fighter", "marksman"],
+    "tags": ["physical", "haste", "heal", "attacks"],
+    "hint": "Cast an ability to speed up your next three basic attacks.",
+    "image": "https://statz.gg/images/predecessor/item-images/Syonic-Echo.webp"
+  },
+  {
+    "id": "tainted-bastion",
+    "name": "Tainted Bastion",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["tank"],
+    "tags": ["health", "magicResist", "defense", "haste", "antiheal"],
+    "hint": "Take less damage and cut healing for enemies who hit you with magic.",
+    "image": "https://statz.gg/images/predecessor/item-images/Tainted-Bastion.webp"
+  },
+  {
+    "id": "tainted-blade",
+    "name": "Tainted Blade",
+    "tier": "complete",
+    "cost": 3100,
+    "builds": ["fighter", "assassin"],
+    "tags": ["physical", "health", "haste", "antiheal"],
+    "hint": "Deal physical damage to cut healing, then amplify damage with an ability.",
+    "image": "https://statz.gg/images/predecessor/item-images/Tainted-Blade.webp"
+  },
+  {
+    "id": "tainted-charm",
+    "name": "Tainted Charm",
+    "tier": "complete",
+    "cost": 2350,
+    "builds": ["tank", "enchanter"],
+    "tags": ["health", "mana", "haste", "tenacity", "antiheal", "cc", "peel"],
+    "hint": "Stay close to slow enemies and reduce their healing.",
+    "image": "https://statz.gg/images/predecessor/item-images/Tainted-Charm.webp"
+  },
+  {
+    "id": "tainted-guard",
+    "name": "Tainted Guard",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["tank"],
+    "tags": ["health", "armor", "haste", "antiheal", "antiAttack"],
+    "hint": "Make basic attackers bleed and reduce their healing when they hit you.",
+    "image": "https://statz.gg/images/predecessor/item-images/Tainted-Guard.webp"
+  },
+  {
+    "id": "tainted-rounds",
+    "name": "Tainted Rounds",
+    "tier": "complete",
+    "cost": 2900,
+    "builds": ["marksman"],
+    "tags": ["physical", "attacks", "crit", "antiheal", "onHit"],
+    "hint": "Cut healing with basic attacks and hit wounded targets harder.",
+    "image": "https://statz.gg/images/predecessor/item-images/Tainted-Rounds.webp"
+  },
+  {
+    "id": "tainted-scepter",
+    "name": "Tainted Scepter",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["mage"],
+    "tags": ["magical", "health", "haste", "antiheal", "poke"],
+    "hint": "Apply healing reduction with magic damage and build up a stronger spell hit.",
+    "image": "https://statz.gg/images/predecessor/item-images/Tainted-Scepter.webp"
+  },
+  {
+    "id": "tainted-totem",
+    "name": "Tainted Totem",
+    "tier": "complete",
+    "cost": 2250,
+    "builds": ["enchanter"],
+    "tags": ["magical", "health", "mana", "haste", "antiheal"],
+    "hint": "Apply healing reduction with damage and share it when healing or shielding allies.",
+    "image": "https://statz.gg/images/predecessor/item-images/Tainted-Totem.webp"
+  },
+  {
+    "id": "tainted-trident",
+    "name": "Tainted Trident",
+    "tier": "complete",
+    "cost": 2850,
+    "builds": ["assassin"],
+    "tags": ["physical", "haste", "antiheal", "burst"],
+    "hint": "Deal physical damage to cut healing, then hit harder with abilities.",
+    "image": "https://statz.gg/images/predecessor/item-images/Tainted-Trident.webp"
+  },
+  {
+    "id": "tempest",
+    "name": "Tempest",
+    "tier": "crest",
+    "builds": ["mage"],
+    "tags": ["magical", "health", "haste", "heal"],
+    "hint": "Drain nearby enemies and heal from the damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Tempest.webp"
+  },
+  {
+    "id": "temporal-ripper",
+    "name": "Temporal Ripper",
+    "tier": "component",
+    "cost": 1000,
+    "builds": ["fighter", "assassin"],
+    "tags": ["physical", "haste"],
+    "hint": "Add power and shorten ability cooldowns.",
+    "image": "https://statz.gg/images/predecessor/item-images/Temporal-Ripper.webp"
+  },
+  {
+    "id": "tenacious-drape",
+    "name": "Tenacious Drape",
+    "tier": "component",
+    "cost": 1100,
+    "builds": ["tank", "fighter"],
+    "tags": ["health", "tenacity"],
+    "hint": "Build health and tenacity together.",
+    "image": "https://statz.gg/images/predecessor/item-images/Tenacious-Drape.webp"
+  },
+  {
+    "id": "tenacious-gem",
+    "name": "Tenacious Gem",
+    "tier": "component",
+    "cost": 450,
+    "builds": ["fighter", "tank"],
+    "tags": ["tenacity"],
+    "hint": "Reduce the duration of susceptible control effects.",
+    "image": "https://www.predbuilds.com/images/items/tenacious-gem.webp"
+  },
+  {
+    "id": "terminus",
+    "name": "Terminus",
+    "tier": "complete",
+    "cost": 3150,
+    "builds": ["marksman"],
+    "tags": ["physical", "crit", "heal", "shield"],
+    "hint": "Turn excess lifesteal into a shield before fighting.",
+    "image": "https://statz.gg/images/predecessor/item-images/Terminus.webp"
+  },
+  {
+    "id": "the-perforator",
+    "name": "The Perforator",
+    "tier": "complete",
+    "cost": 3200,
+    "builds": ["assassin", "fighter"],
+    "tags": ["physical", "physicalPen", "haste", "cc"],
+    "hint": "Ignore a share of armor and slow enemies with ability damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/The-Perforator.webp"
+  },
+  {
+    "id": "time-flux-band",
+    "name": "Time-Flux Band",
+    "tier": "crest",
+    "builds": ["mage"],
+    "tags": ["magical", "mana", "haste", "mobile"],
+    "hint": "Mark a return point, then rewind and refresh basic abilities.",
+    "image": "https://statz.gg/images/predecessor/item-images/Time-Flux-Band.webp"
+  },
+  {
+    "id": "timewarp",
+    "name": "Timewarp",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["mage"],
+    "tags": ["magical", "mana", "haste"],
+    "hint": "Reduce basic ability cooldowns at regular intervals.",
+    "image": "https://statz.gg/images/predecessor/item-images/Timewarp.webp"
+  },
+  {
+    "id": "titan-crest",
+    "name": "Titan Crest",
+    "tier": "crest",
+    "builds": ["tank"],
+    "tags": ["health", "armor", "magicResist", "heal"],
+    "hint": "Take damage or farm to heal and earn Goliath Crest.",
+    "image": "https://statz.gg/images/predecessor/item-images/Titan-Crest.webp"
+  },
+  {
+    "id": "tranquility",
+    "name": "Tranquility",
+    "tier": "crest",
+    "builds": ["enchanter"],
+    "tags": ["health", "mana", "heal", "defense", "peel", "allyHeal"],
+    "hint": "Restore team health and reduce incoming damage briefly.",
+    "image": "https://statz.gg/images/predecessor/item-images/Tranquility.webp"
+  },
+  {
+    "id": "transference",
+    "name": "Transference",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["tank", "enchanter"],
+    "tags": ["health", "armor", "magicResist", "peel", "heal", "mobile", "defense", "allyHeal"],
+    "hint": "Move faster under shields and turn leftover shielding into health.",
+    "image": "https://statz.gg/images/predecessor/item-images/Transference.webp"
+  },
+  {
+    "id": "truesilver-bracelet",
+    "name": "Truesilver Bracelet",
+    "tier": "complete",
+    "cost": 2350,
+    "builds": ["enchanter", "mage"],
+    "tags": ["magical", "health", "mana", "shield", "defense"],
+    "hint": "Cast your ultimate for control immunity while its shield holds.",
+    "image": "https://statz.gg/images/predecessor/item-images/Truesilver-Bracelet.webp"
+  },
+  {
+    "id": "tunic",
+    "name": "Tunic",
+    "tier": "component",
+    "cost": 350,
+    "builds": ["tank", "fighter"],
+    "tags": ["armor"],
+    "hint": "Basic protection against physical damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Tunic.webp"
+  },
+  {
+    "id": "typhoon",
+    "name": "Typhoon",
+    "tier": "crest",
+    "builds": ["mage"],
+    "tags": ["magical", "health", "haste", "attacks", "mobile"],
+    "hint": "Stack attack speed to unlock a short dash.",
+    "image": "https://statz.gg/images/predecessor/item-images/Typhoon.webp"
+  },
+  {
+    "id": "tyranny",
+    "name": "Tyranny",
+    "tier": "complete",
+    "cost": 2850,
+    "builds": ["fighter"],
+    "tags": ["physical", "health", "haste", "mobile"],
+    "hint": "Gain haste and speed after your ultimate, then refresh both on takedowns.",
+    "image": "https://statz.gg/images/predecessor/item-images/Tyranny.webp"
+  },
+  {
+    "id": "unbroken-will",
+    "name": "Unbroken Will",
+    "tier": "complete",
+    "cost": 2800,
+    "builds": ["tank"],
+    "tags": ["health", "magicResist", "tenacity", "defense"],
+    "hint": "Gain both types of armor when immobilized.",
+    "image": "https://statz.gg/images/predecessor/item-images/Unbroken-Will.webp"
+  },
+  {
+    "id": "vainglory",
+    "name": "Vainglory",
+    "tier": "complete",
+    "cost": 3100,
+    "builds": ["tank"],
+    "tags": ["health", "armor", "magicResist", "scaling", "defense"],
+    "hint": "Stack both kinds of armor as you trade damage with heroes.",
+    "image": "https://statz.gg/images/predecessor/item-images/Vainglory.webp"
+  },
+  {
+    "id": "vanguardian",
+    "name": "Vanguardian",
+    "tier": "complete",
+    "cost": 2450,
+    "builds": ["tank", "enchanter"],
+    "tags": ["armor", "magicResist", "haste", "tenacity", "peel"],
+    "hint": "Raise both armor types for nearby allies.",
+    "image": "https://statz.gg/images/predecessor/item-images/Vanguardian.webp"
+  },
+  {
+    "id": "vanquisher",
+    "name": "Vanquisher",
+    "tier": "complete",
+    "cost": 3100,
+    "builds": ["marksman", "assassin"],
+    "tags": ["physical", "crit", "burst"],
+    "hint": "Execute heroes when your damage drops them below the threshold.",
+    "image": "https://statz.gg/images/predecessor/item-images/Vanquisher.webp"
+  },
+  {
+    "id": "vigorous-amulet",
+    "name": "Vigorous Amulet",
+    "tier": "component",
+    "cost": 1300,
+    "builds": ["tank"],
+    "tags": ["health", "armor"],
+    "hint": "Increase health and resist physical damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Vigorous-Amulet.webp"
+  },
+  {
+    "id": "violet-brooch",
+    "name": "Violet Brooch",
+    "tier": "component",
+    "cost": 1000,
+    "builds": ["tank", "enchanter"],
+    "tags": ["health", "haste"],
+    "hint": "Build health and cast more often.",
+    "image": "https://statz.gg/images/predecessor/item-images/Violet-Brooch.webp"
+  },
+  {
+    "id": "viper",
+    "name": "Viper",
+    "tier": "complete",
+    "cost": 3100,
+    "builds": ["marksman"],
+    "tags": ["physical", "attacks", "shred", "onHit"],
+    "hint": "Stack armor reduction to amplify on-hit and ability damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Viper.webp"
+  },
+  {
+    "id": "vitality-beads",
+    "name": "Vitality Beads",
+    "tier": "component",
+    "cost": 350,
+    "builds": ["tank", "fighter", "enchanter"],
+    "tags": ["health"],
+    "hint": "Basic health for surviving trades.",
+    "image": "https://statz.gg/images/predecessor/item-images/Vitality-Beads.webp"
+  },
+  {
+    "id": "void-conduit",
+    "name": "Void Conduit",
+    "tier": "complete",
+    "cost": 2300,
+    "builds": ["tank", "enchanter"],
+    "tags": ["health", "magicResist", "haste", "mobile", "heal", "mana"],
+    "hint": "Share omnivamp and mana recovery with a nearby teammate.",
+    "image": "https://statz.gg/images/predecessor/item-images/Void-Conduit.webp"
+  },
+  {
+    "id": "void-crystal",
+    "name": "Void Crystal",
+    "tier": "component",
+    "cost": 1500,
+    "builds": ["mage"],
+    "tags": ["magical", "scaling"],
+    "hint": "Stack magic damage while fighting heroes.",
+    "image": "https://statz.gg/images/predecessor/item-images/Void-Crystal.webp"
+  },
+  {
+    "id": "void-helm",
+    "name": "Void Helm",
+    "tier": "complete",
+    "cost": 2900,
+    "builds": ["tank"],
+    "tags": ["health", "magicResist", "haste", "heal"],
+    "hint": "Boost all healing you receive while resisting magic damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Void-Helm.webp"
+  },
+  {
+    "id": "voidbinder",
+    "name": "Voidbinder",
+    "tier": "complete",
+    "cost": 3000,
+    "builds": ["mage"],
+    "tags": ["magical", "mana", "haste", "poke"],
+    "hint": "Burn targets with spells and punish wounded heroes.",
+    "image": "https://statz.gg/images/predecessor/item-images/Voidbinder.webp"
+  },
+  {
+    "id": "voidgazer",
+    "name": "Voidgazer",
+    "tier": "crest",
+    "builds": ["mage"],
+    "tags": ["magical", "mana", "haste", "cc", "burst"],
+    "hint": "Hit a hero to slow them and amplify follow-up damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Voidgazer.webp"
+  },
+  {
+    "id": "volcanica",
+    "name": "Volcanica",
+    "tier": "complete",
+    "cost": 2750,
+    "builds": ["fighter"],
+    "tags": ["physical", "health", "haste"],
+    "hint": "Cycle through abilities to bring the others back sooner.",
+    "image": "https://www.predbuilds.com/images/items/volcanica.webp"
+  },
+  {
+    "id": "vortex-stone",
+    "name": "Vortex Stone",
+    "tier": "complete",
+    "cost": 2350,
+    "builds": ["tank", "enchanter"],
+    "tags": ["health", "defense", "mana", "haste", "shield", "engage"],
+    "hint": "Immobilize a hero to gain a shield and shorten basic cooldowns.",
+    "image": "https://statz.gg/images/predecessor/item-images/Vortex-Stone.webp"
+  },
+  {
+    "id": "vyzar-carapace",
+    "name": "Vyzar Carapace",
+    "tier": "complete",
+    "cost": 2900,
+    "builds": ["fighter"],
+    "tags": ["physical", "health", "haste", "shield"],
+    "hint": "Chain three attacks or abilities on one hero to gain a shield and deal extra damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Vyzar-Carapace.webp"
+  },
+  {
+    "id": "warden-crest",
+    "name": "Warden Crest",
+    "tier": "crest",
+    "builds": ["tank"],
+    "tags": ["health", "defense", "heal"],
+    "hint": "Spend charges near an ally to heal and earn gold.",
+    "image": "https://statz.gg/images/predecessor/item-images/Warden-Crest.webp"
+  },
+  {
+    "id": "wardens-faith",
+    "name": "Warden's Faith",
+    "tier": "complete",
+    "cost": 3100,
+    "builds": ["tank", "fighter"],
+    "tags": ["armor", "health", "antiCrit", "defense"],
+    "hint": "Take less damage from crits and weaken nearby physical attackers.",
+    "image": "https://statz.gg/images/predecessor/item-images/Warden%27s-Faith.webp"
+  },
+  {
+    "id": "warlock-crest",
+    "name": "Warlock Crest",
+    "tier": "crest",
+    "builds": ["mage"],
+    "tags": ["magical", "health", "haste", "heal"],
+    "hint": "Sustain through spell damage and kills toward an occult upgrade.",
+    "image": "https://statz.gg/images/predecessor/item-images/Warlock-Crest.webp"
+  },
+  {
+    "id": "warp-stream",
+    "name": "Warp Stream",
+    "tier": "complete",
+    "cost": 2200,
+    "builds": ["tank", "enchanter"],
+    "tags": ["health", "mana", "haste", "mobile"],
+    "hint": "Replace Blink with a faster recharge that locks briefly after damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Warp-Stream.webp"
+  },
+  {
+    "id": "warrior-crest",
+    "name": "Warrior Crest",
+    "tier": "crest",
+    "builds": ["fighter"],
+    "tags": ["physical", "health", "heal"],
+    "hint": "Damage heroes or monsters and farm toward Champion Crest.",
+    "image": "https://statz.gg/images/predecessor/item-images/Warrior-Crest.webp"
+  },
+  {
+    "id": "windcaller",
+    "name": "Windcaller",
+    "tier": "complete",
+    "cost": 2350,
+    "builds": ["enchanter"],
+    "tags": ["magical", "mana", "mobile", "peel"],
+    "hint": "Heal or shield an ally to speed up both of you.",
+    "image": "https://statz.gg/images/predecessor/item-images/Windcaller.webp"
+  },
+  {
+    "id": "winters-fury",
+    "name": "Winter's Fury",
+    "tier": "crest",
+    "builds": ["mage"],
+    "tags": ["magical", "health", "haste", "cc"],
+    "hint": "Slow enemies in an expanding zone and increase magic damage taken.",
+    "image": "https://statz.gg/images/predecessor/item-images/Winter%27s-Fury.webp"
+  },
+  {
+    "id": "witchstalker",
+    "name": "Witchstalker",
+    "tier": "crest",
+    "builds": ["assassin"],
+    "tags": ["physical", "haste", "cleanse", "antiHealth", "heal"],
+    "hint": "Clear debuffs and empower your next hit to heal you.",
+    "image": "https://statz.gg/images/predecessor/item-images/Witchstalker.webp"
+  },
+  {
+    "id": "wizard-crest",
+    "name": "Wizard Crest",
+    "tier": "crest",
+    "builds": ["mage"],
+    "tags": ["magical", "mana", "haste"],
+    "hint": "Restore mana with spell hits and kills toward a mage upgrade.",
+    "image": "https://statz.gg/images/predecessor/item-images/Wizard-Crest.webp"
+  },
+  {
+    "id": "world-breaker",
+    "name": "World Breaker",
+    "tier": "complete",
+    "cost": 3200,
+    "builds": ["mage"],
+    "tags": ["magical", "health", "tenacity", "scaling"],
+    "hint": "Stack magic damage in extended fights and gain power from health.",
+    "image": "https://statz.gg/images/predecessor/item-images/World-Breaker.webp"
+  },
+  {
+    "id": "wraith-leggings",
+    "name": "Wraith Leggings",
+    "tier": "complete",
+    "cost": 3100,
+    "builds": ["mage"],
+    "tags": ["magical", "mobile", "burst"],
+    "hint": "Finish wounded heroes with stronger spells.",
+    "image": "https://statz.gg/images/predecessor/item-images/Wraith-Leggings.webp"
+  },
+  {
+    "id": "wraps",
+    "name": "Wraps",
+    "tier": "component",
+    "cost": 350,
+    "builds": ["tank", "fighter"],
+    "tags": ["magicResist"],
+    "hint": "Basic protection against magic damage.",
+    "image": "https://statz.gg/images/predecessor/item-images/Wraps.webp"
+  },
+  {
+    "id": "xenia",
+    "name": "Xenia",
+    "tier": "complete",
+    "cost": 2400,
+    "builds": ["tank", "enchanter"],
+    "tags": ["health", "armor", "magicResist", "haste", "shield", "peel"],
+    "hint": "Stay close to allies to give them a temporary shield.",
+    "image": "https://statz.gg/images/predecessor/item-images/Xenia.webp"
+  },
+  {
+    "id": "zealous-tomahawk",
+    "name": "Zealous Tomahawk",
+    "tier": "component",
+    "cost": 1350,
+    "builds": ["marksman", "fighter", "assassin"],
+    "tags": ["physical", "physicalPen"],
+    "hint": "Bypass a share of physical armor.",
+    "image": "https://statz.gg/images/predecessor/item-images/Zealous-Tomahawk.webp"
+  }
+]

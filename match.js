@@ -1,0 +1,77 @@
+export const roles = ['Offlane', 'Jungle', 'Midlane', 'Carry', 'Support']
+export const modes = ['Ranked', 'Standard', 'Other']
+export const teamName = ['Your team', 'Enemy team']
+
+export function catalog(heroes, items, eternals, strategy) {
+  const index = rows => new Map(rows.map(row => [row.id, row]))
+  return {heroes: index(heroes), items: index(items), eternals: index(eternals), strategy}
+}
+
+export function player(hero = '') {
+  return {hero, eternal: '', crest: '', items: Array(6).fill('')}
+}
+
+export function newMatch() {
+  return {
+    mode: 'Ranked', role: 'Carry', view: 'Draft', active: 0,
+    players: Array.from({length: 10}, () => player()),
+    bans: ['', '', '', '']
+  }
+}
+
+// A slot is a seat, never a guess about a player's lane.
+export function blocked(match, id, seat, banning = false) {
+  if (match.mode === 'Ranked' && match.bans.some((ban, i) => ban === id && (!banning || i !== seat))) return 'Banned'
+  const idx = match.players.findIndex(({hero}, i) =>
+    hero === id && (banning || (i !== seat && (match.mode === 'Ranked' || Math.floor(i / 5) === Math.floor(seat / 5)))))
+  if (idx >= 0) return idx < 5 ? 'Ally pick' : 'Enemy pick'
+  return ''
+}
+
+export function mirrors(match) {
+  const ours = new Set(match.players.slice(0, 5).map(p => p.hero).filter(Boolean))
+  return match.players.slice(5).filter(p => ours.has(p.hero)).map(p => p.hero)
+}
+
+export function conflicts(db, owner, item, slot = -1) {
+  return owner.items.some((id, i) => {
+    if (!id || slot === i) return false
+    const owned = db.items.get(id)
+    return (id === item.id && item.tier !== 'component') ||
+      (item.group && owned?.group === item.group) ||
+      item.evolvesFrom === id || owned?.evolvesFrom === item.id
+  })
+}
+
+// Restore only known catalogue IDs. Partial data from older patches is safe to drop.
+export function restore(db, data) {
+  const m = newMatch()
+  if (!data || typeof data !== 'object') return m
+  if (modes.includes(data.mode)) m.mode = data.mode
+  if (roles.includes(data.role)) m.role = data.role
+  if (data.view === 'In game') m.view = data.view
+  if (Number.isInteger(data.active) && m.players[data.active]) m.active = data.active
+  for (const [i, p] of m.players.entries()) {
+    const raw = data.players?.[i]
+    if (!raw) continue
+    if (db.heroes.has(raw.hero) && !blocked(m, raw.hero, i)) p.hero = raw.hero
+    if (db.eternals.has(raw.eternal)) p.eternal = raw.eternal
+    if (db.items.get(raw.crest)?.tier === 'crest') p.crest = raw.crest
+    for (const j of p.items.keys()) {
+      const item = db.items.get(raw.items?.[j])
+      if (item && item.tier !== 'crest' && !conflicts(db, p, item)) p.items[j] = item.id
+    }
+  }
+  if (m.mode === 'Ranked') {
+    for (const i of m.bans.keys()) {
+      const id = data.bans?.[i]
+      if (db.heroes.has(id) && !blocked(m, id, i, true)) m.bans[i] = id
+    }
+  }
+  return m
+}
+
+export function searchText(text) {
+  return text.toLowerCase().replace(/[^a-z0-9]+/g, '')
+}
+

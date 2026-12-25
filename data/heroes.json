@@ -1,0 +1,572 @@
+[
+  {
+    "id": "adele",
+    "name": "Adele",
+    "roles": ["Support", "Offlane"],
+    "build": "tank",
+    "tags": ["physical", "cc", "engage", "peel", "tank"],
+    "hint": "Catch the back line with Imperial Lash and hold them in place.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/adele",
+    "image": "https://pred.gg/assets/5a534cff0020783b_128.webp"
+  },
+  {
+    "id": "akeron",
+    "name": "Akeron",
+    "roles": ["Jungle", "Offlane"],
+    "build": "tank",
+    "tags": ["physical", "magical", "cc", "heal", "tank", "engage", "shred"],
+    "hint": "Root a target with a web, then close in for a stronger bite.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/akeron",
+    "image": "https://pred.gg/assets/028cf10d7d459c6b_128.webp"
+  },
+  {
+    "id": "argus",
+    "name": "Argus",
+    "roles": ["Midlane", "Support"],
+    "build": "mage",
+    "tags": ["magical", "cc", "poke", "burst"],
+    "hint": "Stun a group before channeling Particle Shredder.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/argus",
+    "image": "https://pred.gg/assets/b6e96b330f2e2873_128.webp"
+  },
+  {
+    "id": "aurora",
+    "name": "Aurora",
+    "roles": ["Offlane", "Jungle"],
+    "build": "tank",
+    "tags": ["magical", "tank", "cc", "engage", "mobile", "peel"],
+    "hint": "Cut off an escape with a ring of frost, then freeze the group.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/aurora",
+    "image": "https://pred.gg/assets/bc8bb7b2d252c565_128.webp"
+  },
+  {
+    "id": "bayle",
+    "name": "Bayle",
+    "roles": ["Jungle", "Offlane"],
+    "build": "fighter",
+    "tags": ["physical", "dive", "cc", "engage", "burst"],
+    "hint": "Catch a priority target and knock nearby defenders away.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/bayle",
+    "image": "https://pred.gg/assets/4469405cc9ab9fec_128.webp"
+  },
+  {
+    "id": "boris",
+    "name": "Boris",
+    "roles": ["Jungle"],
+    "build": "fighter",
+    "tags": ["physical", "attacks", "dive", "heal", "engage", "cc"],
+    "hint": "Track a fleeing enemy and grab them before they escape.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/boris",
+    "image": "https://pred.gg/assets/b14203c0323c9c09_128.webp"
+  },
+  {
+    "id": "countess",
+    "name": "Countess",
+    "roles": ["Midlane", "Offlane", "Jungle"],
+    "build": "mage",
+    "tags": ["magical", "dive", "mobile", "burst", "heal"],
+    "hint": "Dash onto a fragile target and return to your shadow after the burst.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/countess",
+    "image": "https://pred.gg/assets/482b9ea78e6060d0_128.webp"
+  },
+  {
+    "id": "crunch",
+    "name": "Crunch",
+    "roles": ["Offlane", "Jungle"],
+    "build": "fighter",
+    "tags": ["physical", "heal", "dive", "cc", "mobile"],
+    "hint": "Chain punches to heal and keep a target off balance.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/crunch",
+    "image": "https://pred.gg/assets/939862ea88104ea6_128.webp"
+  },
+  {
+    "id": "dekker",
+    "name": "Dekker",
+    "roles": ["Support"],
+    "build": "enchanter",
+    "tags": ["magical", "poke", "cc", "peel"],
+    "hint": "Stun from range, then fence off the escape route.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/dekker",
+    "image": "https://pred.gg/assets/d32d7231c8ba2a06_128.webp"
+  },
+  {
+    "id": "drongo",
+    "name": "Drongo",
+    "roles": ["Carry"],
+    "build": "marksman",
+    "tags": ["physical", "attacks", "crit", "cc", "peel"],
+    "hint": "Drop a silence grenade where divers must land.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/drongo",
+    "image": "https://pred.gg/assets/eb8262687d01a47b_128.webp"
+  },
+  {
+    "id": "eden",
+    "name": "Eden",
+    "roles": ["Carry"],
+    "build": "marksman",
+    "tags": ["physical", "attacks", "mobile", "dive", "burst"],
+    "hint": "Poke from range and switch to melee to finish a duel.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/eden",
+    "image": "https://pred.gg/assets/424d918ee41b798c_128.webp"
+  },
+  {
+    "id": "faith",
+    "name": "Faith",
+    "roles": ["Support"],
+    "build": "enchanter",
+    "tags": ["magical", "heal", "allyHeal", "cc", "peel"],
+    "hint": "Knock divers away, then heal nearby allies.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/faith",
+    "image": "https://pred.gg/assets/b810a627d8251014_128.webp"
+  },
+  {
+    "id": "feng-mao",
+    "name": "Feng Mao",
+    "roles": ["Offlane", "Jungle"],
+    "build": "assassin",
+    "tags": ["physical", "shield", "dive", "mobile", "burst"],
+    "hint": "Dash past the front line to execute a wounded enemy.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/feng-mao",
+    "image": "https://pred.gg/assets/9f95e90d5acd7e45_128.webp"
+  },
+  {
+    "id": "gadget",
+    "name": "Gadget",
+    "roles": ["Midlane"],
+    "build": "mage",
+    "tags": ["magical", "poke", "peel", "cc"],
+    "hint": "Guard an entrance with a gate and mines.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/gadget",
+    "image": "https://pred.gg/assets/d779b7b9f3011790_128.webp"
+  },
+  {
+    "id": "gideon",
+    "name": "Gideon",
+    "roles": ["Midlane"],
+    "build": "mage",
+    "tags": ["magical", "burst", "cc", "engage", "mobile"],
+    "hint": "Portal above a clustered team and pull them into Black Hole.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/gideon",
+    "image": "https://pred.gg/assets/1589a390f07ddba0_128.webp"
+  },
+  {
+    "id": "greystone",
+    "name": "Greystone",
+    "roles": ["Offlane", "Jungle"],
+    "build": "fighter",
+    "tags": ["physical", "tank", "dive", "attacks", "shred"],
+    "hint": "Leap in, strip armor and force enemies to fight you twice.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/greystone",
+    "image": "https://pred.gg/assets/11e4a31a54600e18_128.webp"
+  },
+  {
+    "id": "grim-exe",
+    "name": "Grim.EXE",
+    "roles": ["Carry", "Midlane"],
+    "build": "marksman",
+    "tags": ["magical", "attacks", "poke", "burst", "peel"],
+    "hint": "Block a key spell and push the attacker out of reach.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/grim-exe",
+    "image": "https://pred.gg/assets/4d9a99c8198dbd38_128.webp"
+  },
+  {
+    "id": "grux",
+    "name": "Grux",
+    "roles": ["Offlane", "Jungle"],
+    "build": "fighter",
+    "tags": ["physical", "cc", "engage", "heal", "attacks"],
+    "hint": "Pull enemies together and hit several at once to recover health.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/grux",
+    "image": "https://pred.gg/assets/6d3e6f617366d0a0_128.webp"
+  },
+  {
+    "id": "howitzer",
+    "name": "Howitzer",
+    "roles": ["Midlane"],
+    "build": "mage",
+    "tags": ["magical", "poke", "burst", "peel"],
+    "hint": "Blast divers away with a mine, then fire rockets from safety.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/howitzer",
+    "image": "https://pred.gg/assets/4036ba860f91474c_128.webp"
+  },
+  {
+    "id": "iggy-scorch",
+    "name": "Iggy & Scorch",
+    "roles": ["Offlane", "Midlane"],
+    "build": "mage",
+    "tags": ["magical", "poke", "peel"],
+    "hint": "Set turrets around an objective before enemies arrive.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/iggy-scorch",
+    "image": "https://mobastats.com/api/hero-image/iggy-scorch?v=2026-08-14-r14"
+  },
+  {
+    "id": "ikra",
+    "name": "Ikra",
+    "roles": ["Midlane"],
+    "build": "mage",
+    "tags": ["magical", "poke", "cc", "burst", "scaling"],
+    "hint": "Set bubbles at choke points and detonate them with Brine.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/ikra",
+    "image": "https://pred.gg/assets/6b35afefa62ec6d1_128.webp"
+  },
+  {
+    "id": "kaelen",
+    "name": "Kaelen",
+    "roles": ["Support", "Offlane", "Jungle"],
+    "build": "tank",
+    "tags": ["physical", "tank", "cc", "engage", "mobile", "shred"],
+    "hint": "Lay down ice, then dash through chilled targets to root them.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/kaelen",
+    "image": "https://pred.gg/assets/17eefa643cd5aebe_128.webp"
+  },
+  {
+    "id": "kallari",
+    "name": "Kallari",
+    "roles": ["Offlane", "Jungle"],
+    "build": "assassin",
+    "tags": ["physical", "burst", "mobile", "dive"],
+    "hint": "Approach unseen and target an isolated damage dealer.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/kallari",
+    "image": "https://pred.gg/assets/47cc9cd92e98ee31_128.webp"
+  },
+  {
+    "id": "khaimera",
+    "name": "Khaimera",
+    "roles": ["Jungle"],
+    "build": "fighter",
+    "tags": ["physical", "dive", "attacks", "heal", "engage", "cc"],
+    "hint": "Leap onto one target and cleanse the first attempt to stop you.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/khaimera",
+    "image": "https://pred.gg/assets/838c8938660a173a_128.webp"
+  },
+  {
+    "id": "kira",
+    "name": "Kira",
+    "roles": ["Carry"],
+    "build": "marksman",
+    "tags": ["physical", "attacks", "crit", "mobile", "burst"],
+    "hint": "Dash to stay on one target and stack Vengeance.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/kira",
+    "image": "https://pred.gg/assets/7971b980d8f1ee2a_128.webp"
+  },
+  {
+    "id": "kwang",
+    "name": "Kwang",
+    "roles": ["Offlane", "Jungle"],
+    "build": "mage",
+    "tags": ["magical", "shield", "engage", "cc", "dive"],
+    "hint": "Tether an enemy with the blade and follow it into the fight.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/kwang",
+    "image": "https://pred.gg/assets/24c497a0fb0d08b3_128.webp"
+  },
+  {
+    "id": "legion",
+    "name": "Legion",
+    "roles": ["Carry"],
+    "build": "marksman",
+    "tags": ["physical", "poke", "burst", "peel"],
+    "hint": "Mine narrow paths and knock back anyone who gets through.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/legion",
+    "image": "https://pred.gg/assets/3b14f00978b55b6c_128.webp"
+  },
+  {
+    "id": "lt-belica",
+    "name": "Lt. Belica",
+    "roles": ["Midlane", "Support"],
+    "build": "mage",
+    "tags": ["magical", "burst", "cc", "poke", "peel"],
+    "hint": "Knock enemies up and detonate a bomb where they land.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/lt-belica",
+    "image": "https://pred.gg/assets/0da1a7ed6f973669_128.webp"
+  },
+  {
+    "id": "maco",
+    "name": "Maco",
+    "roles": ["Support"],
+    "build": "enchanter",
+    "tags": ["magical", "heal", "allyHeal", "cc", "mobile", "peel", "shield"],
+    "hint": "Slow pursuers with a leap and toss a healing gift to an ally.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/maco",
+    "image": "https://pred.gg/assets/1969139a03efa0fa_128.webp"
+  },
+  {
+    "id": "morigesh",
+    "name": "Morigesh",
+    "roles": ["Midlane", "Offlane"],
+    "build": "mage",
+    "tags": ["magical", "burst", "poke", "heal", "shred"],
+    "hint": "Mark a vulnerable enemy and finish them even if they escape.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/morigesh",
+    "image": "https://pred.gg/assets/71c3911e97de02b1_128.webp"
+  },
+  {
+    "id": "mourn",
+    "name": "Mourn",
+    "roles": ["Support"],
+    "build": "tank",
+    "tags": ["magical", "heal", "allyHeal", "cc", "engage", "tank", "peel", "shred"],
+    "hint": "Pull enemies into Contagion to weaken their armor and heal allies.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/mourn",
+    "image": "https://pred.gg/assets/bf36bbe1cd23b5ed_128.webp"
+  },
+  {
+    "id": "murdock",
+    "name": "Murdock",
+    "roles": ["Carry"],
+    "build": "marksman",
+    "tags": ["physical", "attacks", "crit", "poke", "peel", "cc", "shred"],
+    "hint": "Guard your flank with traps and snipe fleeing enemies.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/murdock",
+    "image": "https://pred.gg/assets/eae45ed4fdf2c058_128.webp"
+  },
+  {
+    "id": "muriel",
+    "name": "Muriel",
+    "roles": ["Support"],
+    "build": "enchanter",
+    "tags": ["magical", "shield", "cc", "peel", "mobile"],
+    "hint": "Shield a distant ally and fly in to interrupt the dive.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/muriel",
+    "image": "https://pred.gg/assets/7dcdf5165fda4b16_128.webp"
+  },
+  {
+    "id": "neon",
+    "name": "N3ON",
+    "roles": ["Midlane"],
+    "build": "mage",
+    "tags": ["magical", "burst", "mobile", "dive"],
+    "hint": "Line up the returning orb to land a second hit.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/neon",
+    "image": "https://pred.gg/assets/04898e9ee6c19899_128.webp"
+  },
+  {
+    "id": "narbash",
+    "name": "Narbash",
+    "roles": ["Support"],
+    "build": "enchanter",
+    "tags": ["magical", "heal", "allyHeal", "cc", "tank", "peel", "engage"],
+    "hint": "Speed up the team and sustain nearby allies through a long fight.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/narbash",
+    "image": "https://pred.gg/assets/b5b980ac2390c12d_128.webp"
+  },
+  {
+    "id": "phase",
+    "name": "Phase",
+    "roles": ["Support"],
+    "build": "enchanter",
+    "tags": ["magical", "heal", "allyHeal", "cc", "peel"],
+    "hint": "Pull a linked carry to safety and blind their pursuers.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/phase",
+    "image": "https://pred.gg/assets/a27450face3efbf6_128.webp"
+  },
+  {
+    "id": "rampage",
+    "name": "Rampage",
+    "roles": ["Jungle"],
+    "build": "tank",
+    "tags": ["physical", "magical", "tank", "heal", "cc", "dive", "engage"],
+    "hint": "Stun with a boulder before leaping into the fight.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/rampage",
+    "image": "https://pred.gg/assets/4698e4a8b5b6bd95_128.webp"
+  },
+  {
+    "id": "renna",
+    "name": "Renna",
+    "roles": ["Midlane"],
+    "build": "mage",
+    "tags": ["magical", "heal", "cc", "poke", "burst"],
+    "hint": "Pull enemies together with Mortal Coil before firing into them.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/renna",
+    "image": "https://pred.gg/assets/b796c3f5913f5a6a_128.webp"
+  },
+  {
+    "id": "revenant",
+    "name": "Revenant",
+    "roles": ["Carry"],
+    "build": "marksman",
+    "tags": ["physical", "crit", "burst"],
+    "hint": "Isolate one enemy in a duel and finish with the last round.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/revenant",
+    "image": "https://pred.gg/assets/f03c2e72fbbc8c6b_128.webp"
+  },
+  {
+    "id": "riktor",
+    "name": "Riktor",
+    "roles": ["Offlane", "Support", "Jungle"],
+    "build": "tank",
+    "tags": ["magical", "cc", "tank", "engage", "peel", "shield"],
+    "hint": "Pull a target out of position, then silence them.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/riktor",
+    "image": "https://pred.gg/assets/ae440749427a8746_128.webp"
+  },
+  {
+    "id": "scarlett",
+    "name": "Scarlett",
+    "roles": ["Offlane", "Jungle"],
+    "build": "fighter",
+    "tags": ["physical", "mobile", "dive", "shield", "burst"],
+    "hint": "Dash through enemies to keep your shield up in a duel.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/scarlett",
+    "image": "https://pred.gg/assets/6fcb15f2c348daa1_128.webp"
+  },
+  {
+    "id": "serath",
+    "name": "Serath",
+    "roles": ["Offlane", "Jungle"],
+    "build": "fighter",
+    "tags": ["physical", "attacks", "mobile", "dive", "burst"],
+    "hint": "Vanish during an enemy attack and reappear on your target.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/serath",
+    "image": "https://pred.gg/assets/d2ce76a7665d7884_128.webp"
+  },
+  {
+    "id": "sevarog",
+    "name": "Sevarog",
+    "roles": ["Offlane", "Jungle"],
+    "build": "tank",
+    "tags": ["magical", "tank", "cc", "scaling", "engage", "peel"],
+    "hint": "Stack souls for health and knock a threat away from allies.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/sevarog",
+    "image": "https://pred.gg/assets/b4bed93fa68b0f7b_128.webp"
+  },
+  {
+    "id": "shinbi",
+    "name": "Shinbi",
+    "roles": ["Offlane", "Jungle"],
+    "build": "mage",
+    "tags": ["magical", "shield", "mobile", "dive", "burst"],
+    "hint": "Circle an enemy with wolves to build stacks for the final hit.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/shinbi",
+    "image": "https://pred.gg/assets/b46fa4a83ff20f34_128.webp"
+  },
+  {
+    "id": "skylar",
+    "name": "Skylar",
+    "roles": ["Carry"],
+    "build": "marksman",
+    "tags": ["physical", "attacks", "mobile", "poke"],
+    "hint": "Fly over the front line to keep your beam on a target.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/skylar",
+    "image": "https://pred.gg/assets/e0002d1f0c1c4365_128.webp"
+  },
+  {
+    "id": "sparrow",
+    "name": "Sparrow",
+    "roles": ["Carry"],
+    "build": "marksman",
+    "tags": ["physical", "attacks", "scaling", "shred", "poke"],
+    "hint": "Focus one tank to stack damage based on their max health.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/sparrow",
+    "image": "https://pred.gg/assets/3ee5fac9a8915995_128.webp"
+  },
+  {
+    "id": "steel",
+    "name": "Steel",
+    "roles": ["Offlane", "Support"],
+    "build": "tank",
+    "tags": ["magical", "tank", "cc", "engage", "peel", "shield"],
+    "hint": "Block incoming shots and knock up clustered enemies.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/steel",
+    "image": "https://pred.gg/assets/0e93c3e2865d3841_128.webp"
+  },
+  {
+    "id": "terra",
+    "name": "Terra",
+    "roles": ["Offlane", "Jungle"],
+    "build": "fighter",
+    "tags": ["physical", "tank", "engage", "cc", "dive"],
+    "hint": "Charge through crowd control to reach the enemy back line.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/terra",
+    "image": "https://pred.gg/assets/3065eca165477535_128.webp"
+  },
+  {
+    "id": "the-fey",
+    "name": "The Fey",
+    "roles": ["Midlane"],
+    "build": "mage",
+    "tags": ["magical", "burst", "cc", "engage", "poke"],
+    "hint": "Pull enemies together and layer damage under them.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/the-fey",
+    "image": "https://pred.gg/assets/7dd307ab6e300f3d_128.webp"
+  },
+  {
+    "id": "twinblast",
+    "name": "TwinBlast",
+    "roles": ["Carry"],
+    "build": "marksman",
+    "tags": ["physical", "attacks", "crit", "mobile", "poke"],
+    "hint": "Hit enemy heroes to shorten the cooldown on your dash.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/twinblast",
+    "image": "https://pred.gg/assets/f32efa3accc81aa3_128.webp"
+  },
+  {
+    "id": "valmont",
+    "name": "Valmont",
+    "roles": ["Midlane"],
+    "build": "mage",
+    "tags": ["magical", "heal", "poke", "cc"],
+    "hint": "Tether a carry to steal their attack speed and stop escapes.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/valmont",
+    "image": "https://pred.gg/assets/932736f978b670b3_128.webp"
+  },
+  {
+    "id": "wraith",
+    "name": "Wraith",
+    "roles": ["Carry", "Midlane"],
+    "build": "marksman",
+    "tags": ["physical", "magical", "poke", "burst", "shred"],
+    "hint": "Mark a target before sniping for extra damage based on health.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/wraith",
+    "image": "https://pred.gg/assets/027b2fb67670c450_128.webp"
+  },
+  {
+    "id": "wukong",
+    "name": "Wukong",
+    "roles": ["Jungle", "Offlane"],
+    "build": "fighter",
+    "tags": ["physical", "attacks", "mobile", "dive", "scaling"],
+    "hint": "Pressure a side lane with clones and vault away from danger.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/wukong",
+    "image": "https://pred.gg/assets/41c8f5934cd371f0_128.webp"
+  },
+  {
+    "id": "yin",
+    "name": "Yin",
+    "roles": ["Jungle", "Offlane"],
+    "build": "marksman",
+    "tags": ["physical", "attacks", "mobile", "dive", "scaling"],
+    "hint": "Reflect incoming projectiles and lash onto a retreating target.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/yin",
+    "image": "https://pred.gg/assets/094bd39a69dce11d_128.webp"
+  },
+  {
+    "id": "yurei",
+    "name": "Yurei",
+    "roles": ["Jungle"],
+    "build": "assassin",
+    "tags": ["physical", "mobile", "dive", "burst", "heal", "cc"],
+    "hint": "Dash through a Soul Rip mark to reset Severance.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/yurei",
+    "image": "https://mobastats.com/api/hero-image/yurei?v=2026-08-14-r14"
+  },
+  {
+    "id": "zarus",
+    "name": "Zarus",
+    "roles": ["Offlane", "Jungle"],
+    "build": "fighter",
+    "tags": ["physical", "poke", "cc", "dive", "engage", "heal"],
+    "hint": "Harass with a spear, then trap one enemy in the arena.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/zarus",
+    "image": "https://pred.gg/assets/79e97856fb1100ed_128.webp"
+  },
+  {
+    "id": "zinx",
+    "name": "Zinx",
+    "roles": ["Support"],
+    "build": "enchanter",
+    "tags": ["magical", "heal", "allyHeal", "cc", "peel", "attacks"],
+    "hint": "Stun a pursuer and save your heal for a low-health ally.",
+    "url": "https://www.predecessorgame.com/en-US/heroes/zinx",
+    "image": "https://pred.gg/assets/beeb89ff7f724218_128.webp"
+  }
+]

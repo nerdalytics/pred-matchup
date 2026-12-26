@@ -1,5 +1,7 @@
 name: Verify Pred Matchup
 on:
+  schedule:
+    - cron: '37 5 * * *'
   pull_request:
   push:
     branches: [main]
@@ -21,6 +23,7 @@ jobs:
       pages: read
     outputs:
       publication: ${{ steps.pages.outputs.mode }}
+      ranked: ${{ steps.ranked.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -55,6 +58,19 @@ jobs:
           cp data/*.json "$out/data/"
           cp scripts/{patch-index,continuity}.mjs "$out/scripts/"
           echo "PRED_SITE_ROOT=$out" >> "$GITHUB_ENV"
+      - name: Refresh and fingerprint Ranked recommendations
+        id: ranked
+        run: |
+          file="$PRED_SITE_ROOT/data/ranked-form.json"
+          if ! npm run refresh:ranked -- "$file"; then
+            if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+              echo "::error::Ranked refresh failed. Keeping the last verified Pages deployment."
+              exit 1
+            fi
+            echo "::warning::Ranked refresh failed. Using the ordinary draft."
+            printf '{}\n' > "$file"
+          fi
+          echo "digest=$(sha256sum "$file" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - name: Stamp the staged Pages revision
         working-directory: ${{ runner.temp }}/site
         run: &stamp_build |
@@ -86,7 +102,7 @@ jobs:
           if-no-files-found: ignore
       - name: Check the Pages publishing source
         id: pages
-        if: github.repository == 'nerdalytics/pred-matchup' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        if: github.repository == 'nerdalytics/pred-matchup' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -114,7 +130,7 @@ jobs:
     needs: verify
     if: >-
       github.repository == 'nerdalytics/pred-matchup' && github.ref == 'refs/heads/main' &&
-      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') &&
       needs.verify.outputs.publication == 'workflow'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
@@ -143,14 +159,15 @@ jobs:
       - name: Recreate the expected Pages revision
         if: needs.verify.outputs.publication == 'workflow'
         run: *stamp_build
-      - name: Compare both live pages, their version and the audit with this commit
+      - name: Check both live pages, their version, Ranked data and the audit
         env:
           GH_TOKEN: ${{ github.token }}
           PUBLICATION: ${{ needs.verify.outputs.publication }}
+          RANKED_DIGEST: ${{ needs.verify.outputs.ranked }}
         run: |
           base=https://nerdalytics.github.io/pred-matchup/
           files=(index.html patches.html data/audit.json)
-          if [[ "$PUBLICATION" == workflow ]]; then files+=(version.json); fi
+          if [[ "$PUBLICATION" == workflow ]]; then files+=(version.json data/ranked-form.json); fi
           for attempt in {1..20}; do
             head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
             if [[ "$head" != "$GITHUB_SHA" ]]; then
@@ -159,9 +176,11 @@ jobs:
             fi
             matched=true
             for file in "${files[@]}"; do
-              url="${base}${file#index.html}?verify=$GITHUB_SHA-$attempt"
+              url="${base}${file#index.html}?verify=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$attempt"
+              expected=$(sha256sum "$file" | cut -d' ' -f1)
+              if [[ "$file" == data/ranked-form.json ]]; then expected="$RANKED_DIGEST"; fi
               if ! curl --fail --silent --show-error --max-time 10 "$url" -o "$RUNNER_TEMP/live" ||
-                 ! cmp -s "$file" "$RUNNER_TEMP/live"; then
+                 ! printf '%s  %s\n' "$expected" "$RUNNER_TEMP/live" | sha256sum --check --status; then
                 echo "Waiting for $file on Pages (attempt $attempt of 20)"
                 matched=false
                 break

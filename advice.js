@@ -1,5 +1,6 @@
 import {blocked, conflicts} from './match.js'
 import {draftTurn} from './ranked.js'
+import {currentForm, winBonus} from './ranked-form.js'
 
 // Group signals by player, so one build cannot look like five different threats.
 function signals(db, players) {
@@ -30,6 +31,7 @@ function rank(a, b) {
 }
 
 export function suggestHeroes(db, match) {
+  const form = currentForm(db, match)
   const allies = signals(db, match.players.slice(1, 5))
   const enemy = signals(db, match.players.slice(5))
   const order = db.strategy.starters[match.role]
@@ -39,7 +41,7 @@ export function suggestHeroes(db, match) {
     if (!entry.roles.includes(match.role) || blocked(match, entry.id, 0) || entry.id === match.players[0].hero) continue
     const has = tag => entry.tags.includes(tag)
     const idx = order.indexOf(entry.id)
-    let score = idx < 0 ? 0 : (order.length - idx) / order.length
+    let score = (idx < 0 ? 0 : (order.length - idx) / order.length) + winBonus(form, entry.id)
     // A small blind-pick bonus fades as the enemy runs out of replies.
     // Never invent an opponent or a lane for an unrevealed pick.
     if (laterEnemies) {

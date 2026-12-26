@@ -3,6 +3,8 @@ import {boardContents,lineupSize,nameAt} from './lineup-view.js'
 import {bindAim} from './aim.js'
 import {bindPickDrag} from './pick-drag.js'
 import {swapPicks} from './ranked.js'
+import {fetchForm, currentForm} from './ranked-form.js'
+import {heroPicks} from './counter-picks.js'
 import {canDirectAid} from './combat-effects.js'
 import {duelSeats} from './fight-profile.js'
 import {changeObjective} from './objectives.js'
@@ -256,6 +258,7 @@ function help() {
     <p>Ability target follows the opposing hero with the highest max HP. Choose a specific opponent or compare the opposing team at level 18. Open Highest opposing stats to see who leads each stat.</p>
     <p>Estimates include gear and supported effects from draft choices. Open Stacks &amp; active effects to record temporary bonuses and stacks. Descriptions can include effects the estimates leave out.</p>
     <h3>Why these picks?</h3><p>Suggestions start with your role. Your hero sets the build type. Enemy healing, armor and other threats raise matching counters. Ally abilities and purchases affect which gaps to fill. No other player’s role is assumed.</p>
+    <p>In Ranked, tap a ban slot for suggestions. <a href="https://pred.gg/heroes" target="_blank" rel="noopener noreferrer">Pred.gg</a> supplies win rates across all roles and ranks. We give smaller samples less weight. These averages influence draft recommendations only. Fight estimates use your match settings.</p>
     <p>With six items, a suggested swap names the slot to replace. It adds a counter or replaces unfinished gear while preserving other counters. “Compare only” shows alternatives when keeping your build makes sense. The weights reflect matchup priorities. Check lost passives and the full price before buying.</p>
     <h3>Patch audit</h3><p><a href="./patches.html">Browse the archive</a> to review source numbers and conflicting values. Community figures are labeled in each hero’s patch history.</p>
     <h3>Match data</h3><p>This browser saves your match locally and keeps the address up to date. Share includes the full scoreboard and saved shop searches. Some images load from external sites. Use Reset to start over.</p>
@@ -589,13 +592,31 @@ dialog.addEventListener('click', event => {
   }
 })
 
+// A daily data refresh may publish the same application build. Only update
+// the shortlist when resuming, leaving open dialogs and the match intact.
+function watchForm() {
+  let checked = Date.now()
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState !== 'visible' || Date.now() - checked < 3600_000) return
+    checked = Date.now()
+    const form = await fetchForm()
+    if (form) db.form = form
+    const cards = app.querySelector('.ranked-picks')
+    if (!cards || cards.matches(':focus-within') || document.querySelector('dialog[open]')) return
+    if (form || !currentForm(db,match)) cards.outerHTML = heroPicks(db,match)
+  })
+}
+
 async function start() {
+  const form = fetchForm()
   const data = await Promise.all(['heroes', 'items', 'eternals', 'strategy', 'hero-stats', 'item-stats', 'abilities', 'scaling', 'modifiers', 'timings', 'blessings', 'augments', 'bat', 'movement', 'mobility', 'recipes', 'crest-paths', 'combat'].map(async name => {
     const response = await fetch(`./data/${name}.json`)
     if (!response.ok) throw new Error(`Failed to load ${name}`)
     return response.json()
   }))
   db = catalog(...data)
+  db.form = await form
+  watchForm()
   let saved
   try { saved = JSON.parse(localStorage.getItem(storageKey)) } catch { /* Use an empty match. */ }
   const value=new URL(location.href).searchParams.get('m')

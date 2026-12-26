@@ -1,5 +1,6 @@
 import { suggestHeroes } from './advice.js'
 import { draftTurn } from './ranked.js'
+import { currentForm, rateBadge, rateLabel, rateSource } from './ranked-form.js'
 import { icon } from './icons.js'
 import { art, control, esc, title } from './ui.js'
 
@@ -80,7 +81,7 @@ function responses(db, m, suggestions) {
     }))
   if (!foes.length) return []
 
-  // Preserve the usual role recommendations as the tiebreaker. This also
+  // Role recommendations (including current ranked form) break ties. This also
   // excludes bans, allies, illegal mirrors and off-role recommendations.
   const cards = []
   for (const { entry } of suggestions) {
@@ -131,6 +132,7 @@ export function rankedSuggestions(db, m) {
 export function heroPicks(db, m) {
   if (m.players[0].hero) return ''
   const ranked = m.mode === 'Ranked'
+  const form = currentForm(db, m)
   const picks = ranked ? rankedSuggestions(db, m) : suggestHeroes(db, m).slice(0, 5)
   const { overall, laterEnemies } = draftTurn(m)
   const heading = !ranked ? 'Suggested picks' : overall ? `${m.role} · Pick #${overall}` : `${m.role} picks`
@@ -142,11 +144,13 @@ export function heroPicks(db, m) {
   return `<section class="suggest ${ranked ? 'ranked-picks' : ''}">
     <div class="row">${title('spark', heading)}${control('All heroes', 'heroes')}</div>
     ${note ? `<p class="note">${note}</p>` : ''}
+    ${rateSource(form)}
     <div class="picks">${picks
       .map(({ entry, matches, reason }) => {
         const text = matches ? `${matches[0].ability}. ${matches[0].reason}` : reason
-        return `<button class="hero-card" data-pick="${entry.id}" aria-label="${matches ? 'Counter with' : 'Pick'} ${esc(entry.name)}" aria-description="${esc(text)}">
-        <span class="cover">${art(entry)}<span class="hero-name">${esc(entry.name)}${icon('plus', 15)}</span></span>
+        const rate = rateLabel(form, entry.id)
+        return `<button class="hero-card" data-pick="${entry.id}" aria-label="${matches ? 'Counter with' : 'Pick'} ${esc(entry.name)}" aria-description="${esc(text)}${rate ? ` Adjusted win rate ${rate}.` : ''}">
+        <span class="cover">${art(entry)}${rateBadge(form, entry.id)}<span class="hero-name">${esc(entry.name)}${icon('plus', 15)}</span></span>
         ${matches ? counterReason(matches) : `<span class="reason">${esc(reason)}</span>`}
       </button>`
       })

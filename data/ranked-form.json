@@ -1,0 +1,237 @@
+{
+  "asOf": "2026-12-26T11:33:22.770Z",
+  "patches": [
+    "1.19",
+    "1.19.1"
+  ],
+  "heroes": {
+    "renna": {
+      "win": 55.7,
+      "priority": 3.3062
+    },
+    "mourn": {
+      "win": 53.9,
+      "priority": 1.6054
+    },
+    "shinbi": {
+      "win": 53.61,
+      "priority": 1.5912
+    },
+    "skylar": {
+      "win": 53.41,
+      "priority": 1.7669
+    },
+    "muriel": {
+      "win": 52.81,
+      "priority": 0.7972
+    },
+    "greystone": {
+      "win": 52.79,
+      "priority": 1.6066
+    },
+    "boris": {
+      "win": 52.73,
+      "priority": 1.3622
+    },
+    "legion": {
+      "win": 52.26,
+      "priority": 1.2823
+    },
+    "narbash": {
+      "win": 52.12,
+      "priority": 0.6391
+    },
+    "khaimera": {
+      "win": 52.08,
+      "priority": 1.3236
+    },
+    "steel": {
+      "win": 51.72,
+      "priority": 1.0287
+    },
+    "grux": {
+      "win": 51.67,
+      "priority": 0.8836
+    },
+    "yin": {
+      "win": 51.47,
+      "priority": 0.4727
+    },
+    "gadget": {
+      "win": 51.23,
+      "priority": 0.5864
+    },
+    "zinx": {
+      "win": 51.2,
+      "priority": 0.4806
+    },
+    "sparrow": {
+      "win": 51.21,
+      "priority": 0.6913
+    },
+    "bayle": {
+      "win": 50.86,
+      "priority": 0.412
+    },
+    "lt-belica": {
+      "win": 50.59,
+      "priority": 0.3125
+    },
+    "argus": {
+      "win": 50.44,
+      "priority": 0.2245
+    },
+    "zarus": {
+      "win": 50.37,
+      "priority": 0.1512
+    },
+    "maco": {
+      "win": 50.29,
+      "priority": 0.0607
+    },
+    "gideon": {
+      "win": 50.33,
+      "priority": 0.1545
+    },
+    "serath": {
+      "win": 50.31,
+      "priority": 0.1445
+    },
+    "iggy-scorch": {
+      "win": 50.27,
+      "priority": 0.1178
+    },
+    "wukong": {
+      "win": 50.01,
+      "priority": 0.0022
+    },
+    "valmont": {
+      "win": 49.84,
+      "priority": 0
+    },
+    "dekker": {
+      "win": 49.81,
+      "priority": 0
+    },
+    "countess": {
+      "win": 49.77,
+      "priority": 0
+    },
+    "eden": {
+      "win": 49.75,
+      "priority": 0
+    },
+    "the-fey": {
+      "win": 49.71,
+      "priority": 0
+    },
+    "aurora": {
+      "win": 49.71,
+      "priority": 0
+    },
+    "twinblast": {
+      "win": 49.66,
+      "priority": 0
+    },
+    "howitzer": {
+      "win": 49.44,
+      "priority": 0
+    },
+    "riktor": {
+      "win": 49.32,
+      "priority": 0
+    },
+    "crunch": {
+      "win": 49.31,
+      "priority": 0
+    },
+    "adele": {
+      "win": 48.87,
+      "priority": 0
+    },
+    "yurei": {
+      "win": 48.81,
+      "priority": 0
+    },
+    "kwang": {
+      "win": 48.42,
+      "priority": 0
+    },
+    "terra": {
+      "win": 48.43,
+      "priority": 0
+    },
+    "drongo": {
+      "win": 48.28,
+      "priority": 0
+    },
+    "rampage": {
+      "win": 48.41,
+      "priority": 0
+    },
+    "kira": {
+      "win": 48.28,
+      "priority": 0
+    },
+    "akeron": {
+      "win": 48.23,
+      "priority": 0
+    },
+    "phase": {
+      "win": 47.92,
+      "priority": 0
+    },
+    "murdock": {
+      "win": 47.72,
+      "priority": 0
+    },
+    "morigesh": {
+      "win": 47.14,
+      "priority": 0
+    },
+    "revenant": {
+      "win": 47.04,
+      "priority": 0
+    },
+    "kaelen": {
+      "win": 47.02,
+      "priority": 0
+    },
+    "kallari": {
+      "win": 47.09,
+      "priority": 0
+    },
+    "faith": {
+      "win": 46.41,
+      "priority": 0
+    },
+    "grim-exe": {
+      "win": 46.59,
+      "priority": 0
+    },
+    "feng-mao": {
+      "win": 46.27,
+      "priority": 0
+    },
+    "neon": {
+      "win": 45.69,
+      "priority": 0
+    },
+    "sevarog": {
+      "win": 45.4,
+      "priority": 0
+    },
+    "scarlett": {
+      "win": 44.88,
+      "priority": 0
+    },
+    "ikra": {
+      "win": 45.05,
+      "priority": 0
+    },
+    "wraith": {
+      "win": 43.33,
+      "priority": 0
+    }
+  }
+}

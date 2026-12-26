@@ -11,10 +11,32 @@ import { catalog, player } from '../match.js'
 const db = { ...catalog(heroes, items, [], strategy), itemStats, scaling }
 const complete = items.filter((item) => item.tier === 'complete' && !item.evolvesFrom)
 
-function firstPage(hero, role) {
+function firstPage(hero, role, count = 4) {
   const score = itemFit(db, { hero, role })
-  return complete.toSorted((a, b) => score(b) - score(a) || a.name.localeCompare(b.name, 'en')).slice(0, 4)
+  return complete
+    .toSorted((a, b) => score(b) - score(a) || a.name.localeCompare(b.name, 'en'))
+    .slice(0, count)
 }
+
+test('offlane marksmen retain physical builds and show sustain purchases in the first row', () => {
+  for (const hero of ['kira', 'murdock']) {
+    const row = firstPage(hero, 'Offlane')
+    assert.ok(row.every((item) => item.builds.includes('marksman') && itemStats[item.id].physicalPower))
+    assert.ok(row.some((item) => item.id === 'sky-splitter'))
+    assert.ok(row.some((item) => item.id === 'solaris'))
+  }
+})
+
+test('offlane magic tanks can find armor, fighter gear and magical health items in two rows', () => {
+  for (const hero of ['riktor', 'steel']) {
+    const rows = firstPage(hero, 'Offlane', 8)
+    assert.ok(rows.some((item) => item.id === 'elafrost'))
+    assert.ok(rows.some((item) => item.builds.includes('fighter')))
+    assert.ok(rows.some(({ id }) => itemStats[id].health && itemStats[id].magicalPower))
+  }
+  assert.ok(firstPage('riktor', 'Support').some((item) => item.tags.includes('peel')))
+  assert.ok(firstPage('adele', 'Offlane').every(({ id }) => !itemStats[id].magicalPower))
+})
 
 test('the first few shop choices suit the selected hero, including tanks and supports', () => {
   for (const [hero, role, stat] of [

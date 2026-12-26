@@ -94,7 +94,17 @@ test('swaps affect only ranked order, preserving permanent owners and both sides
   const seats = () => [...render(db, copy).matchAll(/data-seat="(\d)"/g)].map((v) => Number(v[1]))
   assert.deepEqual(seats(), expected)
   copy.view = 'In game'
-  assert.deepEqual(seats(), before.pickOrder)
+  const inGameOrder = seats()
+  assert.deepEqual(
+    inGameOrder.toSorted((a, b) => a - b),
+    before.pickOrder,
+  )
+  assert.equal(inGameOrder[8], 0) // You occupy Carry, the last row, regardless of draft position.
+  assert.equal(inGameOrder[5], 5) // Gideon's suggested Midlane position.
+  assert.deepEqual(
+    inGameOrder,
+    [...render(db, { ...before, view: 'In game' }).matchAll(/data-seat="(\d)"/g)].map((v) => Number(v[1])),
+  )
   assert.equal(swapPicks(copy, 0, 1), false)
   copy.view = 'Draft'
   copy.mode = 'Standard'

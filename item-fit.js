@@ -69,6 +69,8 @@ export function itemFit(db, player) {
   // Jungle and Offlane both default to fighter, even for native mages and tanks.
   const offRole = role && role !== build && role !== 'fighter'
   const tank = build === 'tank'
+  const frontline = tank && role === 'fighter'
+  const soloCarry = build === 'marksman' && player.role === 'Offlane'
   const caster = build === 'mage' || build === 'enchanter'
   const support = player.role === 'Support'
   const spellBuild = (support || role === 'mage') && weights.magicalPower > 0 && !tank
@@ -89,7 +91,13 @@ export function itemFit(db, player) {
     const index = core.indexOf(entry.id)
     let score = entry.builds.includes(build) ? 3 : 0
     if (index >= 0) score += (core.length - index) * (offRole ? 0.15 : 0.35)
-    if (role && role !== build && entry.builds.includes(role)) score += offRole ? 2 : 1
+    if (role && role !== build && entry.builds.includes(role)) score += offRole || frontline ? 2 : 1
+    // A lone marksman can sustain through trades. Frontline tanks also buy
+    // control and bruiser items, including health with power their kit uses.
+    if (soloCarry && entry.tags.includes('heal')) score += 1.5
+    if (frontline && tags.has('cc') && entry.tags.includes('cc')) score += 1.5
+    if (frontline && weights.magicalPower && entry.tags.includes('magical') && entry.tags.includes('health'))
+      score += 1.5
     if (spellBuild && !caster && entry.builds.includes('mage')) score += 3
     if (support && entry.tags.includes('peel')) score += 1
     if (attacks && entry.tags.includes('onHit')) score += 1

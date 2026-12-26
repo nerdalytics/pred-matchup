@@ -1,3 +1,4 @@
+import {scoreboard} from './scoreboard.js'
 import {crestResults,crestSearch} from './crests.js'
 import {draftCounters, heroPicks, rankedSuggestions} from './counter-picks.js'
 import {faction} from './ranked.js'
@@ -34,8 +35,7 @@ function toolbar(m) {
 }
 
 function team(db, m, side) {
-  const game = m.view === 'In game'
-  const ranked = !game && m.mode === 'Ranked'
+  const ranked = m.mode === 'Ranked'
   const color = ranked && faction(m,side)
   const start = side * 5
   const players = m.players.slice(start, start + 5)
@@ -50,18 +50,13 @@ function team(db, m, side) {
     const p = m.players[n]
     const hero = db.heroes.get(p.hero)
     const who = n === 0 ? 'You' : side ? `Enemy ${n-4}` : `Ally ${n}`
-    const count = p.items.filter(Boolean).length
-    const label = [who, hero?.name, game ? count + (count === 1 ? ' item' : ' items') : ''].filter(Boolean).join(' · ')
-    const role = n===0 ? m.role : p.role
-    const countChoices = !game && hero ? progress(db,p) : 0
+    const label = [who, hero?.name].filter(Boolean).join(' · ')
+    const countChoices = hero ? progress(db,p) : 0
     const slot = `<button class="slot ${hero ? 'picked' : ''} ${!n ? 'mine' : ''}" data-seat="${n}" aria-label="${esc(label)}"
-      ${game ? selected(n === m.active) : ranked ? `aria-description="Team pick ${i+1}. Use left or right arrow to swap."` : ''}>
+      ${ranked ? `aria-description="Team pick ${i+1}. Use left or right arrow to swap."` : ''}>
       ${hero ? art(hero) : icon('plus', 25)}
-      ${hero || !n || game ? `<span class="seat-name">${esc(hero?.name || who)}</span>` : ''}
-      ${game && role ? `<small class="seat-role">${esc(role)}</small>` : ''}
-      ${game ? `<span class="dots" aria-hidden="true">${p.items.map(x => `<i class="${x ? 'yes' : ''}"></i>`).join('')}</span>` : ''}
+      ${hero || !n ? `<span class="seat-name">${esc(hero?.name || who)}</span>` : ''}
     </button>`
-    if (game) return slot
     const position = ranked && !side ? `<button data-position="${i+1}" ${selected(n===0)}
       aria-label="Take team pick ${i+1}" aria-description="${esc(hero?.name || who)}">${i+1}${n===0?'<b>You</b>':''}</button>` : ''
     return `<div class="draft-seat" ${ranked?`data-order-seat="${n}"`:''}>${position}${slot}${hero ?
@@ -71,7 +66,6 @@ function team(db, m, side) {
   return `<section class="team ${side ? 'enemy' : 'allies'}" ${color?`data-side="${color}"`:''}>
     <div class="row"><h2>${icon(side ? 'enemy' : 'allies', 21)}${color ? `${color} · ${side?'Enemy':'You'}` : teamName[side]}</h2>
       <span class="count">${players.filter(p => p.hero).length}/5</span>
-      ${game ? `<button class="open-shop" data-team-shop="${side}" aria-label="Quick items · ${teamName[side]}">${icon('shop',17)}Items</button>` : ''}
       ${ranked ? `<div class="bans"><small>Bans</small>${bans}</div>` : ''}
     </div>
     ${ranked && !side ? '<p class="swap-tip">Tap your pick number. Drag to swap.</p>' : ''}
@@ -140,7 +134,7 @@ export function render(db, m, recent) {
     (draft ? `<section class="roles" aria-label="Your role"><h2>Your role</h2>
       <div class="role-options">${roles.map(role => roleButton(role, m.role)).join('')}</div></section>` : '') +
     (ranked ? rankedOrder(m) : '') +
-    `<div class="teams ${ranked ? 'ranked' : draft ? '' : 'game'}">${team(db, m, 0)}${ranked?'':'<span class="vs" aria-hidden="true">VS</span>'}${team(db, m, 1)}</div>` +
+    (draft ? `<div class="teams ${ranked ? 'ranked' : ''}">${team(db, m, 0)}${ranked?'':'<span class="vs" aria-hidden="true">VS</span>'}${team(db, m, 1)}</div>` : scoreboard(db,m)) +
     (ranked ? '' : fightPanel(db,m)) +
     (draft ? draftCounters(db,m) : '') +
     (draft ? loadout(db,m.players[m.draftSeat],m.draftSeat,true) : equipment(db, m, recent)) +

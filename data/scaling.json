@@ -1263,6 +1263,7 @@
           "critChance": 95
         },
         "source": "1.13.2",
+        "also": ["1.19.1"],
         "note": "Base damage updated in 1.19.1.",
         "base": [
           15,
@@ -2972,7 +2973,16 @@
   "kira": {
     "primary": [
       {
+        "label": "Initial damage",
+        "kind": "physical",
+        "base": [45, 65, 85, 105, 125],
+        "terms": {},
+        "note": "Hits each enemy marked with Vengeance once.",
+        "source": "1.19.1"
+      },
+      {
         "label": "Per Vengeance stack",
+        "perVengeanceStack": true,
         "kind": "physical",
         "base": [
           7,
@@ -2984,7 +2994,8 @@
         "terms": {
           "bonusPower": 15
         },
-        "note": "Added to the initial damage.",
+        "note": "Add this amount for each stack before Vengeance amplifies damage by 0.75% per stack.",
+        "also": ["1.18", "1.12"],
         "source": "1.19.1"
       }
     ],
@@ -6306,7 +6317,8 @@
           "bonusPower": 90,
           "magicalPower": 20
         },
-        "source": "https://crimsonlegion.app/knowledge/heroes/wraith"
+        "source": "https://crimsonlegion.app/knowledge/heroes/wraith",
+        "also": ["1.19.1"]
       }
     ]
   },

@@ -334,7 +334,7 @@
     "name": "N3ON",
     "roles": ["Midlane"],
     "build": "mage",
-    "tags": ["magical", "burst", "mobile", "dive"],
+    "tags": ["magical", "burst", "mobile", "dive", "cc"],
     "hint": "Line up the returning orb to land a second hit.",
     "url": "https://www.predecessorgame.com/en-US/heroes/neon",
     "image": "https://pred.gg/assets/04898e9ee6c19899_128.webp"
@@ -384,7 +384,7 @@
     "name": "Revenant",
     "roles": ["Carry"],
     "build": "marksman",
-    "tags": ["physical", "crit", "burst"],
+    "tags": ["physical", "crit", "burst", "cc"],
     "hint": "Isolate one enemy in a duel and finish with the last round.",
     "url": "https://www.predecessorgame.com/en-US/heroes/revenant",
     "image": "https://pred.gg/assets/f03c2e72fbbc8c6b_128.webp"

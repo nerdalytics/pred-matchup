@@ -17,7 +17,9 @@ export function abilityChanges(db,p,slot,id,current,consumed) {
   const deltas = rows.map(row => {
     const time = row.kind === 'cooldown'
     const name = db.abilities[p.hero][row.slot].name
-    const extra = time ? ' cooldown' : rows.filter(r=>r.slot === row.slot && r.kind !== 'cooldown').length > 1 || row.kind === 'heal' || row.kind === 'buff' || row.kind === 'shield' ? ` · ${row.label}` : ''
+    const showLabel = row.label.startsWith('Per ') || ['heal','buff','shield'].includes(row.kind) ||
+      rows.some(r=>r !== row && r.slot === row.slot && r.kind !== 'cooldown')
+    const extra = time ? ' cooldown' : showLabel ? ` · ${row.label}` : ''
     const label = esc(name + extra) + (row.partial ? '*' : '')
     if (row.fromRange) return `<span>${label} <b>${interval(row.fromRange)} → ${interval(row.toRange)}</b></span>`
     const diff = row.to - row.from

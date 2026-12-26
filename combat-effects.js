@@ -109,6 +109,12 @@ function healthLoss(a, n) {
   return loss
 }
 
+// Vengeance belongs to a particular Kira and target, and expires between ticks.
+export function vengeance(a, b, t) {
+  const mark = a.vengeance?.get(b)
+  return mark?.until > t ? mark.stacks : 0
+}
+
 function multiplier(a, b, t, kind, slot) {
   if (kind === 'true') return 1
   let factor = (1 - (a.debuff.weaken ?? 0)) * (1 - (b.buff.reduction ?? 0))
@@ -123,6 +129,7 @@ function multiplier(a, b, t, kind, slot) {
   if (minor(a, 'melting-point') && b.stats.physicalArmor > 125) factor *= 1.1
   if (minor(a, 'the-tenth-seal') && a.p.level >= 10 && slot === 'ultimate') factor *= 1.05
   if (eternal(a, 'xyris')) factor *= xyrisFactor(a.p)
+  if (a.vengeance) factor *= 1 + 0.0075 * vengeance(a, b, t)
   if (a.mark === b && a.markUntil > t) factor *= 1.03 + 0.004 * a.p.level
   if (b.mark === a && b.markUntil > t) factor *= 1 - (0.015 + 0.0035 * b.p.level)
   return factor
@@ -150,6 +157,11 @@ function hit(a, b, raw, kind, t, slot = 'effect') {
   if (slot !== 'effect' && minor(b, 'thick-hide')) power = Math.max(0, power - 5 - b.p.level)
   const lost = healthLoss(b, power * mitigation(a, b, kind, slot, t))
   a.damage += lost
+  if (a.p.hero === 'kira' && a.p.ranks.primary && lost && slot !== 'effect' && slot !== 'primary') {
+    a.vengeance ??= new Map()
+    const stacks = vengeance(a, b, t) + (slot === 'alternative' ? 3 : 1)
+    a.vengeance.set(b, { stacks, until: t + 3.5 })
+  }
   if (a.primal && lost && b.hp > 0 && slot !== 'effect') {
     b.blazeOwner = a
     b.blazeUntil = t + 4
@@ -463,6 +475,8 @@ function ricochet(a, b, spell, t, minute, enemies) {
 
 export function cast(a, b, spell, t, rng, accuracy, allies, minute, enemies) {
   const { slot, cost, cooldown } = spell
+  const dusk = a.p.hero === 'kira' && slot === 'primary'
+  if (dusk && !vengeance(a, b, t)) return
   const waltz = a.p.augment === 'kinetic-waltz' && a.melee && slot === 'primary'
   a.cd[slot] = t + cooldown * (waltz ? 0.7 : 1)
   a.casts++
@@ -479,6 +493,28 @@ export function cast(a, b, spell, t, rng, accuracy, allies, minute, enemies) {
     recipient.hp < recipient.max
   // Count only primary attempts, excluding healing gems and secondary bounces.
   if (a.targets && !spell.healOnly && !healingGem && spell.control?.kind !== 'cleanse') a.targets[b.index]++
+  if (dusk) {
+    let killed = false
+    for (const target of enemies ?? [b]) {
+      const stacks = vengeance(a, target, t)
+      if (!stacks || !target.hp || target.buff.stasis) continue
+      // One damage event per marked hero. Apply flat defenses only once.
+      const raw = spell.rows.reduce(
+        (sum, row) => sum + hitValue(row, a, target) * (row.perVengeanceStack ? stacks : 1),
+        0,
+      )
+      const dealt = hit(a, target, raw, 'physical', t, slot)
+      a.vengeance.delete(target)
+      if (!target.hp) killed = true
+      if (dealt) spellEffects(a, target, spell, t, minute, dealt, false)
+    }
+    if (killed) {
+      a.cd.primary = t
+      a.mana += 0.35 * cost
+      a.resets++
+    }
+    return
+  }
   const landed = rng() < accuracy && !healingGem
   const impact = (time) => resolveSpell(a, b, spell, time, minute, { landed, recipient, healingGem, waltz })
   if (spell.control?.delay) {
@@ -527,7 +563,11 @@ function resolveSpell(a, b, spell, t, minute, { landed, recipient, healingGem, w
       dealt += hit(a, b, value * hitsPerCast(a, spell, row) * (waltz ? 0.9 : 1), row.kind, t, slot)
     }
   }
-  if (!dealt) return
+  if (dealt) spellEffects(a, b, spell, t, minute, dealt, waltz)
+}
+
+function spellEffects(a, b, spell, t, minute, dealt, waltz) {
+  const { slot, cooldown } = spell
   if (a.p.hero === 'wraith') {
     if (slot === 'primary') {
       a.marked = b

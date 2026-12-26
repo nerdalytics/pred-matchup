@@ -2,7 +2,7 @@
 
 A stun can leave a low-health hero unable to escape while other attackers keep hitting. [The simulator](../fight.js) measures the time each living hero loses to these effects. A team can lose several hero-seconds during a single second if several teammates are disabled at once.
 
-- **Disabled time** counts full locks. Stuns, fear, suppression, suspension, restraint and selected knock-ups prevent normal attacks, movement and casts. A ready cleanse may still fire.
+- **Disabled time** counts full locks. Stuns, fear, mesmerize, suppression, suspension, restraint and selected knock-ups prevent normal attacks, movement and casts. A ready cleanse may still fire.
 - **Longest chain** measures the longest uninterrupted full lock on one hero. It ends when that hero regains control or leaves the fight.
 - **Root or silence time** measures partial restrictions outside a full lock. Roots block movement, movement skills and Blink. Silence blocks spells, most crest actions and Blink. Both allow basic attacks in range. A rooted or disabled target loses the simulator's evasive jump bonus.
 
@@ -17,6 +17,20 @@ A stun can leave a low-health hero unable to escape while other attackers keep h
 - Dekker's Stasis Bomb interpolates from 1 to 1.6 seconds over 3,500 units. Ion Strike assumes a center hit only against a target already immobilized. Maco uses minimum stun durations. Phase assumes a full beam on a successful hit. Many delayed, conditional or multi-hit effects are collapsed to a single hit.
 - Murdock's trap uses [0.6 seconds to arm](https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes) plus travel at [10,000 units per second](https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes). The Fey's [Fly Trap](https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes) waits 0.9 seconds. Both resolve on the next simulation tick after their delay. A successful aim roll assumes the target steps on the trap or stays in reach.
 - [Zinx](https://predecessor.wiki.gg/wiki/Zinx) can bounce to the closest new enemy within 650 units up to five times. Each bounce deals full damage and half the initial stun duration. The [Disc of Demise augment](augments.json) extends the range by 25% and refunds 12% of the remaining cooldown per hero hit. All bounces resolve together. Minions and travel between targets are omitted.
+
+The [1.19.1 timer checks](../test/hotfix-heroes.test.js) cover 14 direct control effects. Five more changes depend on combat state. The model uses the minimum duration for Boris's roar and Maco's Sparkle! It omits Muriel's charged Serenity stun, Revenant's mark-triggered root and Sevarog's zone-exit stun.
+
+## Mesmerize and counters
+
+[Patch 1.19.1](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.19.1) fixes an early end to Mesmerized without changing the published durations. On a hit, the simulator treats it as a full lock subject to tenacity and cleansing. It omits forced movement and slow interactions. The [1.19 durations](patch-history.json) and the ability descriptions in the export above give these base times.
+
+- Adele's Royal Flourish (73197) lasts 1.25 seconds. [Tyrant of Thorns](augments.json) removes this effect.
+- Mourn's Beguile (73390) lasts 0.45 to 1.5 seconds depending on channel time. The simulator assumes immediate release and uses 0.45 seconds.
+- Renna's Stupor (73096) lasts 1.2 to 1.4 seconds, increasing by 0.05 seconds per rank.
+
+N3ON's overclocked Data Burst (73384) and Narbash's fully stacked Crash Bang Boom! (73283) have no separate mesmerize duration in the export. The simulator keeps Narbash's one-second final stun and skips both conditional mesmerizes. Revenant's Scar (73300) requires consuming four marks within six seconds for its 1.2-second root. A single cast does not trigger it.
+
+[Item advice](../advice.js) considers [heroes](heroes.json) with conditional control when recommending tenacity and cleanses. It counts threats per enemy, independently of simulated duration.
 
 ## Protection and recovery
 

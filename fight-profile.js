@@ -131,8 +131,9 @@ function ability(p, slot, source, rows, build) {
     slot,
     rows.filter((r) => r.slot === slot && r.kind !== 'cooldown'),
   )
+  const control = p.augment === 'tyrant-of-thorns' && slot === 'primary' ? undefined : source.control
   const active =
-    source.control ||
+    control ||
     source.stun ||
     spell.some(
       (r) =>
@@ -152,7 +153,7 @@ function ability(p, slot, source, rows, build) {
     cooldown,
     cost,
     type: source.type,
-    control: source.control,
+    control,
     stun: at(source.stun ?? [], rank),
   }
 }

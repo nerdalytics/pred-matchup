@@ -1,4 +1,7 @@
-import {changeGroup} from './lineup.js'
+import {assignLink,changeGroup} from './lineup.js'
+import {boardContents,lineupSize,nameAt} from './lineup-view.js'
+import {bindAim} from './aim.js'
+import {canDirectAid} from './combat-effects.js'
 import {duelSeats} from './fight-profile.js'
 import {changeObjective} from './objectives.js'
 import {encodeMatch,decodeMatch} from './share.js'
@@ -245,7 +248,7 @@ function help() {
     <h3>Draft</h3><p>Choose your role, then tap a suggestion to pick it. Use the + slots to add heroes in any order. Tap a portrait to change or remove it. Select an Eternal, one minor blessing from each group and one hero augment. Tap the count under any hero to finish their draft choices. Unknown choices can stay blank.</p>
     <p>Ranked tracks two confirmed bans per team and blocks mirror picks. Standard and Other allow opposing teams to share a hero and have no bans.</p>
     <h3>In game</h3><p>Select a player to edit their Eternal, crest and items. You can fill in equipment even before you know the hero. Item slots start on Tier 3. Your filters and sort order are saved for each hero and mode. Clear filters restores Tier 3. Tap an item to edit just that slot. Open its recipe and tap Assemble to use the listed components and free their slots. Tap a suggested item to see its effect and add it to your build.</p>
-    <h3>Fight estimate</h3><p>Open the fight panel to change the duration, choose any group, time a rotation or set each side’s aim, Blink and jumping. Simulated wins include the advantage at the time limit. A real match also depends on players, objectives and terrain.</p>
+    <h3>Fight estimate</h3><p>Tap fighters to include them. Drag a hero to an enemy to focus them, or to a teammate for healing or shielding when available. Repeat to clear. Solid lines show your choices. Dashed lines show simulated targets. Simulated wins include the advantage at the time limit. A real match also depends on players, objectives and terrain.</p>
     <h3>Heroes</h3><p>Browse any hero to try gear without changing the match. Compatible test items stay equipped when you switch heroes. Select a player to edit their match build instead.</p>
     <p>BAT means Basic Attack Timer. Your attack speed affects how often most heroes attack. See Movement &amp; Blink for jump stats and ability distances. Set the hero level to estimate base stats. Each item shows the change from the current build, including any stats lost in a swap. Percent stats show changes in percentage points. Change an ability’s rank to see its ratios. Open Patch history for the original changes.</p>
     <p>Ability target follows the opposing hero with the highest max HP. Choose a specific opponent or compare the opposing team at level 18. Open Highest opposing stats to see who leads each stat.</p>
@@ -302,6 +305,40 @@ document.querySelector('#reset').onclick = () => {
   if (match) confirmChange('Reset match?', 'Clear both teams, all bans and equipment. Keep your role, mode and shop filters.', 'reset', 'Reset match')
 }
 
+// Keep the rest of the scoreboard, scroll position and reports in place
+// during rapid target changes. Preferences appear before the worker replies.
+function refreshBoard(focus) {
+  const panel=app.querySelector('.duel')
+  const board=panel.querySelector('[data-board]')
+  const expanded=board.querySelector('.plans').open
+  board.innerHTML=boardContents(db,match)
+  board.querySelector('.plans').open=expanded
+  panel.querySelector('[data-size]').textContent=lineupSize(match)
+  if (focus) panel.querySelector(focus)?.focus({preventScroll:true})
+  save()
+  refreshFight(db,match,true)
+}
+
+// Keep feedback above the board so it never covers another target.
+let boardTimer
+function boardMessage(message) {
+  const label=app.querySelector('[data-drag-label]')
+  clearTimeout(boardTimer)
+  label.textContent=message
+  boardTimer=setTimeout(()=>{
+    if(!label.parentElement.classList.contains('aiming'))label.textContent=''
+  },1300)
+}
+
+bindAim(app, (from,to)=>{
+  const change=assignLink(match,duelSeats(match),from,to,canDirectAid(match.players[from]))
+  if(!change)return
+  refreshBoard()
+  const verb=change.key==='aid'?'Help':'Focus'
+  const recipient=change.clear?'Automatic':nameAt(db,match,to)
+  boardMessage(`${verb} · ${nameAt(db,match,from)} → ${recipient}`)
+},boardMessage)
+
 function refreshBuild(focus) {
   const section = node => node.matches('.kills') ? 'kills' : node.matches('.objectives') ? 'objectives' : node.matches('.fight') ? 'fight' : node.dataset.loadout != null ? 'loadout' : node.querySelector('summary').textContent
   const expanded = new Set([...app.querySelectorAll('details[open]')].map(section))
@@ -336,7 +373,7 @@ app.addEventListener('toggle',event=>{
 app.addEventListener('change', event => {
   const node=event.target
   if(node.dataset.plan) {
-    if(changeGroup(match,duelSeats(match),node.dataset.plan,node.value)) return refreshBuild(`[data-plan="${node.dataset.plan}"]`)
+    if(changeGroup(match,duelSeats(match),node.dataset.plan,node.value)) return refreshBoard(`[data-plan="${node.dataset.plan}"]`)
     return
   }
   if(node.dataset.objective) {
@@ -413,7 +450,7 @@ app.addEventListener('click', event => {
   if (data.fighter!=null || data.groupPreset) {
     const toggle=data.fighter!=null
     if(!changeGroup(match,duelSeats(match),toggle?'toggle':'preset',data.fighter??data.groupPreset))return notify('Keep one fighter per side. Add another first.')
-    return refreshBuild(toggle?`[data-fighter="${data.fighter}"]`:`[data-group-preset="${data.groupPreset}"]`)
+    return refreshBoard(toggle?`[data-fighter="${data.fighter}"]`:`[data-group-preset="${data.groupPreset}"]`)
   }
   if (data.clearShop) {
     rememberShop(match,'suggested',0)

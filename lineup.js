@@ -19,6 +19,7 @@ export function normalizeGroup(input) {
     if (Number.isInteger(row.at) && row.at > 0 && row.at < 60) plan.at = row.at
     if (row.style === 'pressure' || row.style === 'protect') plan.style = row.style
     if (seats.includes(row.target) && !allied(row.target, seat)) plan.target = row.target
+    if (seats.includes(row.aid) && row.aid !== seat && allied(row.aid, seat)) plan.aid = row.aid
     if (Object.keys(plan).length) plans[seat] = plan
   }
   const group = { seats: chosen, edit: chosen.includes(input.edit) ? input.edit : chosen[0], plans }
@@ -76,8 +77,10 @@ export function changeGroup(match, pair, key, value) {
       plan.style = value
       break
     case 'target':
-      if (value !== 'auto' && (!group.seats.includes(i) || allied(i, edit))) return false
-      plan.target = value === 'auto' ? undefined : i
+    case 'aid':
+      if (value !== 'auto' && (!group.seats.includes(i) || i === edit || allied(i, edit) !== (key === 'aid')))
+        return false
+      plan[key] = value === 'auto' ? undefined : i
       break
     default:
       return false
@@ -85,4 +88,21 @@ export function changeGroup(match, pair, key, value) {
   group.plans[edit] = plan
   f.group = normalizeGroup(group)
   return true
+}
+
+// A completed drag is a single edit. Invalid drops must never change the
+// lineup, steal the current selection, or convert an automatic duel.
+export function assignLink(match, pair, from, to, canAid) {
+  if (!seats.includes(from) || !seats.includes(to) || from === to) return
+  const key = allied(from, to) ? 'aid' : 'target'
+  if (key === 'aid' && !canAid) return
+  const group = match.fight.group ?? normalizeGroup({ seats: pair })
+  const add = [from, to].filter((i) => !group.seats.includes(i))
+  if (add.some((i) => !match.players[i].hero)) return
+  const clear = !add.length && group.plans[from]?.[key] === to
+  group.seats.push(...add)
+  group.edit = from
+  match.fight.group = group
+  changeGroup(match, pair, key, clear ? 'auto' : to)
+  return { key, clear }
 }

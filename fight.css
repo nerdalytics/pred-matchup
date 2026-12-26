@@ -15,10 +15,17 @@
 .fight-title svg { color:var(--gold) }
 .fight[open] .fight-title svg:last-child { transform:rotate(180deg) }
 .fight [data-team-odds], .fight [data-duel-odds] { display:grid; align-content:center; min-height:2.55rem; margin:.24rem 0; color:var(--muted) }
+/* Keep the crest and item buttons still while the worker computes the duel. */
+.fight[data-duel-preview]:not([open]) [data-team-odds] { min-height:4.5rem }
 .sim-values { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.2rem .65rem; line-height:1.55; font-size:.84rem; font-weight:600 }
 .sim-values span:first-child,.tactics:first-child strong,.means div b:first-child { color:#80e1ff }
 .sim-values span:last-child,.tactics:last-child strong,.means div b:last-child { color:#ffa49e }
 .sim-values b { font-size:1.05rem }
+.sim-pair { display:grid; grid-template-columns:1fr auto 1fr; line-height:1.2rem; padding:.3rem 0; overflow-wrap:anywhere }
+.sim-pair span:last-child { text-align:right }
+.sim-pair b { white-space:nowrap; font-size:.94rem }
+.sim-pair em { color:var(--muted); font-size:.75rem; font-style:normal }
+.fight[open] .sim-pair, .fight[aria-busy] .sim-pair { display:none }
 .sim-track { display:block; height:.4rem; overflow:hidden; background:#ff8c83; border-radius:1rem; margin-block:.25rem }
 .sim-track > span { display:block; height:100%; background:#63d5fc; border-right:2px solid #131f33 }
 .sample-note,.fight p,.fight .rules a { font-size:.79rem; color:#bfccde; line-height:1.5 }

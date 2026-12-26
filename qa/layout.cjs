@@ -745,7 +745,7 @@ test('ranked counters, crest evolution and fight settings survive reload and sha
   await slider.press('End')
   assert.equal(await slider.inputValue(),'60')
   const waitForOdds = async p=>{
-    await p.locator('[data-team-odds]').filter({hasText:/%/}).first().waitFor({state:'attached',timeout:30000})
+    await p.locator('[data-team-odds] .sim-values').first().waitFor({state:'attached',timeout:30000})
   }
   await waitForOdds(page)
   const teamOdds=await page.locator('[data-team-odds]').innerText()
@@ -797,8 +797,8 @@ test('ranked counters, crest evolution and fight settings survive reload and sha
 
 // Preferred arrows can render immediately. Wait for the worker's result before
 // reading simulated arrows, comparing odds or starting another interaction.
-const readyFight = page => page.locator('.fight:not([aria-busy=true]) [data-duel-odds]')
-  .filter({hasText:/%/}).waitFor({state:'visible', timeout:30000})
+const readyFight = page => page.locator('.fight:not([aria-busy=true]) [data-duel-odds] .sim-values')
+  .waitFor({state:'visible', timeout:30000})
 
 test('share a 2v3 with a late jungler, personal kill counters and buff exceptions', async t=>{
   const {encodeMatch}=await import('../share.js')
@@ -841,7 +841,7 @@ test('share a 2v3 with a late jungler, personal kill counters and buff exception
   await page.locator('[data-objective=prime-p7]').uncheck()
   await readyFight(page)
   const odds=await page.locator('[data-duel-odds]').innerText()
-  assert.match(odds,/%/)
+  assert.match(odds,/\d+(?:%|\/120)/)
   await page.locator('.fighter-results summary').click()
   assert.equal(await page.locator('.fighter-result').count(),5)
   await select('[data-plan=edit]',1)
@@ -1117,7 +1117,22 @@ test('fixed lanes swap heroes on the same team and record a single item in two t
   t.after(()=>browser.close())
   const errors=[]
   const page=await fixturePage(browser,errors,{hasTouch:true,isMobile:true,viewport:{width:390,height:844}})
+  // Capture the first layout before the worker can fill in the duel. A jump
+  // here can move the crest button out from under a tap.
+  await page.addInitScript(()=>{
+    const observer=new MutationObserver(()=>{
+      const card=document.querySelector('.fight[aria-busy] [data-team-odds]')
+      if(!card) return
+      observer.disconnect()
+      window.pendingHeight=card.offsetHeight
+    })
+    observer.observe(document,{subtree:true,childList:true})
+  })
   await page.goto(`${base}?m=${await encodeMatch(m)}`)
+  const preview=page.locator('[data-team-odds] .sim-pair')
+  await preview.waitFor({state:'visible', timeout:30000})
+  assert.match(await preview.innerText(),/Kira[\s\S]*1v1[\s\S]*Riktor/)
+  assert.equal(await preview.evaluate(el=>el.parentElement.offsetHeight-window.pendingHeight),0)
   const board=page.locator('.scoreboard')
   const person=id=>board.locator(`.lane-person[data-seat="${id}"]`)
   const face=id=>person(id).locator('.lane-face')

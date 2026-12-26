@@ -33,7 +33,7 @@ Open **Unit kills** for each player. Enter actual kills, not the scoreboard CS. 
 
 ## Compare a fight
 
-Open **5v5 win chance** in Draft or In game. Set a duration from 5 to 60 seconds. The default is 20. The full team comparison always starts everyone together.
+**5v5 fight estimate** in Draft or In game shows the full team fight. When both heroes in a selected duel are known, the collapsed card also shows their 1v1. Open the card to set a duration from 5 to 60 seconds. The default is 20. The full team comparison always starts everyone together.
 
 1. Under **Selected fight**, tap players on either side to include or remove them. **Picked heroes** starts with the heroes you know. **All ten** fills both sides. **Auto 1v1** resets your custom plans.
 2. Drag a hero onto an enemy to focus them. Drag a healer or shielder onto a teammate to prioritize that ally. Both preferences can be active at once. Drag to a different hero to switch, repeat the same drag to clear, or release in the gap to cancel. A picked hero joins the fight when included in a drag.
@@ -41,7 +41,7 @@ Open **5v5 win chance** in Draft or In game. Set a duration from 5 to 60 seconds
 4. **Arrivals, targets & playstyle** offers the same assignments without dragging. To model a gank, add the jungler and set **Join fight after** to 6 seconds. Choose **Protect** to defend a teammate or **Pressure** to attack vulnerable opponents. Any hero can play Support. Wraith, Gadget and Gideon also appear under Support as flexible picks.
 5. Try different hit chances, Blink decisions, evasive jumps, cliff cover or jump pads. In **Team objectives**, set Fangtooth tiers and active buffs. Pick the Mini Prime holder and uncheck anyone missing Orb Prime or Primal Fangtooth. Shaper records lane pressure. See [objective assumptions](data/objectives.md).
 
-An empty board starts even. Once you enter heroes, the [fight model](data/combat.md) samples the remaining lineup and simulates 120 fights for each comparison. Empty equipment slots stay empty. A lead at the time limit counts toward the result. These percentages describe simulated fights. The outcome of a full match also depends on player decisions, objectives and terrain.
+An empty board starts even. Once you enter heroes, the [fight model](data/combat.md) samples the remaining lineup and simulates 120 fights for each comparison. Empty equipment slots stay empty. A lead at the time limit counts toward the result. A sweep shows the actual score, such as 120/120. **Average combat results** shows how targeting affects the score. Compare the trials that favor nearby targets with those where attackers choose individual targets for the first three seconds. A team can lead the 5v5 and lose a lane duel. Neither score predicts who will destroy the enemy core.
 
 ## Save or share a match
 

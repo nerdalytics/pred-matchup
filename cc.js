@@ -1,3 +1,5 @@
+import { gap } from './position.js'
+
 // Durations in data/combat.json come from the patch archive and the 1.19.1
 // ability export. See data/cc.md for resolution rules and approximations.
 const minor = (a, id) => a.p.minors.includes(id)
@@ -45,7 +47,7 @@ export function applyControl(a, b, spell, t) {
   if (kind === 'center' && !immobilized(b, t)) return false
   let duration = control ? rankValue(control.duration, rank) : stun
   if (kind === 'distance') {
-    const distance = Math.abs(a.x - b.x) || 0
+    const distance = gap(a, b)
     duration = stun + (duration - stun) * Math.min(1, distance / control.maxRange)
   }
   if (kind !== 'suppress' && kind !== 'restrain') duration *= durationFactor(b, t)

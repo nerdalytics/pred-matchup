@@ -89,6 +89,26 @@ test('separate a confident match from empty, tied and unrelated crops', () => {
   assert.equal(tied.accepted, false)
   assert.equal(identify(read, null, box, unpack(catalog.heroes)).accepted, false)
 })
+test('only a strong full-icon match for the same purchase can confirm an uncertain inset', () => {
+  const pool = [
+    { id: 'purchase', data: [1, 0] },
+    { id: 'lookalike', data: [0, 1] },
+  ]
+  const uncertain = [0.72, 0.694]
+  function compare(full, size = 44, inner = uncertain) {
+    const box = { x: 100, y: 120, w: size, h: size }
+    const read = (_, _box, zoom) => ({ data: zoom > 1.15 ? full : inner, rms: 28 })
+    return identifySlot(read, null, box, pool)
+  }
+  const recovered = compare([1, 0])
+  assert.equal(recovered.id, 'purchase')
+  assert.equal(recovered.accepted, true)
+  assert.equal(compare([0, 1]).accepted, false)
+  assert.equal(compare([0.75, 0.66]).accepted, false)
+  assert.equal(compare([1, 0], 24).accepted, false)
+  assert.equal(compare([0, 1], 44, [1, 0]).id, 'purchase')
+})
+
 function mockSampler(t, pixelsAt) {
   let center
   const ctx = {

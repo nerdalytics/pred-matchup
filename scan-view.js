@@ -2,7 +2,7 @@ import { icon } from './icons.js'
 import { readLevel } from './levels.js'
 import { scan } from './scan.js'
 import { highlighted, reviewChanges, scanLanes, scanOptions, selection } from './scan-input.js'
-import { scanPlan } from './scan-match.js'
+import { purchaseTier, scanPlan } from './scan-match.js'
 import { esc, selected } from './ui.js'
 
 const files = `<div class="scan-files">
@@ -36,9 +36,43 @@ function crop(canvas, source, box) {
 
 function reviewField(field, i) {
   const style = !field.id ? 'sale' : field.box && !field.box.accepted ? 'uncertain' : ''
+  const position = field.slot ? `Item ${field.slot}` : field.key === 'crest' ? 'Crest' : ''
   return `<button data-field="${i}" ${selected(field.selected)} class="${style}">
-    ${field.box ? '<canvas aria-hidden="true"></canvas>' : ''}<span>${esc(field.label)}</span></button>`
+    ${field.box ? '<canvas aria-hidden="true"></canvas>' : ''}<span>${position ? `<small>${position}</small>` : ''}${esc(field.label)}</span></button>`
 }
+
+// Keep the raw slot positions available even when the Tier 3 filter or an
+// unchanged build leaves nothing to review. Only copy the seven icon crops.
+function showSlots(root, db, canvas, hits) {
+  const details = root.querySelector('.scan-slots')
+  const grid = details.querySelector('div')
+  for (const hit of hits) {
+    const hero = db.heroes.get(hit.hero.id)
+    if (!hero) continue
+    const name = document.createElement('strong')
+    name.className = hit.side ? 'enemy' : 'allies'
+    name.textContent = hero.name
+    grid.append(name)
+    for (const [i, slot] of hit.slots.entries()) {
+      const item = db.items.get(slot.id)
+      const tier = purchaseTier(db, slot.id)
+      const known = slot.accepted && (i ? tier : item?.tier === 'crest')
+      const status = known ? (i ? `T${tier}` : 'Crest') : slot.empty && slot.emptyFrame ? '–' : '?'
+      const cell = document.createElement('span')
+      const icon = document.createElement('canvas')
+      crop(icon, canvas, slot)
+      const label = known ? item.name : status === '–' ? 'Empty' : 'Unsure'
+      cell.setAttribute('role', 'img')
+      cell.setAttribute('aria-label', `${i ? `Item ${i}` : 'Crest'} · ${label}`)
+      cell.append(icon, status)
+      grid.append(cell)
+    }
+  }
+}
+
+const slots = `<details class="scan-slots"><summary>Check item slots</summary>
+  <p>Only Tier 3 items are imported. A question mark means the scan was uncertain. A dash marks an empty slot.</p>
+  <div><b>Crest</b><b>1</b><b>2</b><b>3</b><b>4</b><b>5</b><b>6</b></div></details>`
 
 function reviewRow(db, row, index, canChoose) {
   const label = esc(db.heroes.get(row.hero).name)
@@ -68,9 +102,10 @@ function review(root, db, match, canvas, hits, apply) {
     .join(' ')
   if (!rows.length) {
     root.innerHTML = `<section class="scan-intro"><small>${read}</small>
-      <h3>No changes</h3><p>${notices || 'Your scoreboard is up to date.'}</p>
+      <h3>No changes</h3><p>${notices || 'Your scoreboard is up to date.'}</p>${slots}
       <div class="scan-files"><button class="link" data-retry>Retake</button>
       <button class="primary" data-do="close">Done</button></div></section>`
+    showSlots(root, db, canvas, hits)
     return true
   }
   const mine = match.players[0].hero
@@ -85,11 +120,12 @@ function review(root, db, match, canvas, hits, apply) {
     .join('')
   root.innerHTML = `<div class="scan-scroll">
     <p><strong>${read} · ${match.players.some((p) => p.hero) ? 'Changes only' : 'Tier 3 only'}</strong><br>Tap a hero or value to skip it.${hasSuggestions ? ' Tap a yellow suggestion to include it.' : ''}</p>
-    ${teams}
+    ${slots}${teams}
   </div>
   <div class="scan-apply"><button data-uncertain hidden></button><div role="status"></div>
     <div><button class="link" data-retry>Retake</button><button class="primary" data-apply></button></div>
   </div>`
+  showSlots(root, db, canvas, hits)
   const sections = root.querySelectorAll('[data-scan-row]')
   const submit = root.querySelector('[data-apply]')
   const uncertain = root.querySelector('[data-uncertain]')

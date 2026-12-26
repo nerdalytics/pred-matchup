@@ -1,7 +1,8 @@
 const size = 12
+const inset = 0.84
 // Mean-centered RGB retains edges and color differences when monitor brightness shifts.
 function sample(ctx, source, { x, y, w, h }, zoom) {
-  const d = zoom * 0.84
+  const d = zoom * inset
   ctx.fillStyle = '#11151a'
   ctx.fillRect(0, 0, size, size)
   ctx.drawImage(source, x - (w * d) / 2, y - (h * d) / 2, w * d, h * d, 0, 0, size, size)
@@ -44,11 +45,10 @@ function correlate(a, b) {
   for (let i = 0; i < a.length; i++) v += a[i] * b[i]
   return v
 }
-export function identify(read, source, box, pool) {
-  const query = read(source, box)
+export function identify(read, source, box, pool, scales = [1, 0.74, 0.87, 1.05]) {
+  const query = read(source, box, scales[0])
   if (query.rms < 10) return { ...box, empty: true, accepted: false, candidates: [] }
-  const scales = [1, 0.74, 0.87, 1.05]
-  const samples = scales.map((zoom) => (zoom === 1 ? query : read(source, box, zoom)))
+  const samples = scales.map((zoom, i) => (i === 0 ? query : read(source, box, zoom)))
   const candidates = pool
     .map(({ id, data }) => {
       const score = Math.max(...samples.map((s) => correlate(s.data, data)))
@@ -87,9 +87,17 @@ export function identify(read, source, box, pool) {
 
 // A two-pixel shift can move a small sword onto the wrong outline. Keep
 // tiny inventory icons for manual review and ask for a wider lead on small ones.
+const strong = (match) => match.score >= 0.76 && match.margin >= 0.12
+
 export function identifySlot(read, source, box, pool) {
   const match = identify(read, source, box, pool)
   const size = Math.min(box.w, box.h)
-  if (size < 28 || (size < 36 && (match.score < 0.76 || match.margin < 0.12))) match.accepted = false
+  if (size < 28 || (size < 36 && !strong(match))) match.accepted = false
+  // The inset can cut off distinctive edges. Only promote an uncertain
+  // suggestion when an independent full-frame comparison agrees strongly.
+  if (size >= 28 && match.id && !match.accepted) {
+    const full = identify(read, source, box, pool, [1 / inset])
+    if (full.id === match.id && strong(full)) return full
+  }
   return match
 }

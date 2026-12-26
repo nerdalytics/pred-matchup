@@ -60,6 +60,25 @@ dialog.wide[open]:has(.scan-intro) {height:fit-content;width:min(96vw,29rem)}
 .scan-player [data-self][hidden],.scan-apply [hidden] {display:none}
 .scan-fields button.sale[aria-pressed=true] {border-color:#ff9e8877;background:#372329;color:#ffc6bd}
 .scan-fields canvas {flex:none}
+.scan-fields small {display:block;color:inherit;opacity:.8;font-size:.68rem}
+.scan-slots {margin-block:.35rem}
+.scan-slots summary {list-style:none;display:flex;align-items:center;gap:.48rem;cursor:pointer;color:var(--gold);font-size:.87rem;font-weight:600;min-height:var(--tap)}
+.scan-slots summary::-webkit-details-marker {display:none}
+.scan-slots summary::before {content:"";width:.43rem;height:.43rem;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg)}
+.scan-slots[open] summary::before {transform:rotate(135deg)}
+.scan-slots>div {
+  display:grid;
+  grid-template-columns:repeat(7,minmax(0,1fr));
+  gap:.21rem;
+  text-align:center;
+  font-size:.72rem;
+  color:#b9c9dc;
+  max-width:26rem;
+  margin:.6rem auto;
+}
+.scan-slots strong {grid-column:1/-1;text-align:left;color:var(--team);margin-top:.34rem;font-size:.85rem}
+.scan-slots canvas {display:block;width:100%;border-radius:.32rem;margin-bottom:.16rem}
+.scan-slots strong + span {border-right:1px solid var(--line);padding-right:.21rem}
 .scan-intro .scan-files:has(button) {flex-wrap:nowrap;margin-bottom:0}
 .scan-intro [data-retry] {padding-inline:.6rem}
 .scan-apply [role=status]:empty {display:none}

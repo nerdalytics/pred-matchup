@@ -1183,7 +1183,7 @@ async function scoreboardImages(page) {
     ctx.fillRect(0,0,c.width,c.height)
     const snapshot = () => c.toDataURL().split(',')[1]
     const blank = snapshot()
-    function patch(x,y,w,code) {
+    function patch(x,y,w,code,artSize=w*.84) {
       ctx.fillStyle = '#161616'
       ctx.fillRect(x-w/2,y-w/2,w,w)
       if (!code) return
@@ -1197,7 +1197,7 @@ async function scoreboardImages(page) {
         pixels.data[4*i+3] = 255
       }
       paint.putImageData(pixels,0,0)
-      ctx.drawImage(q,x-w*.42,y-w*.42,w*.84,w*.84)
+      ctx.drawImage(q,x-artSize/2,y-artSize/2,artSize,artSize)
     }
     function row(x,hero,...slots) {
       patch(x-59,60,56,heroes[hero])
@@ -1214,7 +1214,15 @@ async function scoreboardImages(page) {
     ctx.fillStyle = '#101112'
     ctx.fillRect(450,15,300,120)
     row(110,'kira','liberator','sky-splitter')
-    return {blank,single,original,swap,sale:snapshot()}
+    const sale = snapshot()
+    // Let the first purchase fill the frame. An inset alone loses the
+    // outline that distinguishes it from the nearest lookalike.
+    ctx.fillStyle = '#eee'
+    ctx.fillRect(0,0,c.width,c.height)
+    patch(45,56,62,heroes.shinbi)
+    const ids = ['obelisk','spirit-of-amir','golems-gift','codex']
+    for (let i=0;i<7;i++) patch(110+(i ? 48*i+10 : 0),100,44,items[ids[i]],i===1 ? 52 : undefined)
+    return {blank,single,original,swap,sale,edge:snapshot()}
   },require(join(root,'data','scan-catalog.json')))
   const choose = page.locator('.scan-files input').last()
   return key => choose.setInputFiles({name:'board.png',mimeType:'image/png',buffer:Buffer.from(images[key],'base64')})
@@ -1254,6 +1262,16 @@ test('scan a local image, review Tier 3 only, apply once and undo', async t => {
   assert.match(await page.locator('[data-include]').innerText(),/Kira/)
   const fields = page.locator('.scan-fields')
   assert.match(await fields.innerText(),/Solaris/)
+  const firstItem = fields.locator('button').filter({hasText:'Solaris'})
+  assert.equal(await firstItem.getAttribute('aria-pressed'),'true')
+  assert.equal(await firstItem.locator('small').textContent(),'Item 1')
+  const slots = page.locator('.scan-slots')
+  await slots.locator('summary').tap()
+  assert.equal(await slots.locator('canvas').count(),7)
+  assert.equal(await slots.locator('span').nth(0).getAttribute('aria-label'),'Crest · Ortus')
+  assert.equal(await slots.locator('span').nth(1).getAttribute('aria-label'),'Item 1 · Solaris')
+  assert.equal(await slots.locator('span').nth(2).textContent(),'T1')
+  await slots.locator('summary').tap()
   assert.doesNotMatch(await fields.innerText(),/Shortsword/)
   await page.locator('[data-self]').tap()
   await page.locator('[data-include]').tap()
@@ -1266,6 +1284,22 @@ test('scan a local image, review Tier 3 only, apply once and undo', async t => {
   assert.deepEqual(me.items.filter(Boolean),['solaris'])
   await page.locator('#status button').tap()
   assert.deepEqual(await saved(),before)
+  assert.deepEqual(errors,[])
+})
+
+test('scan keeps both purchases after the crest when the first icon fills its frame',async t=>{
+  const {page,errors,saved,upload} = await scanFixture(t,390)
+  await page.locator('[data-scan]').tap()
+  await upload('edge')
+  const fields = page.locator('.scan-fields [aria-pressed=true]')
+  await page.locator('[data-apply]').waitFor()
+  assert.deepEqual(await fields.locator('small').allTextContents(),['Crest','Item 1','Item 2'])
+  await page.locator('[data-self]').tap()
+  await page.locator('[data-apply]').tap()
+  const me = (await saved()).players[0]
+  assert.equal(me.hero,'shinbi')
+  assert.equal(me.crest,'obelisk')
+  assert.deepEqual(me.items,['spirit-of-amir','golems-gift','','','',''])
   assert.deepEqual(errors,[])
 })
 
@@ -1292,6 +1326,10 @@ test('rescan shows only changes and keeps a hidden enemy and any unchecked swap'
   await review('original')
   assert.match(await page.locator('#dialog').innerText(),/No changes/)
   assert.equal(await rows.count(),0)
+  await page.locator('.scan-slots summary').tap()
+  assert.equal(await page.locator('.scan-slots [aria-label^="Item 1 ·"]').count(),2)
+  assert.ok(await page.locator('.scan-slots').evaluate(el=>el.scrollWidth<=el.clientWidth))
+  await page.locator('.scan-slots summary').tap()
   await page.locator('[data-retry]').tap()
   await review('swap')
   assert.equal(await rows.count(),1)

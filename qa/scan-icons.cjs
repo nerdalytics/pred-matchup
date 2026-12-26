@@ -3,7 +3,6 @@
 const { chromium } = require('playwright')
 const { resolve } = require('node:path')
 const items = require('../data/items.json')
-const recipes = require('../data/recipes.json')
 const catalog = require('../data/scan-catalog.json')
 
 async function measure() {
@@ -27,13 +26,14 @@ async function measure() {
     })
     await page.goto(base)
     return await page.evaluate(
-      async ({ items, recipes, signatures }) => {
+      async ({ items, signatures }) => {
         const { sampler, unpack, identifySlot } = await import('/signatures.js')
         const data = unpack(signatures),
           read = sampler()
         const c = document.createElement('canvas'),
           ctx = c.getContext('2d', { willReadFrequently: true })
         const result = []
+        const finished = new Set(items.filter((it) => it.tier === 'complete').map((it) => it.id))
         const sources = []
         for (const { id } of items) {
           const pic = Object.assign(new Image(), { src: `${id}.webp` })
@@ -70,13 +70,13 @@ async function measure() {
             return {
               expected: it.id,
               marksman: it.builds.includes('marksman'),
-              tier: recipes[it.id]?.tier,
+              complete: finished.has(it.id),
               best: id,
               checked: accepted,
-              bestTier: recipes[id]?.tier,
+              bestComplete: finished.has(id),
             }
           })
-          const tier3 = results.filter((s) => s.tier === 3)
+          const tier3 = results.filter((s) => s.complete)
           const marksmen = tier3.filter((s) => s.marksman)
           const correct = (rows) => rows.filter((s) => s.expected === s.best)
           const checked = (rows) => correct(rows).filter((s) => s.checked)
@@ -94,14 +94,14 @@ async function measure() {
             marksmenTop: correct(marksmen).length,
             marksmenChecked: checked(marksmen).length,
             wrong: results
-              .filter((s) => s.bestTier === 3 && s.checked && s.expected !== s.best)
+              .filter((s) => s.bestComplete && s.checked && s.expected !== s.best)
               .map((s) => `${s.expected} → ${s.best}`)
               .join(', '),
           })
         }
         return result
       },
-      { items, recipes, signatures: catalog.items },
+      { items, signatures: catalog.items },
     )
   } finally {
     await browser.close()

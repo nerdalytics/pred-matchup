@@ -6,13 +6,13 @@ export const roles = ['Offlane', 'Jungle', 'Midlane', 'Carry', 'Support']
 export const modes = ['Ranked', 'Standard', 'Other']
 export const teamName = ['Your team', 'Enemy team']
 
-export function catalog(heroes, items, eternals, strategy, heroStats = {}, itemStats = {}, abilities = {}, scaling = {}, modifiers = {}, timings = {}, blessings = {}, augments = {}, bat = {}, movement = {}, mobility = {}, recipes = {}) {
+export function catalog(heroes, items, eternals, strategy, heroStats = {}, itemStats = {}, abilities = {}, scaling = {}, modifiers = {}, timings = {}, blessings = {}, augments = {}, bat = {}, movement = {}, mobility = {}, recipes = {}, crestPaths = [], combat = {}) {
   const index = rows => new Map(rows.map(row => [row.id, row]))
-  return {heroes: index(heroes), items: index(items), eternals: index(eternals), strategy, heroStats, itemStats, abilities, scaling, modifiers, timings, blessings, augments, bat, movement, mobility, recipes}
+  return {heroes: index(heroes), items: index(items), eternals: index(eternals), strategy, heroStats, itemStats, abilities, scaling, modifiers, timings, blessings, augments, bat, movement, mobility, recipes, crestPaths, combat}
 }
 
 export function player(hero = '') {
-  return {hero, level: 1, ranks: {}, hp: 100, targetHp: 100, targetMax: 2000, opponent:'max', peak:false, eternal: '', minors:['',''], augment:'', conditions:{}, crest: '', items: Array(6).fill('')}
+  return {hero, role:'', level: 1, ranks: {}, hp: 100, targetHp: 100, targetMax: 2000, opponent:'max', peak:false, eternal: '', minors:['',''], augment:'', conditions:{}, crest: '', items: Array(6).fill('')}
 }
 
 export function owner(m, seat) {
@@ -23,9 +23,28 @@ export function selectedSeat(m) {
   return m.view === 'Heroes' && (m.trying || !m.players[m.active].hero) ? 'trial' : m.active
 }
 
+// Bound all shared settings before using them in rendering or a simulation.
+export function fightSettings(input) {
+  const valid = (value,min,max,defaultValue) => Number.isInteger(value) && value>=min && value<=max ? value : defaultValue
+  return {
+    seconds:valid(input?.seconds,5,60,20),
+    ally:valid(input?.ally,0,4,-1),
+    enemy:valid(input?.enemy,5,9,-1),
+    minute:valid(input?.minute,0,60,0),
+    terrain:input?.terrain==='cliffs'?'cliffs':'open',
+    peak:input?.peak===true,
+    expanded:input?.expanded===true,
+    sides:[0,1].map(i=>{
+      const side=input?.sides?.[i]
+      return {aim:valid(side?.aim,40,100,80),jumps:side?.jumps===true,
+        blink:['engage','escape','off'].includes(side?.blink)?side.blink:'auto'}
+    })
+  }
+}
+
 export function newMatch() {
   return {
-    mode: 'Ranked', shops: {}, role: 'Carry', view: 'Draft', active: 0,
+    mode: 'Ranked', shops: {}, firstPick:'', fight: fightSettings(), role: 'Carry', view: 'Draft', active: 0,
     trial: player('murdock'), trying: false, draftSeat: 0,
     players: Array.from({length: 10}, () => player()),
     bans: ['', '', '', '']
@@ -61,6 +80,9 @@ export function conflicts(db, owner, item, slot = -1) {
 export function restore(db, data) {
   const m = newMatch()
   if (!data || typeof data !== 'object') return m
+  m.fight=fightSettings(data.fight)
+  if (typeof data.showAll==='boolean') m.showAll=data.showAll
+  if (['us','them'].includes(data.firstPick)) m.firstPick=data.firstPick
   m.shops = restoreShops(db, data.shops, modes)
   if (modes.includes(data.mode)) m.mode = data.mode
   if (roles.includes(data.role)) m.role = data.role
@@ -72,6 +94,7 @@ export function restore(db, data) {
     const p = owner(m, i)
     const raw = i === 'trial' ? data.trial : data.players?.[i]
     if (!raw) continue
+    if (roles.includes(raw.role)) p.role=raw.role
     if (db.heroes.has(raw.hero) && (i === 'trial' || !blocked(m, raw.hero, i))) p.hero = raw.hero
     if (Number.isInteger(raw.level) && raw.level >= 1 && raw.level <= maxLevel) p.level = raw.level
     for (const key of ['hp','targetHp','targetMax']) {

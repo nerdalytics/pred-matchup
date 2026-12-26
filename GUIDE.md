@@ -2,11 +2,25 @@
 
 [Open Pred Matchup](https://nerdalytics.github.io/pred-matchup/) to plan a Predecessor draft or choose your next item.
 
-Choose a role and enter the heroes you know in any order. Tap a suggested hero to pick them. Ranked has two bans per team and blocks mirror picks. Standard and Other follow the no-ban rules for five-player teams. Record the heroes that won the ban votes.
+Choose a role and enter the heroes you know in any order. Tap a suggested hero to pick them. Ranked has two bans per team and blocks mirror picks. Standard and Other follow the no-ban rules for five-player teams. Record the heroes that won the ban votes. Choose which team picks first to follow the [ranked pick order](data/ranked.md). Counter suggestions consider every revealed enemy without assigning them a lane. Once the scoreboard shows roles, select each player under **In game** and enter their role.
 
 Open **Draft choices** after each pick. Choose one [Eternal and two minor blessings](data/blessings.md) and one [hero augment](data/augments.md). The count under the portrait changes to **Ready** after all four choices. Leave unknown choices blank and tap the count to return later.
 
 Switch to **In game** and select any player to update their draft choices, crest and up to six items. Tap a blessing or augment to select it. Tap it again to clear it. Changing an Eternal clears incompatible blessings.
+
+Open **Crest** to see a [quest and its upgrades](data/crest-paths.md). Select the stage you see on the scoreboard. For example, Marksman evolves into Sharpshooter. After completing that quest, choose Pacifier, Liberator, Eviscerator or Exodus.
+
+## Compare a fight
+
+Open **Simulated win chance** under the two teams. Set the duration from 5 to 60 seconds, starting at 20. Compare the teams or pick two opponents under **Head to head**. Try changing aim, Blink, jumping or cliff cover for the same matchup. **Average combat results** shows damage, healing and actions.
+
+An empty board starts even. Once you enter heroes, the [fight model](data/combat.md) samples the remaining lineup and simulates 120 fights for each comparison. Empty equipment slots stay empty. A lead at the time limit counts toward the result. These percentages describe simulated fights. The outcome of a full match also depends on player decisions, objectives and terrain.
+
+## Save or share a match
+
+Bookmark the current address or choose **Share** to copy a [match link](data/sharing.md). The link includes saved shop searches across heroes and modes. Anyone with the link can read them. A shared match takes priority over local progress. Editing it updates the local copy. Previously shared links keep their original choices.
+
+When you return to an open page, the [update check](update.js) can reload a new release using the same address. Stats and fights use the latest published data.
 
 ## Item shop
 
@@ -30,7 +44,7 @@ Open **Scaling by stat** to see which abilities use each attribute. Set ability 
 
 Try [Murdock](https://nerdalytics.github.io/pred-matchup/#heroes/murdock) with Plasma Blade to see how physical and magical power combine. Try [Grux](https://nerdalytics.github.io/pred-matchup/#heroes/grux) with Double Pain at rank five and 50% health. Compare Stonewall to see the gain in healing. [Worked examples](data/examples.md) explain the arithmetic.
 
-Estimates combine [base stats](data/hero-stats.md), [gear](data/item-stats.md), selected [item effects](data/modifiers.md) and [ability formulas](data/scaling.md). Primary values are raw. A separate estimate uses the selected target’s armor where possible. Effects marked *Descriptive only* are excluded from the numbers. [Patch history](data/patch-history.md) covers selected numeric changes. Some [ability slots](data/abilities.md) only have a partial formula or a description.
+Estimates combine [base stats](data/hero-stats.md), [gear](data/item-stats.md), selected [item effects](data/modifiers.md) and [ability formulas](data/scaling.md). Primary values are raw. A separate estimate uses the selected target’s armor where possible. Draft choices have separate labels for effects used in fights, build calculations and reference text. The fight panel lists known gaps. [Patch history](data/patch-history.md) covers selected numeric changes. Some [ability slots](data/abilities.md) only have a partial formula or a description.
 
 ## Recommendations
 

@@ -4,6 +4,7 @@ const paths = {
   external: '<path d="M5 19 19 5M6 5h13v13"/>',
   close: '<path d="M5 5l14 14M5 19 19 5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  share: '<path d="M12 16V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/>',
   check: '<path d="m4 13 5 5L21 6"/>',
   arrow: '<path d="m10 5 7 7-7 7"/>',
   down: '<path d="m6 9 6 6 6-6"/>',

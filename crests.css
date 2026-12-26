@@ -1,0 +1,72 @@
+.crest-instruction { font-size:.8rem; line-height:1.45; margin-bottom:.2rem }
+.crest-path { min-width:0; border-radius:.72rem; border:1px solid var(--line); background:#0b152389 }
+.crest-path[open] { border-color:#5790ad; background:linear-gradient(130deg,#142c40,#0e1929) }
+.crest-path summary {
+  display:flex;
+  align-items:center;
+  gap:.65rem;
+  padding:.65rem;
+  min-height:var(--tap);
+  cursor:pointer;
+  list-style:none;
+  font-size:clamp(.85rem,3.8vw,.94rem);
+  line-height:1.35;
+}
+.crest-path summary::-webkit-details-marker { display:none }
+.crest-path summary > span:not(.art) { min-width:0; overflow-wrap:anywhere }
+.crest-path summary .art { width:2.4rem; flex:none }
+.crest-path summary svg { color:var(--gold); margin-inline-start:auto; flex:none }
+.crest-path[open] > summary svg, .crest-compare[open] > summary svg { transform:rotate(180deg) }
+.crest-active, .crest-names { display:block; font-size:.76rem; margin-top:.12rem; color:#b9c9dc }
+.crest-active { color:var(--gold) }
+.crest-path[open] .crest-names { display:none }
+.crest-route { padding-inline:.65rem; min-width:0 }
+.crest-route p { font-size:.8rem; line-height:1.45; margin-block:.55rem .7rem }
+.crest-route p b { color:#d5e0eb; font-weight:600 }
+.crest-route small { display:block; color:var(--blue); font-size:.66rem; margin-bottom:.3rem }
+.crest-pair, .crest-finals { display:grid; gap:.4rem }
+.crest-pair { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.crest-finals { grid-template-columns:repeat(auto-fit,minmax(min(100%,7.3rem),1fr)) }
+.crest-route .crest-pick {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:.32rem clamp(.25rem,3vw - .4rem,.48rem);
+  padding:.45rem clamp(.23rem,3vw - .4rem,.45rem);
+  background:#050b168a;
+  border:1px solid var(--line);
+  font-size:clamp(.775rem,3.55vw,.84rem);
+  line-height:1.24;
+  overflow-wrap:break-word;
+  position:relative;
+  text-wrap:balance;
+}
+.crest-route .crest-pick:hover { border-color:var(--blue) }
+.crest-route .crest-pick .art { width:clamp(1.38rem,10vw - .6rem,1.85rem); flex:none }
+.crest-route .crest-pick span:not(.art) { flex:1 1 min-content; min-width:min-content; max-width:100% }
+.crest-route .crest-pick small { margin-bottom:.14rem }
+.crest-route .crest-pick[aria-current=true] { border-color:var(--gold); color:var(--gold); background:#ffd08016 }
+.crest-pick svg {
+  position:absolute;
+  right:0;
+  top:-.28rem;
+  color:var(--bg);
+  background:var(--gold);
+  border-radius:50%;
+  padding:.06rem;
+}
+.crest-compare > summary { color:var(--gold); font-size:.8rem; font-weight:600; padding-inline:0 }
+.crest-compare section { border-top:1px solid var(--line); padding-block:.7rem; overflow-wrap:anywhere }
+.crest-compare h3 { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem; font-size:.9rem }
+.crest-scope {
+  margin-left:auto;
+  padding:.15rem .45rem;
+  border:1px solid var(--line);
+  border-radius:1rem;
+  background:#080f1c;
+  color:#b9c9dc;
+  font-size:.68rem;
+  font-weight:600;
+}
+.crest-scope.modeled { color:var(--blue) }
+.crest-compare section p { margin-block:.28rem .5rem }

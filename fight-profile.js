@@ -1,0 +1,225 @@
+import { buildStats } from './stats.js'
+import { calculate, specialEffects } from './scaling.js'
+import { roles } from './match.js'
+
+// A predictable leveling policy for an unreported skill order, never written
+// back to the scoreboard. Entered ranks override the default rotation.
+const leveling = [
+  'primary',
+  'alternative',
+  'secondary',
+  'primary',
+  'primary',
+  'ultimate',
+  'primary',
+  'alternative',
+  'primary',
+  'alternative',
+  'ultimate',
+  'alternative',
+  'alternative',
+  'secondary',
+  'secondary',
+  'ultimate',
+  'secondary',
+  'secondary',
+]
+const rotation = ['primary', 'alternative', 'secondary', 'ultimate']
+const at = (values, n) => values[Math.min(values.length, n) - 1] ?? 0
+
+export function duelSeats(match) {
+  const { ally, enemy } = match.fight
+  const side = match.players
+  const first = (start, role) =>
+    side.findIndex(
+      (p, i) => i >= start && i < start + 5 && p.hero && (!role || (i === 0 ? match.role : p.role) === role),
+    )
+  const left =
+    ally >= 0 ? ally : match.active < 5 && side[match.active].hero ? match.active : Math.max(0, first(0))
+  const lane = left === 0 ? match.role : side[left].role
+  const right =
+    enemy >= 5
+      ? enemy
+      : match.active >= 5 && side[match.active].hero
+        ? match.active
+        : Math.max(5, first(5, lane) >= 5 ? first(5, lane) : first(5))
+  return [left, right]
+}
+
+export function assumedLevel(match) {
+  const picked = match.players.filter((p) => p.hero)
+  return match.fight.peak ? 18 : Math.round(picked.reduce((n, p) => n + p.level, 0) / picked.length) || 1
+}
+
+// Assign unreported slots for this trial only. A recorded role always wins.
+export function sampleTeams(db, match, rng) {
+  const taken = new Set([...match.bans, ...match.players.map((p) => p.hero)].filter(Boolean))
+  const all = [...db.heroes.values()].filter((h) => !taken.has(h.id))
+  const level = assumedLevel(match)
+  const sides = [0, 5].map((start) => {
+    const players = match.players.slice(start, start + 5)
+    const used = new Set(players.map((p, i) => (i + start === 0 ? match.role : p.role)).filter(Boolean))
+    for (const [i, p] of players.entries()) {
+      if (!p.hero || i + start === 0 || p.role) continue
+      const choices = db.heroes.get(p.hero).roles.filter((r) => !used.has(r))
+      if (choices.length) used.add(choices[Math.floor(rng() * choices.length)])
+    }
+    const available = roles.filter((r) => !used.has(r))
+    return players.map((p, i) => {
+      if (p.hero) return match.fight.peak ? { ...p, level: 18 } : p
+      const role =
+        i + start === 0 ? match.role : p.role || available.splice(Math.floor(rng() * available.length), 1)[0]
+      const pool = all.filter((h) => !taken.has(h.id))
+      const fits = pool.filter((h) => h.roles.includes(role))
+      const choices = fits.length ? fits : pool
+      const hero = choices[Math.floor(rng() * choices.length)].id
+      taken.add(hero)
+      return { ...p, hero, level: match.fight.peak || p.level === 1 ? level : p.level }
+    })
+  })
+  return sides.flat()
+}
+
+function variants(p, slot, rows) {
+  const melee = p.conditions.melee
+  if (p.hero === 'eden') {
+    if (slot === 'secondary') return []
+    if (slot === 'ultimate') return melee ? rows.slice(1) : rows.slice(0, 1)
+    return rows.filter((r) => (melee ? r.label.startsWith('Melee') : r.label.startsWith('Ranged')))
+  }
+  if (p.hero === 'wukong') {
+    // Body stance. The two untyped staff hits are estimated as physical.
+    return rows
+      .filter((r) => r.label.startsWith('Body'))
+      .map((r) => (r.kind === 'damage' ? { ...r, kind: 'physical' } : r))
+  }
+  // Alternate states and mutually exclusive damage amounts are not extra hits.
+  const excluded = [
+    'Empowered mine',
+    'Amplified burst',
+    'Blade placed',
+    'Fully charged',
+    'Maximum charge',
+    'Side arrow',
+    'Heal per minion',
+    'Execute threshold',
+    'Empowered',
+    'Empowered Cindara bonus',
+    'Resurrection',
+    'Spirit stance',
+    'Extra when isolated',
+    'Each additional mine',
+    'Mark detonation',
+  ]
+  return rows.filter((r) => !excluded.includes(r.label))
+}
+
+function ability(p, slot, source, rows, build) {
+  const rank = p.ranks[slot]
+  const change = build.effects.find(
+    (r) => r.scope === slot && (r.cooldownBase || r.cooldownFlat || r.cooldownMultiplier),
+  )
+  const haste = (build.total.abilityHaste ?? 0) + (slot === 'ultimate' ? (build.total.ultimateHaste ?? 0) : 0)
+  const cooldown =
+    ((at(change?.cooldownBase ?? source.cooldown, rank) + (change?.cooldownFlat ?? 0)) *
+      (change?.cooldownMultiplier ?? 1) *
+      100) /
+    (100 + haste)
+  const cost = at(source.cost, rank)
+  const spell = variants(
+    p,
+    slot,
+    rows.filter((r) => r.slot === slot && r.kind !== 'cooldown'),
+  )
+  const active =
+    spell.some(
+      (r) =>
+        ['physical', 'magical', 'true', 'heal', 'shield'].includes(r.kind) ||
+        r.label.toLowerCase().includes('attack speed'),
+    ) ||
+    (p.hero === 'sparrow' && slot === 'secondary')
+  if (!rank || !active || (cooldown < 1 && p.hero !== 'eden')) return null
+  return { slot, rank, rows: spell, cooldown, cost, type: source.type, stun: at(source.stun ?? [], rank) }
+}
+
+export function profileFor(db, player) {
+  const ranks = {}
+  for (const slot of leveling.slice(0, player.level)) ranks[slot] = (ranks[slot] ?? 0) + 1
+  const p = { ...player, ranks: { ...ranks, ...player.ranks } }
+  const build = buildStats(db, p)
+  const stats = build.total
+  // Conflicting range sources for two melee heroes. See data/hero-stats.md.
+  const range = stats.attackRange ?? { adele: 250, shinbi: 300 }[p.hero]
+  const melee = p.hero === 'eden' ? !!p.conditions.melee : range < 1000
+  if (p.hero === 'eden' && melee && p.ranks.secondary) stats.movementSpeed += 30
+  if (p.hero === 'eden' && !melee && p.ranks.secondary) stats.physicalPower += 5 + 7 * (p.ranks.secondary - 1)
+  const rows = calculate(db, { ...p, targetMax: 0 }, build)
+  const spells = rotation
+    .map((slot) => ability(p, slot, db.combat[p.hero][slot], rows, build))
+    .filter(Boolean)
+  const basics = rows.filter((r) => r.slot === 'basic')
+  const passive = rows.find((r) => r.slot === 'passive')
+  const extra = specialEffects(build).reduce((sum, r) => sum + (r.amount ?? 0), 0)
+  return {
+    p,
+    build,
+    base: build.base,
+    powerGrowth: build.base.physicalPower / db.heroStats[p.hero].base.physicalPower,
+    stats,
+    spells,
+    basics,
+    passive,
+    extra,
+    melee,
+    detonation: rows.find((r) => r.label === 'Mark detonation'),
+    range: melee ? Math.min(range, 375) : range,
+  }
+}
+
+// Re-evaluate the health inputs of the same formula on every hit.
+export function hitValue(row, a, b) {
+  let amount = row.raw
+  for (const term of row.terms) {
+    let val
+    switch (term.field) {
+      case 'health':
+        val = a.max
+        break
+      case 'missingHealth':
+        val = a.max - a.hp
+        break
+      case 'targetHealth':
+        val = b.max
+        break
+      case 'targetCurrentHealth':
+        val = b.hp
+        break
+      case 'targetMissingHealth':
+        val = b.max - b.hp
+        break
+      case 'power':
+      case 'bonusPower':
+        val = term.input + a.stats.physicalPower * (a.buff.power ?? 0)
+        break
+      default:
+        continue
+    }
+    amount += ((val - term.input) * term.rate) / 100
+  }
+  return Math.max(0, amount * row.factor)
+}
+
+export function basicHit(a, b) {
+  const { p, stats, base, basics, shots } = a
+  if (p.hero === 'eden') return hitValue(basics[p.conditions.melee ? (shots % 5 === 0 ? 2 : 1) : 0], a, b)
+  if (p.hero === 'steel') {
+    const heavy = shots % 2 === 0
+    return (heavy ? 69 : 25) * a.powerGrowth + hitValue(basics[heavy ? 1 : 0], a, b)
+  }
+  const value = hitValue(basics[0], a, b)
+  if (p.hero === 'legion')
+    return (base.physicalPower + value) * (1 + 0.0135 * (stats.physicalPenetration ?? 0))
+  if (p.hero === 'twinblast') return (33 * a.powerGrowth + value) * 2
+  if (p.hero === 'lt-belica') return value * 3
+  return value
+}

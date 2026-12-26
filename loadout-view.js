@@ -1,18 +1,28 @@
+import { timedChoice } from './combat-effects.js'
 import { art, esc, selected } from './ui.js'
 import { choices, progress, controls } from './loadout.js'
 import { icon } from './icons.js'
 
-function effect(entry, movement = false) {
+function effect(entry, movement = false, hero = '') {
   if (!entry) return ''
   const modeled =
     entry.rules?.length || ['knell', 'nihil', 'breach', 'broken-wings'].includes(entry.id) || movement
-  return `<p class="draft-effect"><span>${esc(entry.text)}
-    ${modeled ? '' : '<em>Descriptive only.</em>'}</span>
+  const fixed = hero === 'eden' && entry.id === 'mechadrive'
+  const timed = timedChoice(entry.id) && !fixed
+  const badge = fixed
+    ? 'Inactive · fixed stance'
+    : timed
+      ? 'Fight model'
+      : modeled
+        ? 'Build calculation'
+        : 'Reference · excluded from estimates'
+  return `<p class="draft-effect"><span>${esc(entry.text)}<br>
+    <span class="scope ${timed ? 'timed' : ''}">${badge}</span></span>
     <a href="${esc(entry.url)}" target="_blank" rel="noopener" aria-label="Source for ${esc(entry.name)}">${icon('external', 15)}</a>
   </p>`
 }
 
-function optionGroup(label, key, options, active, movement = false) {
+function optionGroup(label, key, options, active, movement = false, hero = '') {
   return `<div class="draft-group" role="group" aria-label="${label}">
     <small>${label}</small>
     <div class="draft-options">
@@ -26,7 +36,7 @@ function optionGroup(label, key, options, active, movement = false) {
         })
         .join('')}
     </div>
-    ${effect(active, movement)}
+    ${effect(active, movement, hero)}
   </div>`
 }
 
@@ -57,7 +67,7 @@ export function loadout(db, p, seat, expanded = false) {
         </button>
         ${deity && eternal ? effect({ ...deity, name: eternal.name, id: eternal.id }) : '<p class="draft-effect">Choose an Eternal to see its minor blessings.</p>'}
       </div>
-      ${deity ? optionGroup('Minor blessing 1', 'first', deity.minor[0], minors[0]) + optionGroup('Minor blessing 2', 'second', deity.minor[1], minors[1]) : ''}
+      ${deity ? optionGroup('Minor blessing 1', 'first', deity.minor[0], minors[0], false, p.hero) + optionGroup('Minor blessing 2', 'second', deity.minor[1], minors[1]) : ''}
       ${optionGroup('Hero augment', 'augment', db.augments[p.hero], augment, movement)}
     </div>
     <p class="reason draft-hint">Tap a blessing or augment to see its effect. Tap again to clear it.</p>

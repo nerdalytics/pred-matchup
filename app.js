@@ -1,3 +1,6 @@
+import {encodeMatch,decodeMatch} from './share.js'
+import {watchForUpdates} from './update.js'
+import {refreshFight,changeFight} from './fight-client.js'
 import './choice-sheet.js'
 import {assembly} from './recipes.js'
 import {against} from './targets.js'
@@ -15,6 +18,8 @@ const dialog = document.querySelector('#dialog')
 const status = document.querySelector('#status')
 const storageKey = 'pred-matchup-v1'
 let db, match, target, focusAfterClose, timer
+let revision=0,ready=false,stored=false,linkTimer
+const share = document.querySelector('#share')
 
 document.querySelectorAll('[data-icon]').forEach(node => {
   node.innerHTML = icon(node.dataset.icon, node.closest('footer') ? 13 : 20)
@@ -31,20 +36,85 @@ function notify(message) {
 
 function draw(focus, recent) {
   app.innerHTML = render(db, match, recent)
+  refreshFight(db,match)
   const member = app.querySelector('[data-member][aria-pressed=true]')
   if (member) member.parentElement.scrollLeft = member.offsetLeft - member.parentElement.offsetLeft - 8
   if (focus) app.querySelector(focus)?.focus({preventScroll: true})
 }
 
+function matchURL(value) {
+  const url=new URL(location.href)
+  if (value) url.searchParams.set('m',value)
+  else url.searchParams.delete('m')
+  url.hash=match.view==='Heroes'?'heroes':''
+  return url.href
+}
+
+// Keep bookmarked links immutable. Superseded compression jobs never win a race.
 function save() {
-  try { localStorage.setItem(storageKey,JSON.stringify(match)) }
-  catch { notify('Storage unavailable. Keep this tab open.') }
+  const current=++revision
+  ready=false
+  try { localStorage.setItem(storageKey,JSON.stringify(match));stored=true }
+  catch { stored=false;notify('Storage unavailable. Save the match link before leaving.') }
+  // Reload during a slider drag should use the current local snapshot.
+  clearTimeout(linkTimer)
+  if (stored && new URL(location.href).searchParams.has('m')) {
+    try { history.replaceState(null,'',matchURL()) }
+    catch { /* Retry once the input settles. */ }
+  }
+  linkTimer=setTimeout(()=>writeLink(current),180)
+}
+
+async function writeLink(current) {
+  try {
+    const encoded=await encodeMatch(match)
+    if(current!==revision) return
+    showURL(matchURL(encoded))
+  } catch {
+    if(current===revision) notify(stored?'Saved on this device. Could not update the link.':'Could not save this match.')
+  }
+}
+
+function showURL(url) {
+  if (url!==location.href) history.replaceState(null,'',url)
+  ready=true
+}
+
+share.onclick=async()=>{
+  const number=revision
+  try{
+    const url=matchURL(await encodeMatch(match))
+    if (number!==revision) return
+    try { showURL(url) } catch { /* The full URL can still be copied. */ }
+    open(`${dialogHead('Share match')}<div class="info"><p>Bookmark this link or send it to someone. It captures the current match, test build and fight settings, including saved shop searches.</p>
+    <input id="share-link" aria-label="Match link" type="url" readonly>
+    <div class="share-action"><button class="primary" data-do="copy">Copy link</button>
+    ${navigator.share ? '<button class="secondary" data-do="share">Share…</button>' : ''}</div>
+    <p id="copy-status" role="status"></p></div>`)
+    const field=dialog.querySelector('#share-link')
+    field.value=url
+    field.onclick=()=>field.select()
+  }catch{
+    open(`${dialogHead('Link unavailable')}<div class="info"><p>This match could not fit in a shareable link. No settings have been removed. Try clearing unused shop filters.</p></div>`)
+  }
+}
+
+async function shareLink(native) {
+  const field=dialog.querySelector('#share-link')
+  const message=dialog.querySelector('#copy-status')
+  try {
+    if (native) return await navigator.share({title:'Pred Matchup',url:field.value})
+    await navigator.clipboard.writeText(field.value)
+    message.textContent='Link copied.'
+  } catch(error) {
+    if(error.name==='AbortError') return
+    field.select()
+    message.textContent='Use Copy on the selected link.'
+  }
 }
 
 function update(message = '', focus = focusAfterClose, recent) {
   if (dialog.open) dialog.close()
-  const hash = match.view === 'Heroes' ? '#heroes' : ''
-  if (location.hash !== hash) history.replaceState(null, '', location.pathname + location.search + hash)
   save()
   draw(focus, recent)
   if (message) notify(message)
@@ -163,6 +233,7 @@ function help() {
     <h3>Draft</h3><p>Choose your role, then tap a suggestion to pick it. Use the + slots to add heroes in any order. Tap a portrait to change or remove it. Select an Eternal, one minor blessing from each group and one hero augment. Tap the count under any hero to finish their draft choices. Unknown choices can stay blank.</p>
     <p>Ranked tracks two confirmed bans per team and blocks mirror picks. Standard and Other allow opposing teams to share a hero and have no bans.</p>
     <h3>In game</h3><p>Select a player to edit their Eternal, crest and items. You can fill in equipment even before you know the hero. Item slots start on Tier 3. Your filters and sort order are saved for each hero and mode. Clear filters restores Tier 3. Tap an item to edit just that slot. Open its recipe and tap Assemble to use the listed components and free their slots. Tap a suggested item to see its effect and add it to your build.</p>
+    <h3>Fight estimate</h3><p>Open the fight panel to change the duration, compare a pair or set each side’s aim, Blink and jumping. Simulated wins include the advantage at the time limit. A real match also depends on players, objectives and terrain.</p>
     <h3>Heroes</h3><p>Browse any hero to try gear without changing the match. Compatible test items stay equipped when you switch heroes. Select a player to edit their match build instead.</p>
     <p>BAT means Basic Attack Timer. Your attack speed affects how often most heroes attack. See Movement &amp; Blink for jump stats and ability distances. Set the hero level to estimate base stats. Each item shows the change from the current build, including any stats lost in a swap. Percent stats show changes in percentage points. Change an ability’s rank to see its ratios. Open Patch history for the original changes.</p>
     <p>Ability target follows the opposing hero with the highest max HP. Choose a specific opponent or compare the opposing team at level 18. Open Highest opposing stats to see who leads each stat.</p>
@@ -170,13 +241,15 @@ function help() {
     <h3>Why these picks?</h3><p>Suggestions start with your role. Your hero sets the build type. Enemy healing, armor and other threats raise matching counters. Ally abilities and purchases affect which gaps to fill. No other player’s role is assumed.</p>
     <p>With six items, a suggested swap names the slot to replace. It adds a counter or replaces unfinished gear while preserving other counters. “Compare only” shows alternatives when keeping your build makes sense. The weights reflect matchup priorities. Check lost passives and the full price before buying.</p>
     <h3>Patch audit</h3><p><a href="./patches.html">Browse the archive</a> to review source numbers and conflicting values. Community figures are labeled in each hero’s patch history.</p>
-    <h3>Match data</h3><p>This browser saves your match locally. Some images load from external sites. Use Reset to start over.</p>
+    <h3>Match data</h3><p>This browser saves your match locally and keeps the address up to date. Share includes the full scoreboard and saved shop searches. Some images load from external sites. Use Reset to start over.</p>
     <p>Unofficial fan project. Predecessor and game art belong to their respective owners. No affiliation with Omeda Studios.</p>
     <a target="_blank" rel="noopener" href="https://github.com/nerdalytics/pred-matchup/tree/main/data">View data and sources ↗</a></div>`)
 }
 
 function action(name) {
   switch (name) {
+    case 'copy': return shareLink(false)
+    case 'share': return shareLink(true)
     case 'close': return dialog.close()
     case 'heroes': return choose('hero', 0)
     case 'editHero': return choose('hero', match.active)
@@ -194,7 +267,7 @@ function action(name) {
       return window.scrollTo(0, 0)
     case 'moreItems':
       match.showAll = !match.showAll
-      return draw('[data-do="moreItems"]')
+      return update('', '[data-do="moreItems"]')
     case 'mine':
       match.active = 0
       update('', '[data-seat="0"]')
@@ -218,14 +291,41 @@ document.querySelector('#reset').onclick = () => {
 }
 
 function refreshBuild(focus) {
-  const section = node => node.dataset.loadout != null ? 'loadout' : node.querySelector('summary').textContent
+  const section = node => node.matches('.fight') ? 'fight' : node.dataset.loadout != null ? 'loadout' : node.querySelector('summary').textContent
   const expanded = new Set([...app.querySelectorAll('details[open]')].map(section))
   update('', null)
   for (const node of app.querySelectorAll('details')) node.open = expanded.has(section(node))
   app.querySelector(focus)?.focus({preventScroll:true})
 }
 
+app.addEventListener('input',event=>{
+  const field=event.target
+  if (field.type==='range' && field.dataset.fight) {
+    changeFight(db,match,field)
+    save()
+  }
+})
+app.addEventListener('toggle',event=>{
+  const field=event.target
+  if (field.matches('details.fight') && field.open!==match.fight.expanded) {
+    match.fight.expanded=field.open
+    save()
+  }
+},true)
 app.addEventListener('change', event => {
+  const node=event.target
+  if (node.dataset.fight) {
+    if(node.type!=='range'){
+      changeFight(db,match,node)
+      save()
+    }
+    return
+  }
+  if(node.dataset.scoreRole!=null) {
+    if (match.active===0) match.role=node.value
+    else match.players[match.active].role=node.value
+    return refreshBuild('[data-score-role]')
+  }
   if (event.target.dataset.shop) {
     rememberShop(match,'suggested',0,readShop(app))
     return update('',`[data-shop="${event.target.dataset.shop}"]`)
@@ -292,6 +392,10 @@ app.addEventListener('click', event => {
     match.trying = data.member === 'trial'
     if (!match.trying) match.active = Number(data.member)
     return update('', `[data-member="${data.member}"]`)
+  }
+  if (data.firstPick) {
+    match.firstPick=match.firstPick===data.firstPick?'':data.firstPick
+    return update('',`[data-first-pick="${data.firstPick}"]`)
   }
   if (data.role) {
     match.role = data.role
@@ -387,7 +491,7 @@ dialog.addEventListener('click', event => {
 })
 
 async function start() {
-  const data = await Promise.all(['heroes', 'items', 'eternals', 'strategy', 'hero-stats', 'item-stats', 'abilities', 'scaling', 'modifiers', 'timings', 'blessings', 'augments', 'bat', 'movement', 'mobility', 'recipes'].map(async name => {
+  const data = await Promise.all(['heroes', 'items', 'eternals', 'strategy', 'hero-stats', 'item-stats', 'abilities', 'scaling', 'modifiers', 'timings', 'blessings', 'augments', 'bat', 'movement', 'mobility', 'recipes', 'crest-paths', 'combat'].map(async name => {
     const response = await fetch(`./data/${name}.json`)
     if (!response.ok) throw new Error(`Failed to load ${name}`)
     return response.json()
@@ -395,15 +499,27 @@ async function start() {
   db = catalog(...data)
   let saved
   try { saved = JSON.parse(localStorage.getItem(storageKey)) } catch { /* Use an empty match. */ }
+  const value=new URL(location.href).searchParams.get('m')
   match = restore(db, saved)
-  if (['#heroes','#stats','#abilities','#movement','#bat'].includes(location.hash)) match.view = 'Heroes'
-  const hero = location.hash.match(/^#heroes\/([a-z0-9-]+)$/)?.[1]
-  if (hero && db.heroes.has(hero)) {
-    match.view = 'Heroes'
-    match.trying = true
-    match.trial = player(hero)
+  if (value!=null) {
+    try { match=await decodeMatch(db,value); ready=true }
+    catch {
+      notify('Invalid or unsupported link. Showing the saved match on this device.')
+      history.replaceState(null,'',matchURL())
+    }
+  } else {
+    if (['#heroes','#stats','#abilities','#movement','#bat'].includes(location.hash)) match.view = 'Heroes'
+    const hero = location.hash.match(/^#heroes\/([a-z0-9-]+)$/)?.[1]
+    if (hero && db.heroes.has(hero)) {
+      match.view = 'Heroes'
+      match.trying = true
+      match.trial = player(hero)
+    }
   }
   draw()
+  if (value==null && (saved || location.hash)) writeLink(revision)
+  share.disabled=false
+  watchForUpdates(()=> (ready || (!revision && value==null)) && !document.querySelector('dialog[open],input:focus'))
   if (['#stats','#abilities','#movement','#bat'].includes(location.hash)) document.getElementById(location.hash.slice(1))?.scrollIntoView()
 }
 

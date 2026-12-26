@@ -1,3 +1,4 @@
+import {watchForUpdates} from './update.js'
 import './choice-sheet.js'
 import {choiceButton,names as namedOptions} from './choices.js'
 import { buildIndex } from './scripts/patch-index.mjs'
@@ -294,3 +295,5 @@ start().catch((error) => {
   console.error(error)
   byId('coverage').innerHTML = 'The archive could not load. <a href="./patches.html">Try again</a>'
 })
+
+watchForUpdates(()=>!document.querySelector('dialog[open],input:focus') && !byId('query').value)

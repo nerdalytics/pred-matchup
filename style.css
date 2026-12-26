@@ -1,3 +1,6 @@
+@import "./crests.css";
+@import "./counter-picks.css";
+@import "./fight.css";
 @import "./choices.css";
 @import "./draft-choices.css";
 @font-face {
@@ -751,3 +754,21 @@ dialog.wide:has(.shop-filters) > .estimate { padding-block:.35rem }
 .recipe .primary { display:flex; justify-content:center; text-align:center; color:#211709; background:var(--gold); margin:.6rem 0 }
 .info > .recipe { margin:.6rem 0 }
 .single-slot { grid-column:1/-1; color:var(--blue); font-size:.65rem }
+
+.role-control { display:flex; justify-content:space-between; align-items:center; gap:.6rem; color:var(--muted); font-size:.88rem; margin:.4rem 0 }
+.role-control .pick-field { min-width:min(8rem,50%); background:#080f1c; border:1px solid var(--line); padding-inline:.65rem; color:var(--gold) }
+.slot .seat-role { color:var(--team); text-transform:none; letter-spacing:0; font-size:clamp(.6rem,2.4vw,.74rem); overflow-wrap:anywhere; line-height:1 }
+.mast #share { flex:none; margin-inline-start:auto; color:var(--gold) }
+#share-link { width:100%; padding:.75rem; border:1px solid var(--line); background:var(--bg); border-radius:.5rem }
+.share-action { display:flex; align-items:center; flex-wrap:wrap; gap:.55rem; margin-top:.8rem }
+.share-action button { flex:1 1 8rem }
+.game .slot .seat-role { position:absolute; inset:0 0 auto; padding:.13rem 0; background:#060c14cd; font-family:var(--display); font-size:clamp(.65rem,2.1vw,.86rem) }
+.game .slot:has(.seat-role) { aspect-ratio:.8 }
+.game .slots { align-items:stretch }
+.game .slots:has(.seat-role) .slot { aspect-ratio:.8 }
+#share { font-size:.84rem; gap:.3rem }
+#share svg, #reset svg { width:clamp(0px,35vw - 7.25rem,18px) }
+.mast :is(#share,#reset) { gap:clamp(0px,10vw - 2rem,.35rem); padding-inline:0 }
+.mast h1 { font-size:clamp(1rem,6.6vw - .3rem,1.9rem); gap:clamp(.15rem,4vw - .65rem,.8rem) }
+.mast h1 img { width:clamp(1.35rem,9vw - .4rem,2.45rem) }
+.mast { flex-wrap:wrap }

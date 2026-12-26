@@ -55,6 +55,16 @@ jobs:
           cp data/*.json "$out/data/"
           cp scripts/{patch-index,continuity}.mjs "$out/scripts/"
           echo "PRED_SITE_ROOT=$out" >> "$GITHUB_ENV"
+      - name: Stamp the staged Pages revision
+        working-directory: ${{ runner.temp }}/site
+        run: &stamp_build |
+          build="${GITHUB_SHA:0:12}"
+          [[ "$build" =~ ^[0-9a-f]{12}$ ]]
+          for page in index.html patches.html; do
+            sed -i "s/name=\"build\" content=\"local\"/name=\"build\" content=\"$build\"/" "$page"
+            grep -Fq "<meta name=\"build\" content=\"$build\">" "$page"
+          done
+          printf '{"build":"%s"}\n' "$build" > version.json
       - name: Install browser test tools
         run: |
           npm install --ignore-scripts --no-save --no-audit --no-fund playwright@1.66.1
@@ -130,11 +140,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Compare both live pages and the audit with this commit
+      - name: Recreate the expected Pages revision
+        if: needs.verify.outputs.publication == 'workflow'
+        run: *stamp_build
+      - name: Compare both live pages, their version and the audit with this commit
         env:
           GH_TOKEN: ${{ github.token }}
+          PUBLICATION: ${{ needs.verify.outputs.publication }}
         run: |
           base=https://nerdalytics.github.io/pred-matchup/
+          files=(index.html patches.html data/audit.json)
+          if [[ "$PUBLICATION" == workflow ]]; then files+=(version.json); fi
           for attempt in {1..20}; do
             head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
             if [[ "$head" != "$GITHUB_SHA" ]]; then
@@ -142,7 +158,7 @@ jobs:
               exit 0
             fi
             matched=true
-            for file in index.html patches.html data/audit.json; do
+            for file in "${files[@]}"; do
               url="${base}${file#index.html}?verify=$GITHUB_SHA-$attempt"
               if ! curl --fail --silent --show-error --max-time 10 "$url" -o "$RUNNER_TEMP/live" ||
                  ! cmp -s "$file" "$RUNNER_TEMP/live"; then
@@ -152,7 +168,7 @@ jobs:
               fi
             done
             if [[ "$matched" == true ]]; then
-              echo "Both live pages and the audit match $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"
+              echo "All checked Pages files match $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
             sleep 15

@@ -44,7 +44,7 @@ function filterOptions(db, type) {
   const tags = Object.entries(effects)
     .filter(([tag]) => entries.some((i) => i.tags.includes(tag)))
     .sort(byName)
-  const sorts = crest ? { az: order.az, za: order.za } : suggested ? { best: 'Best match', ...order } : order
+  const sorts = crest ? { az: 'Path A–Z', za: 'Path Z–A' } : suggested ? { best: 'Best match', ...order } : order
   const bonus = {
     '': 'Stat or effect',
     ...Object.fromEntries(bonuses),

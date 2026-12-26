@@ -1,0 +1,500 @@
+import { strict as assert } from 'node:assert'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+import { attackInterval, basic, cast, crest, heal, pulses, timedChoice, upkeep } from '../combat-effects.js'
+import { simulate, skirmish } from '../fight.js'
+import { assumedLevel, basicHit, duelSeats, hitValue, profileFor, sampleTeams } from '../fight-profile.js'
+import { catalog, fightSettings, newMatch, player } from '../match.js'
+
+const data = (name) => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url)))
+const db = catalog(
+  ...[
+    'heroes',
+    'items',
+    'eternals',
+    'strategy',
+    'hero-stats',
+    'item-stats',
+    'abilities',
+    'scaling',
+    'modifiers',
+    'timings',
+    'blessings',
+    'augments',
+    'bat',
+    'movement',
+    'mobility',
+    'recipes',
+    'crest-paths',
+    'combat',
+  ].map(data),
+)
+const build = (hero, options = {}) => profileFor(db, { ...player(hero), level: 18, ...options })
+const spell = (a, slot) => a.spells.find((s) => s.slot === slot)
+
+test('duel defaults follow the active hero and recorded role unless the seats were explicitly selected', () => {
+  const m = newMatch()
+  assert.deepEqual(duelSeats(m), [0, 5])
+  m.players[0] = player('murdock')
+  m.players[1] = { ...player('grux'), role: 'Jungle' }
+  m.players[5] = player('steel')
+  m.players[7] = { ...player('khaimera'), role: 'Jungle' }
+  m.players[9] = { ...player('sparrow'), role: 'Carry' }
+  assert.deepEqual(duelSeats(m), [0, 9])
+  m.active = 1
+  assert.deepEqual(duelSeats(m), [1, 7])
+  m.active = 7
+  assert.deepEqual(duelSeats(m), [0, 7])
+  m.fight.ally = 1
+  m.fight.enemy = 5
+  assert.deepEqual(duelSeats(m), [1, 5])
+})
+
+test('trial picks respect bans, existing heroes, roles and reported levels without changing the scoreboard', () => {
+  const m = newMatch()
+  m.bans = ['steel', 'sparrow', 'narbash', 'wraith']
+  assert.equal(assumedLevel(m), 1)
+  m.players[3] = { ...player('grux'), level: 12 }
+  m.players[5] = { ...player('muriel'), level: 7, role: 'Support' }
+  Object.assign(m.players[9], { role: 'Midlane', level: 4 })
+  const copy = structuredClone(m)
+  assert.equal(assumedLevel(m), 10)
+  for (const n of [0, 0.5, 0.999]) {
+    const picks = sampleTeams(db, m, () => n)
+    assert.equal(new Set(picks.map((p) => p.hero)).size, 10)
+    assert.ok(picks.every((p) => !m.bans.includes(p.hero)))
+    assert.ok(db.heroes.get(picks[0].hero).roles.includes(m.role))
+    assert.ok(db.heroes.get(picks[9].hero).roles.includes('Midlane'))
+    assert.equal(picks[0].level, 10)
+    assert.equal(picks[9].level, 4)
+    assert.deepEqual(picks[3], m.players[3])
+    assert.deepEqual(picks[5], m.players[5])
+  }
+  assert.deepEqual(m, copy)
+  m.fight.peak = true
+  assert.ok(sampleTeams(db, m, () => 0.5).every((p) => p.level === 18))
+  assert.deepEqual(m.players, copy.players)
+})
+
+test('empty, partial and full matches give repeatable team and duel estimates without leaking trial state', () => {
+  const m = newMatch()
+  m.bans = ['narbash', 'rampage', 'the-fey', 'dekker']
+  const lineup = [
+    'murdock',
+    'steel',
+    'gadget',
+    'grux',
+    'khaimera',
+    'sparrow',
+    'muriel',
+    'gideon',
+    'sevarog',
+    'countess',
+  ]
+  for (const count of [0, 4, 10]) {
+    for (let i = 0; i < count; i++) m.players[i] = { ...player(lineup[i]), level: 12 }
+    if (count)
+      Object.assign(m.players[0], {
+        eternal: 'vermis',
+        minors: ['mechadrive', 'breach'],
+        items: ['sky-splitter', 'imperator', 'dust-devil', 'tainted-rounds', 'vanquisher', 'demolisher'],
+        crest: 'eviscerator',
+      })
+    if (count === 10)
+      assert.deepEqual(
+        sampleTeams(db, m, () => 0),
+        m.players,
+      )
+    const snapshot = structuredClone(m)
+    const result = simulate(db, m, 4)
+    assert.equal(result.trials, 4)
+    for (const { win, eliminated, ours, theirs } of [result.team, result.duel]) {
+      for (const pct of [win, eliminated]) assert.ok(pct >= 0 && pct <= 100)
+      for (const side of [ours, theirs]) {
+        assert.ok(Object.values(side).every(Number.isFinite))
+        assert.ok(side.casts + side.shots > 0)
+      }
+      if (count) assert.ok(ours.activations > 0)
+    }
+    assert.deepEqual(simulate(db, m, 4), result)
+    assert.deepEqual(m, snapshot)
+  }
+})
+
+test('every hero has a finite basic, spell costs, cooldowns and a playable fight, including augment variants', () => {
+  const target = build('rampage', { crest: 'razorback' })
+  for (const hero of db.heroes.keys()) {
+    for (const augment of ['', ...db.augments[hero].map((a) => a.id)]) {
+      const a = build(hero, { augment })
+      for (const s of a.spells) {
+        assert.ok(Number.isFinite(s.cooldown) && s.cooldown >= 0, `${hero} ${augment}`)
+        assert.ok(Number.isFinite(s.cost) && s.cost >= 0, `${hero} ${augment}`)
+        assert.ok(
+          s.rows.every((r) => Number.isFinite(r.raw)),
+          `${hero} ${augment}`,
+        )
+      }
+    }
+    for (const level of [1, 18]) {
+      const a = build(hero, { level })
+      const damage = basicHit(
+        { ...a, max: a.stats.health, hp: a.stats.health, shots: 1, buff: {} },
+        { hp: 2000, max: 2000 },
+      )
+      assert.ok(Number.isFinite(damage) && damage > 0, hero)
+      const { ours, theirs } = skirmish([a, target], fightSettings(), 787)
+      for (const side of [ours, theirs]) assert.ok(Object.values(side).every(Number.isFinite), hero)
+    }
+  }
+})
+
+test('automatic leveling respects manual overrides and rank-dependent augment cooldowns', () => {
+  const augment = 'tyrant-of-thorns'
+  const first = build('adele', { level: 1, augment })
+  const last = build('adele', { augment })
+  assert.deepEqual(first.p.ranks, { primary: 1 })
+  assert.equal(last.p.ranks.ultimate, 3)
+  assert.ok(spell(first, 'primary').cooldown > spell(last, 'primary').cooldown)
+  const manual = build('adele', { augment, ranks: { primary: 1, ultimate: 0 } })
+  assert.equal(spell(manual, 'primary').cooldown, spell(first, 'primary').cooldown)
+  assert.equal(spell(manual, 'ultimate'), undefined)
+})
+
+const duel = [build('murdock', { level: 1 }), build('steel', { level: 1 })]
+const run = (seconds, blink = 'off', terrain = 'open') =>
+  skirmish(
+    duel,
+    fightSettings({
+      seconds,
+      sides: [
+        { blink, aim: 100 },
+        { blink, aim: 100 },
+      ],
+      terrain,
+    }),
+    483,
+  )
+
+test('a short fight scores survivors, a longer one allows elimination and exposes movement decisions', () => {
+  assert.equal(fightSettings().seconds, 20)
+  const short = run(5),
+    long = run(60)
+  assert.equal(short.elimination, false)
+  assert.equal(long.elimination, true)
+  assert.ok(short.ours.shots < long.ours.shots)
+  assert.equal(long.score, long.ours.alive)
+  assert.equal(long.ours.blinks + long.theirs.blinks, 0)
+  assert.equal(run(5, 'engage').ours.blinks, 1)
+  assert.equal(run(5, 'escape').ours.blinks, 0)
+  assert.equal(run(60, 'escape').ours.blinks, 1)
+  assert.notDeepEqual(run(60, 'off', 'cliffs'), long)
+})
+
+test('lower aim and enemy jumps reduce basic hits across the same seeds', () => {
+  function landed(aim, jumps) {
+    const settings = fightSettings({
+      seconds: 5,
+      sides: [
+        { aim, blink: 'off' },
+        { jumps, blink: 'off' },
+      ],
+    })
+    let hits = 0
+    for (let i = 0; i < 20; i++) hits += skirmish(duel, settings, 483 + i).ours.shots
+    return hits
+  }
+  const clean = landed(100, false)
+  assert.ok(landed(100, true) < clean)
+  assert.ok(landed(40, false) < clean)
+})
+
+// Isolate single hits and expiry boundaries from the timing and aim of a trial.
+function actor(hero, options = {}) {
+  const profile = build(hero, options)
+  const { p, stats } = profile
+  return {
+    ...profile,
+    hp: (stats.health * p.hp) / 100,
+    max: stats.health,
+    mana: stats.mana ?? 0,
+    itemFactor: 1,
+    cd: {},
+    ccUntil: 0,
+    silenceUntil: 0,
+    crestReady: 0,
+    shields: [],
+    burns: [],
+    buffs: [],
+    buff: {},
+    debuff: {},
+    combo: [],
+    ready: new Map(),
+    aion: [],
+    heat: 0,
+    shots: 0,
+    casts: 0,
+    damage: 0,
+    healing: 0,
+    procs: 0,
+    resets: 0,
+    refunds: 0,
+    activations: 0,
+    dust: 0,
+    plasma: 0,
+    flame: 0,
+    flames: 0,
+    pierce: 0,
+  }
+}
+const strike = (a, b, t) => basic(a, b, t, () => 0.999)
+const fire = (a, b, slot, t = 0, minute = 0) => cast(a, b, spell(a, slot), t, () => 0, 1, [a], minute)
+
+test('Vermis needs three timely basics on one target while Mechadrive refunds remaining cooldown on each hit', () => {
+  const a = actor('murdock', { eternal: 'vermis', minors: ['mechadrive', 'breach'] })
+  const b = actor('steel'),
+    c = actor('grux')
+  assert.ok(timedChoice(a.p.eternal) && a.p.minors.every(timedChoice))
+  a.cd.secondary = 11
+  strike(a, b, 1)
+  assert.equal(a.cd.secondary, 10)
+  strike(a, b, 2)
+  strike(a, c, 3)
+  strike(a, c, 6)
+  strike(a, c, 7)
+  assert.equal(a.procs, 0)
+  strike(a, c, 8)
+  assert.equal(a.procs, 1)
+  assert.equal(a.refunds, 6)
+  fire(a, b, 'ultimate', 9)
+  assert.equal(b.breach, 13)
+  const hp = b.hp
+  strike(a, b, 10)
+  const during = hp - b.hp
+  const next = b.hp
+  strike(a, b, 14)
+  assert.ok(during > next - b.hp)
+})
+
+test('healing reduction, thorns and bleeding expire, and healing cannot revive a defeated hero', () => {
+  const a = actor('grux', { items: ['tainted-rounds', 'basilisk'], hp: 60 })
+  a.corrodes = true
+  const b = actor('steel', { items: ['tainted-guard'], hp: 50 })
+  strike(a, b, 0)
+  assert.equal(a.blight, 3)
+  assert.equal(b.corrode, 1)
+  assert.equal(b.blight, 3)
+  heal(b, 100, 1)
+  assert.equal(Math.round(b.healing), 55)
+  heal(b, 100, 3)
+  assert.equal(Math.round(b.healing), 155)
+  const damage = a.damage
+  upkeep(a, 1, 1)
+  upkeep(b, 1, 1)
+  assert.ok(b.damage > 0 && a.damage > damage)
+  upkeep(a, 5, 1)
+  upkeep(b, 5, 1)
+  assert.equal(a.burns.length + b.burns.length, 0)
+  b.hp = 0
+  heal(b, 100, 6)
+  assert.equal(b.hp, 0)
+})
+
+test('Krix has a per-target cooldown, and Knell stacks cap and expire', () => {
+  const a = actor('grux', { eternal: 'krix', hp: 50 })
+  const b = actor('steel', { eternal: 'knell' })
+  strike(a, b, 0)
+  assert.ok(a.max > a.stats.health && a.healing > 0)
+  const max = a.max
+  strike(a, b, 1)
+  assert.equal(a.max, max)
+  strike(a, actor('sparrow'), 2)
+  assert.ok(a.max > max)
+  for (let i = 0; i < 5; i++) strike(b, a, i)
+  assert.equal(a.rustStacks, 4)
+  strike(b, a, 9)
+  assert.equal(a.rustStacks, 1)
+})
+
+test('Eden uses the selected stance, primary augment and ultimate reset', () => {
+  const b = actor('steel')
+  for (const [melee, augment] of [
+    [0, 'focal-lens'],
+    [1, 'kinetic-waltz'],
+  ]) {
+    const a = actor('eden', { augment, conditions: { melee } })
+    assert.equal(a.melee, Boolean(melee))
+    assert.ok(spell(a, 'primary').rows.every((r) => r.label.startsWith(melee ? 'Melee' : 'Ranged')))
+    fire(a, b, 'primary')
+    assert.ok(a.heat > 0)
+    assert.ok(a.cd.primary < spell(a, 'primary').cooldown)
+    if (!melee) assert.equal(b.lens, 4)
+  }
+  const a = actor('eden', { augment: 'limit-break-echo' })
+  a.cd = { primary: 10, alternative: 15, secondary: 20 }
+  a.heat = 300
+  fire(a, b, 'ultimate', 1)
+  assert.equal(a.heat, 0)
+  assert.equal(a.resets, 1)
+  for (const k of ['primary', 'secondary', 'alternative']) assert.equal(a.cd[k], 1)
+})
+
+test('Wraith detonates a mark once and Vesh burn increases with match minute', () => {
+  function shoot(minute, delay) {
+    const a = actor('wraith', { eternal: 'vesh', items: ['megacosm', 'magnify'] })
+    const b = actor('steel')
+    fire(a, b, 'primary', 0, minute)
+    const burn = b.burns.find((r) => r.key === 'vesh').dps
+    assert.equal(a.marked, b)
+    fire(a, b, 'alternative', delay, minute)
+    if (delay < 3) assert.equal(a.marked, null)
+    return { burn, damage: a.damage }
+  }
+  const before = shoot(0, 1)
+  assert.ok(before.damage > shoot(0, 4).damage)
+  assert.ok(shoot(30, 1).burn > before.burn)
+})
+
+test('Liberator waits for impairment, clears it and grants a temporary shield', () => {
+  const a = actor('murdock', { crest: 'liberator' }),
+    b = actor('steel')
+  crest(a, b, 0, [a])
+  assert.equal(a.activations, 0)
+  fire(b, a, 'ultimate')
+  assert.ok(a.ccUntil > 0)
+  crest(a, b, 1, [a])
+  assert.equal(a.ccUntil, 0)
+  assert.equal(a.activations, 1)
+  const shield = a.shields[0].amount
+  strike(b, a, 2)
+  assert.ok(a.shields[0].amount < shield)
+  upkeep(a, 4, 0.125)
+  assert.equal(a.shields.length, 0)
+})
+
+test('Eviscerator boosts attack speed temporarily and Time Flux Band resets basic skills only after its delay', () => {
+  const a = actor('murdock', { crest: 'eviscerator' }),
+    b = actor('gadget', { crest: 'time-flux-band' })
+  const interval = attackInterval(a, 0)
+  crest(a, b, 0, [a])
+  assert.ok(attackInterval(a, 1) < interval)
+  upkeep(a, 6, 0.125)
+  assert.equal(attackInterval(a, 6), interval)
+  b.cd = { primary: 8, ultimate: 40 }
+  b.mana = 0
+  crest(b, a, 0, [b])
+  upkeep(b, 3, 0.125)
+  assert.equal(b.cd.primary, 8)
+  const mana = b.mana
+  upkeep(b, 4, 0.125)
+  assert.equal(b.cd.primary, 4)
+  assert.equal(b.cd.ultimate, 40)
+  assert.ok(b.mana > mana)
+})
+
+test('Tempest heals on its pulse, Fire Blossom requires proximity and both respect the tick timer', () => {
+  const a = actor('steel', { crest: 'tempest', items: ['fire-blossom'], hp: 50 }),
+    b = actor('grux')
+  crest(a, b, 0, [a])
+  pulses(a, b, 0, 800)
+  const damage = a.damage
+  assert.ok(damage > 0 && a.healing > 0)
+  pulses(a, b, 0.5, 800)
+  assert.equal(a.damage, damage)
+  pulses(a, b, 0.5, 200)
+  assert.ok(a.damage > damage)
+  const close = a.damage
+  pulses(a, b, 0.75, 200)
+  assert.equal(a.damage, close)
+})
+
+test('each hit uses live health, missing health, current target HP and temporary power', () => {
+  const a = actor('murdock'),
+    b = actor('steel')
+  a.max = 500
+  a.hp = 400
+  b.max = 1000
+  b.hp = 750
+  a.buff.power = 0.1
+  const terms = [
+    'health',
+    'missingHealth',
+    'targetHealth',
+    'targetCurrentHealth',
+    'targetMissingHealth',
+    'bonusPower',
+  ].map((field) => ({ field, input: 0, rate: 100 }))
+  const row = { raw: 0, terms, factor: 1 }
+  assert.equal(hitValue(row, a, b), 500 + 100 + 1000 + 750 + 250 + 0.1 * a.stats.physicalPower)
+  b.hp = 200
+  assert.equal(hitValue({ ...row, terms: [terms[3]] }, a, b), 200)
+})
+
+test('Weald triggers on low health, Thraex marks one target and Exodus exposure expires', () => {
+  const a = actor('murdock', { eternal: 'weald', crest: 'exodus' })
+  const b = actor('steel', { eternal: 'thraex', hp: 25 })
+  crest(a, b, 0, [a])
+  assert.equal(b.debuff.owner, a)
+  assert.ok(b.ccUntil > 0)
+  strike(b, a, 0.5)
+  assert.equal(b.mark, a)
+  strike(a, b, 0.75)
+  const ready = a.ready.get(b)
+  assert.ok(ready > 1)
+  upkeep(b, 1, 0.125)
+  assert.equal(b.debuff.owner, undefined)
+  strike(a, b, 2)
+  assert.equal(a.ready.get(b), ready)
+})
+
+test('Crush only triggers on a landed stun and Brace shortens its duration', () => {
+  const a = actor('steel', { eternal: 'vermis', minors: ['crush', 'breach'] })
+  const b = actor('grux', { eternal: 'vermis', minors: ['brace', 'melting-point'] })
+  const c = actor('grux')
+  cast(a, b, spell(a, 'ultimate'), 0, () => 0.9, 0.4, [a], 0)
+  assert.equal(b.ccUntil, 0)
+  assert.equal(a.ready.has(b), false)
+  fire(a, b, 'ultimate', 1)
+  fire(a, c, 'ultimate', 1)
+  assert.ok(a.ready.get(b) > 1)
+  assert.ok(b.ccUntil > 1 && b.ccUntil < c.ccUntil)
+})
+
+test('all heroes have a finite attack range in combat including the two disputed melee ranges', () => {
+  for (const id of db.heroes.keys()) assert.ok(Number.isFinite(build(id).range), id)
+  assert.equal(build('adele').range, 250)
+  assert.equal(build('shinbi').range, 300)
+})
+
+test('Kinetic Waltz trades 10% damage for faster cooldown even on a miss and Heat decays out of combat', () => {
+  const claws = () => actor('eden', { conditions: { melee: 1 } })
+  const normal = claws()
+  const a = actor('eden', { augment: 'kinetic-waltz', conditions: { melee: 1 } })
+  fire(normal, actor('steel'), 'primary')
+  fire(a, actor('steel'), 'primary')
+  assert.ok(Math.abs(a.damage - 0.9 * normal.damage) < 0.001)
+  assert.equal(a.waltzUntil, 1.5)
+  const heat = a.heat
+  upkeep(a, 3, 0.125)
+  assert.equal(a.heat, heat)
+  upkeep(a, 4, 0.125)
+  assert.ok(a.heat < heat)
+  cast(a, actor('steel'), spell(a, 'primary'), 10, () => 1, 0, [a], 0)
+  assert.equal(a.cd.primary, 10 + 0.7 * normal.cd.primary)
+  assert.equal(a.waltzUntil, 1.5)
+})
+
+test('Wukong uses Body stance, stuns follow ability rank and multi-hit basic estimates grow with level', () => {
+  const b = actor('steel')
+  const a = actor('wukong')
+  fire(a, b, 'primary')
+  assert.ok(a.haste > 0)
+  fire(a, b, 'secondary')
+  assert.ok(a.damage > 0)
+  assert.equal(spell(build('rampage', { ranks: { primary: 1 } }), 'primary').stun, 1.35)
+  assert.equal(spell(build('rampage'), 'primary').stun, 1.55)
+  fire(actor('grux'), b, 'primary')
+  assert.equal(b.ccUntil, 1)
+  for (const hero of ['twinblast', 'steel']) {
+    assert.ok(basicHit(actor(hero), b) > basicHit(actor(hero, { level: 1 }), b))
+  }
+})

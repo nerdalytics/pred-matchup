@@ -1,4 +1,3 @@
-import { esc, selected } from './ui.js'
 import { icon } from './icons.js'
 
 function setValue(field, value, caption) {
@@ -16,15 +15,26 @@ document.addEventListener('click', (event) => {
   sheet.setAttribute('aria-labelledby', 'choice-title')
   const numeric = Object.keys(options).every((id) => /^\d+$/.test(id))
   sheet.innerHTML = `<div class="row dialog-head">
-    <h2 id="choice-title">${esc(field.getAttribute('aria-label'))}</h2>
+    <h2 id="choice-title"></h2>
     <button class="quiet" aria-label="Cancel">${icon('close')}</button></div>
-    <div class="choice-list ${numeric ? 'numeric' : ''}">${Object.entries(options)
-      .map(([id, name]) => {
-        const active = id === field.value
-        const group = Object.hasOwn(groups, id) ? `<small>${esc(groups[id])}</small>` : ''
-        return `${group}<button data-option="${esc(id)}" ${selected(active)}>${esc(name)}${active && !numeric ? icon('check', 16) : ''}</button>`
-      })
-      .join('')}</div>`
+    <div class="choice-list"></div>`
+  sheet.querySelector('h2').textContent = field.getAttribute('aria-label')
+  const list = sheet.querySelector('.choice-list')
+  list.classList.toggle('numeric', numeric)
+  for (const [id, name] of Object.entries(options)) {
+    if (Object.hasOwn(groups, id)) {
+      const group = document.createElement('small')
+      group.textContent = groups[id]
+      list.append(group)
+    }
+    const option = document.createElement('button')
+    const active = id === field.value
+    option.setAttribute('aria-pressed', String(active))
+    option.dataset.option = id
+    option.textContent = name
+    if (active && !numeric) option.insertAdjacentHTML('beforeend', icon('check', 16))
+    list.append(option)
+  }
   sheet.addEventListener('close', () => sheet.remove(), { once: true })
   sheet.addEventListener('click', (e) => {
     const button = e.target.closest('button')

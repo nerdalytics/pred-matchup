@@ -146,11 +146,10 @@ function comparison(db,p,slot,id,before,skills,consumed) {
   return changes(preview(db,p,slot,id,before,consumed)) + abilityChanges(db,p,slot,id,skills,consumed)
 }
 
-function recipePanel(db,p,entry,slot,before,skills) {
+function recipePanel(db,p,entry,plan,before,skills) {
   const {id}=entry
   const recipe = db.recipes[id]
   if (!recipe?.parts.length) return ''
-  const plan = assembly(db,p,id,slot)
   const parts = recipe.parts.map(key=>db.items.get(key))
   const cost = gold => `<span class="cost">${icon('coin',14)}${gold} gold</span>`
   const used = plan?.consumed.map(i=>`#${i+1} ${esc(db.items.get(p.items[i]).name)}`).join(', ')
@@ -158,13 +157,13 @@ function recipePanel(db,p,entry,slot,before,skills) {
     <summary>${icon('down',15)}Tier ${recipe.tier} recipe
       ${plan ? `<strong>Assemble · ${plan.remaining} gold</strong>` : `<span>${parts.length} ${parts.length===1?'part':'parts'} + ${recipe.fee} gold</span>`}
     </summary>
+    ${plan ? `<p>Uses ${used}. Places ${esc(entry.name)} in slot ${plan.slot+1}.</p>
+      ${comparison(db,p,plan.slot,id,before,skills,plan.consumed)}
+      <button class="primary" data-assemble="${id}">Assemble ${esc(entry.name)} · ${plan.remaining} gold</button>` : ''}
     <div class="ingredients">
       ${parts.map(part=>`<div>${art(part)}<span>${esc(part.name)}</span>${cost(part.cost)}</div>`).join('')}
       <div>Combine fee ${cost(recipe.fee)}</div>
     </div>
-    ${plan ? `<p>Uses ${used}. Places ${esc(entry.name)} in slot ${plan.slot+1}.</p>
-      ${comparison(db,p,plan.slot,id,before,skills,plan.consumed)}
-      <button class="primary" data-assemble="${id}">Assemble ${esc(entry.name)} · ${plan.remaining} gold</button>` : ''}
   </details>`
 }
 
@@ -229,12 +228,14 @@ export function results(db, m, target, query, filter, shop = {}) {
       type==='item' && p.hero==='phase' && entry.id==='warp-stream' ? 'Unavailable to Phase' :
       type === 'item' && conflicts(db, p, entry, slot) ? 'Already equipped or conflicts' : ''
     const attrs = `data-value="${entry.id}" ${unavailable ? 'disabled' : ''}`
+    const plan = type==='item' ? assembly(db,p,entry.id,slot) : null
     const pick = hero ?
       `<button ${attrs}>${art(entry)}<strong>${esc(entry.name)}</strong>${unavailable ? `<small>${unavailable}</small>` : ''}</button>` :
       `<button ${attrs}>${art(entry, type)}<span><strong>${esc(entry.name)}</strong><span class="reason">${esc(unavailable || entry.hint)}</span></span>
         ${entry.cost ? `<span class="cost">${icon('coin', 14)}${entry.cost}</span>` : ''}
+        ${plan ? `<small class="single-slot">Edit slot ${slot+1} only</small>` : ''}
         ${gear && !unavailable ? comparison(db,p,slot ?? type,entry.id,before.total,skills) : ''}</button>`
-    const recipe = type==='item' ? recipePanel(db,p,entry,slot,before.total,skills) : ''
+    const recipe = type==='item' ? recipePanel(db,p,entry,plan,before.total,skills) : ''
     const content = recipe ? `<div class="shop-row">${pick}${recipe}</div>` : pick
     rows.push({entry, content, score: gear ? 0 : (unavailable ? 4 : 0) + (terms.length && !name.includes(terms.join('')) ? 2 : 0)})
   }
@@ -264,11 +265,12 @@ export function details(db, m, id) {
   const {entry, reason, kind, swaps, swap} = suggestItems(db, m).find(r => r.entry.id === id)
   const p = against(db,m,0)
   const free = p.items.indexOf('')
-  const action = free >= 0 ? `${comparison(db,p,free,id)}<button class="primary" data-buy="${free}">${icon('plus')}Add to your build</button>` :
+  const plan = assembly(db,p,id)
+  const action = free >= 0 ? `${comparison(db,p,free,id)}<button class="primary" data-buy="${free}">${icon('plus')}${plan?'Add without using parts':'Add to your build'}</button>` :
     `<p class="swap-explainer">${swap ? `Compare this swap with keeping your build.${swaps.length>1 ? ' Other slots are listed below.' : ''}` :
         'Comparison only. There’s no clear reason to sell an item for this one.'} Prices exclude resale gold.</p>
     ${swaps.map((option,i)=>compareSwap(db,p,id,option,i===0)).join('')}`
   return `${dialogHead(entry.name)}<div class="info"><div class="current">${art(entry)}<span><span class="cost">${icon('coin', 16)}${entry.cost} gold</span>
     <p>${esc(entry.hint)}</p></span></div>
-    ${kind === 'Core' ? '' : `<p><b>${kind}</b> · ${esc(reason)}</p>`}${gearEffects(db,[id])}${estimate(db, p)}${recipePanel(db,p,entry)}${action}</div>`
+    ${kind === 'Core' ? '' : `<p><b>${kind}</b> · ${esc(reason)}</p>`}${gearEffects(db,[id])}${estimate(db, p)}${recipePanel(db,p,entry,plan)}${action}</div>`
 }

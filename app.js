@@ -331,6 +331,14 @@ app.addEventListener('click', event => {
   }
 })
 
+// Keep an expanded recipe and its net preview in view below the shop filters.
+dialog.addEventListener('toggle',event=>{
+  const panel=event.target
+  if (!panel.open || !panel.matches('.shop-row .recipe')) return
+  const list=panel.closest('#options')
+  list.scrollTop += panel.getBoundingClientRect().top - list.getBoundingClientRect().top
+},true)
+
 dialog.addEventListener('change', event => { if (event.target.dataset.shop) filterResults() })
 dialog.addEventListener('input', event => { if (event.target.id === 'query') filterResults() })
 dialog.addEventListener('click', event => {

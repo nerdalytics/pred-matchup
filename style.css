@@ -739,7 +739,7 @@ dialog.wide:has(.shop-filters) > .estimate { padding-block:.35rem }
   min-height:var(--tap); cursor:pointer; padding-block:.3rem; list-style:none
 }
 .recipe summary::-webkit-details-marker { display:none }
-.recipe summary :last-child { margin-left:auto; color:var(--muted); text-align:right }
+.recipe summary > :last-child { margin-left:auto; color:var(--muted); text-align:right }
 .recipe summary strong:last-child { color:var(--gold) }
 .recipe[open] summary svg { transform:rotate(180deg) }
 .ingredients { background:#091320b8; padding:.45rem .6rem; border-radius:.55rem; margin-bottom:.55rem }
@@ -750,3 +750,4 @@ dialog.wide:has(.shop-filters) > .estimate { padding-block:.35rem }
 .recipe p { padding-bottom:.5rem }
 .recipe .primary { display:flex; justify-content:center; text-align:center; color:#211709; background:var(--gold); margin:.6rem 0 }
 .info > .recipe { margin:.6rem 0 }
+.single-slot { grid-column:1/-1; color:var(--blue); font-size:.65rem }

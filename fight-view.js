@@ -1,7 +1,9 @@
+import { lineup, matchupNames, targetLines, fighterReport } from './lineup-view.js'
+import { objectivePanel } from './objectives.js'
 import { choiceButton } from './choices.js'
 import { icon } from './icons.js'
 import { esc } from './ui.js'
-import { assumedLevel, duelSeats } from './fight-profile.js'
+import { assumedLevel } from './fight-profile.js'
 import { choices } from './loadout.js'
 import { timedChoice, combatItems } from './combat-effects.js'
 import { combatCrests } from './crest-combat.js'
@@ -31,48 +33,31 @@ function tactics(settings, side) {
   </div>`
 }
 
-const label = (db, m, i) =>
-  db.heroes.get(m.players[i].hero)?.name || (i === 0 ? 'You' : i < 5 ? `Ally ${i}` : `Enemy ${i - 4}`)
-const lookup = (db, m, start) =>
-  Object.fromEntries(Array.from({ length: 5 }, (_, idx) => [`p${start + idx}`, label(db, m, start + idx)]))
-
 export function fightPanel(db, m) {
   const f = m.fight
   const known = m.players.filter((p) => p.hero).length
   return `<details class="fight" ${f.expanded ? 'open' : ''}>
     <summary>
-      <span class="fight-title">${icon('In game', 17)} Simulated win chance <b data-duration>${f.seconds}s</b>${icon('down', 16)}</span>
+      <span class="fight-title">${icon('In game', 17)} 5v5 win chance <b data-duration>${f.seconds}s</b>${icon('down', 16)}</span>
       <span data-team-odds aria-live="polite">Calculating…</span>
       <span class="sample-note" data-completeness>${known}/10 heroes entered</span>
     </summary>
     <div class="fight-body">
       ${slider('Fight duration', 'seconds', f.seconds, 5, 60, 's')}
-      <div class="duel">
-        <small>Head to head</small>
-        <div class="duel-pair">${['ally', 'enemy']
-          .map((key, i) =>
-            choiceButton(
-              i ? 'Duel opponent' : 'Duel hero',
-              `data-fight="${key}"`,
-              { auto: 'Automatic', ...lookup(db, m, i * 5) },
-              f[key] === -1 ? 'auto' : `p${f[key]}`,
-            ),
-          )
-          .join('')}</div>
-        <div data-duel-odds aria-live="polite"></div>
-      </div>
+      ${lineup(db, m)}
       <div data-fight-summary></div>
       <div class="fight-setting"><small>Fight conditions</small>
         <label><input type="checkbox" data-fight="peak" ${f.peak ? 'checked' : ''}> Compare everyone at level 18</label>
-        ${choiceButton('Terrain', 'data-fight="terrain"', { open: 'Open ground', cliffs: 'Cliff cover' }, f.terrain)}
+        ${choiceButton('Terrain', 'data-fight="terrain"', { open: 'Open ground', cliffs: 'Cliff cover', pads: 'Cliff jump pads' }, f.terrain)}
       </div>
       <div class="tactic-sides">${f.sides.map(tactics).join('')}</div>
-      ${slider('Match minute · Vesh', 'minute', f.minute, 0, 60, ' min')}
+      ${objectivePanel(db, m)}
+      ${slider('Match minute · Vesh & Prime', 'minute', f.minute, 0, 60, ' min')}
       <details class="rules"><summary>How to read these chances</summary>
-        <p>These are repeatable simulations of a fight. They don’t predict who destroys the enemy core. At the time limit, surviving heroes decide the winner, then remaining health as a fraction of maximum. Ties split the point.</p>
+        <p>The 5v5 estimate starts everyone together. The selected fight uses its own lineup, arrival times, targets and playstyles. Both use the same builds, objectives and terrain. They don’t predict who destroys the enemy core. At the time limit, surviving heroes decide the winner, then remaining health as a fraction of maximum. Ties split the point.</p>
         <p>Open slots sample available heroes by role. Missing equipment stays empty. Unset ranks follow a sample leveling order. Aim applies to basic attacks and damaging casts. Jumps lower incoming basic hit chance by 10 points.</p>
-        <p>Automatic Blink closes distance for melee and saves ranged heroes below 30% health. Cliff cover breaks contact once for 1.25s. These are scenario assumptions. The model uses a straight line, one main target per attack and simplified cast timings.</p>
-        <p>Some passives, multi-hit abilities, movement, crowd control and item effects are incomplete. Eden stays in the selected stance. Wukong stays in Body stance. Estimates exclude player skill, map objectives and real terrain.</p>
+        <p>Automatic Blink closes distance for melee and saves ranged heroes below 30% health. Cliff cover breaks contact once for 1.25s. Jump pads give one retreat below 40% health. Ranged attacks can still connect during the lift. These are scenario assumptions. The model uses a straight line, one main target per attack and simplified cast timings.</p>
+        <p>Some passives, multi-hit abilities, movement, crowd control and item effects are incomplete. Eden stays in the selected stance. Wukong stays in Body stance. Estimates exclude player skill, lane pressure and real terrain.</p>
         <div data-fight-gaps></div>
         <a href="https://github.com/nerdalytics/pred-matchup/blob/main/data/combat.md" target="_blank" rel="noopener">Model, sources and limitations ↗</a>
       </details>
@@ -90,6 +75,11 @@ function report(title, result) {
   const row = (stat, name) =>
     `<div><b>${Number(result.ours[stat].toFixed(1))}</b>${name}<b>${Number(result.theirs[stat].toFixed(1))}</b></div>`
   const metrics = {
+    disabled: 'Held (total s)',
+    longestCC: 'Longest hold (s)',
+    interrupted: 'Root / silence (s)',
+    arrivals: 'Late arrivals',
+    pads: 'Jump pads',
     damage: 'Damage to HP',
     healing: 'HP restored',
     shots: 'Basic hits',
@@ -130,8 +120,7 @@ function limitations(db, p) {
 
 export function fightResults(db, m, result) {
   const picked = m.players.filter((p) => p.hero).length
-  const pair = duelSeats(m)
-  const names = pair.map((i) => (m.players[i].hero ? label(db, m, i) : 'Sampled hero'))
+  const names = matchupNames(db, m)
   const baseline = !result
   const note = baseline
     ? 'Even starting point · No fight data yet'
@@ -139,15 +128,17 @@ export function fightResults(db, m, result) {
   const missing = m.players.map((p) => limitations(db, p)).join('')
   const gaps = missing ? `<strong>Unmodeled or partial effects</strong>${missing}` : ''
   return {
+    lines: targetLines(result?.duel.fighters),
+    players: fighterReport(db, m, result?.duel.fighters),
     team: odds('Your team', 'Enemy team', result?.team.win),
     duel: odds(...names, result?.duel.win),
     note,
     gaps,
     summary: baseline
-      ? '<p>Pick a hero, enter equipment or adjust fight conditions to start simulating.</p>'
-      : `<p>${picked < 10 ? `${10 - picked} open ${picked === 9 ? 'slot' : 'slots'} sampled at level ${assumedLevel(m)}. ` : ''}${m.fight.peak ? 'Level 18 comparison. ' : ''}Empty equipment slots add no stats. Results include leads at the time limit.</p>
+      ? '<p>Pick a hero, select fighters or adjust fight conditions to start simulating.</p>'
+      : `<p>${picked < 10 ? `${10 - picked} open ${picked === 9 ? 'slot' : 'slots'} sampled for 5v5, normally at level ${assumedLevel(m)}. ` : ''}${m.fight.peak ? 'Level 18 comparison. ' : ''}Empty equipment slots add no stats. Results include leads at the time limit.</p>
       <details class="rules"><summary>Average combat results</summary>
-        <div class="tactic-sides">${report('Team fight', result.team)}${report('Duel', result.duel)}</div>
+        <div class="tactic-sides">${report('Full 5v5', result.team)}${report('Selected fight', result.duel)}</div>
       </details>`,
   }
 }

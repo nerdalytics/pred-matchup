@@ -1,4 +1,5 @@
 import {activeRules} from './loadout.js'
+import {killBonuses} from './kills.js'
 // Stat keys use the units in data/hero-stats.md and data/item-stats.md.
 export const stats = {
   health: 'Health', mana: 'Mana',
@@ -75,7 +76,6 @@ function conditionalStats(p, base, total, add) {
     add('magicalPower',2*grant)
     armor(grant)
   }
-  if (p.items.includes('overlord') && c.overlord) add('health',c.overlord+(c.overlord>=100?125:0))
   if (p.items.includes('forticus') && c.forticus) add('health',.005*base.health*c.forticus)
   if (p.items.includes('citadel')) add('physicalArmor',5*Math.max(c.citadel??0,c.intimidation??0))
   if (p.items.includes('golems-gift') && c.golem) {
@@ -130,6 +130,11 @@ export function buildStats(db, player) {
     }
   }
   const itemAbilityHaste=total.abilityHaste
+  const earned = killBonuses(player)
+  add('health',earned.health)
+  add('physicalPower',earned.harvest + earned.lumos)
+  add('mana',earned.magic + earned.physical)
+  manaFromItems += earned.magic + earned.physical
   for (const rule of statRules) {
     if (rule.set!=null) total[rule.stat] = rule.set
     add(rule.stat,rule.flat)
@@ -144,6 +149,8 @@ export function buildStats(db, player) {
   const bonus = key => (total[key] ?? 0) - (base[key] ?? 0)
   const inputs = {...total, bonusHealth:bonus('health'), maxMana:total.mana,
     bonusMana:bonus('mana'), bonusManaRegen:bonus('manaRegen'), itemAbilityHaste}
+  if (earned.magic===400) add('magicalPower',.03*inputs.bonusMana)
+  if (earned.physical===400) add('physicalPower',.025*inputs.bonusMana)
   for (const rule of statRules) {
     if (!rule.from || rule.from==='level') continue
     const grant=(inputs[rule.from]??0)*rule.ratio

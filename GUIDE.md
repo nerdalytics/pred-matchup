@@ -10,9 +10,16 @@ Switch to **In game** and select any player to update their draft choices, crest
 
 Open **Crest** to see a [quest and its upgrades](data/crest-paths.md). Select the stage you see on the scoreboard. For example, Marksman evolves into Sharpshooter. After completing that quest, choose Pacifier, Liberator, Eviscerator or Exodus.
 
+Open **Unit kills** for each player. Enter actual kills, not the scoreboard CS. The slider and number field work together. Use the whole match for blessings, the time since purchase for items and the current stage for a crest. [Counting rules](data/kills.md) explain special cases such as Manta Scythe and partial quest progress.
+
 ## Compare a fight
 
-Open **Simulated win chance** under the two teams. Set the duration from 5 to 60 seconds, starting at 20. Compare the teams or pick two opponents under **Head to head**. Try changing aim, Blink, jumping or cliff cover for the same matchup. **Average combat results** shows damage, healing and actions.
+Open **5v5 win chance** under the two teams. Set a duration from 5 to 60 seconds. The default is 20. The full team comparison always starts everyone together.
+
+1. Under **Selected fight**, tap players on either side to include or remove them. **Picked heroes** starts with the heroes you know. **All ten** fills both sides. **Auto 1v1** resets your custom plans.
+2. Open **Arrivals, targets & playstyle**. For a gank, add the jungler and set **Join fight after** to 6 seconds. Pick a priority target or leave it automatic. Choose **Protect** to defend a teammate or **Pressure** to attack vulnerable opponents. Any hero can play Support. Wraith, Gadget and Gideon also appear under Support as flexible picks.
+3. Read the arrows from each fighter to their most frequent target. Open **Survival & crowd control** for individual survival, damage, healing, time held and longest uninterrupted hold. **Average combat results** compares the sides.
+4. Try different hit chances, Blink decisions, evasive jumps, cliff cover or jump pads. In **Team objectives**, set Fangtooth tiers and active buffs. Pick the Mini Prime holder and uncheck anyone missing Orb Prime or Primal Fangtooth. Shaper records lane pressure. See [objective assumptions](data/objectives.md).
 
 An empty board starts even. Once you enter heroes, the [fight model](data/combat.md) samples the remaining lineup and simulates 120 fights for each comparison. Empty equipment slots stay empty. A lead at the time limit counts toward the result. These percentages describe simulated fights. The outcome of a full match also depends on player decisions, objectives and terrain.
 

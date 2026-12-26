@@ -1,3 +1,4 @@
+import { applyObjectives, hasPrimal } from './objectives.js'
 import { buildStats } from './stats.js'
 import { calculate, specialEffects } from './scaling.js'
 import { roles } from './match.js'
@@ -93,6 +94,7 @@ function variants(p, slot, rows) {
       .filter((r) => r.label.startsWith('Body'))
       .map((r) => (r.kind === 'damage' ? { ...r, kind: 'physical' } : r))
   }
+  if (p.hero === 'akeron' && slot === 'secondary') return rows.filter((r) => r.label === 'Web shot')
   // Alternate states and mutually exclusive damage amounts are not extra hits.
   const excluded = [
     'Empowered mine',
@@ -132,6 +134,8 @@ function ability(p, slot, source, rows, build) {
     rows.filter((r) => r.slot === slot && r.kind !== 'cooldown'),
   )
   const active =
+    source.control ||
+    source.stun ||
     spell.some(
       (r) =>
         ['physical', 'magical', 'true', 'heal', 'shield'].includes(r.kind) ||
@@ -139,14 +143,28 @@ function ability(p, slot, source, rows, build) {
     ) ||
     (p.hero === 'sparrow' && slot === 'secondary')
   if (!rank || !active || (cooldown < 1 && p.hero !== 'eden')) return null
-  return { slot, rank, rows: spell, cooldown, cost, type: source.type, stun: at(source.stun ?? [], rank) }
+  const sustain = spell.some((r) => r.kind === 'heal' || r.kind === 'shield')
+  const healOnly = sustain && !spell.some((r) => ['physical', 'true', 'magical'].includes(r.kind))
+  return {
+    slot,
+    rank,
+    sustain,
+    healOnly,
+    rows: spell,
+    cooldown,
+    cost,
+    type: source.type,
+    control: source.control,
+    stun: at(source.stun ?? [], rank),
+  }
 }
 
-export function profileFor(db, player) {
+export function profileFor(db, player, objectives, seat, minute = 0) {
   const ranks = {}
   for (const slot of leveling.slice(0, player.level)) ranks[slot] = (ranks[slot] ?? 0) + 1
   const p = { ...player, ranks: { ...ranks, ...player.ranks } }
   const build = buildStats(db, p)
+  if (objectives) applyObjectives(build, objectives, seat, minute)
   const stats = build.total
   // Conflicting range sources for two melee heroes. See data/hero-stats.md.
   const range = stats.attackRange ?? { adele: 250, shinbi: 300 }[p.hero]
@@ -162,6 +180,7 @@ export function profileFor(db, player) {
   const extra = specialEffects(build).reduce((sum, r) => sum + (r.amount ?? 0), 0)
   return {
     p,
+    primal: !!objectives && hasPrimal(objectives, seat),
     build,
     base: build.base,
     powerGrowth: build.base.physicalPower / db.heroStats[p.hero].base.physicalPower,

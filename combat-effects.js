@@ -1,6 +1,8 @@
-import { effectiveArmor } from './targets.js'
+import { applyControl, cleanse, immobilized, thresholdCleanse } from './cc.js'
 import { crestAction } from './crest-combat.js'
 import { basicHit, hitValue } from './fight-profile.js'
+import { xyrisFactor } from './kills.js'
+import { effectiveArmor } from './targets.js'
 
 // Labels reference only extra fight logic. Stats and scaling always come from
 // the normal build calculator. See data/combat.md for the model's boundaries.
@@ -29,6 +31,13 @@ const timed = new Set([
   'limit-break-echo',
   'focal-lens',
   'kinetic-waltz',
+  'resonant-repair',
+  'natural-resistance',
+  'frost-snap',
+  'crushing-descent',
+  'disc-of-demise',
+  'circuit-reset',
+  'photon-efficiency',
 ])
 
 export const timedChoice = (id) => timed.has(id)
@@ -52,19 +61,18 @@ export const combatItems = new Set([
   'zealous-tomahawk',
   'caustica',
   'scalding-sceptre',
+  'resolution',
+  'dynamo',
+  'everbloom',
+  'unbroken-will',
+  'absolution',
+  'spectral-schematics',
 ])
 const fraction = (a) => a.hp / a.max
 const minor = (a, id) => a.p.minors.includes(id)
 const item = (a, id) => a.p.items.includes(id)
 const eternal = (a, id) => a.p.eternal === id
 const low = (a, b) => (fraction(a) < fraction(b) ? a : b)
-const resist = (a, time) =>
-  100 /
-  (100 +
-    (a.stats.tenacity ?? 0) +
-    (a.buff.tenacity ?? 0) +
-    (minor(a, 'brace') && time < 2.5 && !a.p.conditions['minor-vermis-0-brace-active'] ? 100 : 0))
-
 export function heal(a, n, t) {
   if (a.hp <= 0 || !n) return
   const restored = Math.min(a.max - a.hp, n * (a.blight > t ? 0.55 : 1))
@@ -91,11 +99,15 @@ function multiplier(a, b, t, kind, slot) {
   let factor = (1 - (a.debuff.weaken ?? 0)) * (1 - (b.buff.reduction ?? 0))
   if (b.debuff.owner === a) factor *= 1 + (b.debuff.expose ?? 0)
   if (kind === 'magical') factor *= 1 + (b.debuff.magicExpose ?? 0)
-  if (minor(b, 'brace') && t < 2.5) factor *= 0.9
+  if (minor(b, 'brace') && b.braceUntil > t) factor *= 0.9
+  if (minor(a, 'frost-snap') && immobilized(b, t)) factor *= 1.1
+  if (b.dynamoUntil > t) factor *= 1.08
+  if (b.braveryUntil > t) factor *= 0.75
+  if (b.everbloomUntil > t) factor *= 0.95
   if (minor(a, 'eviscerate') && fraction(b) > 0.8) factor *= 1.15
   if (minor(a, 'melting-point') && b.stats.physicalArmor > 125) factor *= 1.1
   if (minor(a, 'the-tenth-seal') && a.p.level >= 10 && slot === 'ultimate') factor *= 1.05
-  if (eternal(a, 'xyris')) factor *= 1.03
+  if (eternal(a, 'xyris')) factor *= xyrisFactor(a.p)
   if (a.mark === b && a.markUntil > t) factor *= 1.03 + 0.004 * a.p.level
   if (b.mark === a && b.markUntil > t) factor *= 1 - (0.015 + 0.0035 * b.p.level)
   return factor
@@ -104,6 +116,8 @@ function multiplier(a, b, t, kind, slot) {
 function mitigation(a, b, kind, slot, t) {
   if (kind === 'true' || (a.p.hero === 'murdock' && slot === 'ultimate')) return 1
   let armor = b.stats[`${kind}Armor`] * (1 + (b.buff.armor ?? 0))
+  if (b.undyingUntil > t && !b.p.conditions.undying) armor *= 1.25
+  if (b.terraUntil > t && !b.p.conditions.unyielding) armor += b.terraArmor
   if (b.rustUntil > t && !a.p.conditions.rust) armor *= 1 - b.rust
   if (kind === 'physical') {
     if (b.breach > t && !a.p.conditions.breach) armor *= 0.65
@@ -116,10 +130,16 @@ function mitigation(a, b, kind, slot, t) {
 
 function hit(a, b, raw, kind, t, slot = 'effect') {
   if (!raw || b.hp <= 0 || b.buff.stasis) return 0
+  if (minor(b, 'brace') && b.braceUntil == null) b.braceUntil = t + 2.5
   let power = raw * multiplier(a, b, t, kind, slot)
   if (slot !== 'effect' && minor(b, 'thick-hide')) power = Math.max(0, power - 5 - b.p.level)
   const lost = healthLoss(b, power * mitigation(a, b, kind, slot, t))
   a.damage += lost
+  if (a.primal && lost && b.hp > 0 && slot !== 'effect') {
+    b.blazeOwner = a
+    b.blazeUntil = t + 4
+  }
+  thresholdCleanse(b, t)
   if (b.buff.reflect && a.hp > 0)
     healthLoss(a, power * b.buff.reflect * mitigation(b, a, 'magical', 'effect', t))
   if (b.hp > 0 && item(a, 'vanquisher') && fraction(b) < 0.05) {
@@ -231,29 +251,39 @@ export function basic(a, b, t, random) {
   let raw = basicHit(a, b) * (crit ? (item(a, 'imperator') ? 1.8 : 1.5) : 1)
   if (a.p.hero === 'murdock' && a.shots % 6 === 0) raw += hitValue(a.passive, a, b)
   if (a.buff.onHit) raw += a.buff.onHit
+  if (item(a, 'resolution')) raw += 0.025 * (a.stats.mana ?? 0) * a.itemFactor
   if (item(a, 'sky-splitter')) raw += Math.max(12, b.hp * (a.melee ? 0.05 : 0.035)) * a.itemFactor
   const damage = hit(a, b, raw, 'physical', t, 'basic')
   onBasic(a, b, t, damage, crit)
 }
 
-function clearCC(a) {
-  a.ccUntil = 0
-  a.silenceUntil = 0
-  a.debuff = {}
-  a.blight = 0
-  a.breach = 0
-  a.rustUntil = a.corrodeUntil = a.magnifyUntil = a.lens = 0
+function immobilize(a, b, t) {
+  if (minor(a, 'crush') && (a.ready.get(b) ?? 0) <= t) {
+    hit(a, b, 0.08 * b.max, 'physical', t)
+    a.ready.set(b, t + 8)
+  }
+  if (minor(a, 'festering-wounds')) b.blight = t + 3
+  if (item(a, 'spectral-schematics')) hit(a, b, (40 + 0.05 * b.hp) * a.itemFactor, 'magical', t)
+  if (item(a, 'dynamo')) b.dynamoUntil = t + 2.5
+  if (item(b, 'absolution') && !(b.braveryReady > t)) {
+    b.braveryUntil = t + 3
+    b.braveryReady = t + 45
+  }
+  if (item(b, 'unbroken-will')) b.undyingUntil = t + 2.5
+  if (b.p.hero === 'rampage') b.rampageUntil = t + 4
+  if (minor(b, 'resonant-repair')) b.repairUntil = t + 4
 }
 
 export function crest(a, b, t, allies) {
-  const action = crestAction(a, b, t)
+  if (a.restrainUntil > t) return
+  const action = crestAction(a, b, t, allies)
   if (!action || ((a.ccUntil > t || a.silenceUntil > t) && !action.cleanse)) return
   a.crestReady = t + action.cooldown
   a.activations++
   const recipients = action.team ? allies : [a]
   for (const ally of recipients) {
     if (!ally.hp) continue
-    if (action.cleanse) clearCC(ally)
+    if (action.cleanse) cleanse(ally, t)
     if (action.heal) heal(ally, action.heal, t)
     if (action.shield) protect(ally, action.shield, t + action.shieldSeconds)
     if (action.buff) {
@@ -268,8 +298,9 @@ export function crest(a, b, t, allies) {
     b.debuff = action.enemyBuff
     b.debuffUntil = t + action.enemyDuration
   }
-  if (action.stun) b.ccUntil = Math.max(b.ccUntil, t + action.stun * resist(b, t))
-  if (action.silence) b.silenceUntil = Math.max(b.silenceUntil, t + action.silence * resist(b, t))
+  if (action.stun && applyControl(a, b, { stun: action.stun }, t)) immobilize(a, b, t)
+  if (action.silence)
+    applyControl(a, b, { control: { kind: 'silence', duration: [action.silence] }, rank: 1 }, t)
 }
 
 function resetSkills(a, t) {
@@ -299,9 +330,23 @@ export function upkeep(a, t, dt) {
     for (const burn of a.burns) if (t <= burn.until) hit(burn.owner, a, burn.dps * dt, burn.kind, t)
     a.burns = a.burns.filter((s) => s.until > t)
   }
+  if (a.blazeUntil >= t && a.blazeOwner) {
+    const dps = (30 + 2 * a.blazeOwner.p.level) * (a.hp < a.max * 0.25 ? 1.5 : 1)
+    hit(a.blazeOwner, a, dps * dt, 'true', t)
+  }
+  if (a.rampageUntil >= t) heal(a, (a.max * 0.03 * dt) / 4, t)
+  if (a.repairUntil >= t) heal(a, (a.max * 0.035 * dt) / 4, t)
+  thresholdCleanse(a, t)
   if (t > 0) heal(a, ((a.stats.healthRegen ?? 0) + (a.buff.regen ?? 0)) * dt, t)
   if (eternal(a, 'aion')) a.aion = a.aion.filter((until) => until > t)
   a.mana = Math.min(a.stats.mana ?? 0, a.mana + ((a.stats.manaRegen ?? 0) + a.aion.length) * dt)
+  if (a.pendingHits?.length) {
+    a.pendingHits = a.pendingHits.filter(({ at, impact }) => {
+      if (at > t) return true
+      if (a.hp && !a.buff.stasis) impact(t)
+      return false
+    })
+  }
 }
 
 export function pulses(a, b, t, distance) {
@@ -318,6 +363,7 @@ export function pulses(a, b, t, distance) {
 
 function hitsPerCast(a, spell, row) {
   if (spell.slot === 'ultimate') {
+    if (a.p.hero === 'riktor') return 2
     if (a.p.hero === 'eden' && !a.melee) return 4
     if (a.p.hero === 'argus') return 2 + spell.rank
     if (a.p.hero === 'twinblast') return 30 + Math.floor(0.1 * a.stats.attackSpeed)
@@ -328,8 +374,65 @@ function hitsPerCast(a, spell, row) {
   return 1
 }
 
-export function cast(a, b, spell, t, rng, accuracy, allies, minute) {
-  const { slot, cost, cooldown, rows } = spell
+function allyTarget(a, allies, slot) {
+  // A role assignment never makes a self-only shield transferable.
+  const infuse = a.p.hero === 'zinx' && slot === 'alternative'
+  const canShare = ['maco', 'muriel', 'faith', 'zinx', 'dekker'].includes(a.p.hero)
+  if (!infuse && (!a.support || !canShare || (a.p.hero === 'maco' && slot === 'secondary'))) return a
+  const candidates = allies.filter((x) => x.hp > 0 && (!infuse || x !== a))
+  return candidates.length ? candidates.reduce(low) : null
+}
+
+function aid(a, recipient, row, value, t) {
+  if (!recipient) return
+  if (row.kind === 'heal') {
+    const infuse = a.p.hero === 'zinx' && row.slot === 'alternative'
+    heal(recipient, value * (infuse ? 1 + 0.5 * (1 - fraction(recipient)) : 1), t)
+  } else {
+    const duration =
+      a.p.hero === 'maco' || a.p.augment === 'polarity-strike'
+        ? 3.5
+        : a.p.hero === 'muriel'
+          ? row.slot === 'ultimate'
+            ? 2.5
+            : 4
+          : 3
+    protect(recipient, value, t + duration)
+    if (a.p.augment === 'circuit-reset' && row.slot === 'secondary') {
+      for (const key of Object.keys(recipient.cd)) recipient.cd[key] = Math.max(t, recipient.cd[key] - 1.5)
+    }
+  }
+  if (a !== recipient && item(a, 'everbloom')) recipient.everbloomUntil = t + 2
+}
+
+// Ricochet finds the next closest live hero from the last impact. All
+// bounces share the first hit roll and resolve within that simulation tick.
+function ricochet(a, b, spell, t, minute, enemies) {
+  const maxRange = a.p.augment === 'disc-of-demise' ? 650 * 1.25 : 650
+  const bounce = { ...spell, stun: spell.stun / 2 }
+  const seen = new Set([b])
+  let last = b
+  while (seen.size < 6) {
+    let next
+    let range = Infinity
+    for (const candidate of enemies) {
+      if (seen.has(candidate) || !candidate.hp || candidate.hidden > t || candidate.buff.stasis) continue
+      const gap = Math.abs(candidate.x - last.x)
+      if (gap <= maxRange && gap < range) {
+        next = candidate
+        range = gap
+      }
+    }
+    if (!next) return
+    seen.add(next)
+    if (a.targets) a.targets[next.index]++
+    resolveSpell(a, next, bounce, t, minute, { landed: true })
+    last = next
+  }
+}
+
+export function cast(a, b, spell, t, rng, accuracy, allies, minute, enemies) {
+  const { slot, cost, cooldown } = spell
   const waltz = a.p.augment === 'kinetic-waltz' && a.melee && slot === 'primary'
   a.cd[slot] = t + cooldown * (waltz ? 0.7 : 1)
   a.casts++
@@ -338,22 +441,48 @@ export function cast(a, b, spell, t, rng, accuracy, allies, minute) {
     if (a.p.augment === 'limit-break-echo') resetSkills(a, t)
   } else a.mana = Math.max(0, a.mana - cost)
   if (eternal(a, 'aion') && a.aion.length < 5) a.aion.push(t + 8)
-  const landed = rng() < accuracy
-  const recipient = a.support ? allies.filter((x) => x.hp > 0).reduce(low, a) : a
-  const stun = spell.stun
-  if (stun && landed) {
-    b.ccUntil = Math.max(b.ccUntil, t + stun * resist(b, t))
-    if (minor(a, 'crush') && (a.ready.get(b) ?? 0) <= t) {
-      hit(a, b, 0.08 * b.max, 'physical', t)
-      a.ready.set(b, t + 8)
+  const recipient = spell.sustain ? allyTarget(a, allies, slot) : a
+  const healingGem = a.p.hero === 'maco' && slot === 'primary' && a.support && recipient.hp < recipient.max
+  const landed = rng() < accuracy && !healingGem
+  const impact = (time) => resolveSpell(a, b, spell, time, minute, { landed, recipient, healingGem, waltz })
+  if (spell.control?.delay) {
+    if (landed) {
+      const travel = spell.control.speed ? (Math.abs(a.x - b.x) || 0) / spell.control.speed : 0
+      b.pendingHits ??= []
+      b.pendingHits.push({ at: t + spell.control.delay + travel, impact })
     }
-    if (minor(a, 'festering-wounds')) b.blight = t + 3
+    return
+  }
+  impact(t)
+  if (landed && a.p.hero === 'zinx' && slot === 'primary' && enemies?.length > 1)
+    ricochet(a, b, spell, t, minute, enemies)
+}
+
+function resolveSpell(a, b, spell, t, minute, { landed, recipient, healingGem, waltz }) {
+  const { slot, cooldown, rows } = spell
+  if (spell.control?.kind === 'cleanse') {
+    cleanse(a, t)
+    if (a.p.hero === 'khaimera') a.immuneUntil = t + 0.25
+    if (a.p.hero === 'terra') {
+      a.terraUntil = t + spell.control.duration[Math.min(spell.rank, 3) - 1]
+      a.terraTenacity = rows.find((row) => row.label === 'Active tenacity')?.value ?? 0
+      a.terraArmor = rows.find((row) => row.label === 'Active armor')?.value ?? 0
+    }
+  }
+  if (landed) {
+    if (a.p.hero === 'riktor' && slot === 'primary') b.shields = []
+    if (applyControl(a, b, spell, t)) immobilize(a, b, t)
+    if (slot === 'primary' && a.p.augment === 'disc-of-demise') a.cd.primary -= (a.cd.primary - t) * 0.12
+    if (slot === 'primary' && a.p.augment === 'photon-efficiency') a.cd.primary -= cooldown * 0.15
   }
   let dealt = 0
   for (const row of rows) {
+    if (row.kind === 'heal' || row.kind === 'shield') {
+      if (a.p.hero === 'maco' && (slot === 'primary' ? !healingGem : !landed)) continue
+      if (recipient) aid(a, recipient, row, hitValue(row, a, recipient), t)
+      continue
+    }
     const value = hitValue(row, a, b)
-    if (row.kind === 'heal') heal(recipient, value, t)
-    if (row.kind === 'shield') protect(recipient, value, t + 3)
     if (row.label.toLowerCase().includes('attack speed')) {
       a.haste = value
       a.hasteUntil = t + (a.p.hero === 'grux' ? 6 + 2 * spell.rank : a.p.hero === 'zarus' ? 3.5 : 4)

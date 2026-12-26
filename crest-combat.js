@@ -10,6 +10,7 @@ function impaired(actor, time) {
   const d = actor.debuff
   return (
     actor.ccUntil > time ||
+    actor.rootUntil > time ||
     actor.silenceUntil > time ||
     Boolean(d.ground || d.weaken || d.expose || d.magicExpose)
   )
@@ -140,8 +141,8 @@ const actions = {
       enemyDuration: 1.5,
     }
   },
-  reclamation(actor, _target, time) {
-    if (!impaired(actor, time)) return null
+  reclamation(actor, _target, time, allies = []) {
+    if (!impaired(actor, time) && !allies.some((ally) => ally.hp > 0 && impaired(ally, time))) return null
     return { cooldown: 180, team: true, cleanse: true }
   },
   silentium(actor) {
@@ -180,8 +181,8 @@ const actions = {
 
 export const combatCrests = new Set(Object.keys(actions))
 
-export function crestAction(actor, target, time) {
+export function crestAction(actor, target, time, allies) {
   const { crest } = actor.p
   if (time < actor.crestReady || !combatCrests.has(crest)) return null
-  return actions[crest](actor, target, time)
+  return actions[crest](actor, target, time, allies)
 }

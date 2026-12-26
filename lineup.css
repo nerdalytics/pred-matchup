@@ -1,0 +1,36 @@
+.fight .duel { padding:clamp(.4rem,1.8vw,.9rem); border:1px solid #ffffff0f }
+.lineup-title,.line-legend { display:flex; align-items:center; justify-content:space-between; gap:.3rem; flex-wrap:wrap }
+.lineup-title small,.plans small { color:var(--blue) }
+.lineup-title strong { color:var(--gold); font-variant-numeric:tabular-nums }
+.lineup-tools { display:flex; flex-wrap:wrap; gap:.3rem; margin:.6rem 0 }
+.lineup-tools button { flex:auto; font-size:.78rem; color:#d5e0ed; padding-inline:.35rem; background:#172639; border:1px solid var(--line) }
+.lineup-tools button:hover { border-color:var(--gold) }
+.lineup-board { display:grid; grid-template-columns:minmax(0,1fr) clamp(2.45rem,18%,10rem) minmax(0,1fr) }
+.fighter-stack { --tint:#75dfff; display:grid; grid-template-rows:repeat(5,1fr); min-width:0 }
+.fighter-stack:last-child { --tint:#ff988c }
+.fighter-stack:last-child button { flex-direction:row-reverse; text-align:right }
+.fighter { min-height:3.35rem; margin-block:.16rem; padding:.25rem; justify-content:start; text-align:left; font-size:clamp(.71rem,2.8vw,.89rem); gap:clamp(.22rem,1vw,.55rem); background:#121d2b; color:#a0afc4; border:1px solid var(--line) }
+.fighter[aria-pressed=true] { border-color:var(--tint); background:color-mix(in srgb,var(--tint) 11%,#0b1725); color:white }
+.fighter:is(:hover,:focus-visible) { border-color:var(--gold) }
+.fighter .art,.fighter .unpicked { flex:none; width:clamp(1.4rem,8vw,2.65rem); aspect-ratio:1; border-radius:.4rem }
+.fighter[aria-pressed=false] .art { filter:grayscale(.8); opacity:.6 }
+.fighter .unpicked { display:grid; place-items:center; color:var(--tint); background:#0003; font-size:1.05rem }
+.fighter-name { min-width:0; flex:1; line-height:1.22; overflow-wrap:anywhere }
+.fighter-name b,.fighter-name span { display:block }
+.fighter-name span { font-size:.9em; margin-top:.15rem }
+.fighter[aria-pressed=true] .fighter-name span { color:var(--tint) }
+.fight-lines { position:relative; background:radial-gradient(ellipse,#40618b25,transparent 72%) }
+.fight-lines svg { position:absolute; inset:0; width:100%; height:100% }
+.fight-lines path { fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
+.from-ally { stroke:#63d5fc }
+.from-enemy { stroke:#ff8c83 }
+.fight .line-legend { line-height:1.35; font-size:.74rem; justify-content:space-evenly; text-align:center }
+.line-legend span:first-child,.our-label { color:var(--blue) }
+.line-legend span:last-child,.their-label { color:var(--red) }
+.plan-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr)); gap:.55rem }
+.plan-controls small { display:block; margin-bottom:.22rem }
+.plans .sim-slider:has(:disabled) { opacity:.64 }
+.plans .pick-field span { overflow-wrap:anywhere }
+.fighter-result { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:.18rem .6rem; padding-block:.55rem; font-size:.78rem; border-top:1px solid var(--line) }
+.fighter-result span { color:#b5c6db; flex:1 0 100% }
+.fight[aria-busy] [data-selected-result] { visibility:hidden }

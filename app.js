@@ -1,3 +1,6 @@
+import {changeGroup} from './lineup.js'
+import {duelSeats} from './fight-profile.js'
+import {changeObjective} from './objectives.js'
 import {encodeMatch,decodeMatch} from './share.js'
 import {watchForUpdates} from './update.js'
 import {refreshFight,changeFight} from './fight-client.js'
@@ -235,7 +238,7 @@ function help() {
     <h3>Draft</h3><p>Choose your role, then tap a suggestion to pick it. Use the + slots to add heroes in any order. Tap a portrait to change or remove it. Select an Eternal, one minor blessing from each group and one hero augment. Tap the count under any hero to finish their draft choices. Unknown choices can stay blank.</p>
     <p>Ranked tracks two confirmed bans per team and blocks mirror picks. Standard and Other allow opposing teams to share a hero and have no bans.</p>
     <h3>In game</h3><p>Select a player to edit their Eternal, crest and items. You can fill in equipment even before you know the hero. Item slots start on Tier 3. Your filters and sort order are saved for each hero and mode. Clear filters restores Tier 3. Tap an item to edit just that slot. Open its recipe and tap Assemble to use the listed components and free their slots. Tap a suggested item to see its effect and add it to your build.</p>
-    <h3>Fight estimate</h3><p>Open the fight panel to change the duration, compare a pair or set each side’s aim, Blink and jumping. Simulated wins include the advantage at the time limit. A real match also depends on players, objectives and terrain.</p>
+    <h3>Fight estimate</h3><p>Open the fight panel to change the duration, choose any group, time a rotation or set each side’s aim, Blink and jumping. Simulated wins include the advantage at the time limit. A real match also depends on players, objectives and terrain.</p>
     <h3>Heroes</h3><p>Browse any hero to try gear without changing the match. Compatible test items stay equipped when you switch heroes. Select a player to edit their match build instead.</p>
     <p>BAT means Basic Attack Timer. Your attack speed affects how often most heroes attack. See Movement &amp; Blink for jump stats and ability distances. Set the hero level to estimate base stats. Each item shows the change from the current build, including any stats lost in a swap. Percent stats show changes in percentage points. Change an ability’s rank to see its ratios. Open Patch history for the original changes.</p>
     <p>Ability target follows the opposing hero with the highest max HP. Choose a specific opponent or compare the opposing team at level 18. Open Highest opposing stats to see who leads each stat.</p>
@@ -293,7 +296,7 @@ document.querySelector('#reset').onclick = () => {
 }
 
 function refreshBuild(focus) {
-  const section = node => node.matches('.fight') ? 'fight' : node.dataset.loadout != null ? 'loadout' : node.querySelector('summary').textContent
+  const section = node => node.matches('.kills') ? 'kills' : node.matches('.objectives') ? 'objectives' : node.matches('.fight') ? 'fight' : node.dataset.loadout != null ? 'loadout' : node.querySelector('summary').textContent
   const expanded = new Set([...app.querySelectorAll('details[open]')].map(section))
   update('', null)
   for (const node of app.querySelectorAll('details')) node.open = expanded.has(section(node))
@@ -302,6 +305,13 @@ function refreshBuild(focus) {
 
 app.addEventListener('input',event=>{
   const field=event.target
+  if (field.matches('input[data-kills]')) {
+    field.closest('label').querySelector('output').textContent=field.value
+    field.closest('.kill-count').querySelector('input[type=number]').value=field.value
+  }
+  if (field.dataset.plan==='at') {
+    field.closest('label').querySelector('output').textContent=`${field.value}s`
+  }
   if (field.type==='range' && field.dataset.fight) {
     changeFight(db,match,field)
     save()
@@ -316,6 +326,14 @@ app.addEventListener('toggle',event=>{
 },true)
 app.addEventListener('change', event => {
   const node=event.target
+  if(node.dataset.plan) {
+    if(changeGroup(match,duelSeats(match),node.dataset.plan,node.value)) return refreshBuild(`[data-plan="${node.dataset.plan}"]`)
+    return
+  }
+  if(node.dataset.objective) {
+    changeObjective(match,node)
+    return refreshBuild(`[data-objective="${node.dataset.objective}"]`)
+  }
   if (node.dataset.fight) {
     if(node.type!=='range'){
       changeFight(db,match,node)
@@ -362,7 +380,7 @@ app.addEventListener('change', event => {
       p[scenario] = Number(event.target.value)
     }
     const selector = setting==='level' ? '#level' : `[data-${setting}="${field.dataset[setting]}"]`
-    return refreshBuild(selector)
+    return refreshBuild(condition?`${selector}[type="${field.type}"]`:selector)
   }
   if (event.target.id !== 'mode') return
   const mode = event.target.value
@@ -383,6 +401,11 @@ app.addEventListener('click', event => {
   if (!button) return
   const data = button.dataset
   if (data.do) return action(data.do)
+  if (data.fighter!=null || data.groupPreset) {
+    const toggle=data.fighter!=null
+    if(!changeGroup(match,duelSeats(match),toggle?'toggle':'preset',data.fighter??data.groupPreset))return notify('Keep one fighter per side. Add another first.')
+    return refreshBuild(toggle?`[data-fighter="${data.fighter}"]`:`[data-group-preset="${data.groupPreset}"]`)
+  }
   if (data.clearShop) {
     rememberShop(match,'suggested',0)
     delete match.showAll

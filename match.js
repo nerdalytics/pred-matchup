@@ -1,3 +1,5 @@
+import {normalizeGroup} from './lineup.js'
+import {objectiveSettings} from './objectives.js'
 import {restoreShops} from './shop.js'
 import {changeChoice,prune} from './loadout.js'
 import {maxLevel} from './stats.js'
@@ -26,12 +28,16 @@ export function selectedSeat(m) {
 // Bound all shared settings before using them in rendering or a simulation.
 export function fightSettings(input) {
   const valid = (value,min,max,defaultValue) => Number.isInteger(value) && value>=min && value<=max ? value : defaultValue
+  const group=normalizeGroup(input?.group)
+  const objectives=objectiveSettings(input?.objectives)
   return {
+    ...(group && {group}),
+    ...(objectives && {objectives}),
     seconds:valid(input?.seconds,5,60,20),
     ally:valid(input?.ally,0,4,-1),
     enemy:valid(input?.enemy,5,9,-1),
     minute:valid(input?.minute,0,60,0),
-    terrain:input?.terrain==='cliffs'?'cliffs':'open',
+    terrain:input?.terrain==='cliffs'?'cliffs':input?.terrain==='pads'?'pads':'open',
     peak:input?.peak===true,
     expanded:input?.expanded===true,
     sides:[0,1].map(i=>{

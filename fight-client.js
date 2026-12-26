@@ -17,6 +17,11 @@ function paint(db, match, result) {
   panel.querySelector('[data-duel-odds]').innerHTML = rows.duel
   panel.querySelector('[data-completeness]').textContent = rows.note
   panel.querySelector('[data-fight-gaps]').innerHTML = rows.gaps
+  panel.querySelector('.fight-lines').innerHTML = rows.lines
+  const report = panel.querySelector('[data-selected-result]')
+  const wasOpen = report.querySelector('details')?.open
+  report.innerHTML = rows.players
+  if (wasOpen && report.querySelector('details')) report.querySelector('details').open = true
   const summary = panel.querySelector('[data-fight-summary]')
   const expanded = summary.querySelector('details')?.open
   summary.innerHTML = rows.summary
@@ -65,6 +70,12 @@ export function refreshFight(db, match) {
   const empty =
     !players.some((p) => p.hero || p.crest || p.eternal || p.role || p.items.some(Boolean)) &&
     !bans.some(Boolean) &&
+    !fight.group &&
+    !fight.objectives?.prime &&
+    !fight.objectives?.mini &&
+    !fight.objectives?.primal &&
+    fight.objectives?.us !== 3 &&
+    fight.objectives?.them !== 3 &&
     JSON.stringify(fight.sides[0]) === JSON.stringify(fight.sides[1])
   if (empty || key === lastKey) return paint(db, match, empty ? null : lastResult)
   latest = { key, db, match, id: revision }
@@ -72,6 +83,7 @@ export function refreshFight(db, match) {
   panel.querySelector('[data-team-odds]').textContent = 'Simulating…'
   panel.querySelector('[data-duel-odds]').textContent = 'Comparing…'
   panel.setAttribute('aria-busy', 'true')
+  panel.querySelector('.fight-lines').replaceChildren()
   panel.querySelector('[data-fight-gaps]').replaceChildren()
   timer = setTimeout(launch, 140)
 }

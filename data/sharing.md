@@ -1,6 +1,6 @@
 # Match links
 
-A match link captures the current scoreboard, draft, trial build, combat settings and shop filters. Each copy of the link keeps the state from when it was made. Updating your own match leaves earlier copies unchanged.
+A match link captures the current scoreboard, draft, trial build, combat settings and shop filters. This includes kill counters, selected fighters, delays, targets, playstyles, terrain, objectives and individual buff exceptions. Each copy of the link keeps the state from when it was made. Updating your own match leaves earlier copies unchanged.
 
 **Check your search text before sharing.** Saved shop filters include unfinished searches, even for heroes and modes outside the current match. Anyone with the URL can read these settings. The query also travels to the site host with the page request.
 

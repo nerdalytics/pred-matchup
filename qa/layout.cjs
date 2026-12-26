@@ -548,3 +548,71 @@ test('ranked counters, crest evolution and fight settings survive reload and sha
   assert.match(await receiver.locator('[data-seat="5"]').innerText(),/Kallari/i)
   assert.deepEqual(errors,[])
 })
+
+test('share a 2v3 with a late jungler, personal kill counters and buff exceptions', async t=>{
+  const {encodeMatch}=await import('../share.js')
+  const {newMatch,player}=await import('../match.js')
+  const m=newMatch()
+  m.view='In game'
+  m.fight.expanded=true
+  for(const [seat,hero,role] of [[0,'wraith','Carry'],[1,'zinx','Support'],[5,'murdock','Carry'],[6,'dekker','Support'],[7,'grux','Jungle']]) {
+    m.players[seat]={...player(hero),level:10,role}
+  }
+  Object.assign(m.players[0],{eternal:'xyris',minors:['iron-will','bone-collector'],conditions:{unitKills:99}})
+  m.players[0].items[0]='manta-scythe'
+  const browser=await driver.launch()
+  t.after(()=>browser.close())
+  const errors=[]
+  const page=await fixturePage(browser,errors)
+  await page.setViewportSize({width:390,height:844})
+  await page.goto(`${base}?m=${await encodeMatch(m)}`)
+  const select=async (field,choice)=>{
+    await page.locator(field).click()
+    await page.locator(`dialog.choice-sheet[open] [data-option="${choice}"]`).click()
+  }
+  const slider='input[type=range][data-condition=unitKills]'
+  await page.locator('.kills summary').click()
+  await page.locator(slider).press('ArrowRight')
+  assert.match(await page.locator('.kills').innerText(),/Bone Collector \+10%/)
+  await page.locator('input[type=range][data-condition=mantaLeaders]').press('ArrowRight')
+  assert.match(await page.locator('.kills').innerText(),/Insatiable Harvest \+0\.5 physical power/)
+  for(const i of [1,6,7]) await page.locator(`[data-fighter="${i}"]`).click()
+  assert.equal(await page.locator('[data-size]').innerText(),'2 vs 3')
+  await page.locator('.plans summary').click()
+  await page.locator('[data-plan=at]').press('ArrowRight')
+  await select('[data-plan=target]',0)
+  await select('[data-plan=style]','pressure')
+  await select('[data-fight=terrain]','pads')
+  await page.locator('.objectives summary').click()
+  await select('[data-objective=us]',3)
+  await select('[data-objective=prime]','them')
+  await page.locator('[data-objective=prime-p7]').uncheck()
+  const ready=async p=>p.locator('.fight-lines path').first().waitFor({state:'attached',timeout:30000})
+  await ready(page)
+  const odds=await page.locator('[data-duel-odds]').innerText()
+  assert.match(odds,/%/)
+  await page.locator('.fighter-results summary').click()
+  assert.equal(await page.locator('.fighter-result').count(),5)
+  for(const width of [320,390,760,1280]) {
+    await page.setViewportSize({width,height:844})
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0)
+    if(process.env.SNAPSHOTS && [390,1280].includes(width))
+      await page.locator('.duel').screenshot({path:join(process.env.SNAPSHOTS,`gank-${width}.png`)})
+  }
+  await page.locator('#share').click()
+  const link=await page.locator('#share-link').inputValue()
+  const receiver=await fixturePage(browser,errors)
+  await receiver.goto(link)
+  await ready(receiver)
+  assert.equal(await receiver.locator('[data-duel-odds]').innerText(),odds)
+  assert.equal(await receiver.locator('[data-plan=at]').inputValue(),'1')
+  for(const [key,value] of [['plan=edit','7'],['plan=target','0'],['plan=style','pressure'],['fight=terrain','pads'],['objective=us','3'],['objective=prime','them']])
+    assert.equal(await receiver.locator(`[data-${key}]`).getAttribute('value'),value)
+  assert.equal(await receiver.locator('[data-objective=prime-p7]').isChecked(),false)
+  assert.equal(await receiver.locator(slider).inputValue(),'100')
+  for(const i of [2,8,9]) await receiver.locator(`[data-fighter="${i}"]`).click()
+  await ready(receiver)
+  assert.equal(await receiver.locator('[data-size]').innerText(),'3 vs 5')
+  assert.equal(await receiver.locator('.fighter-result').count(),8)
+  assert.deepEqual(errors,[])
+})

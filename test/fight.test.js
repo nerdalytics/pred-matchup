@@ -2,6 +2,8 @@ import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { attackInterval, basic, cast, crest, heal, pulses, timedChoice, upkeep } from '../combat-effects.js'
+import { canDelay, changeGroup, normalizeGroup, seats } from '../lineup.js'
+import { decodeMatch, encodeMatch } from '../share.js'
 import { simulate, skirmish } from '../fight.js'
 import { assumedLevel, basicHit, duelSeats, hitValue, profileFor, sampleTeams } from '../fight-profile.js'
 import { catalog, fightSettings, newMatch, player } from '../match.js'
@@ -497,4 +499,157 @@ test('Wukong uses Body stance, stuns follow ability rank and multi-hit basic est
   for (const hero of ['twinblast', 'steel']) {
     assert.ok(basicHit(actor(hero), b) > basicHit(actor(hero, { level: 1 }), b))
   }
+})
+
+function assembledMatch() {
+  const m = newMatch()
+  m.players = [
+    'wraith',
+    'zinx',
+    'gadget',
+    'steel',
+    'khaimera',
+    'murdock',
+    'dekker',
+    'grux',
+    'riktor',
+    'gideon',
+  ].map((hero) => ({ ...player(hero), level: 10 }))
+  return m
+}
+
+test('lineup settings reject invalid plans, protect starters and retain assignments through a match link', async () => {
+  const m = assembledMatch()
+  const change = (key, value) => changeGroup(m, [0, 5], key, value)
+  assert.equal(normalizeGroup({ seats: [5, 9, 10] }), undefined)
+  assert.equal(normalizeGroup({ seats: [0, 1] }), undefined)
+  assert.equal(normalizeGroup({ seats: '0,5' }), undefined)
+  assert.deepEqual(
+    normalizeGroup({
+      seats: [-1, 2.1, 0, 0, '1', 5, 9, 11],
+      edit: 8,
+      plans: {
+        0: { at: 5, target: 3, style: '__proto__' },
+        5: { at: 1, target: 0, style: 'protect' },
+        9: { at: 60, target: 10 },
+      },
+    }),
+    { seats: [0, 5, 9], edit: 0, plans: { 5: { at: 1, style: 'protect', target: 0 } } },
+  )
+  for (const [key, value] of [
+    ['at', 1],
+    ['at', -1],
+    ['at', 0.5],
+    ['toggle', 0],
+    ['toggle', 12],
+    ['edit', 1],
+    ['style', 'constructor'],
+    ['target', 0],
+    ['target', 8],
+    ['preset', 'unknown'],
+    ['danger', 0],
+  ])
+    assert.equal(change(key, value), false, key)
+  assert.equal(m.fight.group, undefined)
+  m.players[5] = player()
+  assert.equal(change('preset', 'known'), true)
+  assert.equal(m.fight.group.seats.length, 9)
+  change('preset', 'all')
+  assert.deepEqual(m.fight.group.seats, seats)
+  change('preset', 'auto')
+  assert.equal(m.fight.group, undefined)
+  m.players.fill(player(), 5)
+  change('preset', 'known')
+  assert.deepEqual(m.fight.group.seats, [0, 1, 2, 3, 4, 5])
+  change('preset', 'auto')
+  change('toggle', '1')
+  change('style', 'protect')
+  change('toggle', '7')
+  change('target', '0')
+  change('at', '6')
+  change('edit', '1')
+  change('at', '2')
+  assert.equal(canDelay(m.fight.group, 0), false)
+  const copy = await decodeMatch(db, await encodeMatch(m))
+  assert.deepEqual(copy.fight.group, {
+    seats: [0, 1, 5, 7],
+    edit: 1,
+    plans: { 1: { at: 2, style: 'protect' }, 7: { target: 0, at: 6 } },
+  })
+  change('toggle', 0)
+  assert.equal(m.fight.group.plans[1].at, undefined)
+  change('edit', 7)
+  change('target', 'auto')
+  change('at', 0)
+  assert.equal(m.fight.group.plans[7], undefined)
+  change('preset', 'auto')
+  assert.deepEqual(duelSeats(m), [0, 5])
+})
+
+test('all 25 fight sizes use only the selected seats without affecting the full 5v5', () => {
+  const m = assembledMatch()
+  m.fight.seconds = 5
+  const baseline = simulate(db, m, 2).team
+  for (let us = 1; us <= 5; us++)
+    for (let them = 1; them <= 5; them++) {
+      const chosen = seats.filter((i) => (i < 5 ? i >= 5 - us : i >= 10 - them))
+      m.fight.group = normalizeGroup({ seats: chosen })
+      const { team, duel: result } = simulate(db, m, 2)
+      assert.deepEqual(team, baseline)
+      assert.deepEqual(
+        result.fighters.map((f) => f.seat),
+        chosen,
+      )
+      assert.ok(result.win >= 0 && result.win <= 100)
+      for (const f of result.fighters) {
+        assert.equal(f.joined, 1)
+        assert.ok(f.target === -1 || (chosen.includes(f.target) && f.target < 5 !== f.seat < 5))
+        assert.ok(f.longest <= f.disabled && f.disabled + f.interrupted <= 5)
+      }
+      if (us === 5 && them === 5) assert.equal(result.win, team.win)
+    }
+})
+
+test('a late gank respects targets and cannot rescue a team after a wipe', () => {
+  const m = assembledMatch()
+  m.fight.seconds = 5
+  const plan = { at: 1, target: 0, style: 'pressure' }
+  m.fight.group = normalizeGroup({ seats: [0, 1, 5, 6, 7], plans: { 7: plan, 1: { style: 'protect' } } })
+  const result = simulate(db, m, 4)
+  const gank = result.duel.fighters.at(-1)
+  assert.equal(gank.target, 0)
+  assert.equal(gank.joined, 1)
+  assert.ok(gank.damage > 0)
+  assert.equal(result.duel.theirs.arrivals, 1)
+  assert.equal(result.team.theirs.arrivals, 0)
+  assert.ok(result.duel.ours.disabled > 0)
+  m.fight.group.plans[7].at = 5
+  const bench = simulate(db, m, 4)
+  assert.deepEqual(bench.team, result.team)
+  assert.deepEqual(bench.duel.fighters.at(-1), {
+    seat: 7,
+    joined: 0,
+    survived: 0,
+    damage: 0,
+    healing: 0,
+    target: -1,
+    disabled: 0,
+    interrupted: 0,
+    longest: 0,
+  })
+  m.players[5].hp = 1
+  m.fight.seconds = 20
+  m.fight.group = normalizeGroup({ seats: [0, 1, 2, 5, 7], plans: { 7: { at: 10 } } })
+  const wiped = simulate(db, m, 4).duel
+  assert.equal(wiped.eliminated, 100)
+  assert.equal(wiped.win, 100)
+  assert.equal(wiped.fighters.at(-1).joined, 0)
+})
+
+test('jump pads are one-use retreats below 40% health', () => {
+  const settings = fightSettings({ terrain: 'pads', seconds: 5, sides: [{ blink: 'off' }] })
+  const retreat = skirmish([build('steel', { hp: 35 }), build('murdock')], settings, 483)
+  assert.equal(retreat.ours.pads, 1)
+  assert.equal(retreat.ours.blinks, 0)
+  assert.equal(skirmish(duel, { ...settings, terrain: 'open' }, 483).ours.pads, 0)
 })

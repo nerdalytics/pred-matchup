@@ -1,0 +1,14 @@
+.rules.kills { margin-top:.75rem; font-variant-numeric:tabular-nums }
+.kills summary b { display:inline-block; padding:0 .55rem; margin-inline-start:.35rem; background:#09101c; border-radius:1rem; color:#f0f5ff }
+.kill-group { border-radius:.6rem; padding:.75rem; background:#08131f; margin-bottom:.55rem }
+.kill-group small { color:var(--blue); line-height:1.55; overflow-wrap:anywhere }
+.kill-count { display:grid; grid-template-columns:minmax(0,1fr) clamp(4.75rem,21%,6rem); gap:.7rem; align-items:end; margin-top:.35rem }
+.kill-count label { display:grid; gap:.1rem; color:#e4edf7; min-width:0 }
+.kill-count input { width:100%; min-width:0; height:var(--tap); margin:0 }
+.kill-count input[type=range] { accent-color:var(--gold); cursor:pointer; touch-action:pan-y }
+.kill-count input[type=number] { padding:.3rem; text-align:center; font-size:1rem; border:1px solid var(--line); border-radius:.55rem; background:#111d2b; color:var(--gold) }
+.kill-count output { color:var(--gold); font-weight:700; margin-inline-start:.4rem }
+.kill-count label:not(:focus-within) output { display:none }
+.kills .kill-group p { margin:.3rem 0 0; color:#a5e8d4 }
+.kills .kill-group p + p { color:#b7c8da }
+.kills a { display:inline-flex; align-items:center; min-height:var(--tap); color:var(--blue) }

@@ -1,3 +1,5 @@
+import {killGroups} from './kills.js'
+
 // The pair of minor blessings is positional. Never match by name across Eternals.
 export function choices(db,p) {
   const deity = db.blessings?.eternals?.[p.eternal]
@@ -79,7 +81,6 @@ export function controls(db,p) {
   if (p.items.includes('unbroken-will')) toggle('undying','Unbroken Will active')
   if (p.items.includes('vainglory')) count('pride','Vainglory stacks',10)
   if (p.items.includes('citadel')) toggle('intimidation','Target in Citadel range')
-  if (p.items.includes('overlord')) count('overlord','Overlord stacks')
   if (p.items.includes('forticus')) count('forticus','Forticus stacks')
   if (p.items.includes('citadel')) count('citadel','Enemies in Citadel range',5)
   if (p.items.includes('crystalline-cuirass')) count('cuirass','Cuirass stacks',5)
@@ -89,6 +90,11 @@ export function controls(db,p) {
   }
   if (p.crest==='razorback') toggle('razorback','Razorback active')
   if (p.hero) count('extraHealth','Other bonus HP')
+  // Keep the same IDs for the old Unit kills, River buffs and Overlord
+  // inputs so bookmarked and locally saved counts migrate without a copy.
+  for (const group of killGroups(db,p)) {
+    for (const field of group.fields) fields.set(field.id,field)
+  }
   return [...fields.values()]
 }
 

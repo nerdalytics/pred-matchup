@@ -1,44 +1,7 @@
 import { suggestHeroes } from './advice.js'
-import { art, esc, selected, title } from './ui.js'
-
-// Count locks, never seats. Pick positions can be swapped, skipped in the
-// tracker or entered late. There is no ordering constraint on edits.
-const groups = [1, 2, 2, 2, 2, 1]
-const turns = groups.flatMap((size, i) => Array(size).fill(i))
-
-function rankedOrder(m) {
-  const first = m.firstPick
-  const sides = first === 'us' ? ['Us', 'Them'] : first === 'them' ? ['Them', 'Us'] : ['Dawn', 'Dusk']
-  const bans = m.bans.filter(Boolean).length
-  const locked = m.players.filter((p) => p.hero).length
-  const ours = m.players.slice(0, 5).filter((p) => p.hero).length
-  const expected = turns.slice(0, locked).filter((i) => sides[i % 2] === 'Us').length
-  const next = first && ours === expected ? turns[locked] : undefined
-  let hint = 'Select the first side to track turns.'
-  if (locked === 10) hint = 'All heroes picked.'
-  else if (!locked && bans < 4) hint = 'Alternate bans, two per team.'
-  else if (first) {
-    hint =
-      next == null
-        ? 'Check for missing picks.'
-        : sides[next % 2] === 'Us'
-          ? 'Your team picks next.'
-          : 'Enemy team picks next.'
-  }
-  return `<section class="pick-order" aria-label="Ranked draft order">
-    <div role="group" aria-label="First pick">
-      <button data-first-pick="us" ${selected(first === 'us')}>We pick first</button>
-      <button data-first-pick="them" ${selected(first === 'them')}>They pick first</button>
-    </div>
-    <ol aria-label="Picks per turn">${groups
-      .map((count, i) => {
-        const side = sides[i % 2]
-        return `<li data-side="${side}" ${next === i && (locked || bans === 4) ? 'aria-current="step"' : ''}>${side} <b>${count}</b></li>`
-      })
-      .join('')}</ol>
-    <p class="reason">${bans}/4 bans · ${locked}/10 picks · ${hint}</p>
-  </section>`
-}
+import { draftTurn } from './ranked.js'
+import { icon } from './icons.js'
+import { art, control, esc, title } from './ui.js'
 
 // Tactical suggestions, not empirical win rates. One response per opponent
 // counts toward a candidate. Ability names are checked against the catalogue.
@@ -102,6 +65,10 @@ function roleWeight(ours, theirs) {
 }
 
 export function counterPicks(db, m) {
+  return responses(db, m, suggestHeroes(db, m))
+}
+
+function responses(db, m, suggestions) {
   if (m.players[0].hero) return []
   const foes = m.players
     .slice(5)
@@ -116,7 +83,7 @@ export function counterPicks(db, m) {
   // Preserve the usual role recommendations as the tiebreaker. This also
   // excludes bans, allies, illegal mirrors and off-role recommendations.
   const cards = []
-  for (const { entry } of suggestHeroes(db, m)) {
+  for (const { entry } of suggestions) {
     const answers = plays.filter(([id]) => entry.id === id)
     const matches = []
     for (const { hero, role, weight } of foes) {
@@ -143,30 +110,69 @@ export function counterPicks(db, m) {
   return cards.sort((a, b) => b.score - a.score).slice(0, 3)
 }
 
+function counterReason(matches) {
+  const [best, ...others] = matches
+  const extra = others.length
+    ? `<span class="reason">Also covers ${others.map((o) => esc(o.name)).join(', ')}</span>`
+    : ''
+  return `<span class="reason"><b>${esc(best.ability)}</b> · ${esc(best.reason)}</span>${extra}`
+}
+
+// During a ranked draft, keep the specific counters and broader role picks
+// together so the same hero never takes up two spaces on the shortlist.
+export function rankedSuggestions(db, m) {
+  if (m.mode !== 'Ranked' || m.players[0].hero) return []
+  const suggestions = suggestHeroes(db, m)
+  const cards = responses(db, m, suggestions)
+  const rest = suggestions.filter((s) => !cards.some((c) => c.entry.id === s.entry.id))
+  return [...cards, ...rest].slice(0, 5)
+}
+
+export function heroPicks(db, m) {
+  if (m.players[0].hero) return ''
+  const ranked = m.mode === 'Ranked'
+  const picks = ranked ? rankedSuggestions(db, m) : suggestHeroes(db, m).slice(0, 5)
+  const { overall, laterEnemies } = draftTurn(m)
+  const heading = !ranked ? 'Suggested picks' : overall ? `${m.role} · Pick #${overall}` : `${m.role} picks`
+  const note = picks[0]?.matches
+    ? 'Counters first, then team fit.'
+    : laterEnemies
+      ? 'Control and defense help against later picks.'
+      : ''
+  return `<section class="suggest ${ranked ? 'ranked-picks' : ''}">
+    <div class="row">${title('spark', heading)}${control('All heroes', 'heroes')}</div>
+    ${note ? `<p class="note">${note}</p>` : ''}
+    <div class="picks">${picks
+      .map(({ entry, matches, reason }) => {
+        const text = matches ? `${matches[0].ability}. ${matches[0].reason}` : reason
+        return `<button class="hero-card" data-pick="${entry.id}" aria-label="${matches ? 'Counter with' : 'Pick'} ${esc(entry.name)}" aria-description="${esc(text)}">
+        <span class="cover">${art(entry)}<span class="hero-name">${esc(entry.name)}${icon('plus', 15)}</span></span>
+        ${matches ? counterReason(matches) : `<span class="reason">${esc(reason)}</span>`}
+      </button>`
+      })
+      .join('')}</div>
+    ${picks.length ? '' : '<p>No eligible picks for this role. Browse all heroes or change your role.</p>'}
+  </section>`
+}
+
 export function draftCounters(db, m) {
-  const order = m.mode === 'Ranked' ? rankedOrder(m) : ''
+  if (m.players[0].hero) return ''
+  if (m.mode === 'Ranked') return heroPicks(db, m)
   const cards = counterPicks(db, m)
-  if (!cards.length) return order
+  if (!cards.length) return ''
   const known = m.players.slice(5).some((p) => p.hero && p.role)
-  return (
-    order +
-    `<section class="suggest counter-picks">
+  return `<section class="suggest counter-picks">
     <div class="row">${title('spark', `${m.role} counters`)}</div>
     <p class="note">${known ? 'Known roles help prioritize direct opponents.' : 'These picks answer enemy abilities across roles.'}</p>
     <div class="items">${cards
       .map(({ entry, matches }) => {
-        const [best, ...others] = matches
-        const extra = others.length
-          ? `<span class="reason">Also covers ${others.map((o) => esc(o.name)).join(', ')}</span>`
-          : ''
+        const [best] = matches
         return `<button class="item-card" data-pick="${entry.id}" aria-label="Counter with ${esc(entry.name)}"
           aria-description="${esc(best.ability)}. ${esc(best.reason)}">
         ${art(entry)}<span class="item-text"><strong>${esc(entry.name)}</strong>
-        <span class="reason"><b>${esc(best.ability)}</b> · ${esc(best.reason)}</span>
-        ${extra}</span>
+        ${counterReason(matches)}</span>
       </button>`
       })
       .join('')}</div>
   </section>`
-  )
 }

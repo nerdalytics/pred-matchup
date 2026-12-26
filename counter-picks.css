@@ -2,31 +2,42 @@
   display:flex;
   align-items:center;
   flex-wrap:wrap;
-  gap:.5rem 1rem;
-  margin-top:.7rem;
-  padding:.65rem;
+  gap:.45rem 1rem;
+  margin-block:.6rem;
+  padding:.55rem .65rem;
   border:1px solid var(--line);
   border-radius:.8rem;
-  background:#0c1625e8;
+  background:#0c1625f5;
 }
 .pick-order [role=group] {
   display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:center;
+  grid-template-columns:auto repeat(2,minmax(0,1fr));
   gap:.35rem;
-  flex:1 1 14rem;
+  flex:1 1 16rem;
 }
+.pick-order small { margin-right:.45rem; color:#ccd4df }
+.pick-order [data-first-pick=us], .pick-order [data-side=Dawn] { --side:var(--blue) }
+.pick-order [data-first-pick=them], .pick-order [data-side=Dusk] { --side:#ffac68 }
 .pick-order button {
   background:#080f1c99;
-  font-size:.8rem;
-  color:#c6d5e6;
+  font-size:.88rem;
+  color:var(--side);
   border:1px solid var(--line);
   padding:.35rem;
 }
-.pick-order button:hover { border-color:var(--blue) }
+.pick-order button::before {
+  content:"";
+  width:.5rem;
+  height:.5rem;
+  background:currentColor;
+  transform:rotate(45deg);
+}
+.pick-order button:hover { border-color:var(--side) }
 .pick-order button[aria-pressed=true] {
-  color:var(--gold);
-  border-color:var(--gold);
-  background:#ffd08016;
+  color:#071321;
+  border-color:var(--side);
+  background:var(--side);
 }
 .pick-order ol {
   margin:0;
@@ -34,25 +45,106 @@
   list-style:none;
   display:grid;
   grid-template-columns:repeat(6,minmax(0,1fr));
-  gap:.18rem;
+  gap:.2rem;
   flex:2 1 20rem;
 }
 .pick-order li {
-  color:var(--muted);
-  font-size:clamp(.65rem,2.65vw,.78rem);
+  color:var(--side);
+  font-size:clamp(.65rem,2.7vw,.78rem);
   text-align:center;
-  line-height:1.35;
+  line-height:1.28;
   padding-block:.17rem;
   border-radius:.4rem;
-  background:#ffffff06;
+  background:color-mix(in srgb,var(--side) 8%,transparent);
   border:1px solid transparent;
 }
-.pick-order li b { display:block; font-size:.85rem }
-.pick-order li[data-side="Us"] { color:var(--blue); background:#62ddff0e }
-.pick-order li[data-side="Them"] { color:#ff9a94; background:#ff827b0e }
-.pick-order li[aria-current=step] { background:#ffd08016; border-color:var(--gold) }
-.pick-order .reason { flex:1 1 15rem; text-wrap:balance; font-size:.77rem }
+.pick-order li b { display:block; font-size:.9rem; font-variant-numeric:tabular-nums }
+.pick-order .my-turn { box-shadow:inset 0 -2px var(--gold) }
+.pick-order li[aria-current=step] { background:var(--side); color:#071321 }
+.pick-order p {
+  display:flex;
+  flex:1 1 16rem;
+  gap:.25rem .4rem;
+  align-items:center;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  color:#c6d5e6;
+  font-size:clamp(.74rem,3.3vw,.84rem);
+}
+.pick-order strong, .pick-order .picking { color:var(--gold); font-weight:700 }
+.roles:has(+ .pick-order) { margin-block:.75rem; row-gap:.42rem }
+.teams.ranked { gap:var(--gap); grid-auto-rows:auto }
+.ranked .team[data-side=Dusk] { --team:#ffac68; --tint:#43281d; --low:#ffa75e54 }
+.ranked .team[data-side=Dawn] { --team:var(--blue); --tint:#0e334a; --low:#89dfff40 }
+.ranked .team .row { margin-bottom:.3rem }
+.ranked .team h2 { font-size:clamp(1rem,4.7vw,1.42rem) }
+.swap-tip { font-size:clamp(.75rem,3.25vw,.87rem); color:#ccd9e9; margin-bottom:.3rem }
+.ranked .slot { aspect-ratio:1 }
+.ranked .slot.mine:not(.picked) svg { margin:0 }
+.ranked .mine:not(.picked) .seat-name { display:none }
+.ranked [data-position] {
+  gap:.23rem;
+  margin-bottom:.22rem;
+  font-variant-numeric:tabular-nums;
+  color:var(--team);
+  background:#08142199;
+  border:1px solid var(--low);
+  font-weight:700;
+}
+.ranked [data-position]::before {
+  content:"";
+  width:8px;
+  height:12px;
+  opacity:.75;
+  background:radial-gradient(circle,currentColor 1.15px,transparent 1.3px) 0 0/4px 4px;
+}
+.ranked [data-position][aria-pressed=true] {
+  color:var(--gold);
+  border-color:var(--gold);
+  background:#ffd08016;
+}
+.ranked [data-position][aria-pressed=true]::before { display:none }
+.ranked [data-position] b { font-size:.7rem; text-transform:uppercase }
+.ranked [data-order-seat], .ranked [data-order-seat] * {
+  -webkit-touch-callout:none;
+  -webkit-user-select:none;
+  user-select:none;
+}
+.ranked [data-seat], .ranked [data-position] { touch-action:pan-y pinch-zoom }
+.ranked [data-position]:hover { border-color:var(--gold); cursor:grab }
+.ranked .slots.swapping { overflow:clip; overflow-clip-margin:4px; cursor:grabbing }
+.ranked .swap-origin, .ranked .swap-origin * { pointer-events:none }
+.ranked .swap-origin {
+  z-index:1;
+  opacity:.75;
+  transform:translateX(var(--swap-x)) scale(.9);
+  background:#192536;
+  box-shadow:0 .25rem .7rem #04070da3;
+  border-radius:.6rem;
+}
+.ranked .swap-target { outline:2px solid var(--gold); outline-offset:1px; border-radius:.6rem; background:#ffd08020 }
 .counter-picks .item-card { padding:.65rem; gap:.68rem; min-width:0 }
 .counter-picks .item-text { min-width:0; overflow-wrap:anywhere }
 .counter-picks .item-card .art { width:3.3rem }
 .counter-picks .reason b { color:var(--blue) }
+.suggest.ranked-picks { margin-top:.7rem }
+.ranked-picks .row { margin-bottom:.16rem }
+.ranked-picks .note { margin-bottom:.45rem; color:#bdc9d7; font-size:.8rem }
+.ranked-picks .picks {
+  gap:clamp(.45rem,1.5vw,1.2rem);
+  grid-auto-columns:max(min(38%,9rem), (100% - 4 * clamp(.45rem,1.5vw,1.2rem)) / 5);
+}
+.ranked-picks .hero-name { font-size:clamp(1rem,3.8vw,1.4rem); padding-inline:.5rem }
+.ranked-picks .hero-card .reason { padding:.28rem .5rem .55rem; overflow-wrap:anywhere }
+.ranked-picks .reason b { color:var(--blue) }
+.ranked .picked .seat-name { font-size:clamp(.7rem,2.95vw,1rem); text-wrap:balance }
+.tiles .quick-picks {
+  display:grid;
+  grid-column:1/-1;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:clamp(.24rem,1vw,.65rem);
+  margin-top:-.5rem;
+}
+.tiles .quick-picks .art { border-color:#ffd08088 }
+.tiles .quick-picks button { font:700 clamp(.73rem,3vw,1.05rem)/1.1 var(--display); overflow-wrap:anywhere }
+#options .quick-title { color:var(--gold); font-weight:600 }

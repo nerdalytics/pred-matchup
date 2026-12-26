@@ -73,6 +73,9 @@ test('match flow and viewport widths, no external traffic', async t => {
     await page.getByRole('searchbox').fill(term)
     await page.locator(`[data-value="${id}"]`).click()
   }
+  // This long scenario needs specific starters even as the live rankings change.
+  // Exercise the unavailable-data fallback. The Ranked scenario supplies rates.
+  await page.route(`${base}data/ranked-form.json*`,route=>route.fulfill({status:503,body:''}))
   await page.goto(base)
   await button('Pick Murdock').waitFor()
   for (const width of [320,375,390,430,540,650,760,860,920,1024,1280,1440]) {
@@ -455,6 +458,62 @@ async function midpoint(field) {
   const rect=await field.boundingBox()
   return {x:Math.round(rect.x+rect.width/2),y:Math.round(rect.y+rect.height/2)}
 }
+
+test('ranked form guides legal bans and picks at 320px and expires on reload', async t=>{
+  const browser=await driver.launch()
+  t.after(()=>browser.close())
+  const errors=[]
+  const page=await fixturePage(browser,errors,{viewport:{width:320,height:844}})
+  // Keep the result deterministic even when a new leaderboard is staged.
+  const roster=require(join(root,'data','heroes.json'))
+  const heroes=Object.fromEntries(roster.map(({id})=>[id,{win:50,priority:0}]))
+  Object.assign(heroes,{
+    renna:{win:55.7,priority:3.3}, murdock:{win:52.1,priority:.9},
+    'iggy-scorch':{win:51.5,priority:.7}, khaimera:{win:51.3,priority:.5},
+    'lt-belica':{win:51.2,priority:.4}, kira:{win:54.1,priority:.3}
+  })
+  const form={asOf:new Date().toISOString(),patches:['1.19','1.19.1'],heroes}
+  await page.route(`${base}data/ranked-form.json*`,route=>route.fulfill({json:form}))
+  await page.goto(base)
+  const card=page.locator('.ranked-picks [data-pick=murdock]')
+  const firstPick=page.locator('.ranked-picks [data-pick]').first()
+  const quick=page.locator('#options .quick-picks [data-value]')
+  const second=page.locator('[data-ban="1"]')
+  assert.match(await card.locator('.ranked-rate').innerText(),/52\.10?%/)
+  // Use last pick to keep the blind-pick bonus out of both comparisons.
+  await page.locator('[data-first-pick=them]').click()
+  await page.locator('[data-position="5"]').click()
+  assert.equal(await firstPick.getAttribute('data-pick'),'kira')
+  const source=page.locator('.ranked-picks .ranked-info summary')
+  assert.match(await source.innerText(),/1\.19\b.*1\.19\.1/)
+  await source.click()
+  assert.equal(await page.locator('a.ranked-source').getAttribute('href'),'https://pred.gg/heroes')
+  await source.click()
+  await page.locator('[data-ban="0"]').click()
+  assert.equal(await quick.first().getAttribute('data-value'),'renna')
+  assert.match(await quick.first().locator('.ranked-rate').innerText(),/55\.70?%/)
+  await page.evaluate(()=>document.fonts.ready)
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0)
+  assert.ok(await page.locator('#options').evaluate(el=>el.clientWidth>=el.scrollWidth))
+  if(process.env.SNAPSHOTS) await page.screenshot({path:join(process.env.SNAPSHOTS,'ranked-bans-320.png')})
+  await quick.first().click()
+  await second.click()
+  assert.equal(await quick.first().getAttribute('data-value'),'murdock')
+  assert.equal(await page.locator('#options .quick-picks [data-value=renna]').count(),0)
+  await page.locator('#dialog [data-do=close]').click()
+  await page.locator('[data-seat="0"]').click()
+  assert.match(await page.locator('.quick-picks [data-value=murdock] .ranked-rate').innerText(),/52\.10?%/)
+  form.asOf=new Date(0).toISOString()
+  await page.reload()
+  await card.waitFor()
+  assert.equal(await firstPick.getAttribute('data-pick'),'murdock')
+  assert.equal(await card.locator('.ranked-rate').count(),0)
+  await second.click()
+  assert.equal(await quick.count(),0)
+  await page.locator('#options [data-value=murdock]').click()
+  assert.equal(await card.count(),0)
+  assert.deepEqual(errors,[])
+})
 
 test('ranked pick positions swap without moving builds or selecting text', async t=>{
   const browser=await driver.launch()

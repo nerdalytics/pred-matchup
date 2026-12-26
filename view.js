@@ -2,6 +2,7 @@ import {crestResults,crestSearch} from './crests.js'
 import {draftCounters, heroPicks, rankedSuggestions} from './counter-picks.js'
 import {faction} from './ranked.js'
 import {rankedOrder} from './ranked-view.js'
+import {currentForm,rateBadge,rateSource,suggestedBans} from './ranked-form.js'
 import {fightPanel} from './fight-view.js'
 import {assembly} from './recipes.js'
 import {choiceButton,names} from './choices.js'
@@ -252,14 +253,18 @@ export function results(db, m, target, query, filter, shop = {}) {
   }
   if (type==='crest') return crestResults(db,p,rows,shop,query)
   const compareRows = (a,b) => a.score - b.score || compareItems(a.entry,b.entry,shop.order)
-  if (type==='hero' && seat===0 && m.view==='Draft' && m.firstPick && !terms.length && filter==='All') {
-    const picks = rankedSuggestions(db,m)
+  const form = hero && m.view==='Draft' ? currentForm(db,m) : null
+  const banning = type==='ban'
+  const personal = type==='hero' && seat===0 && (m.firstPick || form)
+  if ((banning || personal) && m.view==='Draft' && !terms.length && filter==='All') {
+    const picks = banning ? suggestedBans(db,m) : rankedSuggestions(db,m)
     if (picks.length) {
       // Retain a single button per hero. A filter or search restores the normal sort.
-      const options = new Map(rows.map(row=>[row.entry.id,row.content]))
       const ids = picks.map(({entry})=>entry.id)
-      return `<p class="quick-title">Suggested for ${m.role}</p>
-        <div class="quick-picks">${ids.map(id=>options.get(id)).join('')}</div>
+      return `<p class="quick-title">${banning ? 'Suggested bans' : `Suggested for ${m.role}`}</p>
+        ${rateSource(form,banning)}
+        <div class="quick-picks">${picks.map(({entry})=>
+          `<button data-value="${entry.id}">${art(entry)}<strong>${esc(entry.name)}</strong>${rateBadge(form,entry.id)}</button>`).join('')}</div>
         <p>Other heroes</p>${rows.filter(row=>!ids.includes(row.entry.id)).sort(compareRows).map(row=>row.content).join('')}`
     }
   }

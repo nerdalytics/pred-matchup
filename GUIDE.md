@@ -11,6 +11,8 @@ Choose your role and tap any suggested hero to pick them. You can enter the hero
 3. After a successful swap vote, drag a number or portrait onto another player on the same team. You can also focus a hero slot and press the left or right arrow key. Positions change immediately. The hero, build and fight targets stay with the player.
 4. Tap your **+** for a shortlist, or pick directly from the cards under the teams. Suggestions exclude bans and taken heroes. They consider every revealed enemy without assigning them a lane. Once you know the roles, select each player under **In game** and enter their role.
 
+Open a ban slot to see heroes who win often and get picked when available. Tap **Adjusted win rate** to check the source. The date shows when we fetched the rates. [Pred.gg](https://pred.gg/heroes) combines all ranks and roles for the patches shown. Smaller samples have less influence. The [ranking rules](data/ranked.md#ranked-win-rates) affect draft suggestions only. Your fight estimate still uses your match settings.
+
 ## Draft choices and builds
 
 Open **Draft choices** after each pick. Choose one [Eternal and two minor blessings](data/blessings.md) and one [hero augment](data/augments.md). The count under the portrait changes to **Ready** after all four choices. Leave unknown choices blank and tap the count to return later.

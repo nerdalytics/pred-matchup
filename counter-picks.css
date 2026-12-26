@@ -146,5 +146,25 @@
   margin-top:-.5rem;
 }
 .tiles .quick-picks .art { border-color:#ffd08088 }
-.tiles .quick-picks button { font:700 clamp(.73rem,3vw,1.05rem)/1.1 var(--display); overflow-wrap:anywhere }
+.tiles .quick-picks button { font:700 clamp(.78rem,3.55vw,1.05rem)/1.1 var(--display); overflow-wrap:anywhere }
 #options .quick-title { color:var(--gold); font-weight:600 }
+.ranked-info {
+  grid-column:1/-1;
+  color:var(--muted);
+  font-size:.8rem;
+  line-height:1.45;
+  margin-bottom:.45rem;
+}
+.ranked-info summary { color:#b5edff; cursor:pointer; padding-block:.28rem }
+.ranked-info p { margin:.25rem 0; max-width:66ch }
+.tiles .ranked-info { margin-block:-.95rem 0 }
+.ranked-rate { font:700 .8rem/1.2 system-ui,sans-serif; color:#b5edff; font-variant-numeric:tabular-nums }
+.cover .ranked-rate {
+  position:absolute;
+  inset:.32rem auto auto .32rem;
+  padding:.2rem .36rem;
+  border:1px solid #68daff66;
+  border-radius:.4rem;
+  background:#071222ed;
+}
+.quick-picks .ranked-rate { font-size:clamp(.72rem,3.15vw,.85rem); margin-top:auto }

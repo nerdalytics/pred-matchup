@@ -1,10 +1,11 @@
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { suggestItems } from '../advice.js'
 import { applyControl, canChain, cleanse, thresholdCleanse, trackControl } from '../cc.js'
 import { basic, canDirectAid, cast, crest, upkeep } from '../combat-effects.js'
 import { profileFor } from '../fight-profile.js'
-import { catalog, player } from '../match.js'
+import { catalog, newMatch, player } from '../match.js'
 
 const data = (name) => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url)))
 const db = catalog(
@@ -85,6 +86,67 @@ test('follow-up stuns wait for the last tick and overlapping locks only count on
   trackControl(b, 3 + tick, tick)
   close(b.disabled, 2.575)
   assert.equal(b.longestCC, 2.375)
+})
+
+test('landed Mesmerize uses the listed duration, including partial ticks and the minimum Beguile channel', () => {
+  for (const [hero, slot, durations] of [
+    ['adele', 'primary', [1.25]],
+    ['mourn', 'secondary', [0.45]],
+    ['renna', 'secondary', [1.2, 1.25, 1.3, 1.35, 1.4]],
+  ]) {
+    for (const [index, duration] of durations.entries()) {
+      const a = actor(hero, { ranks: { [slot]: index + 1 } })
+      const b = actor('murdock')
+      fire(a, b, slot)
+      for (let t = 0; t < 2; t += tick) trackControl(b, t, tick)
+      close(b.disabled, duration)
+      close(b.longestCC, duration)
+    }
+  }
+})
+
+test('Tyrant of Thorns removes only Royal Flourish control and a missed Stupor never locks', () => {
+  const a = actor('adele', { augment: 'tyrant-of-thorns' })
+  const b = actor('murdock')
+  fire(a, b, 'primary')
+  assert.ok(a.damage > 0)
+  assert.equal(b.ccUntil, 0)
+  fire(a, b, 'alternative')
+  assert.equal(b.rootUntil, 0.75)
+  const c = actor('renna')
+  cast(c, b, spell(c, 'secondary'), 0, () => 1, 0.5, [c], 0, [b])
+  assert.equal(b.ccUntil, 0)
+  b.stats.tenacity = 100
+  fire(c, b, 'secondary')
+  close(b.ccUntil, 0.7)
+  cleanse(b, 0.125)
+  assert.equal(b.ccUntil, 0)
+})
+
+test('CC counters cover conditional threats without giving every hit an extra lock', () => {
+  const match = newMatch()
+  match.players[0].hero = 'khaimera'
+  for (const hero of ['adele', 'mourn', 'renna', 'neon', 'narbash', 'revenant']) {
+    match.players[5].hero = hero
+    const answers = suggestItems(db, match).slice(0, 6)
+    for (const tag of ['tenacity', 'cleanse']) {
+      const action = tag === 'tenacity' ? 'Shorten' : 'Escape'
+      const reason = `${action} crowd control vs ${db.heroes.get(hero).name}.`
+      assert.ok(
+        answers.some(({ entry, reason: why }) => entry.tags.includes(tag) && why === reason),
+        reason,
+      )
+    }
+  }
+  for (const hero of ['neon', 'revenant']) {
+    const b = actor('murdock')
+    fire(actor(hero), b, 'secondary')
+    assert.equal(b.ccUntil, 0)
+    assert.equal(b.rootUntil, undefined)
+  }
+  const target = actor('murdock')
+  fire(actor('narbash'), target, 'ultimate')
+  assert.equal(target.ccUntil, 1)
 })
 
 test('timed traps consume resources on cast and only disable on impact', () => {

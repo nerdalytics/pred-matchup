@@ -1,5 +1,14 @@
 import { canChain, trackControl } from './cc.js'
-import { attackInterval, basic, cast, crest, preferredRecipient, pulses, upkeep } from './combat-effects.js'
+import {
+  attackInterval,
+  basic,
+  cast,
+  crest,
+  preferredRecipient,
+  pulses,
+  upkeep,
+  vengeance,
+} from './combat-effects.js'
 import { duelSeats, profileFor, sampleTeams } from './fight-profile.js'
 
 // Eighth-second ticks allow a separate chance to hit for every Eden round.
@@ -147,6 +156,7 @@ function canCast(a, spell, b, t, distance, team) {
   )
     return false
   if (a.p.hero === 'grux' && spell.slot === 'alternative' && a.hp === a.max && t < 1) return false
+  if (a.p.hero === 'kira' && spell.slot === 'primary') return b.hp > 0 && vengeance(a, b, t) > 0
   return distance <= (spell.type === 'MOBILITY' ? 900 : a.melee ? 550 : Math.max(a.range, 1200)) && b.hp > 0
 }
 

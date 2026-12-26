@@ -2,6 +2,22 @@
 
 The [checker](../scripts/continuity.mjs) compares the observations in [early history](history-legacy.json) and [recent history](patch-history.json). A finding means two recorded values need review. A missing patch, a reworked ability, an extraction error or conflicting notes can all produce a finding. The checker leaves both records and the build calculator unchanged.
 
+## [Hotfix 1.19.1](https://github.com/nerdalytics/pred-matchup/issues/8)
+
+[Omeda’s hotfix](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.19.1) lists general hero, item and tower changes. It specifies no separate balance rules for a game mode. The [archive](https://nerdalytics.github.io/pred-matchup/patches.html?article=Patch_Notes_1.19.1) retains 154 numerical observations, including 145 candidate transitions. Three transitions need context.
+
+| Finding | Evidence and decision |
+| --- | --- |
+| Faith, attack speed growth | [1.19](https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19) lists 1.4. The hotfix starts at 1.6. The earlier value remains disputed. Use the hotfix’s 135 base and 1.45 growth, reaching 159.65 at level 18. |
+| Wraith, Knock, Knock! | [1.14.1](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14) ends at 120% total physical power. The next matching entry starts at 110%. Keep the gap open and calculate with the hotfix’s 95%. |
+| Storm Breaker, cost | The previous result of 2,900g and the starting 2,900 agree. The hotfix omits the unit. The new price is 3,000 gold, including the 350 gold [assembly cost](recipes.json). |
+
+[Hero checks](../test/hotfix-heroes.test.js) compare 23 stat entries, 71 damage, healing and scaling entries, 14 control timers and Rampage’s cooldown with the [recorded changes](patch-history.json). The review recovered Kira’s missing initial hit and added the hotfix source to Eden’s melee spin and Wraith’s basic attack. [Dusk](combat.md#kiras-dusk) and [Mesmerize](cc.md#mesmerize-and-counters) have separate combat tests.
+
+[Shop checks](../test/hotfix-items.test.js) cover 13 flat item changes and Storm Breaker’s cost. The [effects list](modifiers.json) reflects Spectra’s 3 damage per level and Helix Treads’ 50% cooldown refund. The simulator omits both conditional triggers. [Recommendations](../advice.js) use threat and item tags, so a change to power alone can change a build preview without changing its rank.
+
+The [source rows](evidence.json) also record Wraith’s Sniper’s Bounty (5 bonus gold), ten slow changes, projectile speeds for Dekker and Maco, and width and radius changes for Lt. Belica. The fight model omits gold, assist credit, those projectile and area changes, and those slows. Faith’s assist fixes leave her heal amounts unchanged. Tower damage returned to 1.18.2 values, roughly 5% higher. Hero fights simulate no towers. Visual settings, console stability, Custom Match availability, menus and Twitch rewards have no calculation changes.
+
 ## Reproduce the review
 
 Run `npm run audit:patches` to generate `reports/patch-audit.json` for all supported categories. For a hero-only review, run the following command at the repository root with Node 24 or 26. The output includes both source URLs for each finding. Run `node --test test/continuity.test.js` to check the [examples and matching rules](../test/continuity.test.js).

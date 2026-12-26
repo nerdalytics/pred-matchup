@@ -31,6 +31,14 @@ Choose one to five players per side. The full 5v5 always starts at zero seconds 
 
 Profiles reuse [base stats](hero-stats.md), [equipment](item-stats.md), [build modifiers](modifiers.md), [armor calculations](targets.md) and [ability formulas](scaling.md). The [basic attack timer](bat.md) controls attack frequency. [Patch 1.19](https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19) is the baseline for critical damage. [Combat effects](../combat-effects.js) handle attack hits, critical rolls, damage, healing, shields, selected stuns, burns, triggers and cooldowns. [Crest activations](crest-paths.md) use separate decision rules.
 
+### Kira’s Dusk
+
+The ability card shows the [1.19.1 initial hit and stack damage](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.19.1) separately. A marked enemy takes the base once, plus one stack amount per mark. Only the stack amount scales with [15% bonus physical power](https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18). At rank one and zero bonus power a single mark gives 45 + 7 damage before amplification and armor.
+
+The [simulation](../combat-effects.js) tracks marks per attacker and target. [Mercy adds three marks](https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes). The model counts one for a damaging basic or a condensed Purge hit. It assumes each hit refreshes the 3.5-second timer and each existing mark amplifies damage by 0.75%. With a marked focus target, Dusk hits all living marked enemies outside stasis without a separate aim roll. The model assumes Dusk clears those marks. A kill resets its cooldown and refunds [35% of the mana cost once per cast](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17). See ability 73209 in the export above and the [combat tests](../test/fight.test.js).
+
+### Fight assumptions
+
 The following are simulation choices. They can differ from a player's build, movement and timing.
 
 - Each trial starts from the entered health percentage, full available mana and ready skills. Every eighth of a second the simulator applies ongoing effects and shuffles initiative. Default targeting favors nearby low-health enemies. The next eligible ability gets priority over a basic attack. The usual gap between abilities is 0.75 seconds, with a 0.25 second delay before another basic. A spell with no usable event or a sub-second cooldown is generally omitted. Basic swings and most casts each roll once, even when a hit represents several projectiles.

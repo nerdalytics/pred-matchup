@@ -254,6 +254,53 @@ function actor(hero, options = {}) {
 const strike = (a, b, t) => basic(a, b, t, () => 0.999)
 const fire = (a, b, slot, t = 0, minute = 0) => cast(a, b, spell(a, slot), t, () => 0, 1, [a], minute)
 
+test('Dusk needs live Vengeance on its target and deals the base once plus damage for each stack', () => {
+  const kira = actor('kira', { level: 1 })
+  const marked = actor('steel')
+  const other = actor('steel')
+  marked.stats.physicalArmor = other.stats.physicalArmor = 0
+  const mana = kira.mana
+  fire(kira, marked, 'primary')
+  assert.equal(kira.casts, 0)
+  strike(kira, marked, 0)
+  fire(kira, other, 'primary', 0.1)
+  assert.equal(kira.mana, mana)
+  assert.equal(other.hp, other.max)
+  const before = marked.hp
+  fire(kira, marked, 'primary', 0.5)
+  assert.ok(Math.abs(before - marked.hp - (45 + 7) * 1.0075) < 1e-8)
+  assert.equal(kira.casts, 1)
+
+  const expired = actor('kira')
+  strike(expired, other, 0)
+  fire(expired, other, 'primary', 3.5)
+  assert.equal(expired.casts, 0)
+})
+
+test('Mercy adds three stacks and Dusk scales bonus power per stack, with one refund per lethal cast', () => {
+  const kira = actor('kira', { items: ['plasma-blade'] })
+  const first = actor('steel')
+  const second = actor('steel')
+  const unmarked = actor('steel')
+  first.stats.physicalArmor = 0
+  strike(kira, first, 0)
+  fire(kira, first, 'alternative', 1)
+  strike(kira, second, 2)
+  second.hp = 1
+  const hp = first.hp
+  const mana = kira.mana
+  const dusk = spell(kira, 'primary')
+  const bonus = kira.stats.physicalPower - kira.base.physicalPower
+  assert.ok(bonus > 0)
+  cast(kira, first, dusk, 4, () => 0, 1, [kira], 0, [first, second, unmarked])
+  const damage = (125 + 4 * (15 + 0.15 * bonus)) * 1.03
+  assert.ok(Math.abs(hp - first.hp - damage) < 1e-8)
+  assert.equal(unmarked.hp, unmarked.max)
+  assert.equal(second.hp, 0)
+  assert.equal(kira.cd.primary, 4)
+  assert.equal(kira.mana, mana - dusk.cost * 0.65)
+})
+
 test('Vermis needs three timely basics on one target while Mechadrive refunds remaining cooldown on each hit', () => {
   const a = actor('murdock', { eternal: 'vermis', minors: ['mechadrive', 'breach'] })
   const b = actor('steel'),

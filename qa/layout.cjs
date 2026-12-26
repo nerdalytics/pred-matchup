@@ -1171,17 +1171,7 @@ test('fixed lanes swap heroes on the same team and record a single item in two t
   assert.deepEqual(errors,[])
 })
 
-test('scan a local image, review Tier 3 only, apply once and undo', async t => {
-  const browser = await driver.launch()
-  t.after(() => browser.close())
-  const errors = []
-  const page = await fixturePage(browser,errors,{hasTouch:true,isMobile:true,viewport:{width:390,height:844}})
-  await page.goto(base)
-  await page.getByRole('button',{name:'In game',exact:true}).tap()
-  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('pred-matchup-v1')))
-  const before = await saved()
-  await page.waitForURL(/\?m=/)
-  const originalURL = page.url()
+async function scoreboardImages(page) {
   // Render the catalogue signatures into a synthetic inventory. No private
   // photographs or external icon requests are needed in either browser.
   const images = await page.evaluate(({heroes,items}) => {
@@ -1191,7 +1181,8 @@ test('scan a local image, review Tier 3 only, apply once and undo', async t => {
     const ctx = c.getContext('2d')
     ctx.fillStyle = '#eee'
     ctx.fillRect(0,0,c.width,c.height)
-    const blank = c.toDataURL()
+    const snapshot = () => c.toDataURL().split(',')[1]
+    const blank = snapshot()
     function patch(x,y,w,code) {
       ctx.fillStyle = '#161616'
       ctx.fillRect(x-w/2,y-w/2,w,w)
@@ -1208,23 +1199,53 @@ test('scan a local image, review Tier 3 only, apply once and undo', async t => {
       paint.putImageData(pixels,0,0)
       ctx.drawImage(q,x-w*.42,y-w*.42,w*.84,w*.84)
     }
-    patch(51,60,56,heroes.kira)
-    const slots = [items.ortus,items.solaris,items.shortsword]
-    for (let i=0;i<7;i++) patch(110+(i ? 44*i+9 : 0),100,40,slots[i])
-    return [blank,c.toDataURL()].map(url=>url.split(',')[1])
+    function row(x,hero,...slots) {
+      patch(x-59,60,56,heroes[hero])
+      for (let i=0;i<7;i++) patch(x+(i ? 44*i+9 : 0),100,40,items[slots[i]])
+    }
+    row(110,'kira','ortus','solaris','shortsword')
+    const single = snapshot()
+    row(600,'riktor','titan-crest','elafrost')
+    row(110,'kira','marksman-crest','solaris','sky-splitter')
+    const original = snapshot()
+    row(110,'kira','sharpshooter-crest','imperator','sky-splitter')
+    const swap = snapshot()
+    // A tooltip covers Riktor and the first few slots. Leave the other boxes visible.
+    ctx.fillStyle = '#101112'
+    ctx.fillRect(450,15,300,120)
+    row(110,'kira','liberator','sky-splitter')
+    return {blank,single,original,swap,sale:snapshot()}
   },require(join(root,'data','scan-catalog.json')))
   const choose = page.locator('.scan-files input').last()
-  const upload = i => choose.setInputFiles({name:'board.png',mimeType:'image/png',buffer:Buffer.from(images[i],'base64')})
+  return key => choose.setInputFiles({name:'board.png',mimeType:'image/png',buffer:Buffer.from(images[key],'base64')})
+}
+
+async function scanFixture(t, width) {
+  const browser = await driver.launch()
+  t.after(() => browser.close())
+  const errors = []
+  const page = await fixturePage(browser,errors,{hasTouch:true,isMobile:true,viewport:{width,height:844}})
+  await page.goto(base)
+  await page.getByRole('button',{name:'In game',exact:true}).tap()
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('pred-matchup-v1')))
+  await page.waitForURL(/\?m=/)
+  return {page,errors,saved,upload:await scoreboardImages(page)}
+}
+
+test('scan a local image, review Tier 3 only, apply once and undo', async t => {
+  const {page,errors,saved,upload} = await scanFixture(t,390)
+  const before = await saved()
+  const originalURL = page.url()
   await page.locator('[data-scan]').tap()
-  await choose.waitFor({state:'attached'})
+  await page.locator('.scan-files').waitFor()
   assert.equal(await page.locator('.scan-files input').first().getAttribute('capture'),'environment')
   const requests = []
   page.on('request',req=>{
     if (/^https?:/.test(req.url())) requests.push([req.method(),req.url()])
   })
-  await upload(0)
+  await upload('blank')
   await page.locator('.scan-intro [role=alert]').waitFor()
-  await upload(1)
+  await upload('single')
   await page.locator('[data-apply], .scan-intro [role=alert]').first().waitFor()
   assert.equal(await page.locator('[data-apply]').count(),1,await page.locator('#dialog').innerText())
   assert.ok(requests.every(([method,url])=>method==='GET' && url===`${base}data/scan-catalog.json`),JSON.stringify(requests))
@@ -1245,5 +1266,63 @@ test('scan a local image, review Tier 3 only, apply once and undo', async t => {
   assert.deepEqual(me.items.filter(Boolean),['solaris'])
   await page.locator('#status button').tap()
   assert.deepEqual(await saved(),before)
+  assert.deepEqual(errors,[])
+})
+
+test('rescan shows only changes and keeps a hidden enemy and any unchecked swap',async t=>{
+  const {page,errors,saved,upload} = await scanFixture(t,320)
+  const scan = page.locator('[data-scan]')
+  const apply = page.locator('[data-apply]')
+  const rows = page.locator('[data-scan-row]')
+  const fields = rows.locator('[data-field]')
+  const review = async name => {
+    await upload(name)
+    await page.locator('[data-retry]').waitFor()
+  }
+  await scan.tap()
+  await review('original')
+  await page.locator('[data-self]').tap()
+  await apply.tap()
+  const original = await saved()
+  const enemy = original.players.findIndex(p=>p.hero==='riktor')
+  assert.ok(enemy>=5)
+  assert.equal(original.players[enemy].items[0],'elafrost')
+  assert.deepEqual(original.players[0].items.filter(Boolean),['solaris','sky-splitter'])
+  await scan.tap()
+  await review('original')
+  assert.match(await page.locator('#dialog').innerText(),/No changes/)
+  assert.equal(await rows.count(),0)
+  await page.locator('[data-retry]').tap()
+  await review('swap')
+  assert.equal(await rows.count(),1)
+  assert.equal(await fields.count(),2)
+  assert.doesNotMatch(await rows.innerText(),/Riktor|Sky Splitter/)
+  assert.match(await rows.innerText(),/Marksman.*Sharpshooter/s)
+  const swap = fields.filter({hasText:'Imperator'})
+  assert.match(await swap.innerText(),/Solaris/)
+  await swap.tap()
+  await apply.tap()
+  const upgraded = (await saved()).players[0]
+  assert.equal(upgraded.crest,'sharpshooter-crest')
+  assert.deepEqual(upgraded.items,original.players[0].items)
+  await scan.tap()
+  await review('swap')
+  assert.equal(await fields.count(),1)
+  await apply.tap()
+  const swapped = await saved()
+  assert.deepEqual(swapped.players[0].items.filter(Boolean),['imperator','sky-splitter'])
+  await scan.tap()
+  await review('sale')
+  assert.equal(await fields.count(),2)
+  assert.match(await rows.innerText(),/Sharpshooter.*Liberator/s)
+  assert.match(await rows.innerText(),/Sold Imperator/)
+  assert.deepEqual(await saved(),swapped)
+  await apply.tap()
+  const sold = await saved()
+  assert.deepEqual(sold.players[0].items.filter(Boolean),['sky-splitter'])
+  assert.equal(sold.players[0].crest,'liberator')
+  assert.deepEqual(sold.players[enemy],original.players[enemy])
+  await page.locator('#status button').tap()
+  assert.deepEqual(await saved(),swapped)
   assert.deepEqual(errors,[])
 })

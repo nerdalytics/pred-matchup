@@ -89,15 +89,25 @@ test('separate a confident match from empty, tied and unrelated crops', () => {
   assert.equal(tied.accepted, false)
   assert.equal(identify(read, null, box, unpack(catalog.heroes)).accepted, false)
 })
-test('scan accepts a synthetic portrait and rejects a row without a reliable hero', (t) => {
-  const pixels = new Uint8ClampedArray(12 * 12 * 4)
-  const ctx = { fillRect() {}, drawImage() {}, getImageData: () => ({ data: pixels }) }
+function mockSampler(t, pixelsAt) {
+  let center
+  const ctx = {
+    fillRect() {},
+    drawImage(_source, x, _y, width) {
+      center = x + width / 2
+    },
+    getImageData: () => ({ data: pixelsAt(center) }),
+  }
   const old = globalThis.document
   globalThis.document = { createElement: () => ({ getContext: () => ctx }) }
   t.after(() => {
     if (old) globalThis.document = old
     else delete globalThis.document
   })
+}
+test('scan accepts a synthetic portrait and rejects a row without a reliable hero', (t) => {
+  const pixels = new Uint8ClampedArray(12 * 12 * 4)
+  mockSampler(t, () => pixels)
   const board = mockBoard()
   assert.deepEqual(scan(board, catalog), [])
   for (let i = 0; i < 12 * 12; i++) pixels[i * 4] = (i % 12) * 20
@@ -108,4 +118,57 @@ test('scan accepts a synthetic portrait and rejects a row without a reliable her
   assert.equal(rows.length, 1)
   assert.equal(rows[0].hero.id, 'synthetic')
   assert.equal(rows[0].slots.length, 7)
+  assert.equal(rows[0].inventoryComplete, false)
+})
+
+test('only clear items or dark framed blanks can establish a complete inventory', (t) => {
+  const width = 720,
+    height = 120
+  const data = new Uint8ClampedArray(width * height * 4).fill(210)
+  const board = { width, height, getContext: () => ({ getImageData: () => ({ data }) }) }
+  function fill(x, y, w, h, light) {
+    for (let j = 0; j < h; j++) {
+      const start = 4 * (width * (y + j) + x)
+      data.fill(light, start, start + w * 4)
+    }
+  }
+  // Crest and six slots. Vary the last slot while leaving the others intact.
+  for (let i = 0; i < 7; i++) fill(i ? 90 + 44 * i : 80, 60, 40, 40, 24)
+  const marked = new Uint8ClampedArray(12 * 12 * 4)
+  const blank = new Uint8ClampedArray(marked.length)
+  for (let i = 0; i < 12 * 12; i++) marked[i * 4] = (i % 12) * 20
+  let last = blank
+  mockSampler(t, (x) => (x > 350 ? last : marked))
+  const synthetic = pack(sampler()(board, inventory(10, 55)[0]))
+  const refs = {
+    ...catalog,
+    heroes: { ...catalog.heroes, synthetic },
+    items: { ...catalog.items, synthetic },
+  }
+  const read = () => scan(board, refs)[0]
+  assert.equal(read().inventoryComplete, true)
+  last = marked
+  assert.equal(read().inventoryComplete, true)
+  refs.items.lookalike = synthetic
+  assert.equal(read().inventoryComplete, false)
+  delete refs.items.lookalike
+  last = blank
+  // Low texture alone cannot prove a sale. Check a dim border, bright
+  // overlay, then a tooltip large enough to erase the square completely.
+  fill(354, 60, 40, 40, 52)
+  fill(354, 57, 40, 3, 75)
+  assert.equal(read().inventoryComplete, false)
+  fill(354, 57, 40, 3, 210)
+  fill(354, 60, 40, 40, 90)
+  assert.equal(read().inventoryComplete, false)
+  fill(352, 40, 96, 80, 15)
+  const covered = read()
+  assert.equal(covered.count, 6)
+  assert.equal(covered.slots[6].empty, true)
+  assert.equal(covered.inventoryComplete, false)
+  fill(352, 40, 96, 80, 210)
+  fill(354, 60, 40, 40, 24)
+  assert.equal(read().inventoryComplete, true)
+  board.height = 100
+  assert.equal(read().inventoryComplete, false)
 })

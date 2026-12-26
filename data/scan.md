@@ -6,8 +6,18 @@ The scanner is experimental. It expects allies on the left, enemies on the right
 
 - A tick includes a value. Tap a hero to skip that entire row. Yellow suggestions start unchecked. Tap **Review** to jump to the first one.
 - Roles come from row positions. The scanner needs one complete, regularly spaced side to infer them. It aligns the other side by height, leaving gaps for missing rows. Drag portraits to correct roles.
-- Only Tier 3 purchases appear. A later scan can fill gaps and raise levels. It keeps existing heroes, equipped items, crests, Eternals and confirmed roles. Record sales, crest upgrades and replacements manually.
+- Only Tier 3 purchases appear. You can still enter components and evolved items manually.
 - The scanner skips unreadable heroes and uncertain levels. It ignores player names, KDA, creep score, blessings and augments. **Retake** or close the dialog to discard the review. **Undo** is available for five seconds after applying, until another edit.
+
+## Scanning again
+
+The [review](../scan-input.js) compares the photo with your current match, including manual edits. It matches heroes by team and portrait. Only new heroes and changed values appear. An identical scan after applying everything shows **No changes**, even after a reload. A change you skip can appear next time.
+
+- Levels can increase. Empty roles and Eternals can be filled. Confirmed roles and Eternals stay in place.
+- Crests can advance along [their own path](crest-paths.md). For example, a scan can go directly from Marksman to Liberator if you missed Sharpshooter.
+- Moving an item between slots has no effect. A swap such as **Solaris → Imperator** takes one checkbox, even at six items. **Sold Solaris** clears just that item. If multiple items changed, the scanner pairs purchases with missing items for review. The photo cannot tell you the order of the transactions.
+- A hidden hero keeps every saved value. A sale or swap requires six readable slots. A dark patch alone cannot prove a slot is empty. The scanner checks the surrounding border too. An unclear inventory can still add a visible purchase to a free slot. Capture a clearer photo to check for sales.
+- Removing an item or advancing a crest clears counters that belonged only to that item or stage. Whole-match unit kills and the remaining gear keep their counters.
 
 ## What stays on the device
 
@@ -27,6 +37,8 @@ An initial Chromium experiment used OpenCV.js 4.12 to find edges and square cont
 One 1536 × 1152 photo of a monitor was used to develop and check the scanner in desktop Chromium. A tooltip covered three enemy rows. The scanner returned the other seven and suggested their heroes, levels, crests and Eternals. Their seven lane assignments followed the visible positions. All eight expected Tier 3 items appeared. Seven started checked and Spirit of Amir needed a tap. The review excluded 20 component purchases and 14 empty slots. The test applied all seven rows and undid the import. The only network request observed between choosing the file and seeing the review was a GET for the reference file.
 
 With the same photo, headless WebKit returned the same seven rows, levels, crests, Eternals and eight Tier 3 suggestions. WebKit also left the Liberator crest unchecked. Skipping that suggestion left the crest slot empty while the player's other values came through.
+
+After accepting all suggestions, reloading and choosing the same photo again, both engines showed **No changes** and preserved the match. The [browser checks](../qa/layout.cjs) also cover a synthetic sequence with two crest upgrades, a skipped swap, an accepted swap and a sale while a tooltip covers an enemy. [Repeat scan tests](../test/rescan.test.js) check full builds, uncertain slots, mirrored heroes and crest paths.
 
 This is one development example. It does not measure accuracy on independent photos or camera performance on an iPhone. The photo is excluded from the repository. [Browser checks](../qa/layout.cjs) generate a synthetic inventory, try a blank image, check the review and request destinations, then verify the import and undo. [Unit tests](../test/scan.test.js) check the reference catalogue, geometry and ambiguous matches.
 

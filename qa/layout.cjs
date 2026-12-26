@@ -459,6 +459,45 @@ async function midpoint(field) {
   return {x:Math.round(rect.x+rect.width/2),y:Math.round(rect.y+rect.height/2)}
 }
 
+test('ultimate haste at 320px shows combined cooldowns and remembers the item filter',async t=>{
+  const browser=await driver.launch()
+  t.after(()=>browser.close())
+  const errors=[]
+  const page=await fixturePage(browser,errors,{viewport:{width:320,height:844}})
+  const button=name=>page.getByRole('button',{name,exact:true})
+  const choose=async (name,id)=>{
+    await button(name).click()
+    await page.locator(`dialog.choice-sheet[open] [data-option="${id}"]`).click()
+  }
+  const ultimate=page.locator('[data-ability=ultimate]')
+  const filter='Filter items by stat or effect'
+  const checkItems=async ()=>{
+    assert.equal(await button(filter).getAttribute('value'),'ultimateHaste')
+    assert.equal(await page.locator('#dialog [data-filter][aria-pressed=true]').getAttribute('data-filter'),'Tier 3')
+    assert.deepEqual(await page.locator('#options [data-value]').evaluateAll(nodes=>nodes.map(el=>el.dataset.value).sort()),
+      ['elysia','necrosis','spear-of-desolation','tyranny','warp-stream'])
+    assert.ok(await page.locator('#options').evaluate(el=>el.scrollWidth<=el.clientWidth))
+  }
+  await page.goto(`${base}#heroes/murdock`)
+  await choose('Long Arm of the Law rank','2')
+  assert.match(await ultimate.locator('.timing').innerText(),/Cooldown 120s/)
+  await button('Item 1').click()
+  await choose(filter,'ultimateHaste')
+  await checkItems()
+  await page.locator('#options [data-value=tyranny]').click()
+  assert.match(await ultimate.locator('.timing').innerText(),/120\s*→\s*92\.31s/)
+  assert.match(await ultimate.locator('.haste-detail').innerText(),/10 ability haste \+ 20 ultimate haste = 30 total/)
+  assert.equal(await page.locator('.haste-detail').count(),1)
+  await page.evaluate(()=>document.fonts.ready)
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0)
+  assert.ok(await ultimate.evaluate(el=>el.scrollWidth<=el.clientWidth))
+  if(process.env.SNAPSHOTS) await ultimate.screenshot({path:join(process.env.SNAPSHOTS,'ultimate-haste-320.png')})
+  await page.reload()
+  await button('Item 2').click()
+  await checkItems()
+  assert.deepEqual(errors,[])
+})
+
 test('ranked form guides legal bans and picks at 320px and expires on reload', async t=>{
   const browser=await driver.launch()
   t.after(()=>browser.close())

@@ -24,6 +24,17 @@ export function ratingPercent(rating) {
   return 100 * rating / (100 + rating)
 }
 
+// Omeda v1.3, "New Stat: Ultimate Haste". Apply both ratings together
+// for the ultimate, after any changes to the underlying cooldown.
+export function cooldownHaste(total, slot) {
+  return (total.abilityHaste ?? 0) + (slot === 'ultimate' ? total.ultimateHaste ?? 0 : 0)
+}
+
+export function cooldownTiming(total, slot, start) {
+  const haste = cooldownHaste(total, slot)
+  return {haste, value:start * 100 / (100 + haste)}
+}
+
 export function maxRank(db, hero, slot) {
   if (slot === 'basic' || slot === 'passive') return 1
   const rows = db.scaling[hero]?.[slot] ?? []
@@ -45,6 +56,22 @@ function inputs(p, {base, total, manaFromItems}) {
 
 const at = (value, rank) => Array.isArray(value) ? value[Math.min(rank, value.length) - 1] : value
 const active = ['primary','secondary','alternative','ultimate']
+
+// Only resolve reviewed conflicts between the combat export and these specific
+// patch records. A later patch must be checked again. See data/scaling.md.
+const reviewed = {73199:'1.14', 73282:'1.13', 73329:'1.14'}
+const exportSource = 'https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json'
+
+function baseCooldown(db, hero, slot, rank, time, change) {
+  if (change?.cooldownBase) return {seconds:at(change.cooldownBase,rank), source:change.url}
+  const listed = at(time.values,rank)
+  const combat = db.combat?.[hero]?.[slot]
+  const seconds = combat?.cooldown?.[rank-1]
+  if (Number.isFinite(seconds) && reviewed[combat.id] === time.version && seconds !== listed) {
+    return {seconds, source:exportSource, conflict:{listed, version:time.version}}
+  }
+  return {seconds:listed, source:time.version}
+}
 
 // A formula describes one event. Separate hits, damage types, buffs and heals
 // must not inherit each other's multipliers. Uncertain bases stay unknown.
@@ -93,10 +120,10 @@ export function calculate(db, p, build = buildStats(db,p)) {
     const time = db.timings.heroes?.[p.hero]?.[slot]?.cooldown
     const cd = changes.find(r=>r.cooldownBase || r.cooldownFlat || r.cooldownMultiplier)
     if ((time || cd?.cooldownBase) && active.includes(slot)) {
-      const start = Math.max(0,(at(cd?.cooldownBase ?? time.values,rank) + (cd?.cooldownFlat ?? 0)) * (cd?.cooldownMultiplier ?? 1))
-      const haste = (total.abilityHaste ?? 0) + (slot === 'ultimate' ? total.ultimateHaste ?? 0 : 0)
-      rows.push({slot, rank, kind:'cooldown', label:'Cooldown', start, haste,
-        value:start * 100 / (100 + haste), source:cd?.url ?? time.version})
+      const {seconds, source, conflict} = baseCooldown(db,p.hero,slot,rank,time,cd)
+      const start = Math.max(0,(seconds + (cd?.cooldownFlat ?? 0)) * (cd?.cooldownMultiplier ?? 1))
+      rows.push({slot, rank, kind:'cooldown', label:'Cooldown', start,
+        ...cooldownTiming(total,slot,start), source:cd?.url ?? source, conflict})
     }
   }
   return rows

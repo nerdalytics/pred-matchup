@@ -117,6 +117,24 @@ test('shop sorting and filters apply to the entire catalogue, crests and recomme
   assert.ok(counters.every((p,i)=>p.kind==='Counter' && (!i||p.entry.cost>=counters[i-1].entry.cost)))
 })
 
+test('haste filters and exact stat searches include permanent passives and exclude refunds',()=>{
+  const m=newMatch()
+  const ids=(bonus,query='')=>{
+    const html=results(db,m,{type:'item',seat:0,slot:0},query,'Tier 3',{bonus})
+    return [...html.matchAll(/data-value="([^"]+)"/g)].map(([,id])=>id)
+  }
+  const ultimate=['elysia','necrosis','spear-of-desolation','tyranny','warp-stream']
+  assert.deepEqual(ids('ultimateHaste'),ultimate)
+  assert.deepEqual(ids('','Ultimate Haste'),ultimate)
+  const regular=ids('abilityHaste')
+  assert.deepEqual(ids('','Ability haste'),regular)
+  assert.ok(regular.includes('orion') && !regular.includes('necrosis'))
+  assert.deepEqual(ids('abilityHaste','ultimate haste'),['spear-of-desolation','tyranny','warp-stream'])
+  assert.ok(ids('','refund').includes('astral-catalyst'))
+  const picks=[...db.items.values()].map(entry=>({entry,kind:'Core'}))
+  assert.deepEqual(sortedPicks(db,picks,{bonus:'ultimateHaste',order:'az'}).map(({entry})=>entry.id),ultimate)
+})
+
 test('Iggy and Yurei have packaged WebP portraits',()=>{
   for (const id of ['iggy-scorch','yurei']) {
     const src=db.heroes.get(id).image

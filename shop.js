@@ -33,11 +33,25 @@ export const defaultTier = 'Tier 3'
 const order = { az: 'Name A–Z', za: 'Name Z–A', low: 'Lowest cost', high: 'Highest cost' }
 const byName = (a, b) => alphabetic(a[1], b[1])
 
+// Some stat grants, including Ultimate Haste, come from permanent passives.
+// Index them for discovery without adding the bonus a second time to builds.
+export function itemBonuses(db, id) {
+  const keys = Object.keys(db.itemStats[id] ?? {})
+  for (const effect of db.modifiers?.[id] ?? []) {
+    if (effect.scope === 'stats' && effect.flat > 0 && effect.stat) keys.push(effect.stat)
+  }
+  return keys
+}
+
+export function hasteSearch(query) {
+  return ['abilityHaste', 'ultimateHaste'].find((key) => key.toLowerCase() === query)
+}
+
 function filterOptions(db, type) {
   const suggested = type === 'suggested'
   const crest = type === 'crest'
   const entries = [...db.items.values()].filter((item) => (item.tier === 'crest') === crest)
-  const keys = new Set(entries.flatMap((item) => Object.keys(db.itemStats[item.id] ?? {})))
+  const keys = new Set(entries.flatMap((item) => itemBonuses(db, item.id)))
   const bonuses = Object.entries(stats)
     .filter(([stat]) => keys.has(stat))
     .sort(byName)
@@ -63,7 +77,7 @@ export function shopFilters(db, type, state = {}) {
   const groups = {}
   const stat = fields.find((k) => k && !k.startsWith('tag-'))
   const tag = fields.find((k) => k.startsWith('tag-'))
-  if (stat) groups[stat] = 'Listed stat'
+  if (stat) groups[stat] = 'Stat'
   if (tag) groups[tag] = 'Effect'
   const field = (key, label, values, headings) =>
     choiceButton(label, `data-shop="${key}"`, values, state[key], headings)
@@ -122,7 +136,7 @@ export function accepts(db, entry, { bonus, build } = {}) {
   if (!bonus) return true
   return bonus.startsWith('tag-')
     ? entry.tags.includes(bonus.slice(4))
-    : Object.hasOwn(db.itemStats[entry.id] ?? {}, bonus)
+    : itemBonuses(db, entry.id).includes(bonus)
 }
 
 export function compareItems(a, b, sort) {

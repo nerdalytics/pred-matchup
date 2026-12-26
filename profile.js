@@ -50,7 +50,8 @@ export function recentChanges(recent) {
 }
 
 function statTable(db, p, recent) {
-  const {base, total} = buildStats(db, p)
+  const {base, total: values} = buildStats(db, p)
+  const total = {abilityHaste:0, ultimateHaste:0, ...values}
   const rows = Object.entries(stats).filter(([key]) => key in total)
   return `<section class="panel" id="stats">
     <div class="row">${title('In game','Hero stats')}<a href="#abilities">Abilities ↓</a></div>
@@ -67,7 +68,7 @@ function statTable(db, p, recent) {
         <td>${format(key, start)}</td><td>${bonus ? signed(key, bonus) : '–'}</td>
         <td>${format(key, total[key])}</td></tr>`
     }).join('')}</tbody></table>
-    ${percentGuide(db,p)}
+    ${percentGuide(db,total)}
   </section>`
 }
 

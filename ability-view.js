@@ -2,7 +2,7 @@ import {choiceButton,numbers} from './choices.js'
 import {movementChanges,skillTravel} from './movement.js'
 import {esc, art, title} from './ui.js'
 import {abilities, buildStats, format, replaced} from './stats.js'
-import {attributes, calculate, compareSkills, maxRank, outputs, ratingPercent, remainingArmor, specialEffects} from './scaling.js'
+import {attributes, calculate, compareSkills, cooldownHaste, maxRank, outputs, ratingPercent, remainingArmor, specialEffects} from './scaling.js'
 
 const number = n => format('',n)
 const interval = values => values.map(number).join('–')
@@ -69,7 +69,7 @@ function equation(db, row) {
   </div>`
 }
 
-function skill(db,p,slot,rows) {
+function skill(db,p,slot,rows,total) {
   const info = db.abilities[p.hero][slot]
   const count = maxRank(db,p.hero,slot)
   const rank = Math.min(count, p.ranks[slot] ?? 1)
@@ -85,8 +85,10 @@ function skill(db,p,slot,rows) {
     <div class="skill-title">${art(info)}<div><small>${abilities[slot]}</small><h3>${esc(info.name)}</h3></div>${select}</div>
     <p class="reason">${esc(info.hint)}</p>
     ${cooldown || cost ? `<div class="timing">
-      ${cooldown ? `<span>Cooldown ${cooldown.start !== cooldown.value ? `${number(cooldown.start)} → ` : ''}${number(cooldown.value)}s ${sourceLink(db,cooldown.source)}</span>` : ''}
+      ${cooldown ? `<span>Cooldown ${cooldown.start !== cooldown.value ? `${number(cooldown.start)} → ` : ''}${number(cooldown.value)}s ${cooldown.conflict ? link(cooldown.source,'1.19.1 estimate') : sourceLink(db,cooldown.source)}</span>` : ''}
       ${cost ? `<span>Cost ${cost.values[rank-1] ?? cost.values[0]} ${sourceLink(db,cost.version)}</span>` : ''}
+      ${slot === 'ultimate' && cooldown ? `<span class="haste-detail"><span>${number(total.abilityHaste ?? 0)} ability haste</span> + <span>${number(total.ultimateHaste ?? 0)} ultimate haste</span> = <b>${number(cooldown.haste)} total</b></span>` : ''}
+      ${cooldown?.conflict ? `<span>Sources differ. Patch ${sourceLink(db,cooldown.conflict.version)} lists ${number(cooldown.conflict.listed)}s before haste.</span>` : ''}
     </div>` : ''}
     ${skillTravel(db,p,slot)}
     ${formulas.map(row => equation(db,row)).join('') || fallback}
@@ -103,7 +105,7 @@ export function kit(db, p) {
     ${p.target?`<p class="reason">Armor estimates use ${esc(p.target.hero.name)}’s recorded build. Shields, other damage reductions and negative armor are excluded.</p>`:''}
     ${specialEffects(build).map(r=>`<p class="bonus-event">${esc(r.name)} · ${r.amount == null ? `${esc(r.text)} Active damage shows the full range where applicable. The exact curve is unknown.` :
       `+${number(r.amount)} damage per eligible ability hit, once per target every ${r.intervalSeconds}s.`}</p>`).join('')}
-    ${Object.keys(abilities).map(slot => skill(db,p,slot,rows.filter(r=>r.slot === slot))).join('')}
+    ${Object.keys(abilities).map(slot => skill(db,p,slot,rows.filter(r=>r.slot === slot),build.total)).join('')}
     <div class="source">${link(hero.url,`${hero.name} on Predecessor`)}</div>
   </section>`
 }
@@ -140,14 +142,15 @@ export function scaleSummary(db,p) {
   ${gearEffects(db,[p.crest,...p.items],'Equipped item effects')}`
 }
 
-export function percentGuide(db,p) {
-  const total = buildStats(db,p).total
+export function percentGuide(db,total) {
   const haste = total.abilityHaste ?? 0
+  const ultimate = cooldownHaste(total,'ultimate')
   const tenacity = total.tenacity ?? 0
   return `<details class="rules">
     <summary>How percentages work</summary>
-    <p>${number(haste)} ability haste reduces base cooldowns by ${number(ratingPercent(haste))}%. A 12s cooldown at 20 haste becomes 10s. ${link('https://predecessor.wiki.gg/wiki/Ability_Haste','Haste formula')}</p>
-    ${total.ultimateHaste ? `<p>Ultimate cooldowns use ${number(haste)} ability haste plus ${number(total.ultimateHaste)} ultimate haste, a ${number(ratingPercent(haste+total.ultimateHaste))}% reduction.</p>` : ''}
+    <p>Ability haste applies to all four active abilities. Ultimate haste adds to it only for the ultimate. ${link('https://www.predecessorgame.com/en-US/news/patch-notes/v1-3-patch-notes','Omeda 1.3')}</p>
+    <p>Primary, secondary and alternative · ${number(haste)} haste reduces cooldowns by ${number(ratingPercent(haste))}%.</p>
+    <p>Ultimate · ${number(ultimate)} total haste reduces its cooldown by ${number(ratingPercent(ultimate))}%. ${link('https://predecessor.wiki.gg/wiki/Ability_Haste','Haste formula')}</p>
     <p>${number(tenacity)} tenacity reduces affected crowd control by ${number(ratingPercent(tenacity))}%. Both ratings use 100 × rating ÷ (100 + rating).</p>
     <p>Percentage armor shred applies to the armor left over. A 30% shred followed by 20% leaves 70% × 80% = ${number(remainingArmor([30,20])*100)}%, for 44% total shred. ${sourceLink(db,'1.14')}</p>
     <p>Previews include listed stats and modeled effects from draft choices. Enter stacks and active effects above. Unknown or unmodeled effects are excluded.</p>

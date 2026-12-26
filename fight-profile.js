@@ -1,6 +1,6 @@
 import { applyObjectives, hasPrimal } from './objectives.js'
 import { buildStats } from './stats.js'
-import { calculate, specialEffects } from './scaling.js'
+import { calculate, cooldownTiming, specialEffects } from './scaling.js'
 import { roles } from './match.js'
 
 // A predictable leveling policy for an unreported skill order, never written
@@ -121,12 +121,10 @@ function ability(p, slot, source, rows, build) {
   const change = build.effects.find(
     (r) => r.scope === slot && (r.cooldownBase || r.cooldownFlat || r.cooldownMultiplier),
   )
-  const haste = (build.total.abilityHaste ?? 0) + (slot === 'ultimate' ? (build.total.ultimateHaste ?? 0) : 0)
-  const cooldown =
-    ((at(change?.cooldownBase ?? source.cooldown, rank) + (change?.cooldownFlat ?? 0)) *
-      (change?.cooldownMultiplier ?? 1) *
-      100) /
-    (100 + haste)
+  const start =
+    (at(change?.cooldownBase ?? source.cooldown, rank) + (change?.cooldownFlat ?? 0)) *
+    (change?.cooldownMultiplier ?? 1)
+  const cooldown = cooldownTiming(build.total, slot, start).value
   const cost = at(source.cost, rank)
   const spell = variants(
     p,

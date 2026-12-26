@@ -1,10 +1,12 @@
+import './choice-sheet.js'
+import {choiceButton,names as namedOptions} from './choices.js'
 import { buildIndex } from './scripts/patch-index.mjs'
 import { esc } from './ui.js'
 import { icon } from './icons.js'
 
 const byId = (id) => document.getElementById(id)
 const query = byId('query')
-const filter = byId('filter')
+const filter = byId('archive-filter')
 const results = byId('results')
 const more = byId('more')
 const tabs = document.querySelectorAll('[data-view]')
@@ -224,7 +226,7 @@ function explorer({ articles, changes, issues, totals }, names, abilities) {
   }
   function search() {
     const terms = fold(query.value).split(/\s+/).filter(Boolean)
-    const category = filter.value
+    const category = byId('filter').value
     matches = options[view].rows.filter(
       (r) =>
         (!article || r.data.article === article) &&
@@ -246,10 +248,7 @@ function explorer({ articles, changes, issues, totals }, names, abilities) {
     query.placeholder = group.placeholder
     query.value = ''
     const labels = new Set(group.rows.flatMap((r) => [r.category, ...r.tags]))
-    filter.replaceChildren(
-      new Option(group.all, ''),
-      ...[...labels].sort().map((label) => new Option(label, label)),
-    )
+    filter.innerHTML = choiceButton('Filter results','id="filter"',{'':group.all,...namedOptions([...labels].sort())},'')
     search()
   }
   function reset(key) {

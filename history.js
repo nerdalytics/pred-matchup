@@ -1,3 +1,4 @@
+import {choiceButton} from './choices.js'
 import { discontinuities } from './scripts/continuity.mjs'
 import { abilities } from './stats.js'
 import { esc } from './ui.js'
@@ -82,10 +83,7 @@ export async function showHistory(db, id, dialog, open) {
   open(
     dialogHead(`${db.heroes.get(id).name} · Patch history`) +
       `<div class="filters"><label class="search"><input id="history-search" type="search" placeholder="Search stats or patch number" aria-label="Search patch history"></label>
-    <div class="chips"><select id="history-slot" aria-label="Ability filter"><option value="all">All attributes</option>
-      ${Object.entries(labels)
-        .map(([slot, label]) => `<option value="${slot}">${label}</option>`)
-        .join('')}</select>
+    <div class="chips">${choiceButton('Ability filter','id="history-slot"',{all:'All attributes',...labels},'all')}
       <a class="reason" href="./patches.html?hero=${encodeURIComponent(id)}">Review gaps ↗</a></div></div>
       <div id="options" class="history">Loading changes…</div>`,
     true,

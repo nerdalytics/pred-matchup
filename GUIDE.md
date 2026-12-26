@@ -4,9 +4,17 @@
 
 Choose a role and enter the heroes you know in any order. Tap a suggested hero to pick them. Ranked has two bans per team and blocks mirror picks. Standard and Other follow the no-ban rules for five-player teams. Record the heroes that won the ban votes.
 
-After each pick, choose one [Eternal and two minor blessings](data/blessings.md) and one [hero augment](data/augments.md). The count under the portrait changes to **Ready** after all four choices. Leave unknown choices blank and tap the count to return later.
+Open **Draft choices** after each pick. Choose one [Eternal and two minor blessings](data/blessings.md) and one [hero augment](data/augments.md). The count under the portrait changes to **Ready** after all four choices. Leave unknown choices blank and tap the count to return later.
 
-Switch to **In game** and select any player to update their loadout, crest and up to six pieces of equipment. Open an item slot to filter by tier, class, stat or effect and sort by name or price. Tap an item suggestion to see its effect and record the purchase. Reset clears the match and keeps your role and mode. The browser stores one match locally when storage is available.
+Switch to **In game** and select any player to update their draft choices, crest and up to six items. Tap a blessing or augment to select it. Tap it again to clear it. Changing an Eternal clears incompatible blessings.
+
+## Item shop
+
+Item slots start on **Tier 3**. Choose **Tier 1** or **Tier 2** for components, **Evolved** for earned upgrades or **All** to see everything. Sort by name or price and filter by class, stat or effect. **Clear filters** returns the item picker to Tier 3.
+
+Tap an item to change just the selected slot. To combine purchases, open its [recipe](data/recipes.md). If you select a free slot or one containing a required component, the recipe shows which slots it will use, the remaining gold and the net change to stats and abilities. **Assemble** takes the listed components and puts the result in that slot. For example, two Tunics and 300 gold make Steel Mail. You can also assemble a suggestion using the slot of the first matching component.
+
+The browser remembers filters and sort order by hero and game mode. Items, crests and suggestions each have their own settings. An unfinished search stays until you select a result or clear it. **Reset match** keeps the role, mode and shop preferences. These settings and the current match stay on this device when browser storage is available.
 
 ## [Hero stats and abilities](https://nerdalytics.github.io/pred-matchup/#heroes)
 

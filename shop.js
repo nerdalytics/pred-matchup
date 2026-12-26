@@ -1,68 +1,151 @@
-import {stats} from './stats.js'
-import {esc} from './ui.js'
+import { stats } from './stats.js'
+import { choiceButton } from './choices.js'
 
 const effects = {
-  antiheal:'Anti-heal', antiShield:'Anti-shield', antiCrit:'Anti-crit', antiHealth:'Anti-health',
-  antiAttack:'Anti-attack', physicalPen:'Physical penetration', magicPen:'Magic penetration',
-  shred:'Armor shred', cleanse:'Cleanse', cc:'Crowd control', heal:'Healing', allyHeal:'Ally healing',
-  onHit:'On hit', shield:'Shield', mobile:'Mobility', defense:'Defense', burst:'Burst',
-  attacks:'Basic attacks', poke:'Poke', peel:'Peel', engage:'Engage', dive:'Dive', scaling:'Scaling'
+  antiheal: 'Anti-heal',
+  antiShield: 'Anti-shield',
+  antiCrit: 'Anti-crit',
+  antiHealth: 'Anti-health',
+  antiAttack: 'Anti-attack',
+  physicalPen: 'Physical penetration',
+  magicPen: 'Magic penetration',
+  shred: 'Armor shred',
+  cleanse: 'Cleanse',
+  cc: 'Crowd control',
+  heal: 'Healing',
+  allyHeal: 'Ally healing',
+  onHit: 'On hit',
+  shield: 'Shield',
+  mobile: 'Mobility',
+  defense: 'Defense',
+  burst: 'Burst',
+  attacks: 'Basic attacks',
+  poke: 'Poke',
+  peel: 'Peel',
+  engage: 'Engage',
+  dive: 'Dive',
+  scaling: 'Scaling',
 }
-const classes = ['Assassin','Enchanter','Fighter','Mage','Marksman','Tank']
-const alphabetic = (a,b) => a.localeCompare(b,'en',{sensitivity:'base'})
-const options = (values, chosen) => Object.entries(values).map(([id,label]) =>
-  `<option value="${id}" ${chosen===id?'selected':''}>${esc(label)}</option>`).join('')
-const order = {az:'Name A–Z',za:'Name Z–A',low:'Lowest cost',high:'Highest cost'}
-const byName = (a,b) => alphabetic(a[1],b[1])
+const classes = ['Assassin', 'Enchanter', 'Fighter', 'Mage', 'Marksman', 'Tank']
+const alphabetic = (a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })
+export const tiers = ['All', 'Tier 1', 'Tier 2', 'Tier 3', 'Evolved']
+export const defaultTier = 'Tier 3'
+const order = { az: 'Name A–Z', za: 'Name Z–A', low: 'Lowest cost', high: 'Highest cost' }
+const byName = (a, b) => alphabetic(a[1], b[1])
 
-export function shopFilters(db, type, state = {}) {
+function filterOptions(db, type) {
   const suggested = type === 'suggested'
   const crest = type === 'crest'
-  const noun = suggested ? 'suggestions' : crest ? 'crests' : 'items'
-  const entries = [...db.items.values()].filter(item => (item.tier === 'crest') === crest)
-  const keys = new Set(entries.flatMap(item=>Object.keys(db.itemStats[item.id] ?? {})))
-  const bonuses = Object.entries(stats).filter(([stat])=>keys.has(stat)).sort(byName)
-  const tags = Object.entries(effects).filter(([tag])=>entries.some(i=>i.tags.includes(tag))).sort(byName)
-  const sorts = crest ? {az:order.az,za:order.za} : suggested ? {best:'Best match',...order} : order
-  const select = (key,label,values) => `<select aria-label="${label} ${noun}" data-shop="${key}">${options(values,state[key])}</select>`
+  const entries = [...db.items.values()].filter((item) => (item.tier === 'crest') === crest)
+  const keys = new Set(entries.flatMap((item) => Object.keys(db.itemStats[item.id] ?? {})))
+  const bonuses = Object.entries(stats)
+    .filter(([stat]) => keys.has(stat))
+    .sort(byName)
+  const tags = Object.entries(effects)
+    .filter(([tag]) => entries.some((i) => i.tags.includes(tag)))
+    .sort(byName)
+  const sorts = crest ? { az: order.az, za: order.za } : suggested ? { best: 'Best match', ...order } : order
+  const bonus = {
+    '': 'Stat or effect',
+    ...Object.fromEntries(bonuses),
+    ...Object.fromEntries(tags.map(([k, v]) => [`tag-${k}`, v])),
+  }
+  const group = suggested
+    ? { kind: { all: 'All picks', Counter: 'Counters', Synergy: 'Synergies', Core: 'Core' } }
+    : { build: { '': 'All classes', ...Object.fromEntries(classes.map((c) => [c.toLowerCase(), c])) } }
+  return { order: sorts, bonus, ...group }
+}
+
+export function shopFilters(db, type, state = {}) {
+  const noun = type === 'suggested' ? 'suggestions' : type === 'crest' ? 'crests' : 'items'
+  const { order, bonus, kind, build } = filterOptions(db, type)
+  const fields = Object.keys(bonus)
+  const groups = {}
+  const stat = fields.find((k) => k && !k.startsWith('tag-'))
+  const tag = fields.find((k) => k.startsWith('tag-'))
+  if (stat) groups[stat] = 'Listed stat'
+  if (tag) groups[tag] = 'Effect'
+  const field = (key, label, values, headings) =>
+    choiceButton(label, `data-shop="${key}"`, values, state[key], headings)
   return `<div class="shop-filters" data-shop-for="${type}">
-    ${select('order','Sort',sorts)}
-    <select aria-label="Filter ${noun} by stat or effect" data-shop="bonus">
-      <option value="">Stat or effect</option>
-      <optgroup label="Listed stat">${options(Object.fromEntries(bonuses),state.bonus)}</optgroup>
-      <optgroup label="Effect">${options(Object.fromEntries(tags.map(([k,v])=>[`tag-${k}`,v])),state.bonus)}</optgroup>
-    </select>
-    ${suggested ? select('kind','Filter',{all:'All picks',Counter:'Counters',Synergy:'Synergies',Core:'Core'}) :
-      select('build','Class for',{'':'All classes',...Object.fromEntries(classes.map(c=>[c.toLowerCase(),c]))})}
+    ${field('order', `Sort ${noun}`, order)}
+    ${field('bonus', `Filter ${noun} by stat or effect`, bonus, groups)}
+    ${kind ? field('kind', 'Filter suggestions', kind) : field('build', `Class for ${noun}`, build)}
     <button class="link" data-clear-shop="${type}">Clear filters</button>
   </div>`
 }
 
-export function accepts(db,entry,{bonus,build}={}) {
-  if (build && !entry.builds.includes(build)) return false
-  if (!bonus) return true
-  return bonus.startsWith('tag-') ? entry.tags.includes(bonus.slice(4)) :
-    Object.hasOwn(db.itemStats[entry.id] ?? {},bonus)
+function shopKey(match, type, seat) {
+  const hero = seat === 'trial' ? match.trial.hero : match.players[seat].hero
+  return `${match.mode}:${hero || `seat-${seat}`}:${type}`
 }
 
-export function compareItems(a,b,sort) {
-  const name = alphabetic(a.name,b.name)
+export function shopFor(match, type, seat = 0) {
+  return match.shops[shopKey(match, type, seat)] ?? {}
+}
+
+export function rememberShop(match, type, seat, state) {
+  const key = shopKey(match, type, seat)
+  if (state) match.shops[key] = state
+  else delete match.shops[key]
+}
+
+export function restoreShops(db, shops, modes) {
+  const restored = {}
+  if (!shops || typeof shops !== 'object') return restored
+  const allowed = new Map()
+  for (const [key, raw] of Object.entries(shops)) {
+    const [mode, hero, type, ...extra] = key.split(':')
+    if (
+      extra.length ||
+      !modes.includes(mode) ||
+      (!db.heroes.has(hero) && !/^seat-\d$/.test(hero)) ||
+      !['item', 'crest', 'suggested'].includes(type) ||
+      !raw ||
+      typeof raw !== 'object'
+    )
+      continue
+    if (!allowed.has(type)) allowed.set(type, filterOptions(db, type))
+    const clean = {}
+    for (const [name, opts] of Object.entries(allowed.get(type))) {
+      if (typeof raw[name] === 'string' && Object.hasOwn(opts, raw[name])) clean[name] = raw[name]
+    }
+    if (type === 'item' && tiers.includes(raw.tier)) clean.tier = raw.tier
+    if (type !== 'suggested' && typeof raw.query === 'string') clean.query = raw.query.slice(0, 120)
+    restored[key] = clean
+  }
+  return restored
+}
+
+export function accepts(db, entry, { bonus, build } = {}) {
+  if (build && !entry.builds.includes(build)) return false
+  if (!bonus) return true
+  return bonus.startsWith('tag-')
+    ? entry.tags.includes(bonus.slice(4))
+    : Object.hasOwn(db.itemStats[entry.id] ?? {}, bonus)
+}
+
+export function compareItems(a, b, sort) {
+  const name = alphabetic(a.name, b.name)
   if (sort === 'za') return -name
-  if ((sort==='low' || sort==='high') && (a.cost==null || b.cost==null)) {
-    return Number(a.cost==null) - Number(b.cost==null) || name
+  if ((sort === 'low' || sort === 'high') && (a.cost == null || b.cost == null)) {
+    return Number(a.cost == null) - Number(b.cost == null) || name
   }
   if (sort === 'low') return a.cost - b.cost || name
   if (sort === 'high') return b.cost - a.cost || name
   return name
 }
 
-export function sortedPicks(db, picks, state={}) {
-  const filtered = picks.filter(({entry,kind}) => accepts(db,entry,state) &&
-    (!state.kind || state.kind === 'all' || kind === state.kind))
-  if (state.order && state.order !== 'best') filtered.sort((a,b)=>compareItems(a.entry,b.entry,state.order))
+export function sortedPicks(db, picks, state = {}) {
+  const filtered = picks.filter(
+    ({ entry, kind }) =>
+      accepts(db, entry, state) && (!state.kind || state.kind === 'all' || kind === state.kind),
+  )
+  if (state.order && state.order !== 'best')
+    filtered.sort((a, b) => compareItems(a.entry, b.entry, state.order))
   return filtered
 }
 
 export function readShop(parent) {
-  return Object.fromEntries([...parent.querySelectorAll('[data-shop]')].map(e=>[e.dataset.shop,e.value]))
+  return Object.fromEntries([...parent.querySelectorAll('[data-shop]')].map((e) => [e.dataset.shop, e.value]))
 }

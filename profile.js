@@ -1,3 +1,4 @@
+import {choiceButton,numbers} from './choices.js'
 import {attackTiming,movementPanel} from './movement.js'
 import {against,targetPanel} from './targets.js'
 import {loadout,conditions} from './loadout-view.js'
@@ -12,8 +13,7 @@ export const who = seat => seat === 'trial' ? 'Test build' : seat === 0 ? 'You' 
 
 export function levelSelect(p) {
   return `<label class="level">Level
-    <select aria-label="Hero level" id="level">${Array.from({length:maxLevel}, (_, i) =>
-      `<option ${i + 1 === p.level ? 'selected' : ''}>${i + 1}</option>`).join('')}</select>${icon('down',15)}</label>`
+    ${choiceButton('Hero level','id="level"',numbers(maxLevel),p.level)}</label>`
 }
 
 export function inventory(db, p, showEternal = true) {
@@ -54,7 +54,7 @@ function statTable(db, p, recent) {
   const rows = Object.entries(stats).filter(([key]) => key in total)
   return `<section class="panel" id="stats">
     <div class="row">${title('In game','Hero stats')}<a href="#abilities">Abilities ↓</a></div>
-    <p class="reason">Level ${p.level} estimates include gear and modeled loadout effects. Set stacks above for conditional bonuses.</p>
+    <p class="reason">Level ${p.level} estimates include gear and modeled effects from draft choices. Set stacks above for conditional bonuses.</p>
     ${attackTiming(db,p,total)}
     <table aria-label="Hero stats at level ${p.level}"><thead><tr>
       <th scope="col">Stat</th><th scope="col">Base</th><th scope="col">Bonus</th><th scope="col">Total</th>

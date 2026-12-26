@@ -4,16 +4,17 @@ import {readFileSync} from 'node:fs'
 import {catalog,newMatch,player,restore} from '../match.js'
 import {against,armorEstimate} from '../targets.js'
 import {calculate} from '../scaling.js'
-import {buildStats} from '../stats.js'
-import {render,results} from '../view.js'
-import {sortedPicks} from '../shop.js'
+import {buildStats,preview,replaced} from '../stats.js'
+import {render,results,picker} from '../view.js'
+import {assembly} from '../recipes.js'
+import {shopFor,rememberShop,sortedPicks} from '../shop.js'
 
 const data = name => JSON.parse(readFileSync(new URL(`../data/${name}.json`,import.meta.url)))
 const db = catalog(...['heroes','items','eternals','strategy','hero-stats','item-stats',
-  'abilities','scaling','modifiers','timings','blessings','augments'].map(data))
+  'abilities','scaling','modifiers','timings','blessings','augments','bat','movement','mobility','recipes'].map(data))
 const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-8, `${x} expected ${y}`)
 
-test('Wraith follows the highest real max HP including loadouts and updates when builds change',()=>{
+test('Wraith follows the highest real max HP including draft choices and updates when builds change',()=>{
   const m=newMatch()
   m.view='Heroes'
   m.players[0]=player('wraith')
@@ -105,7 +106,7 @@ test('shop sorting and filters apply to the entire catalogue, crests and recomme
       assert.ok(({low:delta<=0,high:delta>=0,az:names<=0,za:names>=0})[order])
     }
   }
-  const health=list({build:'tank',bonus:'health'},'item','Complete')
+  const health=list({build:'tank',bonus:'health'},'item','Tier 3')
   assert.ok(health.some(i=>i.id==='stonewall'))
   assert.ok(health.every(i=>db.itemStats[i.id].health && i.builds.includes('tank') && i.tier==='complete'))
   assert.ok(list({bonus:'tag-antiheal'},'item','All','tainted').every(i=>i.tags.includes('antiheal')))
@@ -181,4 +182,73 @@ test('temporary gear and hero effects change defenses only when recorded',()=>{
   near(buildStats(db,terra).total.physicalArmor,before)
   const steel=player('steel')
   near(calculate(db,steel).find(r=>r.label==='Passive shield').value,buildStats(db,steel).total.health*.07)
+})
+
+test('item, crest and recommendation filters follow the hero and mode across reloads',()=>{
+  let m=newMatch()
+  m.players[0]=player('murdock')
+  const target={type:'item',slot:0,seat:0}
+  const defaultShop = picker(db,m,target)
+  assert.match(defaultShop,/data-filter="Tier 3" aria-pressed="true"/)
+  const state={tier:'Tier 2',order:'high',bonus:'physicalPower',build:'marksman',query:'honed'}
+  rememberShop(m,'item',0,state)
+  rememberShop(m,'crest',0,{order:'za'})
+  rememberShop(m,'suggested',0,{kind:'Counter',order:'best'})
+  rememberShop(m,'item',1,{tier:'Tier 1'})
+  m=restore(db,JSON.parse(JSON.stringify(m)))
+  assert.deepEqual(shopFor(m,'item',0),state)
+  assert.deepEqual(shopFor(m,'item','trial'),state)
+  assert.deepEqual(shopFor(m,'item',1),{tier:'Tier 1'})
+  assert.deepEqual(shopFor(m,'item',2),{})
+  assert.deepEqual(shopFor(m,'crest',0),{order:'za'})
+  assert.deepEqual(shopFor(m,'suggested'),{kind:'Counter',order:'best'})
+  const saved=picker(db,m,{...target,slot:3})
+  assert.match(saved,/data-filter="Tier 2" aria-pressed="true"/)
+  assert.match(saved,/value="honed"/)
+  assert.doesNotMatch(saved,/<select/)
+  m.mode='Other'
+  assert.deepEqual(shopFor(m,'item',0),{})
+  m.mode='Ranked'
+  m.players[0]=player('grux')
+  assert.deepEqual(shopFor(m,'item',0),{})
+  m.players[0]=player('murdock')
+  rememberShop(m,'item',0)
+  assert.equal(picker(db,m,target),defaultShop)
+  assert.deepEqual(shopFor(m,'crest',0),{order:'za'})
+})
+
+test('old and malformed filters cannot hide all results or inject markup',()=>{
+  const m=restore(db,{shops:{
+    'Other:fake:item':{}, 'Standard:grux:unknown':{}, 'Ranked:grux:item:more':{},
+    'Ranked:murdock:item':{order:'prototype',tier:'Components',build:'bad',bonus:'toString',query:'"><img src=x>'},
+    'Ranked:murdock:crest':{tier:'Tier 1',query:3,build:{}},
+    'Ranked:murdock:suggested':{kind:'bad',query:'x'}
+  }})
+  assert.equal(Object.keys(m.shops).length,3)
+  assert.deepEqual(shopFor(m,'item','trial'),{query:'"><img src=x>'})
+  assert.deepEqual(shopFor(m,'crest','trial'),{})
+  assert.deepEqual(shopFor(m,'suggested','trial'),{})
+  const html=picker(db,m,{type:'item',seat:'trial',slot:0})
+  assert.doesNotMatch(html,/<img src=x>/)
+  assert.match(html,/value="&quot;&gt;&lt;img src=x&gt;"/)
+})
+
+test('assembly previews net stat and ability changes and keeps manual slot edits independent',()=>{
+  const m=newMatch()
+  const p=m.trial
+  p.items=['shortsword','', 'shortsword', 'tunic', '', '']
+  const plan=assembly(db,p,'honed-kris',1)
+  assert.equal(plan.remaining,300)
+  const applied=replaced(p,1,'honed-kris',plan.consumed)
+  assert.deepEqual(applied.items,['','honed-kris','','tunic','',''])
+  assert.deepEqual(p.items,['shortsword','','shortsword','tunic','',''])
+  const delta=consumed=>preview(db,p,1,'honed-kris',undefined,consumed).find(r=>r.key==='physicalPower')
+  assert.equal(delta().to-delta().from,20)
+  assert.equal(delta(plan.consumed).to-delta(plan.consumed).from,4)
+  const html=results(db,m,{type:'item',seat:'trial',slot:1},'honed kris','Tier 2')
+  const recipe=html.split('data-recipe="honed-kris"')[1]
+  assert.match(recipe,/Assemble Honed Kris · 300 gold/)
+  assert.match(recipe,/Uses #1 Shortsword, #3 Shortsword/)
+  assert.match(recipe,/Static Trap <b class="gain">\+4<\/b>/)
+  assert.match(html,/data-value="honed-kris"/)
 })

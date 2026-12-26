@@ -14,7 +14,7 @@
 
 Each entry’s `text` summarizes the effect and `url` opens a relevant official note. Follow `versions` through the top-level `sources` map for previous values and changes. The [wiki](https://predecessor.wiki.gg/wiki/Eternals) supplies the group names, which matter for [Ikra’s Herald](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15). [PredBuilds](https://www.predbuilds.com/eternals) provides a cross-check for the major effects. For balance values, newer official changes take precedence.
 
-Only the bonus components in `rules` have a direct calculation in the data. A description may also explain an on-hit effect, cooldown, shield, heal, damage bonus or condition. The [loadout logic](../loadout.js) reads stack counts from the player, with labels in `stacks`. Timed buffs marked `conditional` apply only when enabled. A zero stack count represents no observed contribution. Enter the actual number of Lotus rolls by result, the number of qualifying Krix attacks or the count of full 300-gold increments for Glacier. A basic attack on a target still on Krix cooldown does not count.
+Only the bonus components in `rules` have a direct calculation in the data. A description may also explain an on-hit effect, cooldown, shield, heal, damage bonus or condition. The [draft choice logic](../loadout.js) reads stack counts from the player, with labels in `stacks`. Timed buffs marked `conditional` apply only when enabled. A zero stack count represents no observed contribution. Enter the actual number of Lotus rolls by result, the number of qualifying Krix attacks or the count of full 300-gold increments for Glacier. A basic attack on a target still on Krix cooldown does not count.
 
 | Effect | How to read the calculation |
 | --- | --- |

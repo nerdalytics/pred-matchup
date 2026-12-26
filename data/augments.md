@@ -43,7 +43,7 @@ The [Crimson Legion roster](https://crimsonlegion.app/knowledge/heroes) provides
 
 The hero ID selects an array. A choice has `id`, `name`, `text`, `url`, optional `stackLabel` and optional `rules`. Choice IDs are stable slugs. Keep references local to the same hero.
 
-- [Loadout rules](../loadout.js) use `conditional` for a switch and `minLevel`, `minStacks` and `maxStacks` for thresholds. Flat gains per stack use `perStack`. A `multiplierPerStack` of 0.1 adds 10% of the starting value for each stack.
+- [Draft choice rules](../loadout.js) use `conditional` for a switch and `minLevel`, `minStacks` and `maxStacks` for thresholds. Flat gains per stack use `perStack`. A `multiplierPerStack` of 0.1 adds 10% of the starting value for each stack.
 - [Stats](../stats.js) use `stat` with `flat`, `set`, `multiplier` or `from` and a decimal `ratio`. For example, 0.0035 times 1,000 bonus mana yields 3.5 percentage points of omnivamp. The [1.18 notes](https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18) specify that conversion.
 - An ability `scope` can change damage, healing, damage type or cooldown. Rank lists run from rank one upward. An `extra` is a separate [calculation row](scaling.md). Its `terms` use percentage values, so 35 means 35% of the input. Its `source` is a patch version or URL. Hero level one uses the stated base, with `perLevel` for each later level.
 - A `target` scope describes an opponent effect. The armor comparison only consumes the relevant physical or magical armor multiplier. Attack speed reductions, movement, visibility, range, kill resets and bonuses to teammates do not simulate combat or rewrite other players’ builds.

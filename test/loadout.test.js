@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {catalog, newMatch, player, restore} from '../match.js'
 import {changeChoice, choices, controls, progress, prune, sources} from '../loadout.js'
+import {loadout} from '../loadout-view.js'
 import {buildStats, stats} from '../stats.js'
 import {calculate, specialEffects} from '../scaling.js'
 import heroes from '../data/heroes.json' with {type:'json'}
@@ -263,4 +264,31 @@ test('hero augments affect only the intended skills and leave the shared skill d
   const hit = hero => calculate(db,hero).find(r=>r.slot==='alternative' && r.damage)
   assert.equal(hit(wraith).kind,'magical')
   assert.equal(hit(player('wraith')).kind,'physical')
+})
+
+test('draft choices expose direct buttons, active effects and one selection per group', () => {
+  const p = equipped('murdock','xyris','iron-will','bone-collector','justices-reach')
+  const panel = loadout(db,p,0,true)
+  assert.doesNotMatch(panel, /<select|· Loadout/i)
+  assert.match(panel, /Murdock · Draft choices/)
+  assert.match(panel, /data-choice="eternal" aria-haspopup="dialog"/)
+  assert.match(panel, />Ready</)
+  for(const [key,value] of [['first',p.minors[0]],['second',p.minors[1]],['augment',p.augment]]) {
+    const buttons = panel.split(`data-choice="${key}"`).slice(1).map(text=>text.split('>')[0])
+    assert.equal(buttons.length,3)
+    const active = buttons.filter(text=>text.includes('aria-pressed="true"'))
+    assert.equal(active.length,1)
+    assert.ok(active[0].includes(`value="${value}"`))
+  }
+  assert.match(panel, /Source for Iron Will/)
+  assert.match(panel, /Source for Bone Collector/)
+  assert.match(panel, /Source for Justice's Reach/)
+  changeChoice(db,p,'eternal','')
+  const partial=loadout(db,p,0,true)
+  assert.doesNotMatch(partial, /data-choice="first"|data-choice="second"|Source for Iron Will/)
+  assert.match(partial, />1\/4</)
+  assert.match(partial, /Source for Justice's Reach/)
+  changeChoice(db,p,'augment','')
+  assert.doesNotMatch(loadout(db,p,0), /aria-pressed="true"|Source for Justice's Reach/)
+  assert.equal(loadout(db,player(),0),'')
 })

@@ -2,7 +2,7 @@
 
 [Open Heroes](https://nerdalytics.github.io/pred-matchup/#heroes) after selecting both teams. The [target selector](../targets.js) recalculates the opposing roster with the same [stat calculator](../stats.js) used on each hero’s own card. A test build faces the enemy team. When viewing an enemy, the targets are your team.
 
-- **Highest max HP** uses the opponent with the largest calculated maximum health. A tie goes to the first recorded slot. The target changes as levels, gear or loadouts change. Choose a hero by name to keep them selected while they remain on the opposing team.
+- **Highest max HP** uses the opponent with the largest calculated maximum health. A tie goes to the first recorded slot. The target changes as levels, gear or draft choices change. Choose a hero by name to keep them selected while they remain on the opposing team.
 - **Highest opposing stats** lists each maximum with its owner. A spell against one hero uses that hero’s own HP and defenses together. For example, a different hero’s higher armor has no effect on a hit against the highest-HP hero.
 - **Compare at level 18** temporarily gives each opponent level 18 for base growth and level-dependent effects. Their own saved levels, ranks, items and counts stay unchanged. It assumes no purchases or future stacks.
 - **Custom HP** is for a hypothetical recipient. It uses no defenses and is the fallback for HP-based formulas when no opposing hero is known. Current and missing health depend on the target health percentage in the scenario. For a heal based on a friendly recipient’s HP, enter their HP manually.

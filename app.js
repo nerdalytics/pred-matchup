@@ -1,11 +1,13 @@
+import './choice-sheet.js'
+import {assembly} from './recipes.js'
 import {against} from './targets.js'
 import {changeChoice,prune} from './loadout.js'
 import {catalog, newMatch, restore, mirrors, player, owner, selectedSeat, conflicts} from './match.js'
 import {render, picker, results, dialogHead, details} from './view.js'
 import {abilityChanges} from './ability-view.js'
 import {showHistory} from './history.js'
-import {preview} from './stats.js'
-import {readShop} from './shop.js'
+import {preview,replaced} from './stats.js'
+import {readShop,rememberShop,shopFor} from './shop.js'
 import {icon} from './icons.js'
 
 const app = document.querySelector('#app')
@@ -34,12 +36,16 @@ function draw(focus, recent) {
   if (focus) app.querySelector(focus)?.focus({preventScroll: true})
 }
 
+function save() {
+  try { localStorage.setItem(storageKey,JSON.stringify(match)) }
+  catch { notify('Storage unavailable. Keep this tab open.') }
+}
+
 function update(message = '', focus = focusAfterClose, recent) {
   if (dialog.open) dialog.close()
   const hash = match.view === 'Heroes' ? '#heroes' : ''
   if (location.hash !== hash) history.replaceState(null, '', location.pathname + location.search + hash)
-  try { localStorage.setItem(storageKey, JSON.stringify(match)) }
-  catch { message = 'Storage unavailable. Keep this tab open.' }
+  save()
   draw(focus, recent)
   if (message) notify(message)
   focusAfterClose = null
@@ -58,11 +64,17 @@ function confirmChange(heading, message, action, confirm) {
     <button class="primary" data-do="${action}">${confirm}</button></div></div>`)
 }
 
-function filterResults() {
+function filterResults(persist = true) {
   const box = dialog.querySelector('#options')
   const query = dialog.querySelector('#query').value
   const filter = dialog.querySelector('[data-filter][aria-pressed=true]')?.dataset.filter ?? 'All'
-  box.innerHTML = results(db, match, target, query, filter,readShop(dialog))
+  const shop = readShop(dialog)
+  if (persist && (target.type==='item' || target.type==='crest')) {
+    if (target.type==='item') shop.tier=filter
+    rememberShop(match,target.type,target.seat,{...shop,query})
+    save()
+  }
+  box.innerHTML = results(db, match, target, query, filter,shop)
   box.scrollTop = 0
 }
 
@@ -71,7 +83,7 @@ function choose(type, seat, slot) {
   focusAfterClose = type === 'browse' ? '[data-do="browse"]' : type === 'ban' ? `[data-ban="${seat}"]` :
     type === 'hero' ? `[data-seat="${seat}"]` : `[data-slot="${slot ?? type}"]`
   open(picker(db, match, target), true)
-  filterResults()
+  filterResults(false)
   // Keep the iPhone keyboard closed until the search field is tapped.
 }
 
@@ -79,7 +91,7 @@ function chooseHero(seat, id) {
   const p = match.players[seat]
   if (p.hero && p.hero !== id && (p.crest || p.eternal || p.augment || p.items.some(Boolean))) {
     target = {seat, id}
-    confirmChange('Clear this build?', 'Changing this hero will remove their loadout, crest, stacks and items.', 'replace', 'Clear build')
+    confirmChange('Clear this build?', 'Changing this hero will remove their draft choices, crest, stacks and items.', 'replace', 'Clear build')
     return
   }
   if (p.hero && p.hero !== id) match.players[seat] = player(id)
@@ -101,15 +113,14 @@ function finishPick(seat,id) {
   if (draft && id) app.querySelector('[data-loadout]')?.scrollIntoView({block:'nearest'})
 }
 
-function equip(p, slot, id) {
+function equip(p, slot, id, consumed = []) {
   const old = slot === 'crest' ? p.crest : p.items[slot]
-  const rows = preview(db, p, slot, id)
+  const rows = preview(db, p, slot, id,undefined,consumed)
   const seat = p === match.trial ? 'trial' : match.players.indexOf(p)
-  const skills = abilityChanges(db,against(db,match,seat),slot,id)
+  const skills = abilityChanges(db,against(db,match,seat),slot,id,undefined,consumed)
   const name = key => db.items.get(key).name
-  const label = old && id ? `${name(old)} → ${name(id)}` : id ? `${name(id)} added` : `${name(old)} removed`
-  if (slot === 'crest') p.crest = id
-  else p.items[slot] = id
+  const label = consumed.length ? `${name(id)} assembled` : old && id ? `${name(old)} → ${name(id)}` : id ? `${name(id)} added` : `${name(old)} removed`
+  Object.assign(p,replaced(p,slot,id,consumed))
   prune(db,p)
   return {label, rows, skills}
 }
@@ -129,14 +140,19 @@ function assign(id) {
   }
   const p = owner(match, seat)
   if (type === 'item' || type === 'crest') {
+    if (id) delete shopFor(match,type,seat).query
     return update('', focusAfterClose, equip(p, slot ?? type, id))
   }
   if (type === 'ban') match.bans[seat] = id
-  else changeChoice(db,p,'eternal',id)
+  else {
+    changeChoice(db,p,'eternal',id)
+    return refreshBuild(focusAfterClose)
+  }
   update()
 }
 
 function changeMode(mode) {
+  delete match.showAll
   match.mode = mode
   if (mode !== 'Ranked') match.bans.fill('')
   update('', '#mode')
@@ -144,13 +160,13 @@ function changeMode(mode) {
 
 function help() {
   open(`${dialogHead('How to use Pred Matchup')}<div class="info">
-    <h3>Draft</h3><p>Choose your role, then tap a suggestion to pick it. Use the + slots to add heroes in any order. Tap a portrait to change or remove it. Select an Eternal, one minor blessing from each group and one hero augment. Tap the count under any hero to finish their loadout. Unknown choices can stay blank.</p>
+    <h3>Draft</h3><p>Choose your role, then tap a suggestion to pick it. Use the + slots to add heroes in any order. Tap a portrait to change or remove it. Select an Eternal, one minor blessing from each group and one hero augment. Tap the count under any hero to finish their draft choices. Unknown choices can stay blank.</p>
     <p>Ranked tracks two confirmed bans per team and blocks mirror picks. Standard and Other allow opposing teams to share a hero and have no bans.</p>
-    <h3>In game</h3><p>Select a player to edit their Eternal, crest and items. You can fill in equipment even before you know the hero. Open an item slot to filter by tier, class, stat or effect. Sort by name or cost. Tap a suggested item to see its effect and add it to your build.</p>
+    <h3>In game</h3><p>Select a player to edit their Eternal, crest and items. You can fill in equipment even before you know the hero. Item slots start on Tier 3. Your filters and sort order are saved for each hero and mode. Clear filters restores Tier 3. Tap an item to edit just that slot. Open its recipe and tap Assemble to use the listed components and free their slots. Tap a suggested item to see its effect and add it to your build.</p>
     <h3>Heroes</h3><p>Browse any hero to try gear without changing the match. Compatible test items stay equipped when you switch heroes. Select a player to edit their match build instead.</p>
     <p>BAT means Basic Attack Timer. Your attack speed affects how often most heroes attack. See Movement &amp; Blink for jump stats and ability distances. Set the hero level to estimate base stats. Each item shows the change from the current build, including any stats lost in a swap. Percent stats show changes in percentage points. Change an ability’s rank to see its ratios. Open Patch history for the original changes.</p>
     <p>Ability target follows the opposing hero with the highest max HP. Choose a specific opponent or compare the opposing team at level 18. Open Highest opposing stats to see who leads each stat.</p>
-    <p>Estimates include gear and supported loadout effects. Open Stacks &amp; active effects to record temporary bonuses and stacks. Descriptions can include effects the estimates leave out.</p>
+    <p>Estimates include gear and supported effects from draft choices. Open Stacks &amp; active effects to record temporary bonuses and stacks. Descriptions can include effects the estimates leave out.</p>
     <h3>Why these picks?</h3><p>Suggestions start with your role. Your hero sets the build type. Enemy healing, armor and other threats raise matching counters. Ally abilities and purchases affect which gaps to fill. No other player’s role is assumed.</p>
     <p>With six items, a suggested swap names the slot to replace. It adds a counter or replaces unfinished gear while preserving other counters. “Compare only” shows alternatives when keeping your build makes sense. The weights reflect matchup priorities. Check lost passives and the full price before buying.</p>
     <h3>Patch audit</h3><p><a href="./patches.html">Browse the archive</a> to review source numbers and conflicting values. Community figures are labeled in each hero’s patch history.</p>
@@ -184,8 +200,8 @@ function action(name) {
       update('', '[data-seat="0"]')
       return app.querySelector('.equipment').scrollIntoView({block: 'nearest'})
     case 'reset': {
-      const {mode, role} = match
-      match = {...newMatch(), mode, role}
+      const {mode,role,shops}=match
+      match = {...newMatch(),mode,role,shops}
       update('Match reset')
       return window.scrollTo(0, 0)
     }
@@ -198,21 +214,28 @@ function action(name) {
 
 document.querySelector('#help').onclick = help
 document.querySelector('#reset').onclick = () => {
-  if (match) confirmChange('Reset match?', 'Clear both teams, all bans and equipment. Keep your role and mode.', 'reset', 'Reset match')
+  if (match) confirmChange('Reset match?', 'Clear both teams, all bans and equipment. Keep your role, mode and shop filters.', 'reset', 'Reset match')
+}
+
+function refreshBuild(focus) {
+  const section = node => node.dataset.loadout != null ? 'loadout' : node.querySelector('summary').textContent
+  const expanded = new Set([...app.querySelectorAll('details[open]')].map(section))
+  update('', null)
+  for (const node of app.querySelectorAll('details')) node.open = expanded.has(section(node))
+  app.querySelector(focus)?.focus({preventScroll:true})
 }
 
 app.addEventListener('change', event => {
   if (event.target.dataset.shop) {
-    match.shop = readShop(app)
-    return draw(`[data-shop="${event.target.dataset.shop}"]`)
+    rememberShop(match,'suggested',0,readShop(app))
+    return update('',`[data-shop="${event.target.dataset.shop}"]`)
   }
   const field = event.target
-  const {rank,scenario,condition,choice,opponent,peak} = field.dataset
-  const setting = ['rank','scenario','condition','choice','opponent','peak','level'].find(k=>field.dataset[k]!=null || field.id===k)
+  const {rank,scenario,condition,opponent,peak} = field.dataset
+  const setting = ['rank','scenario','condition','opponent','peak','level'].find(k=>field.dataset[k]!=null || field.id===k)
   if (setting) {
     const seat = match.view==='Draft' ? match.draftSeat : selectedSeat(match)
     const p = owner(match,seat)
-    if (choice) changeChoice(db,p,choice,field.value)
     if (setting==='level') p.level = Number(field.value)
     if (opponent!=null) p.opponent = field.value
     if (peak!=null) p.peak = field.checked
@@ -231,17 +254,12 @@ app.addEventListener('change', event => {
       }
       p[scenario] = Number(event.target.value)
     }
-    const section = node => node.dataset.loadout != null ? 'loadout' : node.querySelector('summary').textContent
-    const expanded = new Set([...app.querySelectorAll('details[open]')].map(section))
-    update('', null)
-    for (const node of app.querySelectorAll('details')) node.open = expanded.has(section(node))
     const selector = setting==='level' ? '#level' : `[data-${setting}="${field.dataset[setting]}"]`
-    app.querySelector(selector)?.focus({preventScroll:true})
-    return
+    return refreshBuild(selector)
   }
   if (event.target.id !== 'mode') return
   const mode = event.target.value
-  event.target.value = match.mode
+  event.preventDefault()
   const duplicates = mirrors(match)
   if (mode === 'Ranked' && duplicates.length) {
     open(`${dialogHead('Mirror picks')}<div class="info"><p>Ranked requires unique heroes. Change one pick for ${duplicates.map(id => db.heroes.get(id).name).join(', ')} first.</p><button class="primary" data-do="close">Back to match</button></div>`)
@@ -259,9 +277,9 @@ app.addEventListener('click', event => {
   const data = button.dataset
   if (data.do) return action(data.do)
   if (data.clearShop) {
-    delete match.shop
+    rememberShop(match,'suggested',0)
     delete match.showAll
-    return draw('[data-shop="order"]')
+    return update('','[data-shop="order"]')
   }
   if (data.view) {
     if (match.view === data.view) return
@@ -281,6 +299,16 @@ app.addEventListener('click', event => {
   }
   if (data.pick) return chooseHero(0, data.pick)
   if (data.ban != null) return choose('ban', +data.ban)
+  if (data.choice) {
+    const seat = match.view==='Draft' ? match.draftSeat : selectedSeat(match)
+    if (data.choice==='eternal') {
+      choose('eternal',seat)
+      focusAfterClose='[data-choice=eternal]'
+      return
+    }
+    changeChoice(db,owner(match,seat),data.choice,button.getAttribute('aria-pressed')==='true' ? '' : button.value)
+    return refreshBuild(`[data-choice="${data.choice}"][value="${button.value}"]`)
+  }
   if (data.setup != null) {
     match.draftSeat = +data.setup
     update('', '[data-choice="eternal"]')
@@ -298,10 +326,18 @@ app.addEventListener('click', event => {
     return choose('item', selectedSeat(match), Number(data.slot))
   }
   if (data.details) {
-    target = {id: data.details}
+    target = {type:'suggested', seat:0, id:data.details}
     return open(details(db, match, data.details))
   }
 })
+
+// Keep an expanded recipe and its net preview in view below the shop filters.
+dialog.addEventListener('toggle',event=>{
+  const panel=event.target
+  if (!panel.open || !panel.matches('.shop-row .recipe')) return
+  const list=panel.closest('#options')
+  list.scrollTop += panel.getBoundingClientRect().top - list.getBoundingClientRect().top
+},true)
 
 dialog.addEventListener('change', event => { if (event.target.dataset.shop) filterResults() })
 dialog.addEventListener('input', event => { if (event.target.id === 'query') filterResults() })
@@ -316,16 +352,28 @@ dialog.addEventListener('click', event => {
   const data = button.dataset
   if (data.do) return action(data.do)
   if (data.clearShop) {
-    dialog.querySelector('#query').value = ''
-    dialog.querySelectorAll('[data-shop]').forEach(node=>{node.selectedIndex=0})
-    dialog.querySelectorAll('[data-filter]').forEach(b=>{b.setAttribute('aria-pressed', b.dataset.filter === 'All')})
-    return filterResults()
+    rememberShop(match,target.type,target.seat)
+    save()
+    choose(target.type,target.seat,target.slot)
+    return dialog.querySelector('[data-clear-shop]').focus({preventScroll:true})
   }
   if (data.filter) {
     dialog.querySelectorAll('[data-filter]').forEach(b=>{b.setAttribute('aria-pressed', b === button)})
     return filterResults()
   }
   if (data.value != null) return assign(data.value)
+  if (data.assemble) {
+    const p = owner(match,target.seat)
+    const plan = assembly(db,p,data.assemble,target.slot)
+    if (!plan) return
+    const recent = equip(p,plan.slot,data.assemble,plan.consumed)
+    if (target.type==='suggested') {
+      match.active=0
+      match.view='In game'
+    } else delete shopFor(match,'item',target.seat).query
+    update(recent.label, `[data-slot="${plan.slot}"]`,recent)
+    return app.querySelector('.equipment, .inventory')?.scrollIntoView({block:'nearest'})
+  }
   if (data.buy != null) {
     const slot = Number(data.buy)
     const me = match.players[0]
@@ -339,7 +387,7 @@ dialog.addEventListener('click', event => {
 })
 
 async function start() {
-  const data = await Promise.all(['heroes', 'items', 'eternals', 'strategy', 'hero-stats', 'item-stats', 'abilities', 'scaling', 'modifiers', 'timings', 'blessings', 'augments', 'bat', 'movement', 'mobility'].map(async name => {
+  const data = await Promise.all(['heroes', 'items', 'eternals', 'strategy', 'hero-stats', 'item-stats', 'abilities', 'scaling', 'modifiers', 'timings', 'blessings', 'augments', 'bat', 'movement', 'mobility', 'recipes'].map(async name => {
     const response = await fetch(`./data/${name}.json`)
     if (!response.ok) throw new Error(`Failed to load ${name}`)
     return response.json()

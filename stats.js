@@ -185,16 +185,17 @@ export function buildStats(db, player) {
   return {base,total,effects,manaFromItems,armorBasis,beforeUltimate}
 }
 
-export function replaced(player, slot, id) {
+export function replaced(player, slot, id, consumed = []) {
   const next = {...player, items: player.items.slice()}
+  for (const index of consumed) next.items[index]=''
   if (slot === 'crest') next.crest = id
   else next.items[slot] = id
   return next
 }
 
 // Leave all equipped items intact until the player commits to a choice.
-export function preview(db, player, slot, id, before = buildStats(db, player).total) {
-  const after = buildStats(db, replaced(player, slot, id)).total
+export function preview(db, player, slot, id, before = buildStats(db, player).total, consumed) {
+  const after = buildStats(db, replaced(player, slot, id, consumed)).total
   const changes = []
   for (const key of Object.keys(stats)) {
     const from = before[key] ?? 0

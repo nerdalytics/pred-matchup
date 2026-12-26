@@ -1,3 +1,4 @@
+import {choiceButton,numbers} from './choices.js'
 import {movementChanges,skillTravel} from './movement.js'
 import {esc, art, title} from './ui.js'
 import {abilities, buildStats, format, replaced} from './stats.js'
@@ -10,9 +11,9 @@ const ref = (db, source) => db.timings.patches?.[source]?.url ?? source
 const sourceLink = (db,source) => link(ref(db,source), source.startsWith('http') ? 'Source' : source)
 const tag = kind => outputs[kind] ?? 'Cooldown'
 
-export function abilityChanges(db,p,slot,id,current) {
+export function abilityChanges(db,p,slot,id,current,consumed) {
   if (!p.hero || !db.scaling[p.hero]) return ''
-  const rows = compareSkills(db,p,slot,id,current)
+  const rows = compareSkills(db,p,slot,id,current,consumed)
   const deltas = rows.map(row => {
     const time = row.kind === 'cooldown'
     const name = db.abilities[p.hero][row.slot].name
@@ -23,14 +24,14 @@ export function abilityChanges(db,p,slot,id,current) {
     return `<span>${label} <b class="${(time ? diff < 0 : diff > 0) ? 'gain' : 'loss'}">${format('',diff,true)}${time ? 's' : ''}</b></span>`
   })
   const old = slot === 'crest' ? p.crest : p.items[slot]
-  const movement = movementChanges(db,p,replaced(p,slot,id),old,id)
+  const movement = movementChanges(db,p,replaced(p,slot,id,consumed),old,id)
   if (movement) deltas.push(movement)
   const hasExtras = key => db.modifiers[key]?.some(r => r.scope === 'ability' && (r.minMultiplier || r.flat != null))
   if (hasExtras(id) || hasExtras(old) || p.items.includes('entropy')) {
     const specials = build => specialEffects(build).map(e => e.amount != null
       ? `${e.name} +${number(e.amount)} per eligible hit` : `${e.name} +10–20% ability damage`)
     const before = specials(buildStats(db,p))
-    const after = specials(buildStats(db,replaced(p,slot,id)))
+    const after = specials(buildStats(db,replaced(p,slot,id,consumed)))
     for (const extra of after) if (!before.includes(extra)) deltas.push(`<span class="gain">${esc(extra)}</span>`)
     for (const extra of before) if (!after.some(s => s.split(' +')[0] === extra.split(' +')[0])) deltas.push(`<span class="loss">Removed ${esc(extra)}</span>`)
   }
@@ -79,8 +80,7 @@ function skill(db,p,slot,rows) {
   const fallback = info.mechanic ? `<p class="unverified">${esc(info.mechanic)} ${sourceLink(db,info.reference)}</p>` :
     '<p class="unverified">No verified scaling formula yet.</p>'
   const select = count > 1 ? `<label class="rank">Rank
-    <select aria-label="${esc(info.name)} rank" data-rank="${slot}">${Array.from({length:count}, (_,i) =>
-      `<option ${i+1===rank?'selected':''}>${i+1}</option>`).join('')}</select></label>` : ''
+    ${choiceButton(`${info.name} rank`,`data-rank="${slot}"`,numbers(count),rank)}</label>` : ''
   return `<article class="skill" data-ability="${slot}">
     <div class="skill-title">${art(info)}<div><small>${abilities[slot]}</small><h3>${esc(info.name)}</h3></div>${select}</div>
     <p class="reason">${esc(info.hint)}</p>
@@ -150,7 +150,7 @@ export function percentGuide(db,p) {
     ${total.ultimateHaste ? `<p>Ultimate cooldowns use ${number(haste)} ability haste plus ${number(total.ultimateHaste)} ultimate haste, a ${number(ratingPercent(haste+total.ultimateHaste))}% reduction.</p>` : ''}
     <p>${number(tenacity)} tenacity reduces affected crowd control by ${number(ratingPercent(tenacity))}%. Both ratings use 100 × rating ÷ (100 + rating).</p>
     <p>Percentage armor shred applies to the armor left over. A 30% shred followed by 20% leaves 70% × 80% = ${number(remainingArmor([30,20])*100)}%, for 44% total shred. ${sourceLink(db,'1.14')}</p>
-    <p>Previews include listed stats and modeled loadout effects. Enter stacks and active effects above. Unknown or unmodeled effects are excluded.</p>
+    <p>Previews include listed stats and modeled effects from draft choices. Enter stacks and active effects above. Unknown or unmodeled effects are excluded.</p>
     ${link('https://github.com/nerdalytics/pred-matchup/blob/main/data/targets.md','Target calculations')} · ${link('https://github.com/nerdalytics/pred-matchup/blob/main/data/scaling.md','Formula coverage')}
   </details>`
 }

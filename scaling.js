@@ -24,6 +24,17 @@ export function ratingPercent(rating) {
   return 100 * rating / (100 + rating)
 }
 
+// Omeda v1.3, "New Stat: Ultimate Haste". Apply both ratings together
+// for the ultimate, after any changes to the underlying cooldown.
+export function cooldownHaste(total, slot) {
+  return (total.abilityHaste ?? 0) + (slot === 'ultimate' ? total.ultimateHaste ?? 0 : 0)
+}
+
+export function cooldownTiming(total, slot, start) {
+  const haste = cooldownHaste(total, slot)
+  return {haste, value:start * 100 / (100 + haste)}
+}
+
 export function maxRank(db, hero, slot) {
   if (slot === 'basic' || slot === 'passive') return 1
   const rows = db.scaling[hero]?.[slot] ?? []
@@ -94,9 +105,8 @@ export function calculate(db, p, build = buildStats(db,p)) {
     const cd = changes.find(r=>r.cooldownBase || r.cooldownFlat || r.cooldownMultiplier)
     if ((time || cd?.cooldownBase) && active.includes(slot)) {
       const start = Math.max(0,(at(cd?.cooldownBase ?? time.values,rank) + (cd?.cooldownFlat ?? 0)) * (cd?.cooldownMultiplier ?? 1))
-      const haste = (total.abilityHaste ?? 0) + (slot === 'ultimate' ? total.ultimateHaste ?? 0 : 0)
-      rows.push({slot, rank, kind:'cooldown', label:'Cooldown', start, haste,
-        value:start * 100 / (100 + haste), source:cd?.url ?? time.version})
+      rows.push({slot, rank, kind:'cooldown', label:'Cooldown', start,
+        ...cooldownTiming(total,slot,start), source:cd?.url ?? time.version})
     }
   }
   return rows

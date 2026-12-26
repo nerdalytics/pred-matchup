@@ -9,7 +9,7 @@ import {choiceButton,names} from './choices.js'
 import {against} from './targets.js'
 import {progress} from './loadout.js'
 import {loadout,killsPanel} from './loadout-view.js'
-import {tiers,defaultTier,shopFor,shopFilters, accepts, sortedPicks, compareItems} from './shop.js'
+import {tiers,defaultTier,shopFor,shopFilters, accepts, sortedPicks, compareItems, itemBonuses, hasteSearch} from './shop.js'
 import {modes, roles, teamName, blocked, conflicts, searchText} from './match.js'
 import {suggestItems} from './advice.js'
 import {icon} from './icons.js'
@@ -217,6 +217,7 @@ export function results(db, m, target, query, filter, shop = {}) {
   const rows = []
   const p = against(db,m,seat)
   const gear = type === 'item' || type === 'crest'
+  const haste = gear && hasteSearch(terms.join(''))
   const before = gear ? buildStats(db, p) : null
   const skills = gear ? calculate(db, p, before) : null
   for (const entry of entries.values()) {
@@ -230,7 +231,10 @@ export function results(db, m, target, query, filter, shop = {}) {
       if (filter === 'Evolved' && !entry.evolvesFrom) continue
     }
     const name = searchText(entry.name)
-    const bonuses = gear ? Object.keys(db.itemStats[entry.id] ?? {}).map(key => stats[key]) : []
+    const keys = gear ? itemBonuses(db,entry.id) : []
+    // A refund on takedown can mention both "ultimate" and "haste" without granting the stat.
+    if (haste && !keys.includes(haste)) continue
+    const bonuses = keys.map(key => stats[key])
     const effects = gear ? db.modifiers[entry.id]?.flatMap(e => [e.name,e.text]) ?? [] : []
     const searchable = hero ? name : `${name} ${searchText([entry.hint, ...entry.tags, ...bonuses, ...effects,type==='crest'?crestSearch(db,entry):''].join(' '))}`
     if (!terms.every(s => searchable.includes(s))) continue

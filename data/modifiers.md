@@ -25,7 +25,9 @@ Keep a separate damage event distinct from a percentage increase. At 100 magical
 
 ## Ultimate cooldowns
 
-[Ultimate haste adds to ability haste](https://predecessor.wiki.gg/wiki/Ability_Haste) for ultimate cooldowns. The calculator uses `base seconds × 100 / (100 + abilityHaste + ultimateHaste)`. For other abilities, omit `ultimateHaste`. Orion uses only the regular ability haste from gear.
+[Omeda’s v1.3 example](https://www.predecessorgame.com/en-US/news/patch-notes/v1-3-patch-notes) gives an ultimate 25 total haste when the hero has 10 ability haste and 15 ultimate haste. The other three abilities receive 10. The [v1.18 change to Perfection](https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18) also describes how regular ability haste affects ultimate uptime.
+
+The [calculator](../scaling.js) and [fight simulator](../fight-profile.js) use the [haste formula](https://predecessor.wiki.gg/wiki/Ability_Haste) `base seconds × 100 / (100 + abilityHaste + ultimateHaste)` for ultimates. For other abilities, omit `ultimateHaste`. Orion uses only regular ability haste from gear. The shop includes permanent passive grants in its stat filters. A cooldown refund alone does not qualify as haste.
 
 [Elysia, Necrosis, Spear of Desolation and Warp Stream](https://statz.gg/predecessor/items) each grant 25 ultimate haste. [Tyranny grants 20](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15.3) alongside 10 regular ability haste. For example, equipping Tyranny and Orion gives 30 regular haste and 20 ultimate haste, shortening a 120s ultimate to 80s. Previews exclude temporary effects after casting, including Tyranny’s 8s ability haste buff and Elysia’s 6s acceleration of basic ability cooldowns.
 

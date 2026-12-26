@@ -21,6 +21,8 @@ Switch to **In game** and select any player to update their draft choices, crest
 
 Open **Crest** to see a [quest and its upgrades](data/crest-paths.md). Select the stage you see on the scoreboard. For example, Marksman evolves into Sharpshooter. After completing that quest, choose Pacifier, Liberator, Eviscerator or Exodus.
 
+Filter items by **Ability haste** for shorter cooldowns across your kit or **Ultimate haste** for an extra bonus to the ultimate. Some items grant both. Under **Stats & abilities**, the ultimate shows [how the two ratings add up](data/modifiers.md#ultimate-cooldowns) beside its cooldown.
+
 Open **Unit kills** for each player. Enter actual kills, not the scoreboard CS. The slider and number field work together. Use the whole match for blessings, the time since purchase for items and the current stage for a crest. [Counting rules](data/kills.md) explain special cases such as Manta Scythe and partial quest progress.
 
 ## Compare a fight

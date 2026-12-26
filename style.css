@@ -603,6 +603,9 @@ dialog > .estimate { padding: .65rem 1rem }
 .scenario input { width: 5.4rem; text-align: center }
 .skill-title > div { min-width: 0; overflow-wrap: anywhere }
 .timing { display: flex; flex-wrap: wrap; gap: .12rem .85rem; margin-top: .55rem; font-variant-numeric: tabular-nums }
+.haste-detail { flex-basis:100%; text-wrap:balance }
+.haste-detail > * { white-space:nowrap }
+.haste-detail b { color:var(--blue) }
 .timing a, .equation a { display: inline-block; font-size: .7rem; color: #adc5e0; text-decoration: none; padding-inline: .1rem }
 .equation {
   background: #070f1caa;

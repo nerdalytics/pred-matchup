@@ -3,14 +3,48 @@ import assert from 'node:assert/strict'
 import {player} from '../match.js'
 import {buildStats, preview} from '../stats.js'
 import {calculate, compareSkills} from '../scaling.js'
+import {profileFor} from '../fight-profile.js'
+import combat from '../data/combat.json' with {type:'json'}
 import heroStats from '../data/hero-stats.json' with {type:'json'}
 import itemStats from '../data/item-stats.json' with {type:'json'}
 import modifiers from '../data/modifiers.json' with {type:'json'}
 import scaling from '../data/scaling.json' with {type:'json'}
 import timings from '../data/timings.json' with {type:'json'}
 
-const db = {heroStats, itemStats, modifiers, scaling, timings}
+const db = {heroStats, itemStats, modifiers, scaling, timings, combat}
 const cooldowns = p => calculate(db,p).filter(row => row.kind === 'cooldown')
+
+test('previews and fights agree for zero, ordinary, ultimate-only and combined haste', () => {
+  const p = player('murdock')
+  p.level = 12
+  p.ranks.ultimate = 2
+  for (const [items, normal, ultimate] of [
+    [[], 0, 0],
+    [['orion'], 20, 20],
+    [['necrosis'], 0, 25],
+    [['tyranny'], 10, 30],
+    [['orion', 'tyranny'], 30, 50],
+  ]) {
+    const profile = profileFor(db,{...p,items})
+    const rows = cooldowns(profile.p)
+    const timer = rows.find(row=>row.slot === 'ultimate')
+    assert.equal(timer.start,120)
+    assert.equal(timer.value,12000/(100+ultimate))
+    for (const row of rows) {
+      assert.equal(row.haste,row.slot === 'ultimate' ? ultimate : normal)
+    }
+    assert.ok(profile.spells.some(s=>s.slot==='ultimate'))
+    assert.ok(profile.spells.some(s=>s.slot!=='ultimate'))
+    for (const spell of profile.spells) {
+      assert.equal(spell.cooldown,rows.find(r=>r.slot===spell.slot).value)
+    }
+    if (items.length===1) {
+      const delta = compareSkills(db,p,0,items[0]).find(row=>row.slot==='ultimate' && row.kind==='cooldown')
+      assert.equal(delta.from,120)
+      assert.equal(delta.to,timer.value)
+    }
+  }
+})
 
 test('permanent haste bonuses apply to the intended ability slots', () => {
   for (const [id, regular, ultimate] of [

@@ -536,5 +536,15 @@ test('ranked counters, crest evolution and fight settings survive reload and sha
   const receiver=await fixturePage(browser,errors)
   await receiver.goto(href)
   await verifyMatch(receiver)
+  // Two edits in the same task must survive a reload before the URL is encoded.
+  await receiver.waitForURL(url=>Boolean(url.searchParams.get('m')))
+  await receiver.evaluate(()=>{
+    document.querySelector('[data-view="Heroes"]').click()
+    document.querySelector('[data-view="Draft"]').click()
+  })
+  assert.equal(new URL(receiver.url()).hash,'')
+  await receiver.reload()
+  await receiver.locator('[data-view="Draft"][aria-pressed=true]').waitFor()
+  assert.match(await receiver.locator('[data-seat="5"]').innerText(),/Kallari/i)
   assert.deepEqual(errors,[])
 })

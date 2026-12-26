@@ -56,10 +56,12 @@ function save() {
   ready=false
   try { localStorage.setItem(storageKey,JSON.stringify(match));stored=true }
   catch { stored=false;notify('Storage unavailable. Save the match link before leaving.') }
-  // Reload during a slider drag should use the current local snapshot.
+  // A reload before compression finishes reads local storage. Sync the view
+  // immediately so an old #heroes address cannot override a newer Draft.
   clearTimeout(linkTimer)
-  if (stored && new URL(location.href).searchParams.has('m')) {
-    try { history.replaceState(null,'',matchURL()) }
+  const pendingURL = matchURL()
+  if (stored && location.href !== pendingURL) {
+    try { history.replaceState(null,'',pendingURL) }
     catch { /* Retry once the input settles. */ }
   }
   linkTimer=setTimeout(()=>writeLink(current),180)

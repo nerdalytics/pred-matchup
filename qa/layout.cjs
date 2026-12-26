@@ -27,6 +27,9 @@ async function fixturePage(browser,errors,options={}) {
   context.setDefaultTimeout(10000)
   await context.route('**/*', route => {
     const url = route.request().url()
+    // WebKit intercepts the local object URL used to decode a selected file.
+    // Let the browser resolve only blobs created by this fixture origin.
+    if (url.startsWith(`blob:${new URL(base).origin}/`)) return route.continue()
     const file = url.startsWith(base) ? join(root, url.slice(base.length).split(/[?#]/)[0] || 'index.html') : fixtures.get(url)
     return file && existsSync(file) ? route.fulfill({path:file}) : route.abort()
   })
@@ -1222,7 +1225,8 @@ test('scan a local image, review Tier 3 only, apply once and undo', async t => {
   await upload(0)
   await page.locator('.scan-intro [role=alert]').waitFor()
   await upload(1)
-  await page.locator('[data-apply]').waitFor()
+  await page.locator('[data-apply], .scan-intro [role=alert]').first().waitFor()
+  assert.equal(await page.locator('[data-apply]').count(),1,await page.locator('#dialog').innerText())
   assert.ok(requests.every(([method,url])=>method==='GET' && url===`${base}data/scan-catalog.json`),JSON.stringify(requests))
   assert.equal(page.url(),originalURL)
   assert.deepEqual(await saved(),before)

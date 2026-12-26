@@ -26,7 +26,23 @@ An initial Chromium experiment used OpenCV.js 4.12 to find edges and square cont
 
 One 1536 × 1152 photo of a monitor was used to develop and check the scanner in desktop Chromium. A tooltip covered three enemy rows. The scanner returned the other seven and suggested their heroes, levels, crests and Eternals. Their seven lane assignments followed the visible positions. All eight expected Tier 3 items appeared. Seven started checked and Spirit of Amir needed a tap. The review excluded 20 component purchases and 14 empty slots. The test applied all seven rows and undid the import. The only network request observed between choosing the file and seeing the review was a GET for the reference file.
 
+With the same photo, headless WebKit returned the same seven rows, levels, crests, Eternals and eight Tier 3 suggestions. WebKit also left the Liberator crest unchecked. Skipping that suggestion left the crest slot empty while the player's other values came through.
+
 This is one development example. It does not measure accuracy on independent photos or camera performance on an iPhone. The photo is excluded from the repository. [Browser checks](../qa/layout.cjs) generate a synthetic inventory, try a blank image, check the review and request destinations, then verify the import and undo. [Unit tests](../test/scan.test.js) check the reference catalogue, geometry and ambiguous matches.
+
+## Similar item icons
+
+The [optional icon experiment](../qa/scan-icons.cjs) tests all 267 catalogue images at known coordinates. It changes size, brightness, rotation, crop alignment and JPEG quality. This isolates confusion between icons. It uses the same art as the references and bypasses row detection, so it cannot estimate real-world accuracy. With local item images in `PRED_MEDIA` as described below, run `node qa/scan-icons.cjs` to repeat it.
+
+Selected Chromium results for the 28 Tier 3 items tagged for marksmen follow. Each was compared against the full catalogue, including components and crests.
+
+| Crop | Tilt | Offset per axis | Brightness | JPEG quality | Correct first choice | Correct and checked |
+|---|---|---|---|---|---|---|
+| 44 px | 2° | 1 px | 85% | 77% | 28 | 27 |
+| 28 px | 4° | 1 px | 75% | 70% | 24 | 12 |
+| 24 px | 6° | 2 px | 70% | 65% | 14 | 0 |
+
+During development a 24 px Spirit Locket crop was mistaken for Resolution. The review now leaves inventory slots below 28 px unchecked and requires a stronger match below 36 px. These sizes apply after the photo has been reduced to at most 1600 px on its longest side. If many items need review, move closer.
 
 ## Rebuild the references
 

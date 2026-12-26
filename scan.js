@@ -1,4 +1,4 @@
-import { sampler, unpack, identify } from './signatures.js'
+import { sampler, unpack, identify, identifySlot } from './signatures.js'
 
 // Each inventory has dark square interiors separated by lighter borders.
 // Try several brightness levels to tolerate glare and translucent backgrounds.
@@ -141,7 +141,7 @@ export function scan(canvas, catalog) {
       ...row,
       hero: identify(read, canvas, row.hero, heroes),
       eternal: identify(read, canvas, row.eternal, eternals),
-      slots: row.slots.map((slot) => identify(read, canvas, slot, items)),
+      slots: row.slots.map((slot) => identifySlot(read, canvas, slot, items)),
     }))
     .filter((row) => row.hero.accepted)
 }

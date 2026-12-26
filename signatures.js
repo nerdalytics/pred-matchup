@@ -46,7 +46,7 @@ function correlate(a, b) {
 }
 export function identify(read, source, box, pool) {
   const query = read(source, box)
-  if (query.rms < 15) return { ...box, empty: true, accepted: false, candidates: [] }
+  if (query.rms < 10) return { ...box, empty: true, accepted: false, candidates: [] }
   const scales = [1, 0.74, 0.87, 1.05]
   const samples = scales.map((zoom) => (zoom === 1 ? query : read(source, box, zoom)))
   const candidates = pool
@@ -72,6 +72,7 @@ export function identify(read, source, box, pool) {
   }
   const { id, score } = candidates[0]
   const margin = score - candidates[1].score
+  if (score < 0.5) return { ...box, accepted: false, candidates: [] }
   const accepted = score >= 0.65 && margin >= 0.08
   return {
     ...box,
@@ -82,4 +83,13 @@ export function identify(read, source, box, pool) {
     accepted,
     empty: false,
   }
+}
+
+// A two-pixel shift can move a small sword onto the wrong outline. Keep
+// tiny inventory icons for manual review and ask for a wider lead on small ones.
+export function identifySlot(read, source, box, pool) {
+  const match = identify(read, source, box, pool)
+  const size = Math.min(box.w, box.h)
+  if (size < 28 || (size < 36 && (match.score < 0.76 || match.margin < 0.12))) match.accepted = false
+  return match
 }

@@ -5,7 +5,7 @@ import items from '../data/items.json' with { type: 'json' }
 import heroes from '../data/heroes.json' with { type: 'json' }
 import eternals from '../data/eternals.json' with { type: 'json' }
 import { scan, findRows, squareCandidates } from '../scan.js'
-import { identify, unpack, pack, sampler } from '../signatures.js'
+import { identify, identifySlot, unpack, pack, sampler } from '../signatures.js'
 
 test('all catalog entries, including components and crests, have normalized scan signatures', () => {
   for (const [key, all] of Object.entries({ heroes, eternals, items })) {
@@ -75,6 +75,14 @@ test('separate a confident match from empty, tied and unrelated crops', () => {
   assert.ok(same.accepted)
   assert.equal(same.id, patch.id)
   assert.equal(same.candidates.length, 3)
+  const tiny = identifySlot(read, null, box, pool)
+  assert.equal(tiny.id, patch.id)
+  assert.equal(tiny.accepted, false)
+  const small = { ...box, w: 32, h: 32 }
+  assert.ok(identifySlot(read, null, small, pool).accepted)
+  const close = [patch, { id: 'similar', data: patch.data.map((v) => v * 0.9) }]
+  assert.equal(identifySlot(read, null, small, close).accepted, false)
+  assert.equal(identifySlot(read, null, { ...box, w: 44, h: 44 }, close).accepted, true)
   assert.ok(identify(() => ({ rms: 8 }), null, box, pool).empty)
   const tied = identify(read, null, box, [patch, { ...patch, id: 'similar' }])
   assert.equal(tied.margin, 0)

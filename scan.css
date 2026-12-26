@@ -11,7 +11,8 @@
   width:100%;
   max-width:3.85rem;
 }
-dialog.wide[open]:has(.photo-scan) {height:auto;max-height:93dvh;width:min(97vw,40rem)}
+dialog.wide[open]:has(.photo-scan) {height:min(93dvh,52rem);max-height:93dvh;width:min(97vw,40rem)}
+dialog.wide[open]:has(.scan-intro) {height:fit-content;width:min(96vw,29rem)}
 .photo-scan {display:flex;flex-direction:column;min-height:0}
 .scan-intro,.scan-scroll {padding:clamp(.65rem,3vw,1.3rem); overflow-y:auto}
 .photo-scan p,.scan-intro,.scan-apply [role=status] {color:#b9c9dc;line-height:1.45;font-size:.88rem}

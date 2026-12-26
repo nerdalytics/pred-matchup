@@ -1,4 +1,6 @@
 import { lanes } from './lanes.js'
+import { conflicts } from './match.js'
+import { availableLane, canEvolve } from './scan-match.js'
 
 // Use the fixed row order only when one complete team establishes the grid.
 // Align partial opponents by height so a missing row never shifts later roles.
@@ -63,11 +65,115 @@ export function scanOptions(db, row, lane, level) {
   if (entry?.tier === 'crest') add('crest', entry.id, entry.name, crest, crest.accepted)
   const eternal = db.eternals.get(row.eternal.id)
   if (eternal) add('eternal', eternal.id, eternal.name, row.eternal, row.eternal.accepted)
+  const found = { hero: row.hero.id, items: [] }
+  let inventoryComplete = row.inventoryComplete === true && items.length === 6
   for (const slot of items) {
+    if (slot.empty) continue
     const item = db.items.get(slot.id)
-    if (item && db.recipes[item.id]?.tier === 3) add('item', item.id, item.name, slot, slot.accepted)
+    const tier = db.recipes[slot.id]?.tier
+    // Unknowns, evolved items without a recipe and double reads of one
+    // finished item make the list unsafe to use as evidence of a sale.
+    if (!item || !tier || conflicts(db, found, item)) {
+      inventoryComplete = false
+      continue
+    }
+    if (!slot.accepted) inventoryComplete = false
+    if (tier === 3) {
+      add('item', item.id, item.name, slot, slot.accepted)
+      found.items.push(item.id)
+    }
   }
-  return { side: row.side, hero: row.hero.id, enabled: row.hero.accepted, box: row.hero, fields }
+  return {
+    side: row.side,
+    hero: row.hero.id,
+    enabled: row.hero.accepted,
+    box: row.hero,
+    fields,
+    inventoryComplete,
+  }
+}
+
+// Compare the entire observation before a review checkbox can hide a value.
+// The scoreboard can reorder purchases or interleave them with components.
+function purchases(db, p, observed, complete) {
+  const absent = p.items.filter((id) => db.recipes[id]?.tier === 3 && !observed.some((f) => f.id === id))
+  const incoming = observed.filter((f) => !p.items.includes(f.id))
+  const retained = { ...p, items: p.items.filter((id) => !absent.includes(id)) }
+  const held =
+    absent.length > 0 && (!complete || incoming.some((f) => conflicts(db, retained, db.items.get(f.id))))
+  const missing = held ? [] : absent
+  const changes = []
+  const additions = []
+  function exchange(field, i) {
+    const [from] = missing.splice(i, 1)
+    const label = `${db.items.get(from).name} → ${field.label}`
+    changes.push({ ...field, from, label })
+  }
+  // Pair mutually exclusive purchases first, e.g. one cursed item for another.
+  for (const field of incoming) {
+    const item = db.items.get(field.id)
+    if (!conflicts(db, p, item)) additions.push(field)
+    else {
+      const i = missing.findIndex((id) => !conflicts(db, p, item, p.items.indexOf(id)))
+      if (i !== -1) exchange(field, i)
+    }
+  }
+  for (const field of additions) {
+    if (missing.length) exchange(field, 0)
+    else if (p.items.includes('')) changes.push({ ...field, label: `+ ${field.label}` })
+  }
+  for (const from of missing)
+    changes.push({ key: 'item', id: '', from, label: `Sold ${db.items.get(from).name}`, selected: true })
+  return { changes, held }
+}
+
+// Only the hero and side are stable across photos. Never match by row number
+// or use a missing row as an instruction to clear a player.
+export function reviewChanges(db, match, observations) {
+  const rows = []
+  let held = 0
+  const ambiguous = new Set()
+  for (const [index, row] of observations.entries()) {
+    if (!db.heroes.has(row.hero)) continue
+    if (
+      observations.some(
+        (r, i) => i !== index && r.hero === row.hero && (r.side === row.side || match.mode === 'Ranked'),
+      )
+    ) {
+      ambiguous.add(`${row.side}:${row.hero}`)
+      continue
+    }
+    const seat = match.players.findIndex((p, i) => p.hero === row.hero && Math.floor(i / 5) === row.side)
+    if (seat < 0) {
+      rows.push(row)
+      continue
+    }
+    const p = match.players[seat]
+    const fields = []
+    let complete = row.inventoryComplete
+    for (const f of row.fields) {
+      if (f.key === 'lane' && seat !== 0 && !p.role && availableLane(match, seat, f.id)) fields.push(f)
+      if (f.key === 'level') {
+        if (f.id > p.level) fields.push({ ...f, label: `Lv. ${p.level} → ${f.id}` })
+        if (f.id < p.level) complete = false
+      }
+      if (f.key === 'eternal' && !p.eternal) fields.push(f)
+      if (f.key === 'crest' && canEvolve(db, p.crest, f.id)) {
+        const label = p.crest ? `${db.items.get(p.crest).name} → ${f.label}` : f.label
+        fields.push({ ...f, label })
+      }
+    }
+    const diff = purchases(
+      db,
+      p,
+      row.fields.filter((f) => f.key === 'item'),
+      complete,
+    )
+    if (diff.held) held++
+    fields.push(...diff.changes)
+    if (fields.length) rows.push({ ...row, fields })
+  }
+  return { rows, held, ambiguous: ambiguous.size }
 }
 
 export function selection(rows) {
@@ -77,7 +183,10 @@ export function selection(rows) {
       const row = { side, hero, items: [] }
       for (const field of fields) {
         if (!field.selected) continue
-        if (field.key === 'item') row.items.push(field.id)
+        if (field.from) {
+          row.trades ??= []
+          row.trades.push({ from: field.from, to: field.id })
+        } else if (field.key === 'item') row.items.push(field.id)
         else row[field.key] = field.id
       }
       return row

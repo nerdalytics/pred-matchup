@@ -1,4 +1,5 @@
 import { lanes, laneSeats } from './lanes.js'
+import { prune } from './loadout.js'
 import { blocked, conflicts, player } from './match.js'
 import { maxLevel } from './stats.js'
 
@@ -22,6 +23,40 @@ function seatFor(db, m, row, own) {
   return free.includes(preferred) ? preferred : free[0]
 }
 
+export function availableLane(m, seat, role) {
+  return (
+    lanes.includes(role) &&
+    !m.players.some(
+      (other, i) =>
+        i !== seat && Math.floor(i / 5) === Math.floor(seat / 5) && (i === 0 ? m.role : other.role) === role,
+    )
+  )
+}
+
+// A scan can miss the middle stage. A final choice is permanent.
+export function canEvolve(db, from, to) {
+  if (db.items.get(to)?.tier !== 'crest') return false
+  if (!from) return true
+  return db.crestPaths.some(
+    (path) =>
+      (from === path.start && to === path.middle) ||
+      ((from === path.start || from === path.middle) && path.finals.includes(to)),
+  )
+}
+
+// Each checked exchange is one operation. Never free the old slot before
+// verifying the incoming purchase, even if the build already has six items.
+function trade(db, p, { from, to }) {
+  const slot = p.items.indexOf(from)
+  if (slot < 0 || db.recipes[from]?.tier !== 3 || from === to) return false
+  if (to !== '') {
+    const item = db.items.get(to)
+    if (!item || db.recipes[to]?.tier !== 3 || conflicts(db, p, item, slot)) return false
+  }
+  p.items[slot] = to
+  return true
+}
+
 function applyRow(db, m, seat, row, skip) {
   const p = m.players[seat]
   const fresh = !p.hero
@@ -29,11 +64,7 @@ function applyRow(db, m, seat, row, skip) {
   p.hero = row.hero
   const role = seat === 0 ? m.role : p.role
   if (row.lane && row.lane !== role) {
-    const taken = m.players.some(
-      (other, n) =>
-        n !== seat && Math.floor(n / 5) === row.side && (n === 0 ? m.role : other.role) === row.lane,
-    )
-    if (!lanes.includes(row.lane) || taken || (role && !fresh)) skip('Lane unavailable')
+    if (!availableLane(m, seat, row.lane) || (role && !fresh)) skip('Lane unavailable')
     else {
       if (seat === 0) m.role = row.lane
       else p.role = row.lane
@@ -50,12 +81,16 @@ function applyRow(db, m, seat, row, skip) {
   for (const key of ['crest', 'eternal']) {
     const id = row[key]
     if (!id || id === p[key]) continue
-    const valid = key === 'crest' ? db.items.get(id)?.tier === 'crest' : db.eternals.has(id)
-    if (!valid || p[key]) skip(key === 'crest' ? 'Crest skipped' : 'Eternal skipped')
+    const valid = key === 'crest' ? canEvolve(db, p.crest, id) : !p.eternal && db.eternals.has(id)
+    if (!valid) skip(key === 'crest' ? 'Crest skipped' : 'Eternal skipped')
     else {
       p[key] = id
       changed = true
     }
+  }
+  for (const change of row.trades ?? []) {
+    if (trade(db, p, change)) changed = true
+    else skip('Kept existing item')
   }
   for (const id of new Set(row.items ?? [])) {
     if (!id || p.items.includes(id)) continue
@@ -69,6 +104,7 @@ function applyRow(db, m, seat, row, skip) {
       changed = true
     }
   }
+  if (changed && (row.crest || row.trades?.length)) prune(db, p)
   return changed
 }
 

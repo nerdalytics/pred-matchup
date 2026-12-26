@@ -1,7 +1,7 @@
 import { icon } from './icons.js'
 import { readLevel } from './levels.js'
 import { scan } from './scan.js'
-import { highlighted, scanLanes, scanOptions, selection } from './scan-input.js'
+import { highlighted, reviewChanges, scanLanes, scanOptions, selection } from './scan-input.js'
 import { scanPlan } from './scan-match.js'
 import { esc, selected } from './ui.js'
 
@@ -34,6 +34,12 @@ function crop(canvas, source, box) {
   canvas.getContext('2d').drawImage(source, box.x - box.w / 2, box.y - box.h / 2, box.w, box.h, 0, 0, 72, 72)
 }
 
+function reviewField(field, i) {
+  const style = !field.id ? 'sale' : field.box && !field.box.accepted ? 'uncertain' : ''
+  return `<button data-field="${i}" ${selected(field.selected)} class="${style}">
+    ${field.box ? '<canvas aria-hidden="true"></canvas>' : ''}<span>${esc(field.label)}</span></button>`
+}
+
 function reviewRow(db, row, index, canChoose) {
   const label = esc(db.heroes.get(row.hero).name)
   return `<section class="scan-row ${row.side ? 'enemy' : 'allies'}" data-scan-row="${index}">
@@ -41,23 +47,34 @@ function reviewRow(db, row, index, canChoose) {
       <button data-include ${selected(row.enabled)}><canvas aria-hidden="true"></canvas>${label}</button>
       ${row.side ? '' : `<button data-self aria-label="Playing as ${label}" ${canChoose ? '' : 'disabled'}></button>`}
     </div>
-    <div class="scan-fields">${row.fields
-      .map(
-        (field, i) =>
-          `<button data-field="${i}" ${selected(field.selected)} ${field.box && !field.box.accepted ? 'class="uncertain"' : ''}>
-        ${field.box ? '<canvas aria-hidden="true"></canvas>' : ''}${esc(field.label)}</button>`,
-      )
-      .join('')}</div>
+    <div class="scan-fields">${row.fields.map(reviewField).join('')}</div>
   </section>`
 }
 
 function review(root, db, match, canvas, hits, apply) {
   const lanes = scanLanes(hits)
-  const rows = hits
+  const observations = hits
     .map((row, i) => scanOptions(db, row, lanes[i], readLevel(canvas, row.level)?.level))
     .filter((row) => db.heroes.has(row.hero))
-  if (!rows.length) return false
+  if (!observations.length) return false
+  const { rows, held, ambiguous } = reviewChanges(db, match, observations)
+  const read = `${observations.length} of 10 rows read`
+  const notices = [
+    held ? 'Kept items where a sale was unclear.' : '',
+    ambiguous ? 'Skipped duplicate portraits.' : '',
+    observations.length < 10 ? 'Unreadable rows stay unchanged.' : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+  if (!rows.length) {
+    root.innerHTML = `<section class="scan-intro"><small>${read}</small>
+      <h3>No changes</h3><p>${notices || 'Your scoreboard is up to date.'}</p>
+      <div class="scan-files"><button class="link" data-retry>Retake</button>
+      <button class="primary" data-do="close">Done</button></div></section>`
+    return true
+  }
   const mine = match.players[0].hero
+  const hasSuggestions = rows.some((row) => row.fields.some((field) => !field.selected))
   const highlightedRows = hits.filter((r) => r.hero.accepted && highlighted(canvas, r))
   let selfId = mine || (highlightedRows.length === 1 ? highlightedRows[0].hero.id : '')
   const teams = rows
@@ -67,7 +84,7 @@ function review(root, db, match, canvas, hits, apply) {
     )
     .join('')
   root.innerHTML = `<div class="scan-scroll">
-    <p><strong>${rows.length} of 10 rows found · Tier 3 only</strong><br>Tap a hero or value to skip it. Tap a yellow suggestion to include it.</p>
+    <p><strong>${read} · ${match.players.some((p) => p.hero) ? 'Changes only' : 'Tier 3 only'}</strong><br>Tap a hero or value to skip it.${hasSuggestions ? ' Tap a yellow suggestion to include it.' : ''}</p>
     ${teams}
   </div>
   <div class="scan-apply"><button data-uncertain hidden></button><div role="status"></div>
@@ -102,14 +119,13 @@ function review(root, db, match, canvas, hits, apply) {
     })
     plan = scanPlan(db, match, selection(rows), selfId)
     const count = plan.applied.length
-    submit.textContent = count ? `Update ${count} ${count === 1 ? 'hero' : 'heroes'}` : 'No changes'
+    submit.textContent = count ? `Update ${count} ${count === 1 ? 'hero' : 'heroes'}` : 'No changes selected'
     submit.disabled = !count
     const pending = root.querySelectorAll('.uncertain[aria-pressed=false]:enabled').length
     uncertain.hidden = !pending
     uncertain.textContent = `Review ${pending} unchecked ${pending === 1 ? 'suggestion' : 'suggestions'} ↑`
     note.textContent = !selfId && rows.some((r) => !r.side) ? 'Tap “Set as me” beside your hero. ' : ''
-    if (plan.skipped.length) note.textContent += plan.skipped.join(' · ')
-    else note.textContent += 'Existing purchases stay equipped.'
+    note.textContent += plan.skipped.length ? plan.skipped.join(' · ') : notices
   }
   root.onclick = (event) => {
     const button = event.target.closest('button')
@@ -165,7 +181,7 @@ export function scanDialog(dialog, open, db, match, apply) {
       <p>Hold your phone sideways and face the screen straight on. Close any tooltips first.</p>
       ${message ? `<p role="alert">${message}</p>` : ''}
       ${files}
-      <p>Review heroes, levels, crests, Eternals and Tier 3 items before applying. Roles follow the five scoreboard rows. Your photo stays in this browser.</p>
+      <p>${match.players.some((p) => p.hero) ? 'Only changes will appear for review. Keep all six item slots visible to detect sales.' : 'Review heroes, levels, crests, Eternals and Tier 3 items before applying. Roles follow the five scoreboard rows.'} Your photo stays in this browser.</p>
     </section>`
   }
   root.addEventListener('click', (event) => {

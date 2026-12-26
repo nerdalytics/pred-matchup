@@ -1,5 +1,37 @@
 import { sampler, unpack, identify, identifySlot } from './signatures.js'
 
+function fullyVisible({ x, y, w, h }, width, height) {
+  return x - w / 2 >= 3 && x + w / 2 <= width - 3 && y - h / 2 >= 3 && y + h / 2 <= height - 3
+}
+
+// A flat crop could be a tooltip. Only an observed square with a dark,
+// neutral interior and a brighter rim on all four sides can confirm a sale.
+function emptyFrame(pixels, gray, width, { x, y, w, h }) {
+  if (Math.min(w, h) < 28) return false
+  const at = (u, v) => Math.floor(x + u) + Math.floor(y + v) * width
+  const threshold = Math.max(65, gray[at(0, 0)] + 30)
+  for (let i = -2; i <= 2; i++) {
+    const u = (i * w) / 7
+    const v = (i * h) / 7
+    for (let j = -2; j <= 2; j++) {
+      const p = 4 * at(u, (j * h) / 7)
+      const high = Math.max(pixels[p], pixels[p + 1], pixels[p + 2])
+      if (high > 65 || high - Math.min(pixels[p], pixels[p + 1], pixels[p + 2]) > 32) return false
+    }
+    // The detected bounding box can be a couple of pixels off the rim.
+    for (const sign of [-1, 1]) {
+      let horizontal = false
+      let vertical = false
+      for (let d = -2; d <= 2; d++) {
+        horizontal ||= gray[at(u, sign * (h / 2 + d))] > threshold
+        vertical ||= gray[at(sign * (w / 2 + d), v)] > threshold
+      }
+      if (!horizontal || !vertical) return false
+    }
+  }
+  return true
+}
+
 // Each inventory has dark square interiors separated by lighter borders.
 // Try several brightness levels to tolerate glare and translucent backgrounds.
 // Reuse the same queue and mask for all four-connected flood fills.
@@ -63,8 +95,11 @@ export function squareCandidates(canvas) {
       const x = (minX + maxX + 1) / 2,
         y = (minY + maxY + 1) / 2
       if (boxes.length >= 512) return []
-      if (!boxes.some((b) => Math.hypot(x - b.x, y - b.y) < width * 0.1))
-        boxes.push({ x, y, w: width, h: height })
+      if (!boxes.some((b) => Math.hypot(x - b.x, y - b.y) < width * 0.1)) {
+        const box = { x, y, w: width, h: height }
+        box.emptyFrame = fullyVisible(box, w, h) && emptyFrame(pixels, gray, w, box)
+        boxes.push(box)
+      }
     }
   }
   return boxes
@@ -137,11 +172,22 @@ export function scan(canvas, catalog) {
     items = unpack(catalog.items)
   const read = sampler()
   return rows
-    .map((row) => ({
-      ...row,
-      hero: identify(read, canvas, row.hero, heroes),
-      eternal: identify(read, canvas, row.eternal, eternals),
-      slots: row.slots.map((slot) => identifySlot(read, canvas, slot, items)),
-    }))
+    .map((row) => {
+      const slots = row.slots.map((slot) => identifySlot(read, canvas, slot, items))
+      // The first slot holds the crest. Missing borders can be interpolated
+      // to recognize an icon, but interpolated slots have no emptyFrame.
+      const inventoryComplete = slots
+        .slice(1)
+        .every((slot) =>
+          slot.empty ? slot.emptyFrame : slot.accepted && fullyVisible(slot, canvas.width, canvas.height),
+        )
+      return {
+        ...row,
+        hero: identify(read, canvas, row.hero, heroes),
+        eternal: identify(read, canvas, row.eternal, eternals),
+        slots,
+        inventoryComplete,
+      }
+    })
     .filter((row) => row.hero.accepted)
 }

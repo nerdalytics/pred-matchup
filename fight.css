@@ -48,4 +48,3 @@
 .draft-effect .scope.timed { color:#84e2cf; background:#163638 }
 
 .fight[aria-busy] [data-fight-summary], .fight[aria-busy] [data-completeness] { visibility:hidden }
-.fight [data-team-odds], .fight [data-duel-odds] { display:block; min-height:2.55em }

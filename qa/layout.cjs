@@ -479,6 +479,12 @@ test('ranked counters, crest evolution and fight settings survive reload and sha
   await marksman.locator('[data-value=liberator]').click()
   assert.match(await page.locator('[data-slot=crest]').innerText(),/Liberator/i)
   await page.locator('[data-seat="5"]').click()
+  // Only game roles and the explicit unknown choice may reach match state.
+  await page.locator('[data-score-role]').evaluate(control=>{
+    control.value='Unlisted role'
+    control.dispatchEvent(new Event('change',{bubbles:true}))
+  })
+  assert.equal(await page.locator('[data-score-role]').getAttribute('value'),'')
   await page.getByRole('button',{name:'Scoreboard role',exact:true}).click()
   await page.locator('dialog.choice-sheet[open] [data-option=Jungle]').click()
   assert.match(await page.locator('[data-seat="5"]').innerText(),/Jungle/i)

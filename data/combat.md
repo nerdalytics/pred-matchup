@@ -1,6 +1,6 @@
 # Reading a fight estimate
 
-A result of 65% means the selected side earned 78 points across 120 simulated fights, including half points for ties. It says nothing about how often that side wins a live match. No results from player matches were used to fit or calibrate this model. Even 100% only describes this set of trials.
+A side that earns 78 points across 120 simulated fights gets 65%. Ties are worth half a point and percentages are rounded. It says nothing about how often that side wins a live match. No results from player matches were used to fit or calibrate this model. Even 100% only describes this set of trials.
 
 The [simulation](../fight.js) runs a five-on-five fight and a separate duel for each trial. The default time limit is 20 seconds. At the end, the side with more survivors wins. If the count is equal, compare the sums of each survivor's remaining health divided by their own maximum. Equal sums split the point. **Average combat results** shows how many fights ended in elimination, how much health was lost or restored and which actions fired. Changing the time limit can change the winner.
 

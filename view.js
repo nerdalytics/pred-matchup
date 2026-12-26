@@ -50,7 +50,7 @@ function team(db, m, side) {
       ${game ? selected(n === m.active) : ''}>
       ${hero ? art(hero) : icon('plus', 25)}
       ${hero || !n || game ? `<span class="seat-name">${esc(hero?.name || who)}</span>` : ''}
-      ${game && role ? `<small class="seat-role">${role}</small>` : ''}
+      ${game && role ? `<small class="seat-role">${esc(role)}</small>` : ''}
       ${game ? `<span class="dots" aria-hidden="true">${p.items.map(x => `<i class="${x ? 'yes' : ''}"></i>`).join('')}</span>` : ''}
     </button>`
     if (game) return slot

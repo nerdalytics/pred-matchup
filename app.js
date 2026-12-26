@@ -5,7 +5,7 @@ import './choice-sheet.js'
 import {assembly} from './recipes.js'
 import {against} from './targets.js'
 import {changeChoice,prune} from './loadout.js'
-import {catalog, newMatch, restore, mirrors, player, owner, selectedSeat, conflicts} from './match.js'
+import {catalog, newMatch, restore, roles, mirrors, player, owner, selectedSeat, conflicts} from './match.js'
 import {render, picker, results, dialogHead, details} from './view.js'
 import {abilityChanges} from './ability-view.js'
 import {showHistory} from './history.js'
@@ -164,7 +164,7 @@ function chooseHero(seat, id) {
     confirmChange('Clear this build?', 'Changing this hero will remove their draft choices, crest, stacks and items.', 'replace', 'Clear build')
     return
   }
-  if (p.hero && p.hero !== id) match.players[seat] = player(id)
+  if (p.hero && p.hero !== id) match.players[seat] = {...player(id), role:id ? p.role : ''}
   else p.hero = id
   finishPick(seat,id)
 }
@@ -279,7 +279,7 @@ function action(name) {
       return window.scrollTo(0, 0)
     }
     case 'replace':
-      match.players[target.seat] = player(target.id)
+      match.players[target.seat] = {...player(target.id), role:target.id ? match.players[target.seat].role : ''}
       return finishPick(target.seat,target.id)
     case 'switch': return changeMode(target.mode)
   }
@@ -322,8 +322,13 @@ app.addEventListener('change', event => {
     return
   }
   if(node.dataset.scoreRole!=null) {
-    if (match.active===0) match.role=node.value
-    else match.players[match.active].role=node.value
+    const role = roles.find(option => option === node.value)
+    if (role) {
+      if (match.active === 0) match.role = role
+      else match.players[match.active].role = role
+    } else if (match.active !== 0 && node.value === '') {
+      match.players[match.active].role = ''
+    }
     return refreshBuild('[data-score-role]')
   }
   if (event.target.dataset.shop) {
@@ -398,8 +403,10 @@ app.addEventListener('click', event => {
     return update('',`[data-first-pick="${data.firstPick}"]`)
   }
   if (data.role) {
-    match.role = data.role
-    return update('', `[data-role="${data.role}"]`)
+    const role = roles.find(option => option === data.role)
+    if (!role) return
+    match.role = role
+    return update('', `[data-role="${role}"]`)
   }
   if (data.pick) return chooseHero(0, data.pick)
   if (data.ban != null) return choose('ban', +data.ban)

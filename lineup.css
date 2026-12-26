@@ -5,28 +5,64 @@
 .lineup-tools { display:flex; flex-wrap:wrap; gap:.3rem; margin:.6rem 0 }
 .lineup-tools button { flex:auto; font-size:.78rem; color:#d5e0ed; padding-inline:.35rem; background:#172639; border:1px solid var(--line) }
 .lineup-tools button:hover { border-color:var(--gold) }
-.lineup-board { display:grid; grid-template-columns:minmax(0,1fr) clamp(2.45rem,18%,10rem) minmax(0,1fr) }
+.lineup-board { --gap:clamp(3.2rem,22%,10rem); --rail:clamp(.94rem,4.7vw,1.55rem); display:grid; position:relative; grid-template-columns:minmax(0,1fr) var(--gap) minmax(0,1fr) }
+.fighter-stack:first-child { padding-left:calc(var(--rail) - .4rem) }
+.fighter-stack:last-child { padding-right:calc(var(--rail) - .4rem) }
 .fighter-stack { --tint:#75dfff; display:grid; grid-template-rows:repeat(5,1fr); min-width:0 }
 .fighter-stack:last-child { --tint:#ff988c }
 .fighter-stack:last-child button { flex-direction:row-reverse; text-align:right }
-.fighter { min-height:3.35rem; margin-block:.16rem; padding:.25rem; justify-content:start; text-align:left; font-size:clamp(.71rem,2.8vw,.89rem); gap:clamp(.22rem,1vw,.55rem); background:#121d2b; color:#a0afc4; border:1px solid var(--line) }
+.fighter { min-height:3.35rem; margin-block:.16rem; padding:.25rem clamp(.1rem,3vw - .5rem,.28rem); justify-content:start; text-align:left; font-size:clamp(.71rem,2.8vw,.89rem); gap:clamp(.22rem,1vw,.55rem); background:#121d2b; color:#a0afc4; border:1px solid var(--line) }
 .fighter[aria-pressed=true] { border-color:var(--tint); background:color-mix(in srgb,var(--tint) 11%,#0b1725); color:white }
 .fighter:is(:hover,:focus-visible) { border-color:var(--gold) }
-.fighter .art,.fighter .unpicked { flex:none; width:clamp(1.4rem,8vw,2.65rem); aspect-ratio:1; border-radius:.4rem }
+.fighter .art,.fighter .unpicked { flex:none; width:clamp(1.05rem,12vw - 1.25rem,2.65rem); aspect-ratio:1; border-radius:.4rem }
 .fighter[aria-pressed=false] .art { filter:grayscale(.8); opacity:.6 }
 .fighter .unpicked { display:grid; place-items:center; color:var(--tint); background:#0003; font-size:1.05rem }
 .fighter-name { min-width:0; flex:1; line-height:1.22; overflow-wrap:anywhere }
 .fighter-name b,.fighter-name span { display:block }
 .fighter-name span { font-size:.9em; margin-top:.15rem }
 .fighter[aria-pressed=true] .fighter-name span { color:var(--tint) }
-.fight-lines { position:relative; background:radial-gradient(ellipse,#40618b25,transparent 72%) }
-.fight-lines svg { position:absolute; inset:0; width:100%; height:100% }
-.fight-lines path { fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
-.from-ally { stroke:#63d5fc }
-.from-enemy { stroke:#ff8c83 }
-.fight .line-legend { line-height:1.35; font-size:.74rem; justify-content:space-evenly; text-align:center }
-.line-legend span:first-child,.our-label { color:var(--blue) }
-.line-legend span:last-child,.their-label { color:var(--red) }
+.fight-lines { background:radial-gradient(ellipse,#40618b25,transparent 72%) }
+.fight-lines svg { position:absolute; top:0; width:var(--rail); height:100%; pointer-events:none }
+.fight-lines .lane-cross { width:var(--gap); left:calc((100% - var(--gap)) / 2) }
+.lane-left { left:-.4rem }
+.lane-right { right:-.4rem }
+.fight-lines .preferred-link path { pointer-events:stroke; cursor:pointer }
+.fight-lines .preferred-link:hover { color:white }
+.aiming .fight-lines .preferred-link path { pointer-events:none }
+.fight-lines path { fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round }
+.from-ally-link { color:#74dcff }
+.from-enemy-link { color:#ff988c }
+.preferred-link { color:var(--gold); stroke-width:2.8 }
+.aid-link { color:#6ee6ac }
+.simulated-link { stroke-width:1.55 }
+.fight-lines .simulated { stroke-dasharray:3.4 4.4 }
+.fight-lines .tip { stroke-width:2.1 }
+.preferred-link .tip { stroke-width:3 }
+.our-label { color:var(--blue) }
+.their-label { color:var(--red) }
+.line-legend { font-size:clamp(.65rem,2.7vw,.76rem); color:#d5e0ed; justify-content:space-evenly; gap:.3rem .6rem; padding:.45rem 0 }
+.line-legend span { display:inline-flex; gap:.26rem; align-items:center }
+.line-legend span::before { content:""; width:1.1em; border-block-start:3px solid var(--gold) }
+.line-legend .sim-key::before { width:13px; border:0; height:2px; background:repeating-linear-gradient(90deg,#85dbfc 0 3px,transparent 3px 5px) }
+.line-legend .aid-key::before { border-color:#6ee6ac; border-radius:50%; height:.55em; transform:translateY(.16em) }
+.fighter-result .aid-result { color:#79e3b4 }
+.aim-guide { position:relative }
+.aim-guide:has([data-drag-label]:not(:empty)) p { visibility:hidden }
+.aim-guide:has(+ [data-board] .helping) span { color:#6ee6ac }
+.aim-guide span { display:flex; align-items:center; position:absolute; inset:0; color:var(--gold); font-size:.8rem; font-weight:700; overflow-wrap:anywhere; pointer-events:none }
+.fighter[data-linkable] { cursor:grab; touch-action:pinch-zoom; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none }
+.fighter > * { pointer-events:none }
+.fighter .art img { -webkit-user-drag:none }
+.lineup-board { --aim:var(--gold) }
+.lineup-board.helping { --aim:#6ee6ac }
+.lineup-board.aiming .fighter { cursor:grabbing }
+.lineup-board.aiming .fight-lines svg { opacity:.28 }
+.fighter:is(.origin,.recipient) { outline:2px solid var(--aim); outline-offset:-2px; color:white; background:color-mix(in srgb,var(--aim) 17%,#0b1725) }
+.fighter.blocked { outline:2px dashed var(--red); outline-offset:-2px }
+.drag-trace { display:none; position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; z-index:1 }
+.aiming .drag-trace { display:block }
+.drag-trace path { fill:none; stroke:var(--aim); stroke-width:3; stroke-linecap:round }
+.drag-trace circle { fill:var(--aim); stroke:#091520; stroke-width:1.5 }
 .plan-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr)); gap:.55rem }
 .plan-controls small { display:block; margin-bottom:.22rem }
 .plans .sim-slider:has(:disabled) { opacity:.64 }

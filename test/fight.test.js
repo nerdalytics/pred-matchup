@@ -2,11 +2,11 @@ import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { attackInterval, basic, cast, crest, heal, pulses, timedChoice, upkeep } from '../combat-effects.js'
-import { canDelay, changeGroup, normalizeGroup, seats } from '../lineup.js'
-import { decodeMatch, encodeMatch } from '../share.js'
-import { simulate, skirmish } from '../fight.js'
+import { createSimulator, simulate, skirmish } from '../fight.js'
 import { assumedLevel, basicHit, duelSeats, hitValue, profileFor, sampleTeams } from '../fight-profile.js'
+import { canDelay, changeGroup, normalizeGroup, seats } from '../lineup.js'
 import { catalog, fightSettings, newMatch, player } from '../match.js'
+import { decodeMatch, encodeMatch } from '../share.js'
 
 const data = (name) => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url)))
 const db = catalog(
@@ -635,6 +635,7 @@ test('a late gank respects targets and cannot rescue a team after a wipe', () =>
     survived: 0,
     damage: 0,
     healing: 0,
+    aid: [],
     target: -1,
     disabled: 0,
     interrupted: 0,
@@ -649,10 +650,75 @@ test('a late gank respects targets and cannot rescue a team after a wipe', () =>
   assert.equal(wiped.fighters.at(-1).joined, 0)
 })
 
+test('a separate aid preference affects only the selected fight and uses mean amounts per teammate', () => {
+  const m = assembledMatch()
+  const plans = { 1: { aid: 0, target: 5, style: 'pressure' }, 3: { at: 5 } }
+  m.fight.seconds = 5
+  m.fight.group = { seats: [0, 1, 2, 3, 5], plans }
+  m.players[0].hp = 60
+  m.players[2].hp = 25
+  m.players[1].crest = 'sanctification'
+  m.players[1].hp = 70
+  const { duel: selected, team } = simulate(db, m, 8)
+  const giver = selected.fighters[1]
+  assert.equal(giver.target, 5)
+  assert.deepEqual(
+    giver.aid.map((link) => link.seat),
+    [0, 2],
+  )
+  assert.ok(giver.aid[0].healing > 0)
+  assert.equal(giver.aid[1].healing, 0)
+  const shield = 150 + 0.08 * profileFor(db, m.players[1]).stats.health
+  for (const link of giver.aid) assert.ok(Math.abs(link.shielding - shield) < 1e-8)
+  assert.ok(selected.fighters.every((f) => f.seat === 1 || f.aid.length === 0))
+  delete plans[1].aid
+  const auto = simulate(db, m, 8)
+  assert.deepEqual(auto.team, team)
+  assert.equal(auto.duel.fighters[1].aid[0].healing, 0)
+})
+
 test('jump pads are one-use retreats below 40% health', () => {
   const settings = fightSettings({ terrain: 'pads', seconds: 5, sides: [{ blink: 'off' }] })
   const retreat = skirmish([build('steel', { hp: 35 }), build('murdock')], settings, 483)
   assert.equal(retreat.ours.pads, 1)
   assert.equal(retreat.ours.blinks, 0)
   assert.equal(skirmish(duel, { ...settings, terrain: 'open' }, 483).ours.pads, 0)
+})
+
+test('retargeting refreshes the selected fight and reuses only an unchanged 5v5 baseline', () => {
+  const m = assembledMatch()
+  const run = createSimulator(db, 3)
+  m.fight.group = normalizeGroup({ seats: [0, 1, 5, 6], plans: { 0: { target: 5 } } })
+  const initial = run(m)
+  assert.deepEqual(initial, simulate(db, m, 3))
+  m.fight.group.plans[0].target = 6
+  m.fight.group.plans[1] = { aid: 0 }
+  const changed = run(m)
+  assert.equal(changed.team, initial.team)
+  assert.notDeepEqual(initial.duel, changed.duel)
+  assert.deepEqual(changed, simulate(db, m, 3))
+  let previous = changed.team
+  for (const update of [
+    () => {
+      m.players[0].items[0] = 'vanquisher'
+    },
+    () => {
+      m.fight.seconds = 5
+    },
+    () => {
+      m.fight.sides[1].aim = 40
+    },
+    () => {
+      m.fight.objectives = { prime: 'us' }
+    },
+    () => {
+      m.role = 'Support'
+    },
+  ]) {
+    update()
+    const result = run(m)
+    assert.notEqual(result.team, previous)
+    assert.deepEqual(result, simulate(db, m, 3))
+    previous = result.team
+  }
 })

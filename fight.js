@@ -1,6 +1,6 @@
 import { canChain, trackControl } from './cc.js'
-import { profileFor, sampleTeams, duelSeats } from './fight-profile.js'
-import { attackInterval, basic, cast, crest, pulses, upkeep } from './combat-effects.js'
+import { attackInterval, basic, cast, crest, preferredRecipient, pulses, upkeep } from './combat-effects.js'
+import { duelSeats, profileFor, sampleTeams } from './fight-profile.js'
 
 // Eighth-second ticks allow a separate chance to hit for every Eden round.
 // The seed makes sharing and comparing small changes reproducible.
@@ -21,6 +21,7 @@ function combatant(profile, index, side, settings, rng, plan = {}) {
     arrival: plan.at ?? 0,
     style: plan.style ?? 'auto',
     focus: plan.target,
+    aidFocus: plan.aid,
     targets: Array(10).fill(0),
     pad: false,
     side,
@@ -127,7 +128,7 @@ function move(a, b, t, terrain) {
   else if (!a.melee && gap(a, b) < 0.6 * a.range) a.x -= direction * pace * 0.45
 }
 
-function canCast(a, spell, b, t, distance) {
+function canCast(a, spell, b, t, distance, team) {
   if (
     (a.cd[spell.slot] ?? 0) > t ||
     ((a.debuff.ground || a.rootUntil > t) && spell.type === 'MOBILITY') ||
@@ -137,7 +138,14 @@ function canCast(a, spell, b, t, distance) {
   if (a.p.hero === 'eden' && spell.slot === 'ultimate') {
     if (a.heat < 300) return false
   } else if (a.mana < spell.cost && a.stats.mana) return false
-  if (spell.type === 'HEALING' && a.p.hero !== 'maco' && !a.support && a.hp > 0.9 * a.max) return false
+  if (
+    spell.type === 'HEALING' &&
+    a.p.hero !== 'maco' &&
+    !a.support &&
+    a.hp > 0.9 * a.max &&
+    !preferredRecipient(a, team, spell)
+  )
+    return false
   if (a.p.hero === 'grux' && spell.slot === 'alternative' && a.hp === a.max && t < 1) return false
   return distance <= (spell.type === 'MOBILITY' ? 900 : a.melee ? 550 : Math.max(a.range, 1200)) && b.hp > 0
 }
@@ -167,7 +175,7 @@ function act(a, team, enemies, t, rng, fight) {
   if (t >= a.castReady && t >= a.silenceUntil) {
     const hurt = a.support && team.some((ally) => ally.hp > 0 && ally.hp < 0.82 * ally.max)
     const ready = (s) =>
-      canCast(a, s, b, t, distance) &&
+      canCast(a, s, b, t, distance, team) &&
       (a.p.hero !== 'zinx' ||
         s.slot !== 'alternative' ||
         team.some((ally) => ally !== a && ally.hp > 0 && ally.hp < ally.max))
@@ -178,7 +186,6 @@ function act(a, team, enemies, t, rng, fight) {
       (a.style === 'pressure' && a.spells.find((s) => !s.healOnly && ready(s))) ||
       a.spells.find((s) => ready(s) && (hurt || !a.support || !s.healOnly))
     if (spell) {
-      if (!spell.healOnly) a.targets[b.index]++
       cast(a, b, spell, t, rng, accuracy, team, fight.minute, enemies)
       const channel =
         spell.slot !== 'ultimate'
@@ -285,6 +292,7 @@ export function skirmish(profiles, settings, seed, group) {
         longest: a.longestCC ?? 0,
         damage: a.damage,
         healing: a.healing,
+        aid: Object.values(a.given ?? {}),
         targets: a.targets,
       }))
     : undefined
@@ -304,6 +312,7 @@ function fighterMeans(results) {
       healing: 0,
     }
     const counts = Array(10).fill(0)
+    const aid = {}
     for (const trial of results) {
       const f = trial.fighters[i]
       for (const k of ['joined', 'survived', 'disabled', 'interrupted', 'longest', 'damage', 'healing'])
@@ -311,7 +320,13 @@ function fighterMeans(results) {
       f.targets.forEach((v, j) => {
         counts[j] += v
       })
+      for (const link of f.aid) {
+        aid[link.seat] ??= { seat: link.seat, healing: 0, shielding: 0 }
+        aid[link.seat].healing += link.healing / results.length
+        aid[link.seat].shielding += link.shielding / results.length
+      }
     }
+    total.aid = Object.values(aid)
     const most = Math.max(...counts)
     total.target = most ? counts.indexOf(most) : -1
     return total
@@ -331,7 +346,25 @@ function aggregate(results) {
   return { win: pct('score'), eliminated: pct('elimination'), ours: means('ours'), theirs: means('theirs') }
 }
 
+// Only the selected fight changes during a drag. Retain one full-team
+// result in the worker, scoped to this catalogue and number of trials.
+export function createSimulator(db, trials = 120) {
+  let previous, baseline
+  return (match) => {
+    const { players, role, bans, fight } = match
+    const key = JSON.stringify([players, role, bans, { ...fight, group: undefined, expanded: false }])
+    const result = runTrials(db, match, trials, previous === key ? baseline : undefined)
+    previous = key
+    baseline = result.team
+    return result
+  }
+}
+
 export function simulate(db, match, trials = 120) {
+  return runTrials(db, match, trials)
+}
+
+function runTrials(db, match, trials, baseline) {
   const { fight } = match
   const group = fight.group ?? { seats: duelSeats(match), plans: {} }
   const cache = new Map()
@@ -355,8 +388,12 @@ export function simulate(db, match, trials = 120) {
       return cache.get(key)
     })
     const seed = Math.imul(trial + 1, 2654435761) >>> 0
-    team.push(skirmish(profiles, match.fight, seed))
+    if (!baseline) team.push(skirmish(profiles, match.fight, seed))
     duels.push(skirmish(profiles, fight, seed, group))
   }
-  return { team: aggregate(team), duel: { ...aggregate(duels), fighters: fighterMeans(duels) }, trials }
+  return {
+    team: baseline ?? aggregate(team),
+    duel: { ...aggregate(duels), fighters: fighterMeans(duels) },
+    trials,
+  }
 }

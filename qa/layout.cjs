@@ -22,8 +22,8 @@ for (const [file, folder, ext] of [
 
 // Context routes cover module worker requests too. Separate contexts ensure
 // that opening a shared URL cannot silently rely on the sender's local storage.
-async function fixturePage(browser,errors) {
-  const context = await browser.newContext({serviceWorkers:'block'})
+async function fixturePage(browser,errors,options={}) {
+  const context = await browser.newContext({serviceWorkers:'block',...options})
   context.setDefaultTimeout(10000)
   await context.route('**/*', route => {
     const url = route.request().url()
@@ -549,6 +549,11 @@ test('ranked counters, crest evolution and fight settings survive reload and sha
   assert.deepEqual(errors,[])
 })
 
+// Preferred arrows can render immediately. Wait for the worker's result before
+// reading simulated arrows, comparing odds or starting another interaction.
+const readyFight = page => page.locator('.fight:not([aria-busy=true]) [data-duel-odds]')
+  .filter({hasText:/%/}).waitFor({state:'visible', timeout:30000})
+
 test('share a 2v3 with a late jungler, personal kill counters and buff exceptions', async t=>{
   const {encodeMatch}=await import('../share.js')
   const {newMatch,player}=await import('../match.js')
@@ -588,15 +593,14 @@ test('share a 2v3 with a late jungler, personal kill counters and buff exception
   await select('[data-objective=us]',3)
   await select('[data-objective=prime]','them')
   await page.locator('[data-objective=prime-p7]').uncheck()
-  const ready=async p=>p.locator('.fight-lines path').first().waitFor({state:'attached',timeout:30000})
-  await ready(page)
+  await readyFight(page)
   const odds=await page.locator('[data-duel-odds]').innerText()
   assert.match(odds,/%/)
   await page.locator('.fighter-results summary').click()
   assert.equal(await page.locator('.fighter-result').count(),5)
   await select('[data-plan=edit]',1)
   await select('[data-plan=edit]',7)
-  await ready(page)
+  await readyFight(page)
   assert.equal(await page.locator('.fighter-results[open]').count(),1)
   for(const width of [320,390,760,1280]) {
     await page.setViewportSize({width,height:844})
@@ -608,7 +612,7 @@ test('share a 2v3 with a late jungler, personal kill counters and buff exception
   const link=await page.locator('#share-link').inputValue()
   const receiver=await fixturePage(browser,errors)
   await receiver.goto(link)
-  await ready(receiver)
+  await readyFight(receiver)
   assert.equal(await receiver.locator('[data-duel-odds]').innerText(),odds)
   assert.equal(await receiver.locator('[data-plan=at]').inputValue(),'1')
   for(const [key,value] of [['plan=edit','7'],['plan=target','0'],['plan=style','pressure'],['fight=terrain','pads'],['objective=us','3'],['objective=prime','them']])
@@ -616,8 +620,163 @@ test('share a 2v3 with a late jungler, personal kill counters and buff exception
   assert.equal(await receiver.locator('[data-objective=prime-p7]').isChecked(),false)
   assert.equal(await receiver.locator(slider).inputValue(),'100')
   for(const i of [2,8,9]) await receiver.locator(`[data-fighter="${i}"]`).click()
-  await ready(receiver)
+  await readyFight(receiver)
   assert.equal(await receiver.locator('[data-size]').innerText(),'3 vs 5')
   assert.equal(await receiver.locator('.fighter-result').count(),8)
+  assert.deepEqual(errors,[])
+})
+
+test('drag fighters to set, change and clear focus and aid, then share', async t=>{
+  const {encodeMatch}=await import('../share.js')
+  const {newMatch,player}=await import('../match.js')
+  const m=newMatch()
+  m.view='In game'
+  m.fight.expanded=true
+  m.fight.group={seats:[0,1,5,6,7],edit:0,plans:{}}
+  for(const [seat,hero,role] of [[0,'wraith','Carry'],[1,'zinx','Support'],[5,'murdock','Carry'],[6,'muriel','Support'],[7,'grux','Jungle']]) {
+    m.players[seat]={...player(hero),level:10,role}
+  }
+  // Both supports have a hurt teammate available on their first cast.
+  m.players[0].hp=m.players[5].hp=60
+  const browser=await driver.launch()
+  t.after(()=>browser.close())
+  const errors=[]
+  const page=await fixturePage(browser,errors)
+  await page.goto(`${base}?m=${await encodeMatch(m)}`)
+  await readyFight(page)
+  const fighter = i => page.locator(`[data-fighter="${i}"]`)
+  const arrow = (p,from,to,kind='.preferred') =>
+    p.locator(`.fight-lines ${kind}[data-from="${from}"][data-to="${to}"]`)
+  const center=async locator=>{
+    const box=await locator.boundingBox()
+    assert.ok(box)
+    return [box.x+box.width/2, box.y+box.height/2]
+  }
+  const drag=async (from,to)=>{
+    const board=page.locator('.lineup-board')
+    await board.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+    const start=await center(fighter(from))
+    const end=to==='outside' ? await center(page.locator('[data-size]')) : await center(fighter(to))
+    await page.mouse.move(...start)
+    await page.mouse.down()
+    // Move far enough to engage a real drag before returning to the source.
+    if(from===to) await page.mouse.move(...await center(fighter(5)),{steps:6})
+    await page.mouse.move(...end,{steps:10})
+    await page.mouse.up()
+    await readyFight(page)
+    assert.equal(await page.locator('[data-size]').innerText(),'2 vs 3')
+  }
+  assert.ok(await page.locator('.fight-lines .simulated.from-ally').count())
+  assert.ok(await page.locator('.fight-lines .simulated.from-enemy').count())
+  assert.equal(await page.locator('.fight-lines .preferred').count(),0)
+  assert.equal(await arrow(page,1,0,'.simulated.aid').count(),1,'Zinx heals Wraith')
+  assert.equal(await arrow(page,6,5,'.simulated.aid').count(),1,'Muriel shields Murdock')
+  assert.match((await page.locator('.aid-result').allTextContents()).join('\n'),/Wraith .*healed/)
+  assert.match((await page.locator('.aid-result').allTextContents()).join('\n'),/Murdock .*shield/)
+  await drag(0,5)
+  assert.ok(await arrow(page,0,5).count())
+  const tip=await arrow(page,0,5).evaluate(path=>{
+    const point=path.getPointAtLength(path.getTotalLength()/2).matrixTransform(path.getScreenCTM())
+    return [point.x,point.y]
+  })
+  await page.mouse.click(...tip)
+  await readyFight(page)
+  assert.equal(await arrow(page,0,5).count(),0)
+  await drag(0,5)
+  await drag(0,6)
+  assert.equal(await arrow(page,0,5).count(),0)
+  assert.ok(await arrow(page,0,6).count())
+  await drag(0,'outside')
+  await drag(0,0)
+  assert.ok(await arrow(page,0,6).count())
+  await drag(0,6)
+  assert.equal(await arrow(page,0,6).count(),0)
+  await drag(5,0)
+  await drag(1,6)
+  await drag(1,0)
+  const verifyLinks=async p=>{
+    assert.equal(await arrow(p,5,0).count(),1)
+    assert.equal(await arrow(p,1,6).count(),1)
+    assert.equal(await arrow(p,1,0,'.preferred.aid').count(),1)
+    assert.equal(await arrow(p,1,0,'.simulated.aid').count(),1)
+    assert.equal(await arrow(p,0,6).count(),0)
+  }
+  await verifyLinks(page)
+  await drag(1,0)
+  assert.equal(await arrow(page,1,0,'.preferred.aid').count(),0)
+  assert.ok(await arrow(page,1,6).count())
+  await drag(1,0)
+  await fighter(7).click()
+  await readyFight(page)
+  assert.equal(await page.locator('[data-size]').innerText(),'2 vs 2')
+  await verifyLinks(page)
+  await page.locator('#share').click()
+  const href=await page.locator('#share-link').inputValue()
+  const receiver=await fixturePage(browser,errors)
+  await receiver.setViewportSize({width:390,height:844})
+  await receiver.goto(href)
+  await readyFight(receiver)
+  assert.equal(await receiver.locator('[data-size]').innerText(),'2 vs 2')
+  await verifyLinks(receiver)
+  if(process.env.SNAPSHOTS) await receiver.locator('.duel').screenshot({
+    path:join(process.env.SNAPSHOTS,'target-arrows-390.png')
+  })
+  assert.deepEqual(errors,[])
+})
+
+// Playwright's touchscreen API supports taps only. Chromium exposes touch
+// sequences that exercise pointer cancellation and native scrolling too.
+if(engine==='chromium') test('touch aim on a narrow board preserves scrolling, taps and the other preference',async t=>{
+  const {encodeMatch}=await import('../share.js')
+  const {newMatch,player}=await import('../match.js')
+  const m=newMatch()
+  m.view='In game'
+  m.role='Offlane'
+  m.fight.expanded=true
+  m.fight.group={seats:[0,4,5,9],edit:9,plans:{}}
+  for(const [seat,hero] of [[0,'murdock'],[1,'crunch'],[4,'zinx'],[5,'akeron'],[6,'grux'],[9,'adele']])
+    m.players[seat]={...player(hero),level:10}
+  const browser=await driver.launch()
+  t.after(()=>browser.close())
+  const errors=[]
+  const page=await fixturePage(browser,errors,{hasTouch:true,isMobile:true,viewport:{width:320,height:740}})
+  await page.goto(`${base}?m=${await encodeMatch(m)}`)
+  await readyFight(page)
+  const client=await page.context().newCDPSession(page)
+  const card=i=>page.locator(`[data-fighter="${i}"]`)
+  const center=async field=>{
+    const rect=await field.boundingBox()
+    return {x:Math.round(rect.x+rect.width/2),y:Math.round(rect.y+rect.height/2)}
+  }
+  const swipe=async (a,b,abort=false)=>{
+    const send=(type,points)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:points})
+    await send('touchStart',[a])
+    for(let i=1;i<=5;i++)
+      await send('touchMove',[{x:a.x+(b.x-a.x)*i/5,y:a.y+(b.y-a.y)*i/5}])
+    await send(abort?'touchCancel':'touchEnd',[])
+  }
+  await page.locator('.lineup-board').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+  const y=await page.evaluate(()=>scrollY)
+  const drag=async (a,b,abort)=>swipe(await center(card(a)),await center(card(b)),abort)
+  const lines=async()=>page.locator('.fight-lines path.preferred').evaluateAll(paths=>paths.map(p=>[+p.dataset.from,+p.dataset.to]).sort())
+  await drag(4,5)
+  await drag(4,0)
+  await drag(9,0)
+  await drag(4,9,true)
+  await drag(0,4)
+  assert.deepEqual(await lines(),[[4,0],[4,5],[9,0]])
+  assert.equal(await page.evaluate(()=>scrollY),y)
+  await drag(4,0)
+  assert.deepEqual(await lines(),[[4,5],[9,0]])
+  await drag(1,6)
+  assert.equal(await page.locator('[data-size]').innerText(),'3 vs 3')
+  await card(6).tap()
+  await readyFight(page)
+  assert.equal(await page.locator('[data-size]').innerText(),'3 vs 2')
+  const point=await center(page.locator('.fight-lines'))
+  await swipe({...point,y:point.y+55},{...point,y:point.y-55})
+  await page.waitForFunction(before=>scrollY>before+25,y)
+  assert.deepEqual(await lines(),[[4,5],[9,0]])
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0)
   assert.deepEqual(errors,[])
 })

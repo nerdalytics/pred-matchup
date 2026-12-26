@@ -73,14 +73,29 @@ const minor = (a, id) => a.p.minors.includes(id)
 const item = (a, id) => a.p.items.includes(id)
 const eternal = (a, id) => a.p.eternal === id
 const low = (a, b) => (fraction(a) < fraction(b) ? a : b)
-export function heal(a, n, t) {
+
+// Links record only help actually delivered to another fighter. For healing
+// count HP restored after reductions and the health cap. For shields count
+// new capacity when applied, independent of how much is later absorbed.
+function creditAid(source, recipient, kind, amount) {
+  if (!source || source === recipient || !(amount > 0) || recipient.index == null) return
+  const seat = recipient.index
+  source.given ??= {}
+  source.given[seat] ??= { seat, healing: 0, shielding: 0 }
+  source.given[seat][kind] += amount
+}
+
+export function heal(a, n, t, source) {
   if (a.hp <= 0 || !n) return
   const restored = Math.min(a.max - a.hp, n * (a.blight > t ? 0.55 : 1))
   a.hp += restored
   a.healing += restored
+  creditAid(source, a, 'healing', restored)
 }
-function protect(a, n, t) {
-  if (n > 0) a.shields.push({ amount: n, until: t })
+function protect(a, n, t, source) {
+  if (a.hp <= 0 || !(n > 0)) return
+  a.shields.push({ amount: n, until: t })
+  creditAid(source, a, 'shielding', n)
 }
 function healthLoss(a, n) {
   let left = n
@@ -284,8 +299,8 @@ export function crest(a, b, t, allies) {
   for (const ally of recipients) {
     if (!ally.hp) continue
     if (action.cleanse) cleanse(ally, t)
-    if (action.heal) heal(ally, action.heal, t)
-    if (action.shield) protect(ally, action.shield, t + action.shieldSeconds)
+    if (action.heal) heal(ally, action.heal, t, a)
+    if (action.shield) protect(ally, action.shield, t + action.shieldSeconds, a)
     if (action.buff) {
       ally.buffs.push({ values: action.buff, until: t + action.duration })
       Object.assign(ally.buff, action.buff)
@@ -374,11 +389,27 @@ function hitsPerCast(a, spell, row) {
   return 1
 }
 
-function allyTarget(a, allies, slot) {
-  // A role assignment never makes a self-only shield transferable.
-  const infuse = a.p.hero === 'zinx' && slot === 'alternative'
-  const canShare = ['maco', 'muriel', 'faith', 'zinx', 'dekker'].includes(a.p.hero)
-  if (!infuse && (!a.support || !canShare || (a.p.hero === 'maco' && slot === 'secondary'))) return a
+// The simulator can direct these skills to one ally. Team crests always
+// use all living teammates and self-only effects never transfer.
+export function canDirectAid(p, slot) {
+  if (p.hero === 'maco') return slot !== 'secondary'
+  return (
+    ['muriel', 'faith', 'zinx'].includes(p.hero) || (p.hero === 'dekker' && p.augment === 'polarity-strike')
+  )
+}
+
+export function preferredRecipient(a, allies, spell) {
+  if (a.aidFocus == null || !spell.sustain || !canDirectAid(a.p, spell.slot)) return
+  const recipient = allies.find((x) => x !== a && x.index === a.aidFocus && x.hp > 0)
+  if (recipient && (recipient.hp < recipient.max || spell.rows.some((r) => r.kind === 'shield')))
+    return recipient
+}
+
+function allyTarget(a, allies, spell) {
+  const preferred = preferredRecipient(a, allies, spell)
+  if (preferred) return preferred
+  const infuse = a.p.hero === 'zinx' && spell.slot === 'alternative'
+  if (!infuse && (!a.support || !canDirectAid(a.p, spell.slot))) return a
   const candidates = allies.filter((x) => x.hp > 0 && (!infuse || x !== a))
   return candidates.length ? candidates.reduce(low) : null
 }
@@ -387,7 +418,7 @@ function aid(a, recipient, row, value, t) {
   if (!recipient) return
   if (row.kind === 'heal') {
     const infuse = a.p.hero === 'zinx' && row.slot === 'alternative'
-    heal(recipient, value * (infuse ? 1 + 0.5 * (1 - fraction(recipient)) : 1), t)
+    heal(recipient, value * (infuse ? 1 + 0.5 * (1 - fraction(recipient)) : 1), t, a)
   } else {
     const duration =
       a.p.hero === 'maco' || a.p.augment === 'polarity-strike'
@@ -397,7 +428,7 @@ function aid(a, recipient, row, value, t) {
             ? 2.5
             : 4
           : 3
-    protect(recipient, value, t + duration)
+    protect(recipient, value, t + duration, a)
     if (a.p.augment === 'circuit-reset' && row.slot === 'secondary') {
       for (const key of Object.keys(recipient.cd)) recipient.cd[key] = Math.max(t, recipient.cd[key] - 1.5)
     }
@@ -425,7 +456,6 @@ function ricochet(a, b, spell, t, minute, enemies) {
     }
     if (!next) return
     seen.add(next)
-    if (a.targets) a.targets[next.index]++
     resolveSpell(a, next, bounce, t, minute, { landed: true })
     last = next
   }
@@ -441,8 +471,14 @@ export function cast(a, b, spell, t, rng, accuracy, allies, minute, enemies) {
     if (a.p.augment === 'limit-break-echo') resetSkills(a, t)
   } else a.mana = Math.max(0, a.mana - cost)
   if (eternal(a, 'aion') && a.aion.length < 5) a.aion.push(t + 8)
-  const recipient = spell.sustain ? allyTarget(a, allies, slot) : a
-  const healingGem = a.p.hero === 'maco' && slot === 'primary' && a.support && recipient.hp < recipient.max
+  const recipient = spell.sustain ? allyTarget(a, allies, spell) : a
+  const healingGem =
+    a.p.hero === 'maco' &&
+    slot === 'primary' &&
+    (a.support || recipient !== a) &&
+    recipient.hp < recipient.max
+  // Count only primary attempts, excluding healing gems and secondary bounces.
+  if (a.targets && !spell.healOnly && !healingGem && spell.control?.kind !== 'cleanse') a.targets[b.index]++
   const landed = rng() < accuracy && !healingGem
   const impact = (time) => resolveSpell(a, b, spell, time, minute, { landed, recipient, healingGem, waltz })
   if (spell.control?.delay) {

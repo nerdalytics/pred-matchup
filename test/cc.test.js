@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { applyControl, canChain, cleanse, thresholdCleanse, trackControl } from '../cc.js'
-import { basic, cast, crest, upkeep } from '../combat-effects.js'
+import { basic, canDirectAid, cast, crest, upkeep } from '../combat-effects.js'
 import { profileFor } from '../fight-profile.js'
 import { catalog, player } from '../match.js'
 
@@ -123,7 +123,12 @@ test('Zinx stuns each nearby target once, halves the bounce stun and refunds rem
     c = actor('murdock', {}, 800),
     d = actor('sparrow', {}, 1500),
     e = actor('grux', {}, 2400)
+  a.targets = Array(10).fill(0)
+  b.index = 5
+  c.index = 6
+  d.index = 7
   fire(a, b, 'primary', 0, [a], [b, d, c, e])
+  assert.deepEqual(a.targets.slice(5, 8), [1, 0, 0])
   assert.equal(b.ccUntil, 1.4)
   assert.equal(c.ccUntil, 0.7)
   assert.equal(d.ccUntil, 0.7)
@@ -228,6 +233,110 @@ test('a protective Maco heals instead of damaging with the same gem. Zinx heals 
   fire(m, enemy, 'secondary', 1, [m, ally])
   assert.equal(ally.cd.secondary, 4.5)
   assert.equal(ally.shields.length, 1)
+})
+
+test('directed healing chooses seat zero, credits effective HP and falls back when full or unavailable', () => {
+  const a = actor('zinx')
+  const ally = actor('murdock')
+  const weak = actor('grux')
+  const enemy = actor('steel')
+  a.index = 1
+  a.aidFocus = ally.index = 0
+  weak.index = 2
+  const team = [a, ally, weak]
+  ally.hp -= 10
+  weak.hp = weak.max / 4
+  fire(a, enemy, 'alternative', 0, team)
+  assert.equal(weak.healing, 0)
+  assert.deepEqual(Object.values(a.given), [{ seat: 0, healing: 10, shielding: 0 }])
+  weak.blight = 15
+  const expected = 210 * (1 + 0.5 * 0.75) * 0.55
+  fire(a, enemy, 'alternative', 10, team)
+  close(a.given[2].healing, expected)
+  close(weak.healing, expected)
+  ally.hp = 0
+  fire(a, enemy, 'alternative', 20, team)
+  assert.ok(a.given[2].healing > expected)
+  assert.equal(a.given[0].healing, 10)
+  weak.hp = weak.max
+  const before = a.given[2].healing
+  fire(a, enemy, 'alternative', 30, [weak, a])
+  assert.equal(a.given[2].healing, before)
+})
+
+test('a directed Maco gem heals instead of attacking, while the leap shield stays on Maco', () => {
+  const a = actor('maco')
+  const ally = actor('steel')
+  const b = actor('murdock')
+  a.targets = Array(10).fill(0)
+  b.index = 0
+  a.index = 6
+  ally.index = 5
+  a.aidFocus = ally.index
+  a.support = false
+  ally.hp -= 50
+  fire(a, b, 'primary', 0, [a, ally])
+  assert.equal(a.damage, 0)
+  assert.equal(a.targets[0], 0)
+  assert.equal(a.given[5].healing, 50)
+  fire(a, b, 'primary', 8, [a, ally])
+  assert.equal(a.targets[0], 1)
+  assert.ok(a.damage > 0)
+  a.support = true
+  ally.hp -= 200
+  fire(a, b, 'secondary', 10, [a, ally])
+  assert.equal(a.shields.length, 1)
+  assert.equal(ally.shields.length, 0)
+  assert.equal(a.given[5].shielding, 0)
+})
+
+test('targeting an ally can deliver shields before damage and never grants new skills', () => {
+  const b = actor('steel')
+  const ally = actor('murdock')
+  ally.index = 7
+  assert.ok(!canDirectAid(player('dekker')))
+  assert.ok(!canDirectAid(player('steel')))
+  for (const a of [actor('muriel'), actor('dekker', { augment: 'polarity-strike' })]) {
+    assert.ok(canDirectAid(a.p))
+    a.index = 5
+    a.aidFocus = ally.index
+    a.support = false
+    fire(a, b, 'ultimate', 0, [a, ally])
+    assert.equal(a.shields.length, 0)
+    assert.ok(a.given[7].shielding > 0)
+    assert.equal(a.given[7].shielding, ally.shields.at(-1).amount)
+    assert.equal(a.given[7].healing, 0)
+    upkeep(ally, 5, tick)
+    assert.equal(ally.shields.length, 0)
+    assert.ok(a.given[7].shielding > 0)
+  }
+})
+
+test('team crests give credit for all helped allies, excluding deaths, overhealing and the wearer', () => {
+  const ally = actor('murdock')
+  const full = actor('maco')
+  const dead = actor('riktor')
+  ally.index = 1
+  full.index = 2
+  dead.index = 3
+  dead.hp = 0
+  ally.hp -= 30
+  for (const id of ['tranquility', 'sanctification']) {
+    const a = actor('steel', { crest: id })
+    a.index = 0
+    a.hp = a.max / 2
+    crest(a, actor('gideon'), 0, [a, ally, full, dead])
+    const shielding = 150 + 0.08 * a.max
+    assert.deepEqual(
+      Object.values(a.given),
+      id === 'tranquility'
+        ? [{ seat: 1, healing: 30, shielding: 0 }]
+        : [
+            { seat: 1, healing: 0, shielding },
+            { seat: 2, healing: 0, shielding },
+          ],
+    )
+  }
 })
 
 test('Primal burn refreshes without stacking or triggering itself and intensifies below 25% health', () => {

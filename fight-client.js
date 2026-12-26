@@ -25,7 +25,7 @@ function paint(db, match, result) {
   panel.querySelector('[data-duel-odds]').innerHTML = rows.duel
   panel.querySelector('[data-completeness]').textContent = rows.note
   panel.querySelector('[data-fight-gaps]').innerHTML = rows.gaps
-  panel.querySelector('.fight-lines').innerHTML = rows.lines
+  panel.querySelector('[data-simulated]').innerHTML = rows.lines
   fillReport(panel.querySelector('[data-selected-result]'), rows.players)
   fillReport(panel.querySelector('[data-fight-summary]'), rows.summary)
 }
@@ -61,11 +61,13 @@ function launch() {
 }
 
 let timer
-export function refreshFight(db, match) {
+export function refreshFight(db, match, boardEdit = false) {
   const panel = document.querySelector('.fight')
   if (!panel) return
   const { players, role, bans, active, fight } = match
-  const key = JSON.stringify([players, role, bans, active, { ...fight, expanded: false }])
+  // Switching the plan editor alone never changes a trial.
+  const group = fight.group && { seats: fight.group.seats, plans: fight.group.plans }
+  const key = JSON.stringify([players, role, bans, active, { ...fight, group, expanded: false }])
   revision++
   queued = null
   clearTimeout(timer)
@@ -82,12 +84,13 @@ export function refreshFight(db, match) {
   if (empty || key === lastKey) return paint(db, match, empty ? null : lastResult)
   latest = { key, db, match, id: revision }
   queued = latest
-  panel.querySelector('[data-team-odds]').textContent = 'Simulating…'
+  if (!boardEdit) panel.querySelector('[data-team-odds]').textContent = 'Simulating…'
   panel.querySelector('[data-duel-odds]').textContent = 'Comparing…'
   panel.setAttribute('aria-busy', 'true')
-  panel.querySelector('.fight-lines').replaceChildren()
+  panel.querySelector('[data-simulated]').replaceChildren()
   panel.querySelector('[data-fight-gaps]').replaceChildren()
-  timer = setTimeout(launch, 140)
+  if (boardEdit) launch()
+  else timer = setTimeout(launch, 140)
 }
 
 export function changeFight(db, m, field) {

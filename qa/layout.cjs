@@ -745,7 +745,7 @@ test('ranked counters, crest evolution and fight settings survive reload and sha
   await slider.press('End')
   assert.equal(await slider.inputValue(),'60')
   const waitForOdds = async p=>{
-    await p.locator('[data-team-odds]').filter({hasText:/%/}).first().waitFor({state:'attached',timeout:30000})
+    await p.locator('[data-team-odds] .sim-values').first().waitFor({state:'attached',timeout:30000})
   }
   await waitForOdds(page)
   const teamOdds=await page.locator('[data-team-odds]').innerText()
@@ -797,8 +797,8 @@ test('ranked counters, crest evolution and fight settings survive reload and sha
 
 // Preferred arrows can render immediately. Wait for the worker's result before
 // reading simulated arrows, comparing odds or starting another interaction.
-const readyFight = page => page.locator('.fight:not([aria-busy=true]) [data-duel-odds]')
-  .filter({hasText:/%/}).waitFor({state:'visible', timeout:30000})
+const readyFight = page => page.locator('.fight:not([aria-busy=true]) [data-duel-odds] .sim-values')
+  .waitFor({state:'visible', timeout:30000})
 
 test('share a 2v3 with a late jungler, personal kill counters and buff exceptions', async t=>{
   const {encodeMatch}=await import('../share.js')
@@ -841,7 +841,7 @@ test('share a 2v3 with a late jungler, personal kill counters and buff exception
   await page.locator('[data-objective=prime-p7]').uncheck()
   await readyFight(page)
   const odds=await page.locator('[data-duel-odds]').innerText()
-  assert.match(odds,/%/)
+  assert.match(odds,/\d+(?:%|\/120)/)
   await page.locator('.fighter-results summary').click()
   assert.equal(await page.locator('.fighter-result').count(),5)
   await select('[data-plan=edit]',1)

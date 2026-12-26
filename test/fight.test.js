@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { attackInterval, basic, cast, crest, heal, pulses, timedChoice, upkeep } from '../combat-effects.js'
 import { createSimulator, simulate, skirmish } from '../fight.js'
+import { fightResults } from '../fight-view.js'
 import { assumedLevel, basicHit, duelSeats, hitValue, profileFor, sampleTeams } from '../fight-profile.js'
 import { canDelay, changeGroup, normalizeGroup, seats } from '../lineup.js'
 import { catalog, fightSettings, newMatch, player } from '../match.js'
@@ -33,6 +34,90 @@ const db = catalog(
 )
 const build = (hero, options = {}) => profileFor(db, { ...player(hero), level: 18, ...options })
 const spell = (a, slot) => a.spells.find((s) => s.slot === slot)
+
+// Visible builds at 18:38, with default settings and no unreported upgrades.
+function offlaneMatch() {
+  const m = newMatch()
+  m.role = 'Offlane'
+  const lanes = [m.role, 'Jungle', 'Midlane', 'Support', 'Carry']
+  const rows = [
+    ['murdock', 13, 'liberator', 'xyris', 'ruination', 'tainted-rounds'],
+    ['aurora', 11, 'tempest', 'krix', 'magnify'],
+    ['morigesh', 12, 'soulbearer', 'vesh', 'voidbinder'],
+    ['narbash', 11, 'sanctification', 'exarch', 'truesilver-bracelet', 'tainted-totem'],
+    ['skylar', 11, 'ortus', 'weald', 'plasma-blade', 'necrosis'],
+    ['yurei', 15, 'abyssal-dart', 'marrow', 'mindrazor', 'mutilator', 'infernum'],
+    ['khaimera', 10, 'razorback', 'lotus', 'malady', 'draconum'],
+    ['howitzer', 13, 'epoch', 'vesh', 'voidbinder', 'combustion'],
+    ['phase', 10, 'tranquility', 'exarch', 'marshal'],
+    ['grim-exe', 10, 'pacifier', 'vermis', 'lightning-hawk'],
+  ]
+  m.players = rows.map(([hero, level, crest, eternal, ...items], seat) => {
+    const p = player(hero)
+    Object.assign(p.items, items)
+    return { ...p, level, crest, eternal, role: seat ? lanes[seat % 5] : '' }
+  })
+  return m
+}
+
+test('the 18:38 offlane replay favors Yurei in the duel and gives both teams a chance in the 5v5', () => {
+  const m = offlaneMatch()
+  const result = simulate(db, m)
+  const { team, duel, trials } = result
+  assert.ok(duel.points > 0 && duel.points < trials / 2)
+  assert.ok(team.points > 0 && team.points < trials)
+  assert.equal(duel.openings, undefined)
+  const { nearby, split } = team.openings
+  assert.equal(nearby.trials, trials / 2)
+  assert.equal(split.trials, trials / 2)
+  assert.equal(nearby.points + split.points, team.points)
+  assert.notEqual(nearby.points, split.points)
+  const card = fightResults(db, m, result)
+  assert.match(card.team, /Murdock.*1v1.*Yurei/)
+  assert.match(card.summary, /Nearby targets.*Split targets/)
+  const flipped = simulate(db, { ...m, players: [...m.players.slice(5), ...m.players.slice(0, 5)] })
+  for (const key of ['team', 'duel']) {
+    assert.equal(result[key].points + flipped[key].points, trials)
+    assert.equal(result[key].win + flipped[key].win, 100)
+  }
+})
+
+test('paired openings give identical teams equal points', () => {
+  const m = offlaneMatch()
+  m.players.splice(5, 5, ...m.players.slice(0, 5))
+  m.players[5] = { ...m.players[5], role: m.role }
+  const { team, duel } = simulate(db, m, 12)
+  assert.equal(team.win, 50)
+  assert.equal(duel.win, 50)
+})
+
+test('a late gank leaves the opening duel untouched and explicit orders cannot split automatically', () => {
+  const m = offlaneMatch()
+  const duel = simulate(db, m, 8).duel
+  m.fight.group = normalizeGroup({ seats: [0, 1, 5], plans: { 1: { at: 21 } } })
+  const delayed = simulate(db, m, 8).duel
+  assert.equal(delayed.openings, undefined)
+  assert.deepEqual(delayed.ours, duel.ours)
+  assert.deepEqual(delayed.theirs, duel.theirs)
+  m.fight.group = normalizeGroup({ seats: [0, 1, 5], plans: { 5: { target: 0 } } })
+  assert.equal(simulate(db, m, 8).duel.openings, undefined)
+})
+
+test('a sweep shows point counts and even a single tie stays visible', () => {
+  const m = offlaneMatch()
+  const result = simulate(db, m, 4)
+  result.trials = 120
+  Object.assign(result.team, { win: 100, points: 120 })
+  Object.assign(result.duel, { win: 0, points: 0 })
+  const { team, duel } = fightResults(db, m, result)
+  assert.match(team, /Your team <b>120\/120<\/b>.*<b>0\/120<\/b> Enemy team/)
+  assert.match(duel, /Murdock <b>0\/120<\/b>.*<b>120\/120<\/b> Yurei/)
+  result.team.points = 119.5
+  assert.match(fightResults(db, m, result).team, /&gt;99%.*&lt;1%/)
+  m.fight.group = { seats: [0, 1, 5], plans: {} }
+  assert.doesNotMatch(fightResults(db, m, result).team, /1v1/)
+  assert.match(fightResults(db, m, null).team, /50%/)
+})
 
 test('duel defaults follow the active hero and recorded role unless the seats were explicitly selected', () => {
   const m = newMatch()

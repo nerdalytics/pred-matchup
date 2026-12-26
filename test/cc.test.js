@@ -168,6 +168,36 @@ test('timed traps consume resources on cast and only disable on impact', () => {
   assert.equal(b.pendingHits.length, 0)
 })
 
+test('a target moving sideways while Static Trap arms escapes its root and damage', () => {
+  const a = actor('murdock')
+  const b = actor('yurei', {}, 500)
+  b.y = 0
+  fire(a, b, 'primary')
+  b.y = 400
+  upkeep(b, 0.75, tick)
+  assert.equal(b.pendingHits.length, 0)
+  assert.equal(a.damage, 0)
+  assert.equal(b.rootUntil, undefined)
+})
+
+test('Buckshot falls off with distance and shreds armor for four seconds', () => {
+  const a = actor('murdock')
+  const b = actor('steel')
+  fire(a, b, 'alternative')
+  const closeDamage = a.damage
+  const far = actor('steel')
+  far.y = 1550
+  fire(a, far, 'alternative')
+  close(a.damage - closeDamage, closeDamage / 2)
+  const ally = actor('murdock')
+  strike(ally, b, 3.875)
+  const boosted = ally.damage
+  strike(ally, b, 4)
+  const normal = ally.damage - boosted
+  const armor = b.stats.physicalArmor
+  close(boosted / normal, (100 + armor) / (100 + 0.85 * armor))
+})
+
 test('Dekker gains distance on Stasis Bomb and can center Ion Strike on an immobilized target', () => {
   const a = actor('dekker'),
     b = actor('steel', {}, 1750)

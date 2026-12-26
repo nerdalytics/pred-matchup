@@ -78,14 +78,19 @@ export function articleText(html, lines = false, images = []) {
     .replace(/\s+/g, ' ')
 }
 
-export function recent(html) {
+export function recent(html, urls = new Map()) {
   const links = new Set()
   for (const { name, node, end } of walk(html)) {
     if (name !== 'a' || end) continue
     const href = node.attrs.find((a) => a.name === 'href')?.value
     if (!href || !URL.canParse(href, index)) continue
     const url = new URL(href, index)
-    if (url.origin === origin && path.test(url.pathname)) links.add(slug(url.pathname.replace(/\/$/, '')))
+    if (url.origin === origin && path.test(url.pathname)) {
+      const key = slug(url.pathname.replace(/\/$/, ''))
+      const section = url.pathname.includes('/announcements/') ? 'announcements' : 'patch-notes'
+      urls.set(key, `${origin}/en-US/news/${section}/${key}`)
+      links.add(key)
+    }
   }
   if (links.size < 10) throw new Error('Incomplete archive page')
   return [...links]
@@ -195,6 +200,11 @@ export function comparePage(html, evidence, reference) {
     fingerprint,
     images,
     imagesEdited,
+    revision: imagesEdited
+      ? createHash('sha256')
+          .update(fingerprint + JSON.stringify(headings(images)))
+          .digest('hex')
+      : fingerprint,
     edited,
     expected: expected.length,
     observed: actual.length,
@@ -251,9 +261,11 @@ export async function monitor({
   const deadline = now() + 8 * 60 * 1000
   let stopped = false
   try {
-    report.latest = recent(await download(index, request, pause))
+    const urls = new Map()
+    report.latest = recent(await download(index, request, pause), urls)
     const known = new Set(archive.map((a) => slug(a.url)))
     report.newArticles = report.latest.filter((key) => !known.has(key))
+    report.newUrls = report.newArticles.map((key) => urls.get(key))
   } catch (error) {
     report.archiveError = error.message
     stopped = true

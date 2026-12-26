@@ -13,6 +13,7 @@
   },
   "scripts": {
     "dev": "python3 -m http.server 8000 --bind 127.0.0.1",
+    "hooks": "node scripts/hooks.mjs",
     "check": "node scripts/verify.mjs",
     "lint": "npm run check",
     "format": "biome format --write .",

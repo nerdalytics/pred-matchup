@@ -1,20 +1,21 @@
 /* Run with Node and Playwright installed. All requests are fulfilled from fixtures.
-   Set PRED_MEDIA to an optional directory of local catalogue samples. */
+   Set PRED_SITE_ROOT to the staged Pages directory and PRED_MEDIA to an
+   optional directory of local catalogue samples. */
 const test = require('node:test')
 const { strict: assert } = require('node:assert')
 const engine = process.env.ENGINE === 'webkit' ? 'webkit' : 'chromium'
 const driver = require('playwright')[engine]
-const { join } = require('node:path')
+const { join, resolve } = require('node:path')
 const { existsSync } = require('node:fs')
 
-const root = join(__dirname, '..')
+const root = resolve(process.env.PRED_SITE_ROOT || join(__dirname, '..'))
 const fixtures = new Map()
 const base = 'https://test.invalid/pred-matchup/'
 for (const [file, folder, ext] of [
   ['heroes','portraits','webp'], ['eternals','eternal-banners','png'], ['items','item-icons','webp']
 ]) {
   if (!process.env.PRED_MEDIA) break
-  for (const {image,id} of require(`../data/${file}.json`)) {
+  for (const {image,id} of require(join(root, 'data', `${file}.json`))) {
     fixtures.set(image, join(process.env.PRED_MEDIA, folder, `${id}.${ext}`))
   }
 }

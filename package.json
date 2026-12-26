@@ -24,7 +24,7 @@
     "ci": "npm run verify"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
+    "@biomejs/biome": "2.6.12",
     "parse5": "8.1.1"
   }
 }

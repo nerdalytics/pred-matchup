@@ -1117,7 +1117,22 @@ test('fixed lanes swap heroes on the same team and record a single item in two t
   t.after(()=>browser.close())
   const errors=[]
   const page=await fixturePage(browser,errors,{hasTouch:true,isMobile:true,viewport:{width:390,height:844}})
+  // Capture the first layout before the worker can fill in the duel. A jump
+  // here can move the crest button out from under a tap.
+  await page.addInitScript(()=>{
+    const observer=new MutationObserver(()=>{
+      const card=document.querySelector('.fight[aria-busy] [data-team-odds]')
+      if(!card) return
+      observer.disconnect()
+      window.pendingHeight=card.offsetHeight
+    })
+    observer.observe(document,{subtree:true,childList:true})
+  })
   await page.goto(`${base}?m=${await encodeMatch(m)}`)
+  const preview=page.locator('[data-team-odds] .sim-pair')
+  await preview.waitFor({state:'visible', timeout:30000})
+  assert.match(await preview.innerText(),/Kira[\s\S]*1v1[\s\S]*Riktor/)
+  assert.equal(await preview.evaluate(el=>el.parentElement.offsetHeight-window.pendingHeight),0)
   const board=page.locator('.scoreboard')
   const person=id=>board.locator(`.lane-person[data-seat="${id}"]`)
   const face=id=>person(id).locator('.lane-face')

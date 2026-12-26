@@ -1,4 +1,4 @@
-import { fightResults } from './fight-view.js'
+import { fightResults, hasDuel } from './fight-view.js'
 
 let worker,
   latest,
@@ -64,6 +64,7 @@ let timer
 export function refreshFight(db, match, boardEdit = false) {
   const panel = document.querySelector('.fight')
   if (!panel) return
+  panel.toggleAttribute('data-duel-preview', hasDuel(match))
   const { players, role, bans, active, fight } = match
   // Switching the plan editor alone never changes a trial.
   const group = fight.group && { seats: fight.group.seats, plans: fight.group.plans }

@@ -134,11 +134,15 @@ function limitations(db, p) {
     : ''
 }
 
+export function hasDuel(m) {
+  return sidesOf(m).every((side) => side.length === 1 && m.players[side[0]].hero)
+}
+
 export function fightResults(db, m, result) {
   const picked = m.players.filter((p) => p.hero).length
   const names = matchupNames(db, m)
   const baseline = !result
-  const duel = result && sidesOf(m).every((side) => side.length === 1 && m.players[side[0]].hero)
+  const duel = result && hasDuel(m)
   const note = baseline
     ? 'Even starting point · No fight data yet'
     : `${picked}/10 heroes · ${result.trials} simulations · Fight only`

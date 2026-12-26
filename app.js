@@ -46,6 +46,38 @@ function notify(message) {
   timer = setTimeout(() => { status.textContent = '' }, 2500)
 }
 
+function offerUndo(message,restorePrevious) {
+  notify(message)
+  clearTimeout(timer)
+  const undo = document.createElement('button')
+  undo.textContent = 'Undo'
+  undo.onclick = restorePrevious
+  status.append(undo)
+  timer = setTimeout(()=>{status.textContent=''},5000)
+}
+
+async function startScan() {
+  target = null
+  open(`${dialogHead('Scan scoreboard')}<p class="scan-intro">Loading scanner…</p>`,true)
+  try {
+    const {scanDialog} = await import('./scan-view.js')
+    if (!dialog.open || !dialog.querySelector('.scan-intro')) return
+    scanDialog(dialog,open,db,match,(next,count)=>{
+      const previous=match
+      match=next
+      update('', '[data-scan]')
+      const imported=revision
+      offerUndo(`Updated ${count} ${count===1?'hero':'heroes'}`,()=>{
+        if (revision!==imported) return notify('Match has changed')
+        match=previous
+        update('Scan undone','[data-scan]')
+      })
+    })
+  } catch {
+    if (dialog.open) open(`${dialogHead('Scan scoreboard')}<p class="scan-intro">Could not load the scanner. Check your connection and try again.</p>`)
+  }
+}
+
 function draw(focus, recent) {
   // Simulation reports arrive asynchronously. Preserve their open state
   // across a complete redraw and any further edits before the worker replies.
@@ -259,17 +291,11 @@ function quickAction(data) {
     const edit = target
     const recent = session[seat].at(-1).recent
     update('',focusAfterClose,recent)
-    notify(recent.label)
-    clearTimeout(timer)
-    const undo = document.createElement('button')
-    undo.textContent = 'Undo'
-    undo.onclick = () => {
+    offerUndo(recent.label,()=>{
       if (hero !== match.players[seat] || hero.items !== items || hero.conditions !== conditions) return notify('Build has changed')
       undoEdit(match,edit)
       update('Item change undone',`[data-record="${seat}"]`)
-    }
-    status.append(undo)
-    timer = setTimeout(()=>{status.textContent=''},5000)
+    })
     return
   }
   target.dirty = true
@@ -580,6 +606,7 @@ app.addEventListener('click', event => {
   const button = event.target.closest('button')
   if (!button) return
   const data = button.dataset
+  if (data.scan != null) return startScan()
   if (data.confirmLanes != null) {
     for (const side of [0,1]) {
       laneSeats(match,side,db).forEach((seat,index)=>{

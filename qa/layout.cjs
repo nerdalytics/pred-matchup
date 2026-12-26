@@ -27,6 +27,9 @@ async function fixturePage(browser,errors,options={}) {
   context.setDefaultTimeout(10000)
   await context.route('**/*', route => {
     const url = route.request().url()
+    // WebKit intercepts the local object URL used to decode a selected file.
+    // Let the browser resolve only blobs created by this fixture origin.
+    if (url.startsWith(`blob:${new URL(base).origin}/`)) return route.continue()
     const file = url.startsWith(base) ? join(root, url.slice(base.length).split(/[?#]/)[0] || 'index.html') : fixtures.get(url)
     return file && existsSync(file) ? route.fulfill({path:file}) : route.abort()
   })
@@ -1165,5 +1168,82 @@ test('fixed lanes swap heroes on the same team and record a single item in two t
   await page.reload()
   await verify('Offlane','Carry')
   assert.match(await gear.getAttribute('title'),/Sky Splitter.*Solaris/)
+  assert.deepEqual(errors,[])
+})
+
+test('scan a local image, review Tier 3 only, apply once and undo', async t => {
+  const browser = await driver.launch()
+  t.after(() => browser.close())
+  const errors = []
+  const page = await fixturePage(browser,errors,{hasTouch:true,isMobile:true,viewport:{width:390,height:844}})
+  await page.goto(base)
+  await page.getByRole('button',{name:'In game',exact:true}).tap()
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('pred-matchup-v1')))
+  const before = await saved()
+  await page.waitForURL(/\?m=/)
+  const originalURL = page.url()
+  // Render the catalogue signatures into a synthetic inventory. No private
+  // photographs or external icon requests are needed in either browser.
+  const images = await page.evaluate(({heroes,items}) => {
+    const c = document.createElement('canvas')
+    c.width = 960
+    c.height = 160
+    const ctx = c.getContext('2d')
+    ctx.fillStyle = '#eee'
+    ctx.fillRect(0,0,c.width,c.height)
+    const blank = c.toDataURL()
+    function patch(x,y,w,code) {
+      ctx.fillStyle = '#161616'
+      ctx.fillRect(x-w/2,y-w/2,w,w)
+      if (!code) return
+      const a = Int8Array.from(atob(code),v => v.charCodeAt(0))
+      const q = document.createElement('canvas')
+      q.width = q.height = 12
+      const paint = q.getContext('2d')
+      const pixels = paint.createImageData(12,12)
+      for (let i=0;i<144;i++) {
+        for(let k=0;k<3;k++) pixels.data[i*4+k] = 92 + 1.65*a[3*i+k]
+        pixels.data[4*i+3] = 255
+      }
+      paint.putImageData(pixels,0,0)
+      ctx.drawImage(q,x-w*.42,y-w*.42,w*.84,w*.84)
+    }
+    patch(51,60,56,heroes.kira)
+    const slots = [items.ortus,items.solaris,items.shortsword]
+    for (let i=0;i<7;i++) patch(110+(i ? 44*i+9 : 0),100,40,slots[i])
+    return [blank,c.toDataURL()].map(url=>url.split(',')[1])
+  },require(join(root,'data','scan-catalog.json')))
+  const choose = page.locator('.scan-files input').last()
+  const upload = i => choose.setInputFiles({name:'board.png',mimeType:'image/png',buffer:Buffer.from(images[i],'base64')})
+  await page.locator('[data-scan]').tap()
+  await choose.waitFor({state:'attached'})
+  assert.equal(await page.locator('.scan-files input').first().getAttribute('capture'),'environment')
+  const requests = []
+  page.on('request',req=>{
+    if (/^https?:/.test(req.url())) requests.push([req.method(),req.url()])
+  })
+  await upload(0)
+  await page.locator('.scan-intro [role=alert]').waitFor()
+  await upload(1)
+  await page.locator('[data-apply], .scan-intro [role=alert]').first().waitFor()
+  assert.equal(await page.locator('[data-apply]').count(),1,await page.locator('#dialog').innerText())
+  assert.ok(requests.every(([method,url])=>method==='GET' && url===`${base}data/scan-catalog.json`),JSON.stringify(requests))
+  assert.equal(page.url(),originalURL)
+  assert.deepEqual(await saved(),before)
+  assert.match(await page.locator('[data-include]').innerText(),/Kira/)
+  const fields = page.locator('.scan-fields')
+  assert.match(await fields.innerText(),/Solaris/)
+  assert.doesNotMatch(await fields.innerText(),/Shortsword/)
+  await page.locator('[data-self]').tap()
+  await page.locator('[data-include]').tap()
+  assert.equal(await page.locator('[data-apply]').isDisabled(),true)
+  await page.locator('[data-include]').tap()
+  await page.locator('[data-apply]').tap()
+  const me = (await saved()).players[0]
+  assert.equal(me.hero,'kira')
+  assert.equal(me.crest,'ortus')
+  assert.deepEqual(me.items.filter(Boolean),['solaris'])
+  await page.locator('#status button').tap()
+  assert.deepEqual(await saved(),before)
   assert.deepEqual(errors,[])
 })

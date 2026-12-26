@@ -1,4 +1,7 @@
 const paths = {
+  undo: '<path d="M9 4 3 10l6 6M3 10h12a6 6 0 0 1 0 12h-2"/>',
+  filters: '<path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
   reset: '<path d="M3 4v6h6M3.3 10a9 9 0 1 1 1 7"/>',
   help: '<circle cx="12" cy="12" r="9.5"/><path d="M9.3 9a2.8 2.8 0 1 1 4.5 2.2Q12 12 12 13.8M12 17h.01"/>',
   external: '<path d="M5 19 19 5M6 5h13v13"/>',

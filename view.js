@@ -5,6 +5,8 @@ import {rankedOrder} from './ranked-view.js'
 import {currentForm,rateBadge,rateSource,suggestedBans} from './ranked-form.js'
 import {fightPanel} from './fight-view.js'
 import {assembly} from './recipes.js'
+import {itemFit} from './item-fit.js'
+import {quickHeader,quickTile} from './quick-shop.js'
 import {choiceButton,names} from './choices.js'
 import {against} from './targets.js'
 import {progress} from './loadout.js'
@@ -69,6 +71,7 @@ function team(db, m, side) {
   return `<section class="team ${side ? 'enemy' : 'allies'}" ${color?`data-side="${color}"`:''}>
     <div class="row"><h2>${icon(side ? 'enemy' : 'allies', 21)}${color ? `${color} · ${side?'Enemy':'You'}` : teamName[side]}</h2>
       <span class="count">${players.filter(p => p.hero).length}/5</span>
+      ${game ? `<button class="open-shop" data-team-shop="${side}" aria-label="Quick items · ${teamName[side]}">${icon('shop',17)}Items</button>` : ''}
       ${ranked ? `<div class="bans"><small>Bans</small>${bans}</div>` : ''}
     </div>
     ${ranked && !side ? '<p class="swap-tip">Tap your pick number. Drag to swap.</p>' : ''}
@@ -177,8 +180,8 @@ function recipePanel(db,p,entry,plan,before,skills) {
 }
 
 export function picker(db, m, target) {
-  const {type, seat, slot} = target
-  const p = against(db,m,seat)
+  const {type, seat, slot, fast} = target
+  const p = fast ? m.players[seat] : against(db,m,seat)
   const hero = db.heroes.get(p.hero)
   const isHero = type === 'hero' || type === 'ban' || type === 'browse'
   const gear = type === 'item' || type === 'crest'
@@ -196,16 +199,35 @@ export function picker(db, m, target) {
   const shop = gear ? shopFor(m,type,seat) : {}
   const active = type==='item' ? shop.tier ?? defaultTier : 'All'
   const placeholder = isHero ? 'Search heroes' : type === 'eternal' ? 'Search Eternals' : type === 'crest' ? 'Search crests' : 'Search items or effects'
-  return dialogHead(prefix + label) +
+  const search = `<label class="search">${icon('search')}<input type="search" autocapitalize="off" autocomplete="off" spellcheck="false"
+      aria-label="${placeholder}" placeholder="${fast?'Search':placeholder}" id="query" maxlength="120" value="${esc(shop.query ?? '')}"></label>`
+  const chips = menu.length ? `<div class="chips ${type==='item'?'tiers':''}">${menu.map(f => `<button data-filter="${f}" ${selected(f === active)}>${f}</button>`).join('')}</div>` : ''
+  if (fast) {
+    const filtered = shop.bonus || shop.build || (shop.order && shop.order!=='fit')
+    return `${quickHeader(db,m,target)}
+      <div class="quick-filters">
+        <div class="quick-tools">${search}
+          <button data-quick-filter aria-label="Filters" aria-expanded="${!!target.filters}" aria-controls="quick-filters" class="${filtered?'filtered':''}">${icon('filters',16)} Filters</button>
+          <button data-quick-mode ${slot<0?'disabled':''}>Details</button>
+        </div>
+        <div id="quick-filters" ${target.filters?'':'hidden'}>${shopFilters(db,type,shop)}</div>
+        ${chips}
+      </div>
+      <div id="options" class="quick-grid"></div>`
+  }
+  const heading = target.session ? `<div class="row dialog-head">
+      <button class="link" data-quick-mode>${icon('grid',17)}Quick</button>
+      <h2 id="dialog-title">${esc(prefix + label)}</h2>
+      <button class="quiet" data-do="close" aria-label="Close">${icon('close')}</button></div>` : dialogHead(prefix + label)
+  return heading +
     (gear ? estimate(db, p) : '') +
     (current ? `<div class="current">${art(current, type)}<span><strong>${esc(current.name)}</strong>
       <span class="reason">${esc(current.hint)}</span></span>
       <button class="remove" data-value="">Remove</button>
       ${gear ? `<span class="removal">If removed${comparison(db,p,slot ?? type,'')}</span>` : ''}</div>` : '') +
-    `<div class="filters"><label class="search">${icon('search')}<input type="search" autocapitalize="off" autocomplete="off" spellcheck="false"
-      aria-label="${placeholder}" placeholder="${placeholder}" id="query" maxlength="120" value="${esc(shop.query ?? '')}"></label>
+    `<div class="filters">${search}
     ${gear ? shopFilters(db,type,shop) : ''}
-    ${menu.length ? `<div class="chips ${type==='item'?'tiers':''}">${menu.map(f => `<button data-filter="${f}" ${selected(f === active)}>${f}</button>`).join('')}</div>` : ''}
+    ${chips}
     </div><div id="options" class="${isHero ? 'tiles' : 'list'}"></div>`
 }
 
@@ -215,11 +237,13 @@ export function results(db, m, target, query, filter, shop = {}) {
   const entries = hero ? db.heroes : type === 'eternal' ? db.eternals : db.items
   const terms = query.toLowerCase().split(/\s+/).map(searchText).filter(Boolean)
   const rows = []
-  const p = against(db,m,seat)
+  const p = target.fast ? m.players[seat] : against(db,m,seat)
   const gear = type === 'item' || type === 'crest'
+  const fit = type==='item' && (!shop.order || shop.order==='fit')
+    ? itemFit(db, seat===0 && p.hero ? {...p,role:m.role} : p) : null
   const haste = gear && hasteSearch(terms.join(''))
-  const before = gear ? buildStats(db, p) : null
-  const skills = gear ? calculate(db, p, before) : null
+  const before = gear && !target.fast ? buildStats(db, p) : null
+  const skills = before ? calculate(db, p, before) : null
   for (const entry of entries.values()) {
     if (type === 'item' && entry.tier === 'crest') continue
     if (type === 'crest' && entry.tier !== 'crest') continue
@@ -230,14 +254,23 @@ export function results(db, m, target, query, filter, shop = {}) {
       if (type==='item' && filter!=='Evolved' && filter!==`Tier ${db.recipes[entry.id]?.tier}`) continue
       if (filter === 'Evolved' && !entry.evolvesFrom) continue
     }
-    const name = searchText(entry.name)
-    const keys = gear ? itemBonuses(db,entry.id) : []
-    // A refund on takedown can mention both "ultimate" and "haste" without granting the stat.
-    if (haste && !keys.includes(haste)) continue
-    const bonuses = keys.map(key => stats[key])
-    const effects = gear ? db.modifiers[entry.id]?.flatMap(e => [e.name,e.text]) ?? [] : []
-    const searchable = hero ? name : `${name} ${searchText([entry.hint, ...entry.tags, ...bonuses, ...effects,type==='crest'?crestSearch(db,entry):''].join(' '))}`
-    if (!terms.every(s => searchable.includes(s))) continue
+    const name = terms.length ? searchText(entry.name) : ''
+    const named = terms.every(s => name.includes(s))
+    if (!named || haste) {
+      if (hero) continue
+      const keys = gear ? itemBonuses(db,entry.id) : []
+      // Mentions of a refund don't establish a haste grant.
+      if (haste && !keys.includes(haste)) continue
+      const bonuses = keys.map(key => stats[key])
+      const effects = gear ? db.modifiers[entry.id]?.flatMap(e => [e.name,e.text]) ?? [] : []
+      const searchable = `${name} ${searchText([entry.hint, ...entry.tags, ...bonuses, ...effects,type==='crest'?crestSearch(db,entry):''].join(' '))}`
+      if (!terms.every(s => searchable.includes(s))) continue
+    }
+    const priority = fit && !named ? 1 : 0
+    if (target.fast) {
+      rows.push({entry, content:quickTile(entry), score:priority})
+      continue
+    }
     const unavailable = type === 'browse' ? '' : hero ? blocked(m, entry.id, seat, type === 'ban') :
       type==='item' && p.hero==='phase' && entry.id==='warp-stream' ? 'Unavailable to Phase' :
       type === 'item' && conflicts(db, p, entry, slot) ? 'Already equipped or conflicts' : ''
@@ -253,10 +286,10 @@ export function results(db, m, target, query, filter, shop = {}) {
         ${previewHtml}</button>`
     const recipe = type==='item' ? recipePanel(db,p,entry,plan,before.total,skills) : ''
     const content = recipe ? `<div class="shop-row">${pick}${recipe}</div>` : pick
-    rows.push({entry, content, preview:previewHtml, score: gear ? 0 : (unavailable ? 4 : 0) + (terms.length && !name.includes(terms.join('')) ? 2 : 0)})
+    rows.push({entry, content, preview:previewHtml, score: gear ? priority : (unavailable ? 4 : 0) + (terms.length && !name.includes(terms.join('')) ? 2 : 0)})
   }
   if (type==='crest') return crestResults(db,p,rows,shop,query)
-  const compareRows = (a,b) => a.score - b.score || compareItems(a.entry,b.entry,shop.order)
+  const compareRows = (a,b) => a.score - b.score || (fit && fit(b.entry)-fit(a.entry)) || compareItems(a.entry,b.entry,shop.order)
   const form = hero && m.view==='Draft' ? currentForm(db,m) : null
   const banning = type==='ban'
   const personal = type==='hero' && seat===0 && (m.firstPick || form)

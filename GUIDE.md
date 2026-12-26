@@ -45,7 +45,11 @@ When you return to an open page, the [update check](update.js) can reload a new 
 
 ## Item shop
 
-Item slots start on **Tier 3**. Choose **Tier 1** or **Tier 2** for components, **Evolved** for earned upgrades or **All** to see everything. Sort by name or price and filter by class, stat or effect. **Clear filters** returns the item picker to Tier 3.
+On the **In game** tab, tap **Items** beside either team or tap an inventory slot. Tap one item after another. Each tap saves the item and selects the next empty slot. Tap another portrait to switch players without closing the grid. **Undo** reverses the selected player’s last change while the grid is open. When all six slots are full, tap the slot to replace or remove.
+
+The shop starts on **Tier 3**. **Hero fit** sorts items using [ability scaling, basic attack traits, class and role](item-fit.js). This order stays fixed while you buy items. It estimates which items are relevant to the hero, without using purchase rates. Use **Filters** to sort by name or price or narrow the list by class, stat or effect. **Clear filters** restores Hero fit and Tier 3.
+
+Choose **Tier 1** or **Tier 2** for components, **Evolved** for earned upgrades or **All** to see everything. Open **Details** for stat changes and recipes. Tap **Quick** to return to the grid.
 
 Tap an item to change just the selected slot. To combine purchases, open its [recipe](data/recipes.md). If you select a free slot or one containing a required component, the recipe shows which slots it will use, the remaining gold and the net change to stats and abilities. **Assemble** takes the listed components and puts the result in that slot. For example, two Tunics and 300 gold make Steel Mail. You can also assemble a suggestion using the slot of the first matching component.
 

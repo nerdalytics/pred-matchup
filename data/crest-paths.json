@@ -1,0 +1,66 @@
+[
+  {
+    "start": "marksman-crest",
+    "middle": "sharpshooter-crest",
+    "finals": ["pacifier", "liberator", "eviscerator", "exodus"],
+    "quest": "Basic attacks on heroes or monsters restore 1 health. Unit kills restore 3.",
+    "amount": 150,
+    "resource": "health"
+  },
+  {
+    "start": "rogue-crest",
+    "middle": "assassin-crest",
+    "finals": ["nex", "ortus", "witchstalker", "abyssal-dart"],
+    "quest": "Ability hits on heroes or monsters restore 3 health. Unit kills restore 4.",
+    "amount": 200,
+    "resource": "health"
+  },
+  {
+    "start": "warrior-crest",
+    "middle": "champion-crest",
+    "finals": ["brutallax", "iceskorn-talons", "judgement", "gravitum"],
+    "quest": "Damage a hero or monster, or kill a unit, to recover health over 10 seconds.",
+    "amount": 200,
+    "resource": "health"
+  },
+  {
+    "start": "magician-crest",
+    "middle": "wizard-crest",
+    "finals": ["epoch", "soulbearer", "time-flux-band", "voidgazer"],
+    "quest": "Ability hits on heroes or monsters restore 4 mana. Unit kills restore 5.",
+    "amount": 300,
+    "resource": "mana"
+  },
+  {
+    "start": "occult-crest",
+    "middle": "warlock-crest",
+    "finals": ["obelisk", "tempest", "typhoon", "winters-fury"],
+    "quest": "Ability damage to heroes or monsters restores 3 health. Unit kills restore 4.",
+    "amount": 200,
+    "resource": "health"
+  },
+  {
+    "start": "titan-crest",
+    "middle": "goliath-crest",
+    "finals": ["nyr-warboots", "razorback", "saphirs-mantle", "gamma-gloop"],
+    "quest": "Take damage or kill a unit to recover health over 10 seconds.",
+    "amount": 340,
+    "resource": "health"
+  },
+  {
+    "start": "consort-crest",
+    "middle": "keeper-crest",
+    "finals": ["reclamation", "silentium", "tranquility", "pygmy-dust"],
+    "quest": "Damage an enemy near an allied hero to spend a charge, deal bonus damage and gain 15 gold. Gain one charge every 30 seconds, up to three.",
+    "amount": 150,
+    "resource": "gold"
+  },
+  {
+    "start": "guardian-crest",
+    "middle": "warden-crest",
+    "finals": ["leafsong", "rift-walkers", "sanctification", "florescence"],
+    "quest": "Damage an enemy near an allied hero to spend a charge, recover health and gain 15 gold. Gain one charge every 30 seconds, up to three.",
+    "amount": 150,
+    "resource": "gold"
+  }
+]

@@ -20,18 +20,26 @@ for (const [file, folder, ext] of [
   }
 }
 
+// Context routes cover module worker requests too. Separate contexts ensure
+// that opening a shared URL cannot silently rely on the sender's local storage.
+async function fixturePage(browser,errors) {
+  const context = await browser.newContext({serviceWorkers:'block'})
+  context.setDefaultTimeout(10000)
+  await context.route('**/*', route => {
+    const url = route.request().url()
+    const file = url.startsWith(base) ? join(root, url.slice(base.length).split(/[?#]/)[0] || 'index.html') : fixtures.get(url)
+    return file && existsSync(file) ? route.fulfill({path:file}) : route.abort()
+  })
+  const page = await context.newPage()
+  page.on('pageerror', err => errors.push(err.message))
+  return page
+}
+
 test('match flow and viewport widths, no external traffic', async t => {
   const browser = await driver.launch()
   t.after(() => browser.close())
-  const page = await browser.newPage({serviceWorkers:'block'})
-  page.setDefaultTimeout(10000)
   const errors = []
-  page.on('pageerror', err => errors.push(err.message))
-  await page.route('**/*', route => {
-    const url = route.request().url()
-    const file = url.startsWith(base) ? join(root, url.slice(base.length).split('?')[0] || 'index.html') : fixtures.get(url)
-    return file && existsSync(file) ? route.fulfill({path:file}) : route.abort()
-  })
+  const page = await fixturePage(browser,errors)
   const check = async (label, capture = true) => {
     await page.evaluate(() => document.fonts.ready)
     const width = page.viewportSize().width
@@ -428,4 +436,115 @@ test('match flow and viewport widths, no external traffic', async t => {
   assert.equal(await value('Filter results'),'Community')
   assert.match(await page.locator('#results').innerText(),/Value from Wiki.gg/)
   await check('patch-changes')
+})
+
+test('ranked counters, crest evolution and fight settings survive reload and sharing', async t => {
+  const browser = await driver.launch()
+  t.after(() => browser.close())
+  const errors = []
+  const page = await fixturePage(browser,errors)
+  await page.setViewportSize({width:390,height:844})
+  const capture = async label=>{
+    await page.evaluate(() => document.fonts.ready)
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth - innerWidth),0,label)
+    if(process.env.SNAPSHOTS) await page.screenshot({
+      path:join(process.env.SNAPSHOTS,`${label}-390.png`),fullPage:true
+    })
+  }
+  const pick = async (seat,id) => {
+    await page.locator(`[data-seat="${seat}"]`).click()
+    await page.getByRole('searchbox').fill(id)
+    await page.locator(`#dialog [data-value="${id}"]`).click()
+  }
+  await page.goto(base)
+  await page.locator('[data-first-pick=us]').click()
+  assert.equal(await page.locator('[data-first-pick=us]').getAttribute('aria-pressed'),'true')
+  await pick(1,'gadget')
+  await pick(5,'kallari')
+  assert.match(await page.locator('.pick-order').innerText(),/Enemy team picks next/i)
+  const counter = page.getByRole('button',{name:'Counter with Murdock',exact:true})
+  assert.match(await counter.innerText(),/Buckshot.*Kallari/i)
+  await capture('ranked-counters')
+  await counter.click()
+  await page.getByRole('button',{name:'In game',exact:true}).click()
+  await page.locator('[data-slot=crest]').click()
+  const marksman=page.locator('[data-crest-path=marksman-crest]')
+  await page.locator('[data-crest-path=marksman-crest] > summary').click()
+  const choices=marksman.locator('[data-value]')
+  assert.deepEqual(await choices.evaluateAll(buttons=>buttons.map(button=>button.dataset.value)),
+    ['marksman-crest','sharpshooter-crest','pacifier','liberator','eviscerator','exodus'])
+  await marksman.locator('[data-value=liberator]').scrollIntoViewIfNeeded()
+  assert.ok(await page.locator('#options').evaluate(el=>el.clientWidth>=el.scrollWidth))
+  await capture('crest-progression')
+  await marksman.locator('[data-value=liberator]').click()
+  assert.match(await page.locator('[data-slot=crest]').innerText(),/Liberator/i)
+  await page.locator('[data-seat="5"]').click()
+  // Only game roles and the explicit unknown choice may reach match state.
+  await page.locator('[data-score-role]').evaluate(control=>{
+    control.value='Unlisted role'
+    control.dispatchEvent(new Event('change',{bubbles:true}))
+  })
+  assert.equal(await page.locator('[data-score-role]').getAttribute('value'),'')
+  await page.getByRole('button',{name:'Scoreboard role',exact:true}).click()
+  await page.locator('dialog.choice-sheet[open] [data-option=Jungle]').click()
+  assert.match(await page.locator('[data-seat="5"]').innerText(),/Jungle/i)
+  await page.locator('[data-slot="0"]').click()
+  await page.locator('#dialog [data-filter="Tier 1"]').click()
+  await page.getByRole('searchbox').fill('tunic')
+  await page.getByRole('button',{name:'Close',exact:true}).click()
+
+  await page.locator('details.fight > summary').click()
+  const slider=page.locator('#fight-seconds')
+  assert.equal(await slider.inputValue(),'20')
+  await slider.press('End')
+  assert.equal(await slider.inputValue(),'60')
+  const waitForOdds = async p=>{
+    await p.locator('[data-team-odds]').filter({hasText:/%/}).first().waitFor({state:'attached',timeout:30000})
+  }
+  await waitForOdds(page)
+  const teamOdds=await page.locator('[data-team-odds]').innerText()
+  const duelOdds=await page.locator('[data-duel-odds]').innerText()
+  await capture('fight')
+  await page.locator('#share').click()
+  const link=page.locator('#share-link')
+  await link.waitFor()
+  assert.equal(await link.evaluate(field=>field.readOnly),true)
+  const href=await link.inputValue()
+  assert.ok(new URL(href).searchParams.get('m'))
+  await page.waitForURL(url=>Boolean(url.searchParams.get('m')))
+
+  const verifyMatch=async p=>{
+    await p.locator('details.fight[open] #fight-seconds').waitFor()
+    assert.equal(await p.locator('#fight-seconds').inputValue(),'60')
+    assert.match(await p.locator('[data-seat="5"]').innerText(),/Kallari/i)
+    assert.match(await p.locator('[data-seat="5"]').innerText(),/Jungle/i)
+    assert.equal(await p.getByRole('button',{name:'Scoreboard role',exact:true}).getAttribute('value'),'Jungle')
+    await waitForOdds(p)
+    assert.equal(await p.locator('[data-team-odds]').innerText(),teamOdds)
+    assert.equal(await p.locator('[data-duel-odds]').innerText(),duelOdds)
+    await p.locator('[data-slot="0"]').click()
+    assert.equal(await p.locator('#dialog [data-filter="Tier 1"]').getAttribute('aria-pressed'),'true')
+    assert.equal(await p.getByRole('searchbox').inputValue(),'tunic')
+    await p.getByRole('button',{name:'Close',exact:true}).click()
+    await p.locator('[data-seat="0"]').click()
+    assert.match(await p.locator('[data-slot=crest]').innerText(),/Liberator/i)
+    await p.getByRole('button',{name:'Draft',exact:true}).click()
+    assert.equal(await p.locator('[data-first-pick=us]').getAttribute('aria-pressed'),'true')
+  }
+  await page.reload()
+  await verifyMatch(page)
+  const receiver=await fixturePage(browser,errors)
+  await receiver.goto(href)
+  await verifyMatch(receiver)
+  // Two edits in the same task must survive a reload before the URL is encoded.
+  await receiver.waitForURL(url=>Boolean(url.searchParams.get('m')))
+  await receiver.evaluate(()=>{
+    document.querySelector('[data-view="Heroes"]').click()
+    document.querySelector('[data-view="Draft"]').click()
+  })
+  assert.equal(new URL(receiver.url()).hash,'')
+  await receiver.reload()
+  await receiver.locator('[data-view="Draft"][aria-pressed=true]').waitFor()
+  assert.match(await receiver.locator('[data-seat="5"]').innerText(),/Kallari/i)
+  assert.deepEqual(errors,[])
 })

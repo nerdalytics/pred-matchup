@@ -1,0 +1,91 @@
+import { fightResults } from './fight-view.js'
+
+let worker,
+  latest,
+  revision = 0,
+  job,
+  lastKey,
+  lastResult,
+  queued
+
+function paint(db, match, result) {
+  const panel = document.querySelector('.fight')
+  if (!panel) return
+  panel.removeAttribute('aria-busy')
+  const rows = fightResults(db, match, result)
+  panel.querySelector('[data-team-odds]').innerHTML = rows.team
+  panel.querySelector('[data-duel-odds]').innerHTML = rows.duel
+  panel.querySelector('[data-completeness]').textContent = rows.note
+  panel.querySelector('[data-fight-gaps]').innerHTML = rows.gaps
+  const summary = panel.querySelector('[data-fight-summary]')
+  const expanded = summary.querySelector('details')?.open
+  summary.innerHTML = rows.summary
+  if (expanded && summary.querySelector('details')) summary.querySelector('details').open = true
+}
+
+function launch() {
+  if (!queued || job) return
+  const { db, match, id } = queued
+  queued = null
+  job = id
+  const first = !worker
+  if (first) {
+    worker = new Worker(new URL('./fight-worker.js', import.meta.url), { type: 'module' })
+    worker.onmessage = ({ data }) => {
+      job = null
+      if (data.id === revision) {
+        lastKey = latest.key
+        lastResult = data.result
+        paint(latest.db, latest.match, lastResult)
+      }
+      launch()
+    }
+    worker.onerror = () => {
+      job = null
+      worker.terminate()
+      worker = null
+      document.querySelector('.fight')?.removeAttribute('aria-busy')
+      document.querySelector('[data-fight-summary]')?.replaceChildren()
+      for (const field of document.querySelectorAll('[data-team-odds],[data-duel-odds]'))
+        field.textContent = 'Simulation unavailable'
+    }
+  }
+  worker.postMessage({ db: first ? db : null, match, id })
+}
+
+let timer
+export function refreshFight(db, match) {
+  const panel = document.querySelector('.fight')
+  if (!panel) return
+  const { players, role, bans, active, fight } = match
+  const key = JSON.stringify([players, role, bans, active, { ...fight, expanded: false }])
+  revision++
+  queued = null
+  clearTimeout(timer)
+  const empty =
+    !players.some((p) => p.hero || p.crest || p.eternal || p.role || p.items.some(Boolean)) &&
+    !bans.some(Boolean) &&
+    JSON.stringify(fight.sides[0]) === JSON.stringify(fight.sides[1])
+  if (empty || key === lastKey) return paint(db, match, empty ? null : lastResult)
+  latest = { key, db, match, id: revision }
+  queued = latest
+  panel.querySelector('[data-team-odds]').textContent = 'Simulating…'
+  panel.querySelector('[data-duel-odds]').textContent = 'Comparing…'
+  panel.setAttribute('aria-busy', 'true')
+  panel.querySelector('[data-fight-gaps]').replaceChildren()
+  timer = setTimeout(launch, 140)
+}
+
+export function changeFight(db, m, field) {
+  const { fight: key, side, unit } = field.dataset
+  const options = side ? m.fight.sides[Number(side)] : m.fight
+  if (field.type === 'range') {
+    options[key] = Number(field.value)
+    field.closest('label').querySelector('output').textContent = field.value + unit
+    if (key === 'seconds') document.querySelector('[data-duration]').textContent = `${field.value}s`
+  } else if (field.type === 'checkbox') options[key] = field.checked
+  else if (key === 'ally' || key === 'enemy')
+    options[key] = field.value === 'auto' ? -1 : Number(field.value.slice(1))
+  else options[key] = field.value
+  refreshFight(db, m)
+}

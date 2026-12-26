@@ -1,3 +1,6 @@
+import {crestResults,crestSearch} from './crests.js'
+import {draftCounters} from './counter-picks.js'
+import {fightPanel} from './fight-view.js'
 import {assembly} from './recipes.js'
 import {choiceButton,names} from './choices.js'
 import {against} from './targets.js'
@@ -41,11 +44,13 @@ function team(db, m, side) {
     const who = n === 0 ? 'You' : (side ? 'Enemy ' : 'Ally ') + (side ? i + 1 : i)
     const count = p.items.filter(Boolean).length
     const label = [who, hero?.name, game ? count + (count === 1 ? ' item' : ' items') : ''].filter(Boolean).join(' · ')
+    const role = n===0 ? m.role : p.role
     const countChoices = !game && hero ? progress(db,p) : 0
     const slot = `<button class="slot ${hero ? 'picked' : ''} ${!n ? 'mine' : ''}" data-seat="${n}" aria-label="${esc(label)}"
       ${game ? selected(n === m.active) : ''}>
       ${hero ? art(hero) : icon('plus', 25)}
       ${hero || !n || game ? `<span class="seat-name">${esc(hero?.name || who)}</span>` : ''}
+      ${game && role ? `<small class="seat-role">${esc(role)}</small>` : ''}
       ${game ? `<span class="dots" aria-hidden="true">${p.items.map(x => `<i class="${x ? 'yes' : ''}"></i>`).join('')}</span>` : ''}
     </button>`
     if (game) return slot
@@ -84,6 +89,9 @@ function equipment(db, m, recent) {
     <div class="row">
       <h2>${esc(hero ? `${hero.name} · ${who(n)}` : who(n))}</h2>
       ${control(hero ? 'Change hero' : 'Add hero', 'editHero')}
+    </div>
+    <div class="role-control"><span>Scoreboard role</span>
+      ${choiceButton('Scoreboard role','data-score-role',n===0?names(roles):{'':'Unknown',...names(roles)},n===0?m.role:p.role)}
     </div>
     ${inventory(db, p)}
     ${loadout(db,p,n)}
@@ -132,6 +140,8 @@ export function render(db, m, recent) {
     (draft ? `<section class="roles" aria-label="Your role"><h2>Your role</h2>
       <div class="role-options">${roles.map(role => roleButton(role, m.role)).join('')}</div></section>` : '') +
     `<div class="teams ${draft ? '' : 'game'}">${team(db, m, 0)}<span class="vs" aria-hidden="true">VS</span>${team(db, m, 1)}</div>` +
+    fightPanel(db,m) +
+    (draft ? draftCounters(db,m) : '') +
     (draft ? loadout(db,m.players[m.draftSeat],m.draftSeat,true) : equipment(db, m, recent)) +
     (draft && !mine ? heroPicks(db, m) : '') +
     (!draft || mine || m.players.some(p => p.hero || p.crest || p.eternal || p.items.some(Boolean)) ? itemPicks(db, m) : '')
@@ -222,23 +232,25 @@ export function results(db, m, target, query, filter, shop = {}) {
     const name = searchText(entry.name)
     const bonuses = gear ? Object.keys(db.itemStats[entry.id] ?? {}).map(key => stats[key]) : []
     const effects = gear ? db.modifiers[entry.id]?.flatMap(e => [e.name,e.text]) ?? [] : []
-    const searchable = hero ? name : `${name} ${searchText([entry.hint, ...entry.tags, ...bonuses, ...effects].join(' '))}`
+    const searchable = hero ? name : `${name} ${searchText([entry.hint, ...entry.tags, ...bonuses, ...effects,type==='crest'?crestSearch(db,entry):''].join(' '))}`
     if (!terms.every(s => searchable.includes(s))) continue
     const unavailable = type === 'browse' ? '' : hero ? blocked(m, entry.id, seat, type === 'ban') :
       type==='item' && p.hero==='phase' && entry.id==='warp-stream' ? 'Unavailable to Phase' :
       type === 'item' && conflicts(db, p, entry, slot) ? 'Already equipped or conflicts' : ''
     const attrs = `data-value="${entry.id}" ${unavailable ? 'disabled' : ''}`
     const plan = type==='item' ? assembly(db,p,entry.id,slot) : null
+    const previewHtml = gear && !unavailable ? comparison(db,p,slot ?? type,entry.id,before.total,skills) : ''
     const pick = hero ?
       `<button ${attrs}>${art(entry)}<strong>${esc(entry.name)}</strong>${unavailable ? `<small>${unavailable}</small>` : ''}</button>` :
       `<button ${attrs}>${art(entry, type)}<span><strong>${esc(entry.name)}</strong><span class="reason">${esc(unavailable || entry.hint)}</span></span>
         ${entry.cost ? `<span class="cost">${icon('coin', 14)}${entry.cost}</span>` : ''}
         ${plan ? `<small class="single-slot">Edit slot ${slot+1} only</small>` : ''}
-        ${gear && !unavailable ? comparison(db,p,slot ?? type,entry.id,before.total,skills) : ''}</button>`
+        ${previewHtml}</button>`
     const recipe = type==='item' ? recipePanel(db,p,entry,plan,before.total,skills) : ''
     const content = recipe ? `<div class="shop-row">${pick}${recipe}</div>` : pick
-    rows.push({entry, content, score: gear ? 0 : (unavailable ? 4 : 0) + (terms.length && !name.includes(terms.join('')) ? 2 : 0)})
+    rows.push({entry, content, preview:previewHtml, score: gear ? 0 : (unavailable ? 4 : 0) + (terms.length && !name.includes(terms.join('')) ? 2 : 0)})
   }
+  if (type==='crest') return crestResults(db,p,rows,shop,query)
   return rows.sort((a,b) => a.score - b.score || compareItems(a.entry,b.entry,shop.order)).map(row => row.content).join('') || '<p>No matches. Try another name or filter.</p>'
 }
 

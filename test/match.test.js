@@ -20,7 +20,7 @@ test('each of ten seats has its own six slots and starts without an assigned rol
   assert.equal(match.players.length, 10)
   assert.equal(match.bans.length, 4)
   assert.equal(match.players[0].items.length, 6)
-  for (const p of match.players.slice(1)) assert.equal(p.role, undefined)
+  for (const p of match.players.slice(1)) assert.equal(p.role, '')
   match.players[0].hero = 'kira'
   match.players[0].items[5] = 'imperator'
   for (const p of match.players.slice(1)) assert.deepEqual(p, player())

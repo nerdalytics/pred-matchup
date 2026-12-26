@@ -438,6 +438,132 @@ test('match flow and viewport widths, no external traffic', async t => {
   await check('patch-changes')
 })
 
+// Playwright's touchscreen API supports taps only. Chromium exposes touch
+// sequences that exercise pointer cancellation and native scrolling too.
+async function touchSwipe(page) {
+  const client=await page.context().newCDPSession(page)
+  const send=(type,points)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:points})
+  return async (a,b,abort=false)=>{
+    await send('touchStart',[a])
+    for(let i=1;i<=5;i++)
+      await send('touchMove',[{x:a.x+(b.x-a.x)*i/5,y:a.y+(b.y-a.y)*i/5}])
+    await send(abort?'touchCancel':'touchEnd',[])
+  }
+}
+
+async function midpoint(field) {
+  const rect=await field.boundingBox()
+  return {x:Math.round(rect.x+rect.width/2),y:Math.round(rect.y+rect.height/2)}
+}
+
+test('ranked pick positions swap without moving builds or selecting text', async t=>{
+  const browser=await driver.launch()
+  t.after(()=>browser.close())
+  const errors=[]
+  const touch=engine==='chromium'
+  const page=await fixturePage(browser,errors,{hasTouch:touch,isMobile:touch,viewport:{width:320,height:844}})
+  await page.goto(base)
+  assert.match(await page.locator('[data-first-pick=us]').innerText(),/Dawn/i)
+  const dusk=page.locator('[data-first-pick=them]')
+  assert.match(await dusk.innerText(),/Dusk/i)
+  await dusk.click()
+  const seat=id=>page.locator(`[data-seat="${id}"]`)
+  const number=n=>page.locator(`.allies [data-position="${n}"]`)
+  const order=(p,team='.allies')=>p.locator(`${team} .draft-seat`).evaluateAll(nodes=>nodes.map(el=>Number(el.dataset.orderSeat)))
+  const choose=async (button,id)=>{
+    await button.click()
+    await page.getByRole('searchbox').fill(id)
+    await page.locator(`#dialog [data-value="${id}"]`).click()
+  }
+  // An enemy ban can be entered first, before any ally bans or picks.
+  await choose(page.locator('[data-ban="2"]'),'murdock')
+  assert.equal(await page.locator('[data-pick=murdock]').count(),0)
+  await choose(seat(1),'grux')
+  await page.locator('[data-choice=augment][value=chieftains-blink]').click()
+  if(touch) await number(5).tap()
+  else await number(5).click()
+  assert.deepEqual(await order(page),[4,1,2,3,0])
+  assert.match(await page.locator('.pick-order [role=status]').innerText(),/#10\b/)
+  await page.locator('.teams').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+  const swipe=touch ? await touchSwipe(page) : null
+  if(swipe) {
+    const start=await midpoint(seat(1))
+    const end=await midpoint(seat(0))
+    const scroll=await page.evaluate(()=>scrollY)
+    await swipe(start,end,true)
+    assert.deepEqual(await order(page),[4,1,2,3,0])
+    await swipe(start,end)
+    assert.equal(await page.evaluate(()=>scrollY),scroll)
+  } else await seat(1).dragTo(seat(0))
+  assert.deepEqual(await order(page),[4,0,2,3,1])
+  assert.equal(await page.locator('dialog[open]').count(),0)
+  if(touch) {
+    // A quick tap where the drag ended still gets its own action.
+    await seat(1).tap()
+    await page.locator('#dialog[open] [data-do=close]').tap()
+  }
+  const drag=async (from,to)=>{
+    const a=await midpoint(from)
+    const b=await midpoint(to)
+    await page.mouse.move(a.x,a.y)
+    await page.mouse.down()
+    await page.mouse.move(b.x,b.y,{steps:10})
+    assert.equal(await page.evaluate(()=>getSelection().toString()),'')
+    await page.mouse.up()
+    assert.equal(await page.locator('dialog[open]').count(),0)
+  }
+  await drag(number(3),number(1))
+  assert.deepEqual(await order(page),[2,0,4,3,1])
+  await drag(seat(1),seat(5))
+  // Keyboard swaps also stay within one team and keep focus on the same player.
+  await seat(5).press('ArrowLeft')
+  await seat(5).press('ArrowRight')
+  assert.ok(await seat(5).evaluate(el=>el===document.activeElement))
+  const verify=async p=>{
+    assert.equal(await p.locator('[data-first-pick=them]').getAttribute('aria-pressed'),'true')
+    assert.deepEqual(await order(p),[2,0,4,3,1])
+    assert.deepEqual(await order(p,'.enemy'),[6,5,7,8,9])
+    assert.match(await p.locator('.pick-order [role=status]').innerText(),/#3\b/)
+    assert.match(await p.locator('[data-seat="1"]').innerText(),/Grux/i)
+    assert.equal(await p.locator('[data-setup="1"]').innerText(),'1/4')
+    assert.equal(await p.locator('[data-pick=murdock]').count(),0)
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0)
+  }
+  await verify(page)
+  await page.locator('#share').click()
+  const receiver=await fixturePage(browser,errors)
+  await receiver.goto(await page.locator('#share-link').inputValue())
+  await verify(receiver)
+  // The hero picker gives immediate access to the same legal candidates
+  // even when the cards below the draft are outside the phone viewport.
+  const picks=await page.locator('.ranked-picks [data-pick]').evaluateAll(nodes=>nodes.map(el=>el.dataset.pick))
+  const mine=receiver.locator('[data-seat="0"]')
+  await mine.click()
+  const quick=receiver.locator('#options .quick-picks [data-value]')
+  await quick.first().waitFor()
+  assert.deepEqual(await quick.evaluateAll(nodes=>nodes.map(el=>el.dataset.value)),picks)
+  const name=await quick.first().locator('strong').innerText()
+  await quick.first().click()
+  assert.equal(await mine.locator('.seat-name').innerText(),name)
+  assert.equal(await receiver.locator('.ranked-picks').count(),0)
+  await page.reload()
+  await verify(page)
+  if(swipe) {
+    await seat(1).evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+    const point=await midpoint(seat(1))
+    const scroll=await page.evaluate(()=>scrollY)
+    await swipe(point,{...point,y:point.y-120})
+    await page.waitForFunction(before=>scrollY>before+25,scroll)
+    assert.equal(await page.locator('dialog[open]').count(),0)
+    await verify(page)
+  }
+  await page.locator('#mode').click()
+  await page.locator('dialog.choice-sheet [data-option=Standard]').click()
+  await page.getByRole('button',{name:'Switch mode'}).click()
+  assert.equal(await page.locator('[data-first-pick],[data-position],[data-order-seat],[data-ban]').count(),0)
+  assert.deepEqual(errors,[])
+})
+
 test('ranked counters, crest evolution and fight settings survive reload and sharing', async t => {
   const browser = await driver.launch()
   t.after(() => browser.close())
@@ -724,8 +850,6 @@ test('drag fighters to set, change and clear focus and aid, then share', async t
   assert.deepEqual(errors,[])
 })
 
-// Playwright's touchscreen API supports taps only. Chromium exposes touch
-// sequences that exercise pointer cancellation and native scrolling too.
 if(engine==='chromium') test('touch aim on a narrow board preserves scrolling, taps and the other preference',async t=>{
   const {encodeMatch}=await import('../share.js')
   const {newMatch,player}=await import('../match.js')
@@ -742,22 +866,11 @@ if(engine==='chromium') test('touch aim on a narrow board preserves scrolling, t
   const page=await fixturePage(browser,errors,{hasTouch:true,isMobile:true,viewport:{width:320,height:740}})
   await page.goto(`${base}?m=${await encodeMatch(m)}`)
   await readyFight(page)
-  const client=await page.context().newCDPSession(page)
   const card=i=>page.locator(`[data-fighter="${i}"]`)
-  const center=async field=>{
-    const rect=await field.boundingBox()
-    return {x:Math.round(rect.x+rect.width/2),y:Math.round(rect.y+rect.height/2)}
-  }
-  const swipe=async (a,b,abort=false)=>{
-    const send=(type,points)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:points})
-    await send('touchStart',[a])
-    for(let i=1;i<=5;i++)
-      await send('touchMove',[{x:a.x+(b.x-a.x)*i/5,y:a.y+(b.y-a.y)*i/5}])
-    await send(abort?'touchCancel':'touchEnd',[])
-  }
+  const swipe=await touchSwipe(page)
   await page.locator('.lineup-board').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
   const y=await page.evaluate(()=>scrollY)
-  const drag=async (a,b,abort)=>swipe(await center(card(a)),await center(card(b)),abort)
+  const drag=async (a,b,abort)=>swipe(await midpoint(card(a)),await midpoint(card(b)),abort)
   const lines=async()=>page.locator('.fight-lines path.preferred').evaluateAll(paths=>paths.map(p=>[+p.dataset.from,+p.dataset.to]).sort())
   await drag(4,5)
   await drag(4,0)
@@ -773,7 +886,7 @@ if(engine==='chromium') test('touch aim on a narrow board preserves scrolling, t
   await card(6).tap()
   await readyFight(page)
   assert.equal(await page.locator('[data-size]').innerText(),'3 vs 2')
-  const point=await center(page.locator('.fight-lines'))
+  const point=await midpoint(page.locator('.fight-lines'))
   await swipe({...point,y:point.y+55},{...point,y:point.y-55})
   await page.waitForFunction(before=>scrollY>before+25,y)
   assert.deepEqual(await lines(),[[4,5],[9,0]])

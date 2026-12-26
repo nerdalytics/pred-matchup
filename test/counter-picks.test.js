@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { rankedOrder } from '../ranked-view.js'
 import { catalog, newMatch, roles } from '../match.js'
 import { counterPicks, draftCounters, plays } from '../counter-picks.js'
 import heroes from '../data/heroes.json' with { type: 'json' }
@@ -7,26 +8,27 @@ import abilities from '../data/abilities.json' with { type: 'json' }
 import strategy from '../data/strategy.json' with { type: 'json' }
 
 const db = catalog(heroes, [], [], strategy)
+const draft = (m) => rankedOrder(m) + draftCounters(db, m)
 
 test('ranked tracks the six pick groups from either side without assigning any seat or role', () => {
   for (const firstPick of ['us', 'them']) {
     const m = newMatch()
     m.firstPick = firstPick
     const order = ['us', 'them', 'them', 'us', 'us', 'them', 'them', 'us', 'us', 'them']
-    assert.match(draftCounters(db, m), /Alternate bans, two per team/)
-    assert.doesNotMatch(draftCounters(db, m), /aria-current/)
+    assert.match(draft(m), /0\/4 bans · 2 per team/)
+    assert.doesNotMatch(draft(m), /aria-current/)
     m.bans = heroes.slice(-4).map((h) => h.id)
     const ours = [4, 2, 1, 3, 0]
     const theirs = [9, 7, 5, 8, 6]
     for (const [index, turn] of order.entries()) {
-      const html = draftCounters(db, m)
+      const html = draft(m)
       const ourTurn = firstPick === turn
-      assert.match(html, ourTurn ? /Your team picks next/ : /Enemy team picks next/)
+      assert.match(html, ourTurn ? /Your (team picks next|turn to pick)/ : /Enemy team picks next/)
       assert.equal(html.match(/aria-current="step"/g).length, 1)
       const seat = ourTurn ? ours.shift() : theirs.shift()
       m.players[seat].hero = heroes[index].id
     }
-    const finished = draftCounters(db, m)
+    const finished = draft(m)
     assert.match(finished, /All heroes picked/)
     assert.doesNotMatch(finished, /aria-current|Counter with/)
   }
@@ -35,18 +37,18 @@ test('ranked tracks the six pick groups from either side without assigning any s
 test('incomplete drafts stay editable and other modes omit ranked order', () => {
   const m = newMatch()
   m.players[7].hero = 'kallari'
-  assert.match(draftCounters(db, m), /Select the first side/)
+  assert.match(draft(m), /Choose your side/)
   m.firstPick = 'us'
-  assert.match(draftCounters(db, m), /Check for missing picks/)
-  assert.doesNotMatch(draftCounters(db, m), /aria-current/)
-  assert.match(draftCounters(db, m), /Counter with Murdock/)
+  assert.match(draft(m), /Check for missing picks/)
+  assert.doesNotMatch(draft(m), /aria-current/)
+  assert.match(draft(m), /Counter with Murdock/)
   for (const mode of ['Standard', 'Other']) {
     m.mode = mode
-    const html = draftCounters(db, m)
+    const html = draft(m)
     assert.doesNotMatch(html, /Ranked draft order|bans|first-pick/)
     assert.match(html, /Knock Kallari away/)
     m.players[0].hero = 'murdock'
-    assert.equal(draftCounters(db, m), '')
+    assert.equal(draft(m), '')
     m.players[0].hero = ''
   }
 })
@@ -86,7 +88,7 @@ test('every tactical recommendation references a real ability and a known threat
 test('named counters respect bans, allies and mirror rules', () => {
   const m = { ...newMatch(), role: 'Support' }
   m.players[5].hero = 'twinblast'
-  assert.match(draftCounters(db, m), /Force Shield/)
+  assert.match(draft(m), /Force Shield/)
   m.bans[3] = 'steel'
   const first = counterPicks(db, m)[0].entry.id
   m.players[2].hero = first
@@ -107,7 +109,7 @@ test('explicit roles shift priority independently of seat order, with unknown ro
   m.players[5].role = 'Carry'
   const first = counterPicks(db, m)[0].matches[0]
   assert.equal(first.name, 'Sparrow')
-  assert.match(draftCounters(db, m), /Sparrow \(Carry\)/)
+  assert.match(draft(m), /Sparrow \(Carry\)/)
   m.players[5].role = 'Support'
   assert.equal(counterPicks(db, m)[0].matches[0].score, first.score * 0.75)
 })

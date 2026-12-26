@@ -1,3 +1,4 @@
+import {pickOrder} from './ranked.js'
 import {normalizeGroup} from './lineup.js'
 import {objectiveSettings} from './objectives.js'
 import {restoreShops} from './shop.js'
@@ -50,7 +51,7 @@ export function fightSettings(input) {
 
 export function newMatch() {
   return {
-    mode: 'Ranked', shops: {}, firstPick:'', fight: fightSettings(), role: 'Carry', view: 'Draft', active: 0,
+    mode: 'Ranked', shops: {}, firstPick:'', pickOrder:pickOrder(), fight: fightSettings(), role: 'Carry', view: 'Draft', active: 0,
     trial: player('murdock'), trying: false, draftSeat: 0,
     players: Array.from({length: 10}, () => player()),
     bans: ['', '', '', '']
@@ -89,6 +90,7 @@ export function restore(db, data) {
   m.fight=fightSettings(data.fight)
   if (typeof data.showAll==='boolean') m.showAll=data.showAll
   if (['us','them'].includes(data.firstPick)) m.firstPick=data.firstPick
+  m.pickOrder = pickOrder(data.pickOrder)
   m.shops = restoreShops(db, data.shops, modes)
   if (modes.includes(data.mode)) m.mode = data.mode
   if (roles.includes(data.role)) m.role = data.role

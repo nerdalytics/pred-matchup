@@ -1,5 +1,7 @@
 import {crestResults,crestSearch} from './crests.js'
-import {draftCounters} from './counter-picks.js'
+import {draftCounters, heroPicks, rankedSuggestions} from './counter-picks.js'
+import {faction} from './ranked.js'
+import {rankedOrder} from './ranked-view.js'
 import {fightPanel} from './fight-view.js'
 import {assembly} from './recipes.js'
 import {choiceButton,names} from './choices.js'
@@ -8,7 +10,7 @@ import {progress} from './loadout.js'
 import {loadout,killsPanel} from './loadout-view.js'
 import {tiers,defaultTier,shopFor,shopFilters, accepts, sortedPicks, compareItems} from './shop.js'
 import {modes, roles, teamName, blocked, conflicts, searchText} from './match.js'
-import {suggestHeroes, suggestItems} from './advice.js'
+import {suggestItems} from './advice.js'
 import {icon} from './icons.js'
 import {esc, selected, title, control, art} from './ui.js'
 import {buildStats, preview, stats} from './stats.js'
@@ -30,6 +32,8 @@ function toolbar(m) {
 
 function team(db, m, side) {
   const game = m.view === 'In game'
+  const ranked = !game && m.mode === 'Ranked'
+  const color = ranked && faction(m,side)
   const start = side * 5
   const players = m.players.slice(start, start + 5)
   const bans = m.bans.slice(side * 2, side * 2 + 2).map((id, i) => {
@@ -38,46 +42,36 @@ function team(db, m, side) {
     return `<button data-ban="${side * 2 + i}" class="ban" title="${esc(label)}" aria-label="${esc(label)}">
       ${row ? art(row) : icon('ban', 18)}</button>`
   }).join('')
-  const picks = players.map((p, i) => {
-    const n = start + i
+  const picks = players.map((_, i) => {
+    const n = ranked ? m.pickOrder[start+i] : start+i
+    const p = m.players[n]
     const hero = db.heroes.get(p.hero)
-    const who = n === 0 ? 'You' : (side ? 'Enemy ' : 'Ally ') + (side ? i + 1 : i)
+    const who = n === 0 ? 'You' : side ? `Enemy ${n-4}` : `Ally ${n}`
     const count = p.items.filter(Boolean).length
     const label = [who, hero?.name, game ? count + (count === 1 ? ' item' : ' items') : ''].filter(Boolean).join(' · ')
     const role = n===0 ? m.role : p.role
     const countChoices = !game && hero ? progress(db,p) : 0
     const slot = `<button class="slot ${hero ? 'picked' : ''} ${!n ? 'mine' : ''}" data-seat="${n}" aria-label="${esc(label)}"
-      ${game ? selected(n === m.active) : ''}>
+      ${game ? selected(n === m.active) : ranked ? `aria-description="Team pick ${i+1}. Use left or right arrow to swap."` : ''}>
       ${hero ? art(hero) : icon('plus', 25)}
       ${hero || !n || game ? `<span class="seat-name">${esc(hero?.name || who)}</span>` : ''}
       ${game && role ? `<small class="seat-role">${esc(role)}</small>` : ''}
       ${game ? `<span class="dots" aria-hidden="true">${p.items.map(x => `<i class="${x ? 'yes' : ''}"></i>`).join('')}</span>` : ''}
     </button>`
     if (game) return slot
-    return `<div class="draft-seat">${slot}${hero ?
+    const position = ranked && !side ? `<button data-position="${i+1}" ${selected(n===0)}
+      aria-label="Take team pick ${i+1}" aria-description="${esc(hero?.name || who)}">${i+1}${n===0?'<b>You</b>':''}</button>` : ''
+    return `<div class="draft-seat" ${ranked?`data-order-seat="${n}"`:''}>${position}${slot}${hero ?
       `<button class="draft-setup" data-setup="${n}" aria-pressed="${m.draftSeat===n}" aria-label="Edit ${esc(hero.name)} draft choices, ${countChoices} of 4 selected">
         ${countChoices===4 ? '<span class="gain">Ready</span>' : `${countChoices}/4`}${icon('down',12)}</button>` : ''}</div>`
   }).join('')
-  return `<section class="team ${side ? 'enemy' : 'allies'}">
-    <div class="row"><h2>${icon(side ? 'enemy' : 'allies', 21)}${teamName[side]}</h2>
+  return `<section class="team ${side ? 'enemy' : 'allies'}" ${color?`data-side="${color}"`:''}>
+    <div class="row"><h2>${icon(side ? 'enemy' : 'allies', 21)}${color ? `${color} · ${side?'Enemy':'You'}` : teamName[side]}</h2>
       <span class="count">${players.filter(p => p.hero).length}/5</span>
-      ${!game && m.mode === 'Ranked' ? `<div class="bans"><small>Bans</small>${bans}</div>` : ''}
+      ${ranked ? `<div class="bans"><small>Bans</small>${bans}</div>` : ''}
     </div>
+    ${ranked && !side ? '<p class="swap-tip">Tap your pick number. Drag to swap.</p>' : ''}
     <div class="slots">${picks}</div>
-  </section>`
-}
-
-function heroPicks(db, m) {
-  const picks = suggestHeroes(db, m).slice(0, 5)
-  return `<section class="suggest">
-    <div class="row">${title('spark', 'Suggested picks')}${control('All heroes', 'heroes')}</div>
-    <div class="picks">${picks.map(({entry, reason}) => `
-      <button class="hero-card" data-pick="${entry.id}" aria-label="Pick ${esc(entry.name)}" aria-description="${esc(reason)}">
-        <span class="cover">${art(entry)}<span class="hero-name">${esc(entry.name)}${icon('plus', 18)}</span></span>
-        <span class="reason">${esc(reason)}</span>
-      </button>`).join('')}
-    </div>
-    ${!picks.length ? '<p>No eligible picks for this role. Browse all heroes or change your role.</p>' : ''}
   </section>`
 }
 
@@ -136,15 +130,18 @@ function itemPicks(db, m) {
 export function render(db, m, recent) {
   if (m.view === 'Heroes') return toolbar(m) + profile(db, m, recent)
   const draft = m.view === 'Draft'
+  const ranked = draft && m.mode === 'Ranked'
   const mine = db.heroes.get(m.players[0].hero)
   return toolbar(m) +
     (draft ? `<section class="roles" aria-label="Your role"><h2>Your role</h2>
       <div class="role-options">${roles.map(role => roleButton(role, m.role)).join('')}</div></section>` : '') +
-    `<div class="teams ${draft ? '' : 'game'}">${team(db, m, 0)}<span class="vs" aria-hidden="true">VS</span>${team(db, m, 1)}</div>` +
-    fightPanel(db,m) +
+    (ranked ? rankedOrder(m) : '') +
+    `<div class="teams ${ranked ? 'ranked' : draft ? '' : 'game'}">${team(db, m, 0)}${ranked?'':'<span class="vs" aria-hidden="true">VS</span>'}${team(db, m, 1)}</div>` +
+    (ranked ? '' : fightPanel(db,m)) +
     (draft ? draftCounters(db,m) : '') +
     (draft ? loadout(db,m.players[m.draftSeat],m.draftSeat,true) : equipment(db, m, recent)) +
-    (draft && !mine ? heroPicks(db, m) : '') +
+    (ranked ? fightPanel(db,m) : '') +
+    (draft && !ranked && !mine ? heroPicks(db, m) : '') +
     (!draft || mine || m.players.some(p => p.hero || p.crest || p.eternal || p.items.some(Boolean)) ? itemPicks(db, m) : '')
 }
 
@@ -254,7 +251,19 @@ export function results(db, m, target, query, filter, shop = {}) {
     rows.push({entry, content, preview:previewHtml, score: gear ? 0 : (unavailable ? 4 : 0) + (terms.length && !name.includes(terms.join('')) ? 2 : 0)})
   }
   if (type==='crest') return crestResults(db,p,rows,shop,query)
-  return rows.sort((a,b) => a.score - b.score || compareItems(a.entry,b.entry,shop.order)).map(row => row.content).join('') || '<p>No matches. Try another name or filter.</p>'
+  const compareRows = (a,b) => a.score - b.score || compareItems(a.entry,b.entry,shop.order)
+  if (type==='hero' && seat===0 && m.view==='Draft' && m.firstPick && !terms.length && filter==='All') {
+    const picks = rankedSuggestions(db,m)
+    if (picks.length) {
+      // Retain a single button per hero. A filter or search restores the normal sort.
+      const options = new Map(rows.map(row=>[row.entry.id,row.content]))
+      const ids = picks.map(({entry})=>entry.id)
+      return `<p class="quick-title">Suggested for ${m.role}</p>
+        <div class="quick-picks">${ids.map(id=>options.get(id)).join('')}</div>
+        <p>Other heroes</p>${rows.filter(row=>!ids.includes(row.entry.id)).sort(compareRows).map(row=>row.content).join('')}`
+    }
+  }
+  return rows.sort(compareRows).map(row => row.content).join('') || '<p>No matches. Try another name or filter.</p>'
 }
 
 function compareSwap(db,p,id,option,first) {

@@ -2,7 +2,16 @@
 
 [Open Pred Matchup](https://nerdalytics.github.io/pred-matchup/) to plan a Predecessor draft or choose your next item.
 
-Choose a role and enter the heroes you know in any order. Tap a suggested hero to pick them. Ranked has two bans per team and blocks mirror picks. Standard and Other follow the no-ban rules for five-player teams. Record the heroes that won the ban votes. Choose which team picks first to follow the [ranked pick order](data/ranked.md). Counter suggestions consider every revealed enemy without assigning them a lane. Once the scoreboard shows roles, select each player under **In game** and enter their role.
+Choose your role and tap any suggested hero to pick them. You can enter the heroes you know in any order. Standard and Other have no bans.
+
+## Ranked draft
+
+1. Choose **Dawn** (blue) or **Dusk** (orange). Enter each team's two confirmed bans in any order.
+2. Tap **1–5** above your team to set your position. The [pick order](data/ranked.md) shows your overall number and highlights the current turn. For example, fifth on Dawn is pick #9. Fifth on Dusk is pick #10.
+3. After a successful swap vote, drag a number or portrait onto another player on the same team. You can also focus a hero slot and press the left or right arrow key. Positions change immediately. The hero, build and fight targets stay with the player.
+4. Tap your **+** for a shortlist, or pick directly from the cards under the teams. Suggestions exclude bans and taken heroes. They consider every revealed enemy without assigning them a lane. Once you know the roles, select each player under **In game** and enter their role.
+
+## Draft choices and builds
 
 Open **Draft choices** after each pick. Choose one [Eternal and two minor blessings](data/blessings.md) and one [hero augment](data/augments.md). The count under the portrait changes to **Ready** after all four choices. Leave unknown choices blank and tap the count to return later.
 
@@ -14,7 +23,7 @@ Open **Unit kills** for each player. Enter actual kills, not the scoreboard CS. 
 
 ## Compare a fight
 
-Open **5v5 win chance** under the two teams. Set a duration from 5 to 60 seconds. The default is 20. The full team comparison always starts everyone together.
+Open **5v5 win chance** in Draft or In game. Set a duration from 5 to 60 seconds. The default is 20. The full team comparison always starts everyone together.
 
 1. Under **Selected fight**, tap players on either side to include or remove them. **Picked heroes** starts with the heroes you know. **All ten** fills both sides. **Auto 1v1** resets your custom plans.
 2. Drag a hero onto an enemy to focus them. Drag a healer or shielder onto a teammate to prioritize that ally. Both preferences can be active at once. Drag to a different hero to switch, repeat the same drag to clear, or release in the gap to cancel. A picked hero joins the fight when included in a drag.

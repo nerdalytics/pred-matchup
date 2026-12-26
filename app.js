@@ -1,6 +1,8 @@
 import {assignLink,changeGroup} from './lineup.js'
 import {boardContents,lineupSize,nameAt} from './lineup-view.js'
 import {bindAim} from './aim.js'
+import {bindPickDrag} from './pick-drag.js'
+import {swapPicks} from './ranked.js'
 import {canDirectAid} from './combat-effects.js'
 import {duelSeats} from './fight-profile.js'
 import {changeObjective} from './objectives.js'
@@ -195,7 +197,7 @@ function finishPick(seat,id) {
   const draft = match.view==='Draft'
   if (draft) match.draftSeat = id ? seat : Math.max(0,match.players.findIndex(row=>row.hero))
   update(removed ? 'Phase selected · Warp Stream unavailable' : id ? `${db.heroes.get(id).name} selected` : 'Hero removed', `[data-seat="${seat}"]`)
-  if (draft && id) app.querySelector('[data-loadout]')?.scrollIntoView({block:'nearest'})
+  if (draft && id && (!seat || match.mode!=='Ranked')) app.querySelector('[data-loadout]')?.scrollIntoView({block:'nearest'})
 }
 
 function equip(p, slot, id, consumed = []) {
@@ -246,7 +248,7 @@ function changeMode(mode) {
 function help() {
   open(`${dialogHead('How to use Pred Matchup')}<div class="info">
     <h3>Draft</h3><p>Choose your role, then tap a suggestion to pick it. Use the + slots to add heroes in any order. Tap a portrait to change or remove it. Select an Eternal, one minor blessing from each group and one hero augment. Tap the count under any hero to finish their draft choices. Unknown choices can stay blank.</p>
-    <p>Ranked tracks two confirmed bans per team and blocks mirror picks. Standard and Other allow opposing teams to share a hero and have no bans.</p>
+    <p>In Ranked, choose Dawn or Dusk and enter two bans per team in any order. Tap your team pick number or drag between teammates to record a swap. On a keyboard, focus a hero slot and press left or right. Dawn picks first. Both players in a pair can pick in either order. Standard and Other allow mirror picks and have no bans.</p>
     <h3>In game</h3><p>Select a player to edit their Eternal, crest and items. You can fill in equipment even before you know the hero. Item slots start on Tier 3. Your filters and sort order are saved for each hero and mode. Clear filters restores Tier 3. Tap an item to edit just that slot. Open its recipe and tap Assemble to use the listed components and free their slots. Tap a suggested item to see its effect and add it to your build.</p>
     <h3>Fight estimate</h3><p>Tap fighters to include them. Drag a hero to an enemy to focus them, or to a teammate for healing or shielding when available. Repeat to clear. Solid lines show your choices. Dashed lines show simulated targets. Simulated wins include the advantage at the time limit. A real match also depends on players, objectives and terrain.</p>
     <h3>Heroes</h3><p>Browse any hero to try gear without changing the match. Compatible test items stay equipped when you switch heroes. Select a player to edit their match build instead.</p>
@@ -329,6 +331,24 @@ function boardMessage(message) {
     if(!label.parentElement.classList.contains('aiming'))label.textContent=''
   },1300)
 }
+
+function swapOrder(from,to,byNumber=false) {
+  if (!swapPicks(match,from,to)) return
+  const index = match.pickOrder.indexOf(from)
+  const focus = byNumber ? `[data-position="${index+1}"]` : `[data-seat="${from}"]`
+  update('', focus)
+}
+
+bindPickDrag(app,swapOrder)
+app.addEventListener('keydown',event=>{
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  const seat = event.target.closest('[data-order-seat] [data-seat]')
+  if (!seat || !['ArrowLeft','ArrowRight'].includes(event.key)) return
+  event.preventDefault()
+  const from = Number(seat.dataset.seat)
+  const index = match.pickOrder.indexOf(from)
+  swapOrder(from,match.pickOrder[index+(event.key==='ArrowRight'?1:-1)])
+})
 
 bindAim(app, (from,to)=>{
   const change=assignLink(match,duelSeats(match),from,to,canDirectAid(match.players[from]))
@@ -473,6 +493,7 @@ app.addEventListener('click', event => {
     match.firstPick=match.firstPick===data.firstPick?'':data.firstPick
     return update('',`[data-first-pick="${data.firstPick}"]`)
   }
+  if (data.position) return swapOrder(0,match.pickOrder[Number(data.position)-1],true)
   if (data.role) {
     const role = roles.find(option => option === data.role)
     if (!role) return

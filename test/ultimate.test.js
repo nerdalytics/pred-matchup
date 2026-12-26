@@ -14,6 +14,32 @@ import timings from '../data/timings.json' with {type:'json'}
 const db = {heroStats, itemStats, modifiers, scaling, timings, combat}
 const cooldowns = p => calculate(db,p).filter(row => row.kind === 'cooldown')
 
+test('reviewed cooldown conflicts retain the patch value and use the combat estimate before haste', () => {
+  const found = new Set()
+  for (const [hero, spells] of Object.entries(combat)) {
+    const p = player(hero)
+    p.items[0] = 'tyranny'
+    for (const [slot, spell] of Object.entries(spells)) {
+      const patch = timings.heroes[hero][slot]?.cooldown
+      if (!patch) continue
+      for (const [index, seconds] of spell.cooldown.entries()) {
+        p.ranks[slot] = index+1
+        const row = cooldowns(p).find(r=>r.slot===slot)
+        const listed = patch.values[index] ?? patch.values.at(-1)
+        assert.equal(row.start,seconds,`${hero} ${slot} rank ${index+1}`)
+        if (listed === seconds) {
+          assert.equal(row.conflict,undefined)
+          continue
+        }
+        found.add(`${hero} ${slot}`)
+        assert.deepEqual(row.conflict,{listed,version:patch.version})
+        assert.match(row.source,/predecessor_1\.19\.1_complete\.json/)
+      }
+    }
+  }
+  assert.deepEqual([...found].sort(),['adele ultimate','narbash secondary','sevarog primary'])
+})
+
 test('previews and fights agree for zero, ordinary, ultimate-only and combined haste', () => {
   const p = player('murdock')
   p.level = 12

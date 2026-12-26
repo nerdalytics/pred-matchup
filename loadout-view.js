@@ -2,6 +2,7 @@ import { timedChoice } from './combat-effects.js'
 import { art, esc, selected } from './ui.js'
 import { choices, progress, controls } from './loadout.js'
 import { icon } from './icons.js'
+import { killGroups, killNotes } from './kills.js'
 
 function effect(entry, movement = false, hero = '') {
   if (!entry) return ''
@@ -74,9 +75,41 @@ export function loadout(db, p, seat, expanded = false) {
   </details>`
 }
 
+function killSlider(p, group, { id, name, range, max }) {
+  const value = p.conditions[id] ?? 0
+  const title = esc(group.id === 'match' ? name : `${group.name} · ${name}`)
+  return `<div class="kill-count">
+    <label><span>${esc(name)} <output>${value}</output></span>
+      <input type="range" min="0" max="${Math.max(range, value)}" step="1" value="${value}" data-kills data-condition="${esc(id)}" aria-label="${title}">
+    </label>
+    <input type="number" inputmode="numeric" min="0" max="${max}" step="1" value="${value}" data-condition="${esc(id)}" aria-label="Exact count · ${title}">
+  </div>`
+}
+
+export function killsPanel(db, p) {
+  const groups = killGroups(db, p)
+  return `<details class="rules kills">
+    <summary>Unit kills <b>${p.conditions.unitKills ?? 0}</b></summary>
+    <p>Count each unit once. Creep score (CS) can award several points for one kill.</p>
+    ${groups
+      .map((group) => {
+        const period = group.id === 'match' ? '' : group.id === p.crest ? ' · This stage' : ' · While owned'
+        const notes = killNotes(db, p, group.id)
+        return `<div class="kill-group">
+        ${group.id !== 'match' || groups.length > 1 ? `<small>${esc(group.name + period)}</small>` : ''}
+        ${group.fields.map((f) => killSlider(p, group, f)).join('')}
+        ${notes.map((note) => `<p>${esc(note)}</p>`).join('')}
+      </div>`
+      })
+      .join('')}
+    ${groups.length > 1 ? '<p>Enter kills separately for each item or crest stage. Exclude earlier kills and count each kill in only one category per item.</p>' : ''}
+    <a target="_blank" rel="noopener" href="https://github.com/nerdalytics/pred-matchup/blob/main/data/kills.md">How kills count ↗</a>
+  </details>`
+}
+
 export function conditions(db, p) {
-  const fields = controls(db, p)
-  return `<details class="rules conditions"><summary>Stacks & active effects</summary>
+  const fields = controls(db, p).filter((field) => !field.kill)
+  return `${killsPanel(db, p)}<details class="rules conditions"><summary>Stacks & active effects</summary>
     <p>Enter observed counts and toggle active effects. Use Other bonus HP for extra health the calculator hasn’t counted.</p>
     <div class="scenario">
       ${fields

@@ -5,7 +5,7 @@ import {assembly} from './recipes.js'
 import {choiceButton,names} from './choices.js'
 import {against} from './targets.js'
 import {progress} from './loadout.js'
-import {loadout} from './loadout-view.js'
+import {loadout,killsPanel} from './loadout-view.js'
 import {tiers,defaultTier,shopFor,shopFilters, accepts, sortedPicks, compareItems} from './shop.js'
 import {modes, roles, teamName, blocked, conflicts, searchText} from './match.js'
 import {suggestHeroes, suggestItems} from './advice.js'
@@ -95,6 +95,7 @@ function equipment(db, m, recent) {
     </div>
     ${inventory(db, p)}
     ${loadout(db,p,n)}
+    ${killsPanel(db,p)}
     ${hero ? `<div class="row equipment-stats">${levelSelect(p)}${control('Stats & abilities', 'profile')}</div>` : ''}
     ${recentChanges(recent)}
   </section>`
@@ -224,8 +225,9 @@ export function results(db, m, target, query, filter, shop = {}) {
     if (type === 'item' && entry.tier === 'crest') continue
     if (type === 'crest' && entry.tier !== 'crest') continue
     if (gear && !accepts(db,entry,shop)) continue
+    const flex = hero && filter==='Support' && ['wraith','gadget','gideon'].includes(entry.id)
     if (filter !== 'All') {
-      if (hero && !entry.roles.includes(filter)) continue
+      if (hero && !entry.roles.includes(filter) && !flex) continue
       if (type==='item' && filter!=='Evolved' && filter!==`Tier ${db.recipes[entry.id]?.tier}`) continue
       if (filter === 'Evolved' && !entry.evolvesFrom) continue
     }
@@ -237,11 +239,12 @@ export function results(db, m, target, query, filter, shop = {}) {
     const unavailable = type === 'browse' ? '' : hero ? blocked(m, entry.id, seat, type === 'ban') :
       type==='item' && p.hero==='phase' && entry.id==='warp-stream' ? 'Unavailable to Phase' :
       type === 'item' && conflicts(db, p, entry, slot) ? 'Already equipped or conflicts' : ''
+    const note=unavailable || (flex?'Flex support':'')
     const attrs = `data-value="${entry.id}" ${unavailable ? 'disabled' : ''}`
     const plan = type==='item' ? assembly(db,p,entry.id,slot) : null
     const previewHtml = gear && !unavailable ? comparison(db,p,slot ?? type,entry.id,before.total,skills) : ''
     const pick = hero ?
-      `<button ${attrs}>${art(entry)}<strong>${esc(entry.name)}</strong>${unavailable ? `<small>${unavailable}</small>` : ''}</button>` :
+      `<button ${attrs}>${art(entry)}<strong>${esc(entry.name)}</strong>${note ? `<small>${esc(note)}</small>` : ''}</button>` :
       `<button ${attrs}>${art(entry, type)}<span><strong>${esc(entry.name)}</strong><span class="reason">${esc(unavailable || entry.hint)}</span></span>
         ${entry.cost ? `<span class="cost">${icon('coin', 14)}${entry.cost}</span>` : ''}
         ${plan ? `<small class="single-slot">Edit slot ${slot+1} only</small>` : ''}

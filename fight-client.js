@@ -8,6 +8,14 @@ let worker,
   lastResult,
   queued
 
+function fillReport(node, html) {
+  const expanded = node.hasAttribute('data-reopen') || node.querySelector('details')?.open
+  node.removeAttribute('data-reopen')
+  node.innerHTML = html
+  const details = node.querySelector('details')
+  if (expanded && details) details.open = true
+}
+
 function paint(db, match, result) {
   const panel = document.querySelector('.fight')
   if (!panel) return
@@ -17,10 +25,9 @@ function paint(db, match, result) {
   panel.querySelector('[data-duel-odds]').innerHTML = rows.duel
   panel.querySelector('[data-completeness]').textContent = rows.note
   panel.querySelector('[data-fight-gaps]').innerHTML = rows.gaps
-  const summary = panel.querySelector('[data-fight-summary]')
-  const expanded = summary.querySelector('details')?.open
-  summary.innerHTML = rows.summary
-  if (expanded && summary.querySelector('details')) summary.querySelector('details').open = true
+  panel.querySelector('.fight-lines').innerHTML = rows.lines
+  fillReport(panel.querySelector('[data-selected-result]'), rows.players)
+  fillReport(panel.querySelector('[data-fight-summary]'), rows.summary)
 }
 
 function launch() {
@@ -65,6 +72,12 @@ export function refreshFight(db, match) {
   const empty =
     !players.some((p) => p.hero || p.crest || p.eternal || p.role || p.items.some(Boolean)) &&
     !bans.some(Boolean) &&
+    !fight.group &&
+    !fight.objectives?.prime &&
+    !fight.objectives?.mini &&
+    !fight.objectives?.primal &&
+    fight.objectives?.us !== 3 &&
+    fight.objectives?.them !== 3 &&
     JSON.stringify(fight.sides[0]) === JSON.stringify(fight.sides[1])
   if (empty || key === lastKey) return paint(db, match, empty ? null : lastResult)
   latest = { key, db, match, id: revision }
@@ -72,6 +85,7 @@ export function refreshFight(db, match) {
   panel.querySelector('[data-team-odds]').textContent = 'Simulating…'
   panel.querySelector('[data-duel-odds]').textContent = 'Comparing…'
   panel.setAttribute('aria-busy', 'true')
+  panel.querySelector('.fight-lines').replaceChildren()
   panel.querySelector('[data-fight-gaps]').replaceChildren()
   timer = setTimeout(launch, 140)
 }

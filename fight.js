@@ -1,3 +1,4 @@
+import { canChain, trackControl } from './cc.js'
 import { profileFor, sampleTeams, duelSeats } from './fight-profile.js'
 import { attackInterval, basic, cast, crest, pulses, upkeep } from './combat-effects.js'
 
@@ -12,18 +13,27 @@ function sequence(seed) {
   }
 }
 
-function combatant(profile, index, side, settings, rng) {
+function combatant(profile, index, side, settings, rng, plan = {}) {
   const { p, stats } = profile
   return {
     ...profile,
     index,
+    arrival: plan.at ?? 0,
+    style: plan.style ?? 'auto',
+    focus: plan.target,
+    targets: Array(10).fill(0),
+    pad: false,
     side,
     settings,
     hp: (stats.health * p.hp) / 100,
     max: stats.health,
     mana: stats.mana ?? 0,
     x: (side ? 1 : -1) * (500 + 200 * rng()),
-    support: p.role === 'Support' || ['muriel', 'zinx', 'maco'].includes(p.hero),
+    support:
+      plan.style === 'protect' ||
+      (plan.style !== 'pressure' &&
+        (p.role === 'Support' ||
+          (!p.role && ['muriel', 'zinx', 'maco', 'narbash', 'faith'].includes(p.hero)))),
     next: step * Math.floor(rng() * 4),
     castReady: step * Math.floor(rng() * 5),
     blinked: false,
@@ -62,12 +72,22 @@ function combatant(profile, index, side, settings, rng) {
 }
 
 const gap = (a, b) => Math.abs(a.x - b.x)
-function closest(a, targets, t) {
+function closest(a, targets, t, team) {
+  let ward = a
+  if (a.support) {
+    for (const ally of team) {
+      if (ally.hp && ally !== a && (ward === a || ally.hp / ally.max < ward.hp / ward.max)) ward = ally
+    }
+  }
   let best
   let score = Infinity
   for (const other of targets) {
-    if (!other.hp || other.hidden > t || other.buff.stasis) continue
-    const weight = gap(a, other) + (450 * other.hp) / other.max
+    if (!other.hp || other.hidden > t || other.buff.stasis || (a.melee && other.airborne > t)) continue
+    if (a.focus === other.index) return other
+    const weight =
+      a.support && ward !== a
+        ? gap(ward, other) + 0.25 * gap(a, other)
+        : gap(a, other) + ((a.style === 'pressure' ? 1250 : 450) * other.hp) / other.max
     if (weight < score) {
       score = weight
       best = other
@@ -77,9 +97,10 @@ function closest(a, targets, t) {
 }
 
 function move(a, b, t, terrain) {
+  if (a.rootUntil > t || a.airborne > t) return
   const direction = a.x < b.x ? 1 : -1
   const engage = a.settings.blink === 'engage' || (a.settings.blink === 'auto' && a.melee)
-  if (!a.blinked && a.settings.blink !== 'off' && !a.debuff.ground) {
+  if (!a.blinked && a.settings.blink !== 'off' && !a.debuff.ground && a.silenceUntil <= t) {
     if (engage && gap(a, b) > a.range * 0.65) {
       a.x += direction * Math.min(gap(a, b), 700)
       a.blinked = true
@@ -87,44 +108,88 @@ function move(a, b, t, terrain) {
       a.x -= direction * 700
       a.blinked = true
       a.hidden = t + 0.5
+      return
     }
+  }
+  if (terrain === 'pads' && !a.pad && !a.debuff.ground && a.hp < a.max * 0.4) {
+    a.pad = true
+    a.airborne = t + 1
+    a.x -= direction * 600
+    return
   }
   if (terrain === 'cliffs' && !a.cover && !a.debuff.ground && a.hp < a.max * 0.4) {
     a.cover = true
     a.hidden = t + 1.25
     a.x -= direction * 350
   }
-  const pace = step * a.stats.movementSpeed * (a.waltzUntil > t ? 1.35 : 1)
+  const pace = step * a.stats.movementSpeed * (a.braveryUntil > t ? 1.4 : 1) * (a.waltzUntil > t ? 1.35 : 1)
   if (gap(a, b) > a.range) a.x += direction * Math.min(pace, gap(a, b))
   else if (!a.melee && gap(a, b) < 0.6 * a.range) a.x -= direction * pace * 0.45
 }
 
 function canCast(a, spell, b, t, distance) {
-  if ((a.cd[spell.slot] ?? 0) > t || (a.debuff.ground && spell.type === 'MOBILITY')) return false
+  if (
+    (a.cd[spell.slot] ?? 0) > t ||
+    ((a.debuff.ground || a.rootUntil > t) && spell.type === 'MOBILITY') ||
+    !canChain(spell, b, t)
+  )
+    return false
   if (a.p.hero === 'eden' && spell.slot === 'ultimate') {
     if (a.heat < 300) return false
   } else if (a.mana < spell.cost && a.stats.mana) return false
-  if (spell.type === 'HEALING' && !a.support && a.hp > 0.9 * a.max) return false
+  if (spell.type === 'HEALING' && a.p.hero !== 'maco' && !a.support && a.hp > 0.9 * a.max) return false
   if (a.p.hero === 'grux' && spell.slot === 'alternative' && a.hp === a.max && t < 1) return false
   return distance <= (spell.type === 'MOBILITY' ? 900 : a.melee ? 550 : Math.max(a.range, 1200)) && b.hp > 0
 }
 
 function act(a, team, enemies, t, rng, fight) {
   if (!a.hp || a.hidden > t || a.buff.stasis) return
-  const b = closest(a, enemies, t)
+  const b = closest(a, enemies, t, team)
   if (!b) return
   if (a.p.crest && a.crestReady <= t && gap(a, b) <= 1500) crest(a, b, t, team)
-  if (!a.hp || !b.hp || a.ccUntil > t || a.buff.stasis) return
+  if (!a.hp || !b.hp || a.buff.stasis) return
+  if (!(a.restrainUntil > t) && (a.ccUntil > t || a.silenceUntil > t || a.rootUntil > t)) {
+    const release = a.spells.find(
+      (s) => s.control?.kind === 'cleanse' && (a.cd[s.slot] ?? 0) <= t && (!a.stats.mana || a.mana >= s.cost),
+    )
+    if (release) {
+      cast(a, b, release, t, rng, 1, team, fight.minute, enemies)
+      a.castReady = Math.max(t + 0.75, a.castReady)
+      return
+    }
+  }
+  if (a.ccUntil > t) return
   move(a, b, t, fight.terrain)
-  if (a.hidden > t) return
+  if (a.hidden > t || a.airborne > t) return
   const distance = gap(a, b)
   pulses(a, b, t, distance)
   const accuracy = a.settings.aim / 100
   if (t >= a.castReady && t >= a.silenceUntil) {
-    const spell = a.spells.find((s) => canCast(a, s, b, t, distance))
+    const hurt = a.support && team.some((ally) => ally.hp > 0 && ally.hp < 0.82 * ally.max)
+    const ready = (s) =>
+      canCast(a, s, b, t, distance) &&
+      (a.p.hero !== 'zinx' ||
+        s.slot !== 'alternative' ||
+        team.some((ally) => ally !== a && ally.hp > 0 && ally.hp < ally.max))
+    const spell =
+      (hurt &&
+        (a.spells.find((s) => s.sustain && ready(s)) ||
+          a.spells.find((s) => (s.stun || (s.control && s.control.kind !== 'cleanse')) && ready(s)))) ||
+      (a.style === 'pressure' && a.spells.find((s) => !s.healOnly && ready(s))) ||
+      a.spells.find((s) => ready(s) && (hurt || !a.support || !s.healOnly))
     if (spell) {
-      cast(a, b, spell, t, rng, accuracy, team, fight.minute)
-      const channel = a.p.hero === 'eden' && spell.slot === 'ultimate' ? (a.melee ? 2.4 : 1) : 0
+      if (!spell.healOnly) a.targets[b.index]++
+      cast(a, b, spell, t, rng, accuracy, team, fight.minute, enemies)
+      const channel =
+        spell.slot !== 'ultimate'
+          ? 0
+          : a.p.hero === 'eden'
+            ? a.melee
+              ? 2.4
+              : 1
+            : a.p.hero === 'riktor'
+              ? 1.3
+              : 0
       a.castReady = t + Math.max(channel, 0.75)
       a.next = Math.max(a.next, t + Math.max(channel, 0.25))
       return
@@ -134,12 +199,19 @@ function act(a, team, enemies, t, rng, fight) {
   const interval = attackInterval(a, t)
   a.next = Math.max(t - step, a.next) + interval
   a.attempts++
-  if (rng() < accuracy - (b.settings.jumps ? 0.1 : 0)) basic(a, b, t, rng)
+  a.targets[b.index]++
+  const dodging = b.settings.jumps && !(b.ccUntil > t || b.rootUntil > t)
+  if (rng() < accuracy - (dodging ? 0.1 : 0)) basic(a, b, t, rng)
 }
 
 function summary(team) {
   const totals = {
     alive: 0,
+    arrivals: 0,
+    disabled: 0,
+    interrupted: 0,
+    longestCC: 0,
+    pads: 0,
     health: 0,
     damage: 0,
     healing: 0,
@@ -154,6 +226,11 @@ function summary(team) {
   for (const a of team) {
     for (const k of ['damage', 'healing', 'casts', 'shots', 'procs', 'activations', 'resets', 'refunds'])
       totals[k] += a[k]
+    totals.arrivals += Number(a.arrival > 0)
+    totals.disabled += a.disabled ?? 0
+    totals.interrupted += a.interrupted ?? 0
+    totals.longestCC = Math.max(totals.longestCC, a.longestCC ?? 0)
+    totals.pads += Number(a.pad)
     totals.alive += Number(a.hp > 0)
     totals.blinks += Number(a.blinked)
     totals.health += a.hp / a.max
@@ -161,14 +238,29 @@ function summary(team) {
   return totals
 }
 
-export function skirmish(profiles, settings, seed) {
+export function skirmish(profiles, settings, seed, group) {
   const rng = sequence(seed)
-  const actors = profiles.map((a, i) => {
-    const side = Number(i >= profiles.length / 2)
-    return combatant(a, i, side, settings.sides[side], rng)
+  const lineup = group?.seats ?? profiles.map((_, i) => i)
+  const roster = lineup.map((i) => {
+    const side = Number(i >= (group ? 5 : profiles.length / 2))
+    return combatant(profiles[i], i, side, settings.sides[side], rng, group?.plans[i])
   })
-  const teams = [actors.slice(0, actors.length / 2), actors.slice(actors.length / 2)]
+  const teams = [[], []]
+  const actors = []
+  const pending = roster.slice().sort((a, b) => a.arrival - b.arrival)
   for (let t = 0; t < settings.seconds; t += step) {
+    while (pending.length && pending[0].arrival <= t) {
+      const entrant = pending.shift()
+      if (t) {
+        const foe = closest(entrant, teams[1 - entrant.side], t, teams[entrant.side])
+        // A rotating player arrives just beyond their target's position.
+        if (foe) entrant.x = foe.x + (entrant.side ? -1 : 1) * Math.min(entrant.range, 500)
+        entrant.castReady += t
+        entrant.next += t
+      }
+      teams[entrant.side].push(entrant)
+      actors.push(entrant)
+    }
     for (const actor of actors) if (actor.hp > 0) upkeep(actor, t, step)
     // Shuffle initiative every tick so scoreboard position grants no priority.
     for (let i = actors.length - 1; i > 0; i--) {
@@ -178,11 +270,52 @@ export function skirmish(profiles, settings, seed) {
       actors[i] = swap
     }
     for (const actor of actors) act(actor, teams[actor.side], teams[1 - actor.side], t, rng, settings)
+    for (const actor of actors) if (actor.hp > 0) trackControl(actor, t, step)
     if (teams.some((team) => team.every((a) => a.hp <= 0))) break
   }
   const [ours, theirs] = teams.map(summary)
   const outcome = Math.sign(ours.alive - theirs.alive || ours.health - theirs.health)
-  return { ours, theirs, score: 0.5 + 0.5 * outcome, elimination: !ours.alive || !theirs.alive }
+  const fighters = group
+    ? roster.map((a) => ({
+        seat: a.index,
+        joined: actors.includes(a),
+        survived: actors.includes(a) && a.hp > 0,
+        disabled: a.disabled ?? 0,
+        interrupted: a.interrupted ?? 0,
+        longest: a.longestCC ?? 0,
+        damage: a.damage,
+        healing: a.healing,
+        targets: a.targets,
+      }))
+    : undefined
+  return { ours, theirs, fighters, score: 0.5 + 0.5 * outcome, elimination: !ours.alive || !theirs.alive }
+}
+
+function fighterMeans(results) {
+  return results[0].fighters.map(({ seat }, i) => {
+    const total = {
+      seat,
+      joined: 0,
+      survived: 0,
+      disabled: 0,
+      interrupted: 0,
+      longest: 0,
+      damage: 0,
+      healing: 0,
+    }
+    const counts = Array(10).fill(0)
+    for (const trial of results) {
+      const f = trial.fighters[i]
+      for (const k of ['joined', 'survived', 'disabled', 'interrupted', 'longest', 'damage', 'healing'])
+        total[k] += Number(f[k]) / results.length
+      f.targets.forEach((v, j) => {
+        counts[j] += v
+      })
+    }
+    const most = Math.max(...counts)
+    total.target = most ? counts.indexOf(most) : -1
+    return total
+  })
 }
 
 function aggregate(results) {
@@ -199,26 +332,31 @@ function aggregate(results) {
 }
 
 export function simulate(db, match, trials = 120) {
-  const pair = duelSeats(match)
+  const { fight } = match
+  const group = fight.group ?? { seats: duelSeats(match), plans: {} }
   const cache = new Map()
   const duels = [],
     team = []
   const rng = sequence(12702)
   for (let trial = 0; trial < trials; trial++) {
     const profiles = sampleTeams(db, match, rng).map((player, i) => {
-      const key = `${i}:${player.hero}`
-      if (!cache.has(key)) cache.set(key, profileFor(db, i === 0 ? { ...player, role: match.role } : player))
+      const key = `${i}:${player.hero}:${player.role}`
+      if (!cache.has(key))
+        cache.set(
+          key,
+          profileFor(
+            db,
+            i === 0 ? { ...player, role: match.role } : player,
+            fight.objectives,
+            i,
+            fight.minute,
+          ),
+        )
       return cache.get(key)
     })
     const seed = Math.imul(trial + 1, 2654435761) >>> 0
     team.push(skirmish(profiles, match.fight, seed))
-    duels.push(
-      skirmish(
-        pair.map((i) => profiles[i]),
-        match.fight,
-        seed,
-      ),
-    )
+    duels.push(skirmish(profiles, fight, seed, group))
   }
-  return { team: aggregate(team), duel: aggregate(duels), trials }
+  return { team: aggregate(team), duel: { ...aggregate(duels), fighters: fighterMeans(duels) }, trials }
 }

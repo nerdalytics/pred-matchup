@@ -75,7 +75,7 @@ export function sampleTeams(db, match, rng) {
       const choices = fits.length ? fits : pool
       const hero = choices[Math.floor(rng() * choices.length)].id
       taken.add(hero)
-      return { ...p, hero, level: match.fight.peak || p.level === 1 ? level : p.level }
+      return { ...p, hero, role: role ?? '', level: match.fight.peak || p.level === 1 ? level : p.level }
     })
   })
   return sides.flat()

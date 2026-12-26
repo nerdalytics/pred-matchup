@@ -13,7 +13,7 @@ document.addEventListener('click', (event) => {
   const sheet = document.createElement('dialog')
   sheet.className = 'choice-sheet'
   sheet.setAttribute('aria-labelledby', 'choice-title')
-  const numeric = Object.keys(options).every((id) => /^\d+$/.test(id))
+  const numeric = Object.values(options).every((caption) => /^\d+$/.test(caption))
   sheet.innerHTML = `<div class="row dialog-head">
     <h2 id="choice-title"></h2>
     <button class="quiet" aria-label="Cancel">${icon('close')}</button></div>

@@ -8,6 +8,14 @@ let worker,
   lastResult,
   queued
 
+function fillReport(node, html) {
+  const expanded = node.hasAttribute('data-reopen') || node.querySelector('details')?.open
+  node.removeAttribute('data-reopen')
+  node.innerHTML = html
+  const details = node.querySelector('details')
+  if (expanded && details) details.open = true
+}
+
 function paint(db, match, result) {
   const panel = document.querySelector('.fight')
   if (!panel) return
@@ -18,14 +26,8 @@ function paint(db, match, result) {
   panel.querySelector('[data-completeness]').textContent = rows.note
   panel.querySelector('[data-fight-gaps]').innerHTML = rows.gaps
   panel.querySelector('.fight-lines').innerHTML = rows.lines
-  const report = panel.querySelector('[data-selected-result]')
-  const wasOpen = report.querySelector('details')?.open
-  report.innerHTML = rows.players
-  if (wasOpen && report.querySelector('details')) report.querySelector('details').open = true
-  const summary = panel.querySelector('[data-fight-summary]')
-  const expanded = summary.querySelector('details')?.open
-  summary.innerHTML = rows.summary
-  if (expanded && summary.querySelector('details')) summary.querySelector('details').open = true
+  fillReport(panel.querySelector('[data-selected-result]'), rows.players)
+  fillReport(panel.querySelector('[data-fight-summary]'), rows.summary)
 }
 
 function launch() {

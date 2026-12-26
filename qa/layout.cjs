@@ -568,6 +568,7 @@ test('share a 2v3 with a late jungler, personal kill counters and buff exception
   await page.goto(`${base}?m=${await encodeMatch(m)}`)
   const select=async (field,choice)=>{
     await page.locator(field).click()
+    if(field==='[data-plan=edit]') assert.equal(await page.locator('dialog.choice-sheet[open] .choice-list.numeric').count(),0)
     await page.locator(`dialog.choice-sheet[open] [data-option="${choice}"]`).click()
   }
   const slider='input[type=range][data-condition=unitKills]'
@@ -593,6 +594,10 @@ test('share a 2v3 with a late jungler, personal kill counters and buff exception
   assert.match(odds,/%/)
   await page.locator('.fighter-results summary').click()
   assert.equal(await page.locator('.fighter-result').count(),5)
+  await select('[data-plan=edit]',1)
+  await select('[data-plan=edit]',7)
+  await ready(page)
+  assert.equal(await page.locator('.fighter-results[open]').count(),1)
   for(const width of [320,390,760,1280]) {
     await page.setViewportSize({width,height:844})
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0)

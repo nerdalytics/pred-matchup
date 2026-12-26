@@ -108,6 +108,7 @@ function move(a, b, t, terrain) {
       a.x -= direction * 700
       a.blinked = true
       a.hidden = t + 0.5
+      return
     }
   }
   if (terrain === 'pads' && !a.pad && !a.debuff.ground && a.hp < a.max * 0.4) {
@@ -339,7 +340,7 @@ export function simulate(db, match, trials = 120) {
   const rng = sequence(12702)
   for (let trial = 0; trial < trials; trial++) {
     const profiles = sampleTeams(db, match, rng).map((player, i) => {
-      const key = `${i}:${player.hero}`
+      const key = `${i}:${player.hero}:${player.role}`
       if (!cache.has(key))
         cache.set(
           key,

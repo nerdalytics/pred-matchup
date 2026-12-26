@@ -38,7 +38,14 @@ function notify(message) {
 }
 
 function draw(focus, recent) {
+  // Simulation reports arrive asynchronously. Preserve their open state
+  // across a complete redraw and any further edits before the worker replies.
+  const reports = ['[data-selected-result]', '[data-fight-summary]'].filter(selector => {
+    const node=app.querySelector(selector)
+    return node?.hasAttribute('data-reopen') || node?.querySelector('details[open]')
+  })
   app.innerHTML = render(db, match, recent)
+  for(const selector of reports) app.querySelector(selector)?.setAttribute('data-reopen','')
   refreshFight(db,match)
   const member = app.querySelector('[data-member][aria-pressed=true]')
   if (member) member.parentElement.scrollLeft = member.offsetLeft - member.parentElement.offsetLeft - 8
@@ -299,7 +306,9 @@ function refreshBuild(focus) {
   const section = node => node.matches('.kills') ? 'kills' : node.matches('.objectives') ? 'objectives' : node.matches('.fight') ? 'fight' : node.dataset.loadout != null ? 'loadout' : node.querySelector('summary').textContent
   const expanded = new Set([...app.querySelectorAll('details[open]')].map(section))
   update('', null)
-  for (const node of app.querySelectorAll('details')) node.open = expanded.has(section(node))
+  for (const node of app.querySelectorAll('details')) {
+    if (!node.closest('[data-selected-result],[data-fight-summary]')) node.open = expanded.has(section(node))
+  }
   app.querySelector(focus)?.focus({preventScroll:true})
 }
 

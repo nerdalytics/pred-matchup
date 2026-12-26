@@ -5,6 +5,12 @@ import { art, esc, selected } from './ui.js'
 
 export const nameAt = (db, m, i) =>
   db.heroes.get(m.players[i].hero)?.name || (i === 0 ? 'You' : i < 5 ? `Ally ${i}` : `Enemy ${i - 4}`)
+const seatLabel = (db, m, i) => {
+  const who = nameAt(db, m, i)
+  if (!m.players[i].hero) return who
+  const label = i === 0 ? 'You' : i < 5 ? `Ally ${i}` : `Enemy ${i - 4}`
+  return `${label} · ${who}`
+}
 const groupOf = (m) => m.fight.group ?? normalizeGroup({ seats: duelSeats(m) })
 
 export function sidesOf(m) {
@@ -26,7 +32,7 @@ function face(db, m, group, i) {
   const at = on && group.plans[i]?.at
   const caption = at ? `+${at}s` : hero ? role || 'Role open' : role || 'Sample'
   return `<button type="button" class="fighter" data-fighter="${i}" ${selected(on)}
-    aria-label="${i < 5 ? 'Ally' : 'Enemy'} ${(i % 5) + 1} · ${esc(name)} · ${esc(caption)}">
+    aria-label="${esc(seatLabel(db, m, i))} · ${esc(caption)}">
     ${hero ? art(hero) : '<span class="unpicked">?</span>'}
     <span class="fighter-name"><b>${esc(name)}</b><span>${on ? '✓' : '＋'} ${esc(caption)}</span></span>
   </button>`
@@ -36,8 +42,7 @@ function planPanel(db, m, group) {
   const { edit, plans, seats: chosen } = group
   const plan = plans[edit] ?? {}
   const at = plan.at ?? 0
-  const entries = (picks) =>
-    Object.fromEntries(picks.map((i) => [i, `${i < 5 ? 'A' : 'E'}${(i % 5) + 1} · ${nameAt(db, m, i)}`]))
+  const entries = (picks) => Object.fromEntries(picks.map((i) => [i, seatLabel(db, m, i)]))
   const others = chosen.filter((i) => !allied(i, edit))
   const target = others.includes(plan.target) ? plan.target : 'auto'
   const follows = edit === 0 ? m.role : m.players[edit].role

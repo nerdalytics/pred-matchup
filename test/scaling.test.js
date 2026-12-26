@@ -118,6 +118,15 @@ test('slot bonuses apply after scaling, while extra hits and unknown curves stay
   assert.match(abilityChanges(db,player('steel'),0,'plasma-blade'),/Known terms only/)
 })
 
+test('Dusk item previews identify the per-stack change even when its initial hit stays flat', () => {
+  const kira = player('kira')
+  const changes = abilityChanges(db,kira,0,'plasma-blade')
+  assert.match(changes, /Dusk · Per Vengeance stack <b class="gain">\+5\.25<\/b>/)
+  assert.doesNotMatch(changes, /Dusk · Initial damage/)
+  const equipped = replaced(kira,0,'plasma-blade')
+  assert.match(abilityChanges(db,equipped,0,''), /Dusk · Per Vengeance stack <b class="loss">−5\.25<\/b>/)
+})
+
 test('percentage reduction, stat conversions and hero passives use the correct inputs', () => {
   near(remainingArmor([30,20]),.56)
   near(ratingPercent(25),20)

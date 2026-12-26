@@ -13,6 +13,7 @@ import {watchForUpdates} from './update.js'
 import {refreshFight,changeFight} from './fight-client.js'
 import './choice-sheet.js'
 import {assembly} from './recipes.js'
+import {nextEmpty,quickStatus,quickEdit,syncTiles,teamSeat,undoEdit} from './quick-shop.js'
 import {against} from './targets.js'
 import {changeChoice,prune} from './loadout.js'
 import {catalog, newMatch, restore, roles, mirrors, player, owner, selectedSeat, conflicts} from './match.js'
@@ -133,6 +134,7 @@ async function shareLink(native) {
 }
 
 function update(message = '', focus = focusAfterClose, recent) {
+  if (target?.session) target.dirty = false
   if (dialog.open) dialog.close()
   save()
   draw(focus, recent)
@@ -164,16 +166,94 @@ function filterResults(persist = true) {
     save()
   }
   box.innerHTML = results(db, match, target, query, filter,shop)
+  if (target.fast) {
+    syncTiles(box,db,match.players[target.seat],target.slot)
+    dialog.querySelector('[data-quick-filter]').classList.toggle('filtered',!!(shop.bonus || shop.build || shop.order!=='fit'))
+  }
   box.scrollTop = 0
 }
 
 function choose(type, seat, slot) {
   target = {type, seat, slot}
+  if (type==='item' && match.view==='In game') {
+    target.fast = true
+    target.session = {}
+  }
   focusAfterClose = type === 'browse' ? '[data-do="browse"]' : type === 'ban' ? `[data-ban="${seat}"]` :
     type === 'hero' ? `[data-seat="${seat}"]` : `[data-slot="${slot ?? type}"]`
+  showPicker()
+}
+
+function showPicker() {
   open(picker(db, match, target), true)
   filterResults(false)
   // Keep the iPhone keyboard closed until the search field is tapped.
+}
+
+// Persist every tap, even if the device locks before the picker closes.
+// Refresh the underlying scoreboard and simulation only when leaving the shop.
+dialog.addEventListener('close', ()=>{
+  if (dialog.open || !target?.session) return
+  const {dirty, seat, session} = target
+  target = null
+  if (dirty) draw(focusAfterClose, session[seat]?.at(-1)?.recent)
+  focusAfterClose = null
+})
+
+function syncQuick(focus, clearQuery = false) {
+  const {seat,slot} = target
+  const {message,undoTitle,inventory} = quickStatus(db,match,target)
+  dialog.querySelector('.quick-titlebar small').textContent = message
+  dialog.querySelector('.quick-inventory').innerHTML = inventory
+  const undo = dialog.querySelector('[data-undo-item]')
+  undo.disabled = !undoTitle
+  undo.title = undoTitle || 'Undo'
+  dialog.querySelector('[data-quick-mode]').disabled = slot < 0
+  const query = dialog.querySelector('#query')
+  if (clearQuery && query.value) {
+    query.value=''
+    filterResults(false)
+  } else syncTiles(dialog.querySelector('#options'),db,match.players[seat],slot)
+  if (focus) dialog.querySelector(focus)?.focus({preventScroll:true})
+}
+
+function quickAction(data) {
+  if (data.quickMode != null) {
+    if (target.slot < 0) return
+    target.fast = !target.fast
+    showPicker()
+    return dialog.querySelector('[data-quick-mode]').focus({preventScroll:true})
+  }
+  if (data.quickFilter != null) {
+    target.filters = !target.filters
+    dialog.querySelector('[data-quick-filter]').setAttribute('aria-expanded',target.filters)
+    dialog.querySelector('#quick-filters').hidden = !target.filters
+    return
+  }
+  if (data.quickSeat != null) {
+    const seat = Number(data.quickSeat)
+    if (seat===target.seat || !match.players[seat]) return
+    match.active = target.seat = seat
+    target.slot = nextEmpty(match.players[seat].items)
+    target.dirty = true
+    focusAfterClose = `[data-seat="${seat}"]`
+    save()
+    showPicker()
+    return dialog.querySelector(`[data-quick-seat="${seat}"]`).focus({preventScroll:true})
+  }
+  if (data.quickSlot != null) {
+    target.slot = Number(data.quickSlot)
+    return syncQuick(`[data-quick-slot="${target.slot}"]`)
+  }
+  if (data.undoItem != null) {
+    if (!undoEdit(match,target)) return
+  } else {
+    if (data.value == null || !quickEdit(db,match,target,data.value,equip)) return
+    if (data.value) delete shopFor(match,'item',target.seat).query
+  }
+  target.dirty = true
+  save()
+  syncQuick(null,!!data.value)
 }
 
 function chooseHero(seat, id) {
@@ -251,7 +331,8 @@ function help() {
   open(`${dialogHead('How to use Pred Matchup')}<div class="info">
     <h3>Draft</h3><p>Choose your role, then tap a suggestion to pick it. Use the + slots to add heroes in any order. Tap a portrait to change or remove it. Select an Eternal, one minor blessing from each group and one hero augment. Tap the count under any hero to finish their draft choices. Unknown choices can stay blank.</p>
     <p>In Ranked, choose Dawn or Dusk and enter two bans per team in any order. Tap your team pick number or drag between teammates to record a swap. On a keyboard, focus a hero slot and press left or right. Dawn picks first. Both players in a pair can pick in either order. Standard and Other allow mirror picks and have no bans.</p>
-    <h3>In game</h3><p>Select a player to edit their Eternal, crest and items. You can fill in equipment even before you know the hero. Item slots start on Tier 3. Your filters and sort order are saved for each hero and mode. Clear filters restores Tier 3. Tap an item to edit just that slot. Open its recipe and tap Assemble to use the listed components and free their slots. Tap a suggested item to see its effect and add it to your build.</p>
+    <h3>In game</h3><p>Tap Items on either team or open a slot. Tap each purchase to fill the next empty slot. Switch players by portrait. Undo reverses that player’s last change. To replace or remove an item, tap its slot first. Each tap saves immediately.</p>
+    <p>Hero fit puts items that suit the hero’s scaling and role first. Use Filters to change the order, class or stat for this hero and game mode. Choose Clear filters to restore Hero fit and Tier 3. Open Details to compare stats and abilities or assemble a recipe. Tap a suggested item to see its effect and add it to your build.</p>
     <h3>Fight estimate</h3><p>Tap fighters to include them. Drag a hero to an enemy to focus them, or to a teammate for healing or shielding when available. Repeat to clear. Solid lines show your choices. Dashed lines show simulated targets. Simulated wins include the advantage at the time limit. A real match also depends on players, objectives and terrain.</p>
     <h3>Heroes</h3><p>Browse any hero to try gear without changing the match. Compatible test items stay equipped when you switch heroes. Select a player to edit their match build instead.</p>
     <p>BAT means Basic Attack Timer. Your attack speed affects how often most heroes attack. See Movement &amp; Blink for jump stats and ability distances. Set the hero level to estimate base stats. Each item shows the change from the current build, including any stats lost in a swap. Percent stats show changes in percentage points. Change an ability’s rank to see its ratios. Open Patch history for the original changes.</p>
@@ -469,6 +550,18 @@ app.addEventListener('click', event => {
   const button = event.target.closest('button')
   if (!button) return
   const data = button.dataset
+  if (data.teamShop != null) {
+    const seat = teamSeat(match, Number(data.teamShop))
+    const changed = seat !== match.active
+    match.active = seat
+    choose('item', seat, nextEmpty(match.players[seat].items))
+    focusAfterClose = `[data-team-shop="${data.teamShop}"]`
+    if (changed) {
+      target.dirty = true
+      save()
+    }
+    return
+  }
   if (data.do) return action(data.do)
   if (data.fighter!=null || data.groupPreset) {
     const toggle=data.fighter!=null
@@ -560,13 +653,14 @@ dialog.addEventListener('click', event => {
   if (data.clearShop) {
     rememberShop(match,target.type,target.seat)
     save()
-    choose(target.type,target.seat,target.slot)
+    showPicker()
     return dialog.querySelector('[data-clear-shop]').focus({preventScroll:true})
   }
   if (data.filter) {
     dialog.querySelectorAll('[data-filter]').forEach(b=>{b.setAttribute('aria-pressed', b === button)})
     return filterResults()
   }
+  if (target?.session && (target.fast || data.quickMode != null)) return quickAction(data)
   if (data.value != null) return assign(data.value)
   if (data.assemble) {
     const p = owner(match,target.seat)

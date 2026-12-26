@@ -1,0 +1,70 @@
+// Scoreboard order is independent of draft order and of the combat seat IDs.
+export const lanes = ['Offlane', 'Jungle', 'Midlane', 'Support', 'Carry']
+
+const recorded = (m, seat) => (seat === 0 ? m.role : m.players[seat].role)
+
+// Place confirmed roles first. A shared match from an older version may have
+// duplicates. The first seat keeps that row and the others stay visible.
+export function laneSeats(m, side, db) {
+  if (side !== 0 && side !== 1) return []
+  const seats = lanes.map((_, i) => side * 5 + i)
+  const rows = lanes.map((role) => seats.find((seat) => recorded(m, seat) === role))
+  const open = seats.filter((seat) => !rows.includes(seat))
+  if (!db || open.length < 2 || !open.some((seat) => m.players[seat].hero))
+    return rows.map((seat) => seat ?? open.shift())
+
+  // At most 5! layouts. Maximize listed role matches across the team before
+  // using first-listed roles to break ties. Never record guesses as choices.
+  const hints = new Map(open.map((seat) => [seat, db.heroes.get(m.players[seat].hero)?.roles ?? []]))
+  let best
+  let highest = -1
+  function fill(row, score) {
+    if (row === rows.length) {
+      if (score > highest) {
+        highest = score
+        best = [...rows]
+      }
+      return
+    }
+    if (rows[row] !== undefined) return fill(row + 1, score)
+    for (const [seat, roles] of hints) {
+      if (rows.includes(seat)) continue
+      rows[row] = seat
+      const rank = roles.indexOf(lanes[row])
+      fill(row + 1, score + (rank < 0 ? 0 : lanes.length + Number(rank === 0)))
+      rows[row] = undefined
+    }
+  }
+  fill(0, 0)
+  return best
+}
+
+// Only roles move. A drop onto another hero swaps the two displayed lanes,
+// even if one of the heroes was still unconfirmed. Blank rows stay blank.
+export function placeInLane(m, seat, role, db) {
+  if (!Number.isInteger(seat) || seat < 0 || seat >= 10) return false
+  if (role === '' && seat !== 0 && recorded(m, seat)) {
+    m.players[seat].role = ''
+    return true
+  }
+  if (!lanes.includes(role)) return false
+
+  const rows = laneSeats(m, Math.floor(seat / 5), db)
+  const from = lanes[rows.indexOf(seat)]
+  const other = rows[lanes.indexOf(role)]
+  const swap = other !== seat && (m.players[other].hero || recorded(m, other))
+  let changed = false
+  for (const n of rows) {
+    const current = recorded(m, n)
+    let next = current
+    if (n === seat) next = role
+    else if (n === other && swap) next = from
+    // Drop stale duplicate claims only on rows touched by this move.
+    else if (current === role || (swap && current === from)) next = ''
+    if (current === next) continue
+    if (n === 0) m.role = next
+    else m.players[n].role = next
+    changed = true
+  }
+  return changed
+}

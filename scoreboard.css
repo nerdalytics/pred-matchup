@@ -1,0 +1,121 @@
+.scoreboard {
+  display:grid;
+  grid-template-columns: minmax(0,1fr) clamp(2.7rem,12.9vw,5.75rem) minmax(0,1fr);
+  row-gap:clamp(.24rem,.8vw,.58rem);
+  margin-top:.4rem;
+  --gutter:clamp(.2rem,1vw,.65rem);
+  --portrait:clamp(2.75rem,8vw,3.55rem);
+  --unit:clamp(.9rem,5vw,1.42rem);
+}
+.lane-heading { display:flex; align-items:center; justify-content:space-between; gap:.2rem }
+.lane-heading h2 { font-size:clamp(1rem,4.2vw,1.32rem); color:var(--team) }
+.lane-heading .open-shop { gap:.28rem; padding-inline:clamp(.3rem,1.3vw,.66rem); font-size:clamp(.73rem,3.3vw,.86rem) }
+.lane-vs,.lane-label {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  gap:.25rem;
+  color:#c9d6e5;
+  font:700 clamp(.69rem,3.1vw,.9rem)/1.1 var(--display);
+}
+.lane-vs { font-size:.95rem; color:#94a9c1 }
+.lane-label svg { color:var(--gold); filter:drop-shadow(0 .12rem .25rem #020813) }
+.lane-player {
+  background:linear-gradient(115deg,var(--tint),#0e1929 93%);
+  border:1px solid var(--low);
+  border-radius:.72rem;
+  padding-inline:var(--gutter);
+  padding-block:calc(var(--gutter) / 2);
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  column-gap:var(--gutter);
+  min-width:0;
+}
+.lane-player:has([aria-pressed=true]) { border-color:var(--gold);box-shadow:0 0 0 1px #ffcd7a40 }
+.lane-person {
+  flex:1 1 9rem;
+  justify-content:start;
+  gap:clamp(.32rem,1.2vw,.65rem);
+  text-align:left;
+  min-height:calc(var(--portrait) + .25rem);
+  touch-action:pan-y;
+}
+.lane-player,.scoreboard.swapping {
+  -webkit-touch-callout:none;
+  -webkit-user-select:none;
+  user-select:none;
+}
+.lane-face {
+  display:grid;
+  place-items:center;
+  width:var(--portrait);
+  flex:none;
+  aspect-ratio:1;
+  position:relative;
+  border-radius:.5rem;
+  background:#030d1a96;
+  color:var(--team);
+}
+.lane-face[data-drag-face] { cursor:grab; touch-action:none }
+.lane-face .art { position:absolute; inset:0; border-radius:inherit }
+.lane-face b:not(.art b) {
+  position:absolute; bottom:-.1rem; right:-.12rem;
+  min-width:1.26rem;
+  background:#081421;
+  padding:.08rem .14rem;
+  border:1px solid var(--team);
+  border-radius:.55rem;
+  font-size:.67rem;
+  text-align:center;
+}
+.lane-person img { -webkit-user-drag:none }
+.lane-copy { min-width:0 }
+.lane-copy strong {
+  display:block;
+  font:700 clamp(.9rem,3.9vw,1.13rem)/1.04 var(--display);
+  overflow-wrap:anywhere;
+  text-wrap:balance;
+}
+.lane-meta { display:flex; gap:.15rem; align-items:center; flex-wrap:wrap }
+.lane-meta .art { width:var(--unit); height:var(--unit);margin-top:.18rem }
+.lane-meta .art:not(.eternal) { background:none }
+.lane-meta b { font-size:.63rem; color:var(--gold) }
+.lane-meta .guessed { color:var(--team); font-size:.8rem }
+.lane-role { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+.lane-items {
+  flex: 2 1 12rem;
+  display:grid;
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  justify-items:center;
+  gap:clamp(.08rem,.4vw,.26rem);
+  padding-block:.25rem;
+  color:var(--team);
+}
+.lane-items > span {
+  width:min(100%,2.75rem);
+  aspect-ratio:1;
+  display:grid;
+  place-items:center;
+  box-shadow:inset 0 0 0 1px #ffffff18;
+  border-radius:clamp(.19rem,.8vw,.5rem);
+  background:#060f1c;
+}
+.lane-items .art { background:radial-gradient(ellipse at center,#25405a,#111d2c 80%);font-size:.7rem }
+.lane-items .art img { object-fit:contain }
+.lane-items .space:has(svg) { background:var(--tint);box-shadow:inset 0 0 0 1px var(--low) }
+.lane-items:hover,.lane-person:hover { background:#ffffff0b }
+.lane-help {color:#b4c7db; font-size:.79rem; line-height:1.4;margin-top:.52rem}
+.lane-help b,.lane-help button { color:var(--gold) }
+.lane-help button {padding-inline:.4rem;font-size:.81rem}
+.scoreboard.swapping .lane-person { cursor:grabbing }
+.lane-player.swap-origin .lane-face {
+  transform:translate(var(--swap-x),var(--swap-y));
+  z-index:5;
+  box-shadow:0 0 0 2px var(--gold),0 .25rem 1rem #030712;
+  pointer-events:none;
+}
+.lane-player.swap-target {box-shadow:0 0 0 2px var(--gold);background:var(--tint)}
+#status:has(button) {z-index:6;display:flex;align-items:center;gap:.55rem;padding:.1rem .25rem .1rem .9rem}
+#status button {pointer-events:auto;color:#1b2233;text-decoration:underline;padding-inline:.6rem}

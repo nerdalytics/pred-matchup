@@ -1,4 +1,5 @@
 import { icon } from './icons.js'
+import { lanes, laneSeats } from './lanes.js'
 import { conflicts } from './match.js'
 import { who } from './profile.js'
 import { art, esc, selected } from './ui.js'
@@ -60,7 +61,12 @@ export function quickStatus(db, m, target) {
       ${entry ? art(entry) : icon('plus', 18)}</button>`
     })
     .join('')
-  const message = name ? `${who(seat)} · ${action}` : action
+  const message =
+    target.single && slot >= 0 && !current
+      ? 'Add one · Back to board'
+      : name
+        ? `${who(seat)} · ${action}`
+        : action
   const undoTitle = undo ? `Undo · ${undo.label}` : ''
   const inventory = `<div class="quick-slots" role="group" aria-label="Inventory">${slots}</div>
     ${current ? `<div class="quick-current"><span>Replace ${esc(current.name)}</span><button class="remove" data-value="">Remove</button></div>` : ''}`
@@ -72,14 +78,13 @@ export function quickHeader(db, m, target) {
   const name = db.heroes.get(m.players[seat].hero)?.name
   const { message, undoTitle, inventory } = quickStatus(db, m, target)
   const team = (start) =>
-    m.players
-      .slice(start, start + 5)
-      .map((player, i) => {
-        const n = start + i
+    laneSeats(m, start / 5, db)
+      .map((n, i) => {
+        const player = m.players[n]
         const hero = db.heroes.get(player.hero)
-        const label = [who(n), hero?.name].filter(Boolean).join(' · ')
+        const label = [who(n), hero?.name, lanes[i]].filter(Boolean).join(' · ')
         return `<button data-quick-seat="${n}" ${selected(n === seat)} aria-label="${esc(label)}" title="${esc(label)}">
-      ${hero ? art(hero) : ''}<span>${hero ? (n === 0 ? 'You' : start ? i + 1 : i) : who(n)}</span></button>`
+      ${hero ? art(hero) : ''}<span>${n === 0 ? 'You' : lanes[i]}</span></button>`
       })
       .join('')
   return `<div class="quick-header ${seat < 5 ? 'allies' : 'enemy'}">

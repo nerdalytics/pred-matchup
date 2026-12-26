@@ -1099,3 +1099,71 @@ test('rapid item entry switches teams, saves each tap and protects full builds',
   assert.equal(await first.getAttribute('aria-label'),`Item 1 · ${names[0]}`)
   assert.deepEqual(errors,[])
 })
+
+test('fixed lanes swap heroes on the same team and record a single item in two taps',async t=>{
+  const {newMatch,player}=await import('../match.js')
+  const {encodeMatch}=await import('../share.js')
+  const m=newMatch()
+  m.view='In game'
+  m.role='Carry'
+  m.players[0]={...player('kira'),level:11,crest:'ortus'}
+  m.players[0].items[0]='sky-splitter'
+  m.players[2]={...player('steel'),role:'Offlane'}
+  m.players[5]={...player('riktor'),role:'Offlane'}
+  const browser=await driver.launch()
+  t.after(()=>browser.close())
+  const errors=[]
+  const page=await fixturePage(browser,errors,{hasTouch:true,isMobile:true,viewport:{width:390,height:844}})
+  await page.goto(`${base}?m=${await encodeMatch(m)}`)
+  const board=page.locator('.scoreboard')
+  const person=id=>board.locator(`.lane-person[data-seat="${id}"]`)
+  const face=id=>person(id).locator('.lane-face')
+  const gear=board.locator('.lane-items[data-record="0"]')
+  const verify=async (mine,ally)=>{
+    await board.waitFor()
+    for(const side of [0,1]){
+      const rows=board.locator(`.lane-player[data-side="${side}"]`)
+      assert.deepEqual(await rows.evaluateAll(nodes=>nodes.map(el=>el.dataset.lane)),
+        ['Offlane','Jungle','Midlane','Support','Carry'])
+    }
+    for(const [id,lane] of [[0,mine],[2,ally],[5,'Offlane']])
+      assert.equal(await person(id).evaluate(el=>el.closest('.lane-player').dataset.lane),lane)
+    assert.match(await person(0).innerText(),/Kira/i)
+    assert.match(await gear.getAttribute('title'),/Ortus.*Sky Splitter/)
+    assert.equal(await page.locator('dialog[open]').count(),0)
+    assert.equal(await page.evaluate(()=>getSelection().toString()),'')
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0)
+  }
+  await verify('Carry','Offlane')
+  await page.evaluate(()=>document.fonts.ready)
+  await board.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+  const swipe=engine==='chromium'?await touchSwipe(page):null
+  const drag=async id=>{
+    if(swipe) await swipe(await midpoint(face(0)),await midpoint(face(id)))
+    else await face(0).dragTo(face(id))
+  }
+  await drag(5)
+  await verify('Carry','Offlane')
+  await drag(2)
+  await verify('Offlane','Carry')
+  await person(0).press('ArrowDown')
+  await verify('Jungle','Carry')
+  await person(0).press('ArrowUp')
+  await verify('Offlane','Carry')
+  await page.reload()
+  await verify('Offlane','Carry')
+  await gear.tap()
+  await page.locator('#options [data-value="solaris"]').tap()
+  await page.locator('#dialog[open]').waitFor({state:'hidden'})
+  await verify('Offlane','Carry')
+  assert.match(await gear.getAttribute('title'),/Sky Splitter.*Solaris/)
+  await page.locator('#status button').tap()
+  assert.doesNotMatch(await gear.getAttribute('title'),/Solaris/)
+  await gear.tap()
+  await page.locator('#options [data-value="solaris"]').tap()
+  await page.locator('#dialog[open]').waitFor({state:'hidden'})
+  await page.reload()
+  await verify('Offlane','Carry')
+  assert.match(await gear.getAttribute('title'),/Sky Splitter.*Solaris/)
+  assert.deepEqual(errors,[])
+})

@@ -1,3 +1,4 @@
+import {lanes,laneSeats,placeInLane} from './lanes.js'
 import {assignLink,changeGroup} from './lineup.js'
 import {boardContents,lineupSize,nameAt} from './lineup-view.js'
 import {bindAim} from './aim.js'
@@ -173,8 +174,8 @@ function filterResults(persist = true) {
   box.scrollTop = 0
 }
 
-function choose(type, seat, slot) {
-  target = {type, seat, slot}
+function choose(type, seat, slot, single = false) {
+  target = {type, seat, slot, single}
   if (type==='item' && match.view==='In game') {
     target.fast = true
     target.session = {}
@@ -251,6 +252,26 @@ function quickAction(data) {
     if (data.value == null || !quickEdit(db,match,target,data.value,equip)) return
     if (data.value) delete shopFor(match,'item',target.seat).query
   }
+  if (target.single && data.value != null) {
+    const {seat,session} = target
+    const hero = match.players[seat]
+    const {items,conditions} = hero
+    const edit = target
+    const recent = session[seat].at(-1).recent
+    update('',focusAfterClose,recent)
+    notify(recent.label)
+    clearTimeout(timer)
+    const undo = document.createElement('button')
+    undo.textContent = 'Undo'
+    undo.onclick = () => {
+      if (hero !== match.players[seat] || hero.items !== items || hero.conditions !== conditions) return notify('Build has changed')
+      undoEdit(match,edit)
+      update('Item change undone',`[data-record="${seat}"]`)
+    }
+    status.append(undo)
+    timer = setTimeout(()=>{status.textContent=''},5000)
+    return
+  }
   target.dirty = true
   save()
   syncQuick(null,!!data.value)
@@ -262,6 +283,10 @@ function chooseHero(seat, id) {
     target = {seat, id}
     confirmChange('Clear this build?', 'Changing this hero will remove their draft choices, crest, stacks and items.', 'replace', 'Clear build')
     return
+  }
+  if (id && !p.hero && match.view==='In game') {
+    const lane = app.querySelector(`[data-seat="${seat}"]`)?.closest('[data-lane]')?.dataset.lane
+    placeInLane(match,seat,lane,db)
   }
   if (p.hero && p.hero !== id) match.players[seat] = {...player(id), role:id ? p.role : ''}
   else p.hero = id
@@ -331,7 +356,7 @@ function help() {
   open(`${dialogHead('How to use Pred Matchup')}<div class="info">
     <h3>Draft</h3><p>Choose your role, then tap a suggestion to pick it. Use the + slots to add heroes in any order. Tap a portrait to change or remove it. Select an Eternal, one minor blessing from each group and one hero augment. Tap the count under any hero to finish their draft choices. Unknown choices can stay blank.</p>
     <p>In Ranked, choose Dawn or Dusk and enter two bans per team in any order. Tap your team pick number or drag between teammates to record a swap. On a keyboard, focus a hero slot and press left or right. Dawn picks first. Both players in a pair can pick in either order. Standard and Other allow mirror picks and have no bans.</p>
-    <h3>In game</h3><p>Tap Items on either team or open a slot. Tap each purchase to fill the next empty slot. Switch players by portrait. Undo reverses that player’s last change. To replace or remove an item, tap its slot first. Each tap saves immediately.</p>
+    <h3>In game</h3><p>Drag a portrait up or down to change lanes, or use the arrow keys. A question mark shows a suggested role. Choose Scoreboard role to confirm it. Tap a player’s item row and then a purchase to return to the board. For several purchases, tap Items on either team or open a slot. Each purchase fills the next empty slot. Switch players by portrait. Undo reverses that player’s last change. To replace or remove an item, tap its slot first. Each tap saves immediately.</p>
     <p>Hero fit puts items that suit the hero’s scaling and role first. Use Filters to change the order, class or stat for this hero and game mode. Choose Clear filters to restore Hero fit and Tier 3. Open Details to compare stats and abilities or assemble a recipe. Tap a suggested item to see its effect and add it to your build.</p>
     <h3>Fight estimate</h3><p>Tap fighters to include them. Drag a hero to an enemy to focus them, or to a teammate for healing or shielding when available. Repeat to clear. Solid lines show your choices. Dashed lines show simulated targets. Simulated wins include the advantage at the time limit. A real match also depends on players, objectives and terrain.</p>
     <h3>Heroes</h3><p>Browse any hero to try gear without changing the match. Compatible test items stay equipped when you switch heroes. Select a player to edit their match build instead.</p>
@@ -423,9 +448,20 @@ function swapOrder(from,to,byNumber=false) {
   update('', focus)
 }
 
-bindPickDrag(app,swapOrder)
+function moveHero(seat,lane) {
+  if (!placeInLane(match,seat,lane,db)) return
+  match.active = seat
+  refreshBuild(`[data-seat="${seat}"]`)
+}
+bindPickDrag(app,swapOrder,moveHero)
 app.addEventListener('keydown',event=>{
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  const person = event.target.closest('.lane-person')
+  if (person && ['ArrowUp','ArrowDown'].includes(event.key)) {
+    const index = lanes.indexOf(person.closest('[data-lane]').dataset.lane)
+    event.preventDefault()
+    return moveHero(Number(person.dataset.seat), lanes[index + (event.key==='ArrowUp' ? -1 : 1)])
+  }
   const seat = event.target.closest('[data-order-seat] [data-seat]')
   if (!seat || !['ArrowLeft','ArrowRight'].includes(event.key)) return
   event.preventDefault()
@@ -492,13 +528,7 @@ app.addEventListener('change', event => {
     return
   }
   if(node.dataset.scoreRole!=null) {
-    const role = roles.find(option => option === node.value)
-    if (role) {
-      if (match.active === 0) match.role = role
-      else match.players[match.active].role = role
-    } else if (match.active !== 0 && node.value === '') {
-      match.players[match.active].role = ''
-    }
+    placeInLane(match,match.active,node.value,db)
     return refreshBuild('[data-score-role]')
   }
   if (event.target.dataset.shop) {
@@ -550,12 +580,22 @@ app.addEventListener('click', event => {
   const button = event.target.closest('button')
   if (!button) return
   const data = button.dataset
-  if (data.teamShop != null) {
-    const seat = teamSeat(match, Number(data.teamShop))
+  if (data.confirmLanes != null) {
+    for (const side of [0,1]) {
+      laneSeats(match,side,db).forEach((seat,index)=>{
+        const p = match.players[seat]
+        if (seat && p.hero) p.role = lanes[index]
+      })
+    }
+    return refreshBuild(`[data-seat="${match.active}"]`)
+  }
+  if (data.teamShop != null || data.record != null) {
+    const single = data.record != null
+    const seat = single ? Number(data.record) : teamSeat(match, Number(data.teamShop))
     const changed = seat !== match.active
     match.active = seat
-    choose('item', seat, nextEmpty(match.players[seat].items))
-    focusAfterClose = `[data-team-shop="${data.teamShop}"]`
+    choose('item', seat, nextEmpty(match.players[seat].items), single)
+    focusAfterClose = single ? `[data-record="${seat}"]` : `[data-team-shop="${data.teamShop}"]`
     if (changed) {
       target.dirty = true
       save()
@@ -618,6 +658,10 @@ app.addEventListener('click', event => {
     const n = Number(data.seat)
     if (match.view === 'Draft' || match.active === n) return choose('hero', n)
     match.active = n
+    if (!match.players[n].hero) {
+      update('', `[data-seat="${n}"]`)
+      return choose('hero',n)
+    }
     return update('', `[data-seat="${n}"]`)
   }
   if (data.slot != null) {

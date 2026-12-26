@@ -17,7 +17,9 @@ Open a ban slot to see heroes who win often and get picked when available. Tap *
 
 Open **Draft choices** after each pick. Choose one [Eternal and two minor blessings](data/blessings.md) and one [hero augment](data/augments.md). The count under the portrait changes to **Ready** after all four choices. Leave unknown choices blank and tap the count to return later.
 
-Switch to **In game** and select any player to update their draft choices, crest and up to six items. Tap a blessing or augment to select it. Tap it again to clear it. Changing an Eternal clears incompatible blessings.
+Switch to **In game**. Each row pairs the two players in one role. Drag a portrait to another lane on the same team or focus a hero and press ↑ or ↓. Players keep their items, levels and fight settings. A question mark marks a suggested lane. Use **Confirm lanes** to accept the shown positions or set a player’s **Scoreboard role** individually. You can play any hero in any lane.
+
+Select any player to update their draft choices, crest and up to six items. Tap a blessing or augment to select it. Tap it again to clear it. Changing an Eternal clears incompatible blessings.
 
 Open **Crest** to see a [quest and its upgrades](data/crest-paths.md). Select the stage you see on the scoreboard. For example, Marksman evolves into Sharpshooter. After completing that quest, choose Pacifier, Liberator, Eviscerator or Exodus.
 
@@ -45,7 +47,9 @@ When you return to an open page, the [update check](update.js) can reload a new 
 
 ## Item shop
 
-On the **In game** tab, tap **Items** beside either team or tap an inventory slot. Tap one item after another. Each tap saves the item and selects the next empty slot. Tap another portrait to switch players without closing the grid. **Undo** reverses the selected player’s last change while the grid is open. When all six slots are full, tap the slot to replace or remove.
+For one purchase, tap the item strip under a hero, then tap the item. The scoreboard returns automatically with an **Undo** button.
+
+For several purchases, tap **Items** beside either team or tap an inventory slot in the player editor. Tap one item after another. Each tap saves the item and selects the next empty slot. Tap another portrait to switch players without closing the grid. **Undo** reverses the selected player’s last change while the grid is open. When all six slots are full, tap the slot to replace or remove.
 
 The shop starts on **Tier 3**. **Hero fit** sorts items using [ability scaling, basic attack traits, class and role](item-fit.js). This order stays fixed while you buy items. It estimates which items are relevant to the hero, without using purchase rates. Use **Filters** to sort by name or price or narrow the list by class, stat or effect. **Clear filters** restores Hero fit and Tier 3.
 

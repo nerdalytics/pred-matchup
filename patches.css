@@ -31,7 +31,8 @@
   flex-wrap: wrap;
 }
 .tools .search { flex: 8 1 17rem; min-width: 0 }
-.tools select {
+#archive-filter { display:flex; flex:1 1 11rem; min-width:0 }
+.tools .pick-field {
   flex: 1 1 10rem;
   background: #080f1c;
   appearance: auto;

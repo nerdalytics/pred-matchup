@@ -62,7 +62,18 @@ jobs:
       - name: Exercise draft and scoreboard in Chromium
         run: node --test qa/layout.cjs
       - name: Exercise draft and scoreboard in WebKit
-        run: ENGINE=webkit node --test qa/layout.cjs
+        env:
+          ENGINE: webkit
+          SNAPSHOTS: ${{ github.event_name == 'pull_request' && 'reports/layout' || '' }}
+        run: node --test qa/layout.cjs
+      - name: Retain WebKit previews for review
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: webkit-layout
+          path: reports/layout/
+          retention-days: 3
+          if-no-files-found: ignore
       - name: Check the Pages publishing source
         id: pages
         if: github.repository == 'nerdalytics/pred-matchup' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')

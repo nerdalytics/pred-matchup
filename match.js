@@ -1,3 +1,4 @@
+import {restoreShops} from './shop.js'
 import {changeChoice,prune} from './loadout.js'
 import {maxLevel} from './stats.js'
 
@@ -5,9 +6,9 @@ export const roles = ['Offlane', 'Jungle', 'Midlane', 'Carry', 'Support']
 export const modes = ['Ranked', 'Standard', 'Other']
 export const teamName = ['Your team', 'Enemy team']
 
-export function catalog(heroes, items, eternals, strategy, heroStats = {}, itemStats = {}, abilities = {}, scaling = {}, modifiers = {}, timings = {}, blessings = {}, augments = {}, bat = {}, movement = {}, mobility = {}) {
+export function catalog(heroes, items, eternals, strategy, heroStats = {}, itemStats = {}, abilities = {}, scaling = {}, modifiers = {}, timings = {}, blessings = {}, augments = {}, bat = {}, movement = {}, mobility = {}, recipes = {}) {
   const index = rows => new Map(rows.map(row => [row.id, row]))
-  return {heroes: index(heroes), items: index(items), eternals: index(eternals), strategy, heroStats, itemStats, abilities, scaling, modifiers, timings, blessings, augments, bat, movement, mobility}
+  return {heroes: index(heroes), items: index(items), eternals: index(eternals), strategy, heroStats, itemStats, abilities, scaling, modifiers, timings, blessings, augments, bat, movement, mobility, recipes}
 }
 
 export function player(hero = '') {
@@ -24,7 +25,7 @@ export function selectedSeat(m) {
 
 export function newMatch() {
   return {
-    mode: 'Ranked', role: 'Carry', view: 'Draft', active: 0,
+    mode: 'Ranked', shops: {}, role: 'Carry', view: 'Draft', active: 0,
     trial: player('murdock'), trying: false, draftSeat: 0,
     players: Array.from({length: 10}, () => player()),
     bans: ['', '', '', '']
@@ -60,6 +61,7 @@ export function conflicts(db, owner, item, slot = -1) {
 export function restore(db, data) {
   const m = newMatch()
   if (!data || typeof data !== 'object') return m
+  m.shops = restoreShops(db, data.shops, modes)
   if (modes.includes(data.mode)) m.mode = data.mode
   if (roles.includes(data.role)) m.role = data.role
   if (['In game','Heroes'].includes(data.view)) m.view = data.view

@@ -1,0 +1,91 @@
+/* Use natural button widths so long names can wrap onto their own row. */
+.loadout[open] > summary > :first-child, .loadout[open] > summary .reason { display: none }
+.loadout > summary > span:not(.art, .progress) { min-width: 0; overflow-wrap: anywhere }
+.loadout > summary .progress { flex: none }
+.draft-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .9rem 1rem;
+  margin-block: .7rem;
+}
+.draft-eternal {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem 1rem;
+  min-width: 0;
+}
+.draft-eternal .draft-effect { flex: 3 1 18rem }
+.draft-group { min-width: 0; flex: 1 1 18rem }
+.draft-fields small { display: block; color: var(--blue); font-size: .68rem }
+.draft-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin-block: .4rem .25rem;
+}
+.draft-fields button {
+  background: #080f1c99;
+  color: #d0deee;
+  border: 1px solid #ffffff36;
+  line-height: 1.24;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+.draft-fields button:hover { border-color: var(--blue) }
+.draft-fields button:focus-visible { outline-offset: 2px }
+.draft-eternal button {
+  flex: 1 1 12rem;
+  padding: .5rem .7rem;
+  text-align: left;
+  justify-content: flex-start;
+  gap: .7rem;
+  color: var(--gold);
+}
+.draft-eternal button > span:not(.art) { min-width: 0 }
+.draft-eternal button > svg:last-child { margin-left: auto }
+.draft-eternal small { margin-bottom: .15rem }
+.draft-options button {
+  position: relative;
+  min-inline-size: min-content;
+  max-inline-size: 100%;
+  flex: 1 1 4.8rem;
+  padding: .5rem .4rem;
+  font-size: clamp(.8rem, 3.65vw, .9rem);
+}
+.draft-options button[aria-pressed=true] {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: #ffd08016;
+}
+.draft-options button svg {
+  position: absolute;
+  top: -.27rem;
+  right: -.2rem;
+  padding: .05rem;
+  border-radius: 50%;
+  color: var(--bg);
+  background: var(--gold);
+  stroke-width: 3;
+}
+.draft-effect {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  min-width: 0;
+  color: #c1d0e0;
+  font-size: .8rem;
+  line-height: 1.5;
+}
+.draft-effect span { min-width: 0; overflow-wrap: anywhere }
+.draft-effect a {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  min-height: var(--tap);
+  flex: none;
+  border-radius: .4rem;
+  margin-left: auto;
+}
+.loadout .draft-hint { color: var(--muted); font-size: .78rem; margin-block: 0 .45rem }

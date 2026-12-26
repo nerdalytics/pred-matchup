@@ -1,3 +1,4 @@
+import {choiceButton} from './choices.js'
 import {owner} from './match.js'
 import {buildStats, format, stats, maxLevel} from './stats.js'
 import {esc,art} from './ui.js'
@@ -28,7 +29,6 @@ export function targetPanel(db,p) {
   if (!p.opponents) return ''
   const {opponents,peak,target} = p
   const best = key => opponents.reduce((a,b)=>(a.total[key]??0)>=(b.total[key]??0)?a:b)
-  const selected = id=>p.opponent===id?'selected':''
   const highlights = ['health','physicalArmor','magicalArmor','mana','physicalPower','magicalPower']
   highlights.push(...Object.keys(stats).filter(key=>!highlights.includes(key)))
   const rows = highlights.map(key=>[key,best(key)]).filter(([key,b])=>b.total[key])
@@ -44,16 +44,16 @@ export function targetPanel(db,p) {
     <div class="target-line">
       ${target ? art(target.hero):''}
       <label>Ability target
-        <select data-opponent aria-label="Ability target">
-          <option value="max">Highest max HP</option>
-          ${opponents.map(o=>`<option value="${o.hero.id}" ${selected(o.hero.id)}>${esc(o.hero.name)} · ${format('',o.total.health)} HP</option>`).join('')}
-          <option value="manual" ${selected('manual')}>Custom HP</option>
-        </select>
+        ${choiceButton('Ability target','data-opponent',{
+          max:'Highest max HP',
+          ...Object.fromEntries(opponents.map(o=>[o.hero.id,`${o.hero.name} · ${format('',o.total.health)} HP`])),
+          manual:'Custom HP'
+        },p.opponent)}
       </label>
       ${target?`<div><b>${esc(target.hero.name)} · Lv ${target.player.level}</b>
         <span class="reason"><strong data-target-max>${format('',target.total.health)} HP</strong> · ${format('',target.total.physicalArmor)} physical armor · ${format('',target.total.magicalArmor)} magical armor</span></div>`:''}
     </div>
-    ${target?`<p class="reason">${esc(meta.join(' · '))}${progress(db,target.player)<4 ? `${meta.length?' · ':''}Incomplete loadout` : ''}</p>`:''}
+    ${target?`<p class="reason">${esc(meta.join(' · '))}${progress(db,target.player)<4 ? `${meta.length?' · ':''}Incomplete draft choices` : ''}</p>`:''}
     <details class="rules"><summary>Highest opposing stats</summary>
       <p>Each maximum names its owner. Ability calculations use the selected hero’s own stats together. Unknown picks and unrecorded stacks add nothing.</p>
       <div class="maxima">${rows.map(([key,b])=>`<div>

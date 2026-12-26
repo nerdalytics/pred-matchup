@@ -1,7 +1,9 @@
+import {assembly} from './recipes.js'
+import {choiceButton,names} from './choices.js'
 import {against} from './targets.js'
 import {progress} from './loadout.js'
 import {loadout} from './loadout-view.js'
-import {shopFilters, accepts, sortedPicks, compareItems} from './shop.js'
+import {tiers,defaultTier,shopFor,shopFilters, accepts, sortedPicks, compareItems} from './shop.js'
 import {modes, roles, teamName, blocked, conflicts, searchText} from './match.js'
 import {suggestHeroes, suggestItems} from './advice.js'
 import {icon} from './icons.js'
@@ -18,8 +20,7 @@ function toolbar(m) {
     <nav aria-label="Sections">${['Draft', 'In game', 'Heroes'].map(v =>
       `<button data-view="${v}" ${selected(m.view === v)}>${icon(v === 'Heroes' ? 'user' : v, 21)}${v}</button>`).join('')}</nav>
     <label class="mode">
-      <select aria-label="Game mode" id="mode">${modes.map(mode =>
-        `<option ${mode === m.mode ? 'selected' : ''}>${mode}</option>`).join('')}</select>${icon('down', 16)}
+      ${choiceButton('Game mode','id="mode"',names(modes),m.mode)}
     </label>
   </div>`
 }
@@ -49,7 +50,7 @@ function team(db, m, side) {
     </button>`
     if (game) return slot
     return `<div class="draft-seat">${slot}${hero ?
-      `<button class="draft-setup" data-setup="${n}" aria-pressed="${m.draftSeat===n}" aria-label="Edit ${esc(hero.name)} loadout, ${countChoices} of 4 selected">
+      `<button class="draft-setup" data-setup="${n}" aria-pressed="${m.draftSeat===n}" aria-label="Edit ${esc(hero.name)} draft choices, ${countChoices} of 4 selected">
         ${countChoices===4 ? '<span class="gain">Ready</span>' : `${countChoices}/4`}${icon('down',12)}</button>` : ''}</div>`
   }).join('')
   return `<section class="team ${side ? 'enemy' : 'allies'}">
@@ -71,7 +72,7 @@ function heroPicks(db, m) {
         <span class="reason">${esc(reason)}</span>
       </button>`).join('')}
     </div>
-    ${!picks.length && !full ? '<p>No eligible picks for this role. Browse all heroes or change your role.</p>' : ''}
+    ${!picks.length ? '<p>No eligible picks for this role. Browse all heroes or change your role.</p>' : ''}
   </section>`
 }
 
@@ -94,7 +95,8 @@ function equipment(db, m, recent) {
 function itemPicks(db, m) {
   const name = db.heroes.get(m.players[0].hero)?.name
   const all = suggestItems(db,m)
-  const picks = sortedPicks(db,all,m.shop)
+  const shop = shopFor(m,'suggested')
+  const picks = sortedPicks(db,all,shop)
   const full = m.players[0].items.every(Boolean)
   const heading = full ? `Swaps for ${name || m.role}` : name ? `Items for ${name}` : `${m.role} items`
   const recommended = picks.filter(pick=>pick.swap)
@@ -107,7 +109,7 @@ function itemPicks(db, m) {
     <div class="row">${title('shop', heading)}
     ${m.view === 'Draft' ? control(name ? 'Change hero' : 'Pick hero', 'heroes') : control('Your build', 'mine')}</div>
     ${full && picks.length ? `<p class="note" data-full-build>${guidance}</p>` : ''}
-    ${shopFilters(db,'suggested',m.shop)}
+    ${shopFilters(db,'suggested',shop)}
     ${!picks.length ? '<p class="reason">No suggestions match. Clear the filters or choose an inventory slot to browse all items.</p>' : ''}
     <div class="items">${shown.map(({entry, reason, kind, swap}) => `
       <button class="item-card" data-details="${entry.id}">
@@ -140,8 +142,30 @@ export function dialogHead(text) {
     <button class="quiet" data-do="close" aria-label="Close">${icon('close')}</button></div>`
 }
 
-function comparison(db,p,slot,id,before,skills) {
-  return changes(preview(db,p,slot,id,before)) + abilityChanges(db,p,slot,id,skills)
+function comparison(db,p,slot,id,before,skills,consumed) {
+  return changes(preview(db,p,slot,id,before,consumed)) + abilityChanges(db,p,slot,id,skills,consumed)
+}
+
+function recipePanel(db,p,entry,slot,before,skills) {
+  const {id}=entry
+  const recipe = db.recipes[id]
+  if (!recipe?.parts.length) return ''
+  const plan = assembly(db,p,id,slot)
+  const parts = recipe.parts.map(key=>db.items.get(key))
+  const cost = gold => `<span class="cost">${icon('coin',14)}${gold} gold</span>`
+  const used = plan?.consumed.map(i=>`#${i+1} ${esc(db.items.get(p.items[i]).name)}`).join(', ')
+  return `<details class="recipe" data-recipe="${id}">
+    <summary>${icon('down',15)}Tier ${recipe.tier} recipe
+      ${plan ? `<strong>Assemble · ${plan.remaining} gold</strong>` : `<span>${parts.length} ${parts.length===1?'part':'parts'} + ${recipe.fee} gold</span>`}
+    </summary>
+    <div class="ingredients">
+      ${parts.map(part=>`<div>${art(part)}<span>${esc(part.name)}</span>${cost(part.cost)}</div>`).join('')}
+      <div>Combine fee ${cost(recipe.fee)}</div>
+    </div>
+    ${plan ? `<p>Uses ${used}. Places ${esc(entry.name)} in slot ${plan.slot+1}.</p>
+      ${comparison(db,p,plan.slot,id,before,skills,plan.consumed)}
+      <button class="primary" data-assemble="${id}">Assemble ${esc(entry.name)} · ${plan.remaining} gold</button>` : ''}
+  </details>`
 }
 
 export function picker(db, m, target) {
@@ -160,7 +184,9 @@ export function picker(db, m, target) {
   }
   const [label, current] = fields[type]
   const prefix = isHero ? '' : `${hero?.name || (seat === 0 ? 'You' : seat < 5 ? `Ally ${seat}` : `Enemy ${seat - 4}`)} · `
-  const menu = isHero ? ['All', ...roles] : type === 'item' ? ['All', 'Complete', 'Components', 'Evolved'] : []
+  const menu = isHero ? ['All', ...roles] : type === 'item' ? tiers : []
+  const shop = gear ? shopFor(m,type,seat) : {}
+  const active = type==='item' ? shop.tier ?? defaultTier : 'All'
   const placeholder = isHero ? 'Search heroes' : type === 'eternal' ? 'Search Eternals' : type === 'crest' ? 'Search crests' : 'Search items or effects'
   return dialogHead(prefix + label) +
     (gear ? estimate(db, p) : '') +
@@ -169,9 +195,9 @@ export function picker(db, m, target) {
       <button class="remove" data-value="">Remove</button>
       ${gear ? `<span class="removal">If removed${comparison(db,p,slot ?? type,'')}</span>` : ''}</div>` : '') +
     `<div class="filters"><label class="search">${icon('search')}<input type="search" autocapitalize="off" autocomplete="off" spellcheck="false"
-      aria-label="${placeholder}" placeholder="${placeholder}" id="query"></label>
-    ${gear ? shopFilters(db,type) : ''}
-    ${menu.length ? `<div class="chips">${menu.map(f => `<button data-filter="${f}" ${selected(f === 'All')}>${f}</button>`).join('')}</div>` : ''}
+      aria-label="${placeholder}" placeholder="${placeholder}" id="query" maxlength="120" value="${esc(shop.query ?? '')}"></label>
+    ${gear ? shopFilters(db,type,shop) : ''}
+    ${menu.length ? `<div class="chips ${type==='item'?'tiers':''}">${menu.map(f => `<button data-filter="${f}" ${selected(f === active)}>${f}</button>`).join('')}</div>` : ''}
     </div><div id="options" class="${isHero ? 'tiles' : 'list'}"></div>`
 }
 
@@ -191,8 +217,7 @@ export function results(db, m, target, query, filter, shop = {}) {
     if (gear && !accepts(db,entry,shop)) continue
     if (filter !== 'All') {
       if (hero && !entry.roles.includes(filter)) continue
-      if (filter === 'Complete' && (entry.tier !== 'complete' || entry.evolvesFrom)) continue
-      if (filter === 'Components' && !['component', 'starter'].includes(entry.tier)) continue
+      if (type==='item' && filter!=='Evolved' && filter!==`Tier ${db.recipes[entry.id]?.tier}`) continue
       if (filter === 'Evolved' && !entry.evolvesFrom) continue
     }
     const name = searchText(entry.name)
@@ -204,11 +229,13 @@ export function results(db, m, target, query, filter, shop = {}) {
       type==='item' && p.hero==='phase' && entry.id==='warp-stream' ? 'Unavailable to Phase' :
       type === 'item' && conflicts(db, p, entry, slot) ? 'Already equipped or conflicts' : ''
     const attrs = `data-value="${entry.id}" ${unavailable ? 'disabled' : ''}`
-    const content = hero ?
+    const pick = hero ?
       `<button ${attrs}>${art(entry)}<strong>${esc(entry.name)}</strong>${unavailable ? `<small>${unavailable}</small>` : ''}</button>` :
       `<button ${attrs}>${art(entry, type)}<span><strong>${esc(entry.name)}</strong><span class="reason">${esc(unavailable || entry.hint)}</span></span>
         ${entry.cost ? `<span class="cost">${icon('coin', 14)}${entry.cost}</span>` : ''}
         ${gear && !unavailable ? comparison(db,p,slot ?? type,entry.id,before.total,skills) : ''}</button>`
+    const recipe = type==='item' ? recipePanel(db,p,entry,slot,before.total,skills) : ''
+    const content = recipe ? `<div class="shop-row">${pick}${recipe}</div>` : pick
     rows.push({entry, content, score: gear ? 0 : (unavailable ? 4 : 0) + (terms.length && !name.includes(terms.join('')) ? 2 : 0)})
   }
   return rows.sort((a,b) => a.score - b.score || compareItems(a.entry,b.entry,shop.order)).map(row => row.content).join('') || '<p>No matches. Try another name or filter.</p>'
@@ -243,5 +270,5 @@ export function details(db, m, id) {
     ${swaps.map((option,i)=>compareSwap(db,p,id,option,i===0)).join('')}`
   return `${dialogHead(entry.name)}<div class="info"><div class="current">${art(entry)}<span><span class="cost">${icon('coin', 16)}${entry.cost} gold</span>
     <p>${esc(entry.hint)}</p></span></div>
-    ${kind === 'Core' ? '' : `<p><b>${kind}</b> · ${esc(reason)}</p>`}${gearEffects(db,[id])}${estimate(db, p)}${action}</div>`
+    ${kind === 'Core' ? '' : `<p><b>${kind}</b> · ${esc(reason)}</p>`}${gearEffects(db,[id])}${estimate(db, p)}${recipePanel(db,p,entry)}${action}</div>`
 }

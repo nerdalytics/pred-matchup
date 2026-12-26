@@ -111,9 +111,9 @@ export function specialEffects(build) {
   }))
 }
 
-export function compareSkills(db, player, slot, id, current = calculate(db,player)) {
+export function compareSkills(db, player, slot, id, current = calculate(db,player), consumed) {
   if (!current.length) return []
-  const after = calculate(db,replaced(player,slot,id))
+  const after = calculate(db,replaced(player,slot,id,consumed))
   return current.flatMap((row,i) => {
     const next = after[i]
     if (row.factors?.length > 1 || next.factors?.length > 1) return []

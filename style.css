@@ -1,3 +1,5 @@
+@import "./choices.css";
+@import "./draft-choices.css";
 @font-face {
   font-family: Barlow;
   src: url("./assets/barlow.ttf") format("truetype");
@@ -40,7 +42,7 @@ body::before {
 }
 body:has(dialog[open]) { overflow: hidden }
 h1,h2,h3,p { margin: 0 }
-button, select, input {
+button, input {
   color: inherit;
   font: inherit;
   background: none;
@@ -50,7 +52,7 @@ button, select, input {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
-button,select { cursor: pointer; min-height: var(--tap) }
+button { cursor: pointer; min-height: var(--tap) }
 button {
   display: inline-flex;
   align-items: center;
@@ -134,8 +136,7 @@ nav button[aria-pressed=true] {
   margin-block: .25rem;
 }
 .mode svg { position: absolute; pointer-events: none; right: clamp(.25rem, 1.2vw, .6rem); color: var(--muted) }
-select { appearance: none; padding-inline: clamp(.42rem, 2vw, 1rem) clamp(1.4rem, 6vw, 1.8rem); font-weight: 600; font-size: clamp(.77rem, 3.5vw, .85rem); border-radius: inherit }
-option { background: var(--panel) }
+.mode .pick-field { padding-inline: clamp(.42rem, 2vw, 1rem) clamp(1.4rem, 6vw, 1.8rem); font-weight: 600; font-size: clamp(.77rem, 3.5vw, .85rem); border-radius: inherit }
 .roles {
   display: flex;
   flex-wrap: wrap;
@@ -538,7 +539,7 @@ dialog.wide[open] {
   border: 1px solid var(--line);
   border-radius: .65rem;
 }
-.level select { color: var(--gold); font-size: 1rem; padding: 0 1.25rem 0 .45rem; flex: 1; text-align: center; text-align-last: center }
+.level .pick-field { justify-content:center; color: var(--gold); font-size: 1rem; padding: 0 1.25rem 0 .45rem; flex: 1; text-align: center; text-align-last: center }
 .level svg { position: absolute; pointer-events: none; right: .6rem }
 .equipment-stats { margin-top: .75rem }
 table { width: 100%; margin-top: 1rem; border-collapse: collapse; font-size: clamp(.76rem, 3.3vw, .92rem); font-variant-numeric: tabular-nums }
@@ -582,8 +583,7 @@ dialog > .estimate { padding: .65rem 1rem }
 .scenario label, .scenario span, .rules, .revision, .timing { color: #b7c8da; font-size: .82rem }
 .scenario label, .rank { display: inline-flex; gap: .35rem; align-items: center }
 .rank { color: var(--muted); font-size: .78rem; margin-left: auto }
-.rank select, .scenario input, #history-slot {
-  appearance: auto;
+.rank .pick-field, .scenario input, #history-slot {
   background-color: #080f1c;
   border-radius: .5rem;
   padding-inline: .5rem;
@@ -628,7 +628,7 @@ dialog > .estimate { padding: .65rem 1rem }
 .skill-changes b { white-space: nowrap; font-variant-numeric: tabular-nums }
 .info > .skill-changes { margin-block: -.35rem 1.1rem }
 /* Keep the first search results ready even when the previous list was scrolled. */
-.list button:nth-child(n + 9):has(.skill-changes) { content-visibility: auto; contain-intrinsic-block-size: auto 13rem }
+.list > :nth-child(n + 9):has(.skill-changes) { content-visibility: auto; contain-intrinsic-block-size: auto 16rem }
 .revision { padding-block: .4rem 1rem }
 .revision h3 { color: #93a6bc; font-size: .85rem; padding-block: .5rem }
 .revision h3 a { margin-right: .4rem }
@@ -652,22 +652,15 @@ main > .loadout { padding:.65rem clamp(.8rem,2vw,1.3rem); background:linear-grad
 .loadout summary svg,.progress { color:var(--gold) }
 .progress { margin-left:auto; font-size:.82rem; padding:.2rem .55rem; background:#03101e8a; border-radius:1rem; font-variant-numeric:tabular-nums }
 .progress.gain { color:#7de6bd }
-.choice-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:.7rem; margin-block:.65rem }
-.choice { min-width:0 }
-.choice small { display:block; font-size:.65rem; margin:0 0 .28rem .12rem; color:var(--blue) }
-.choice p,.incomplete { margin:.3rem 0 .2rem; font-size:.78rem; color:#b7c8da; line-height:1.55 }
-.choice a { display:inline-block; padding-inline:.25rem; text-decoration:none }
 .shop-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,8.15rem),1fr)); gap:.4rem; padding-block:.55rem .35rem }
-.shop-filters select, .choice select, .target-line select {
+.shop-filters .pick-field, .target-line .pick-field {
   width:100%; min-width:0; max-width:100%; color:var(--gold);
-  font-size:1rem; appearance:auto; padding-inline:.45rem; text-overflow:ellipsis;
+  font-size:1rem; padding-inline:.45rem; text-overflow:ellipsis;
   border-radius:.5rem; border:1px solid #ffffff36; background-color:#080f1c;
 }
-.choice select:invalid { color: #c3d1e2 }
-.choice select:disabled { opacity:.58 }
 .shop-filters .link { margin:0; justify-self:stretch; font-size:.78rem; min-width:0 }
 .suggest .shop-filters { padding-block:0 .8rem }
-.shop-filters select { font-size:.88rem }
+.shop-filters .pick-field { font-size:.84rem }
 .shop-filters + .chips { padding-top:0 }
 dialog.wide:has(.shop-filters) .current { max-height: min(27dvh,12rem); overflow-y:auto; flex:none }
 dialog.wide:has(.shop-filters) .filters { padding-top:.35rem }
@@ -679,7 +672,7 @@ dialog.wide:has(.shop-filters) > .estimate { padding-block:.35rem }
 .peak { min-height:var(--tap); cursor:pointer; color:#c6d5e6; font-size:.82rem; gap:.35rem }
 .target-line { margin:.35rem 0 .5rem; font-size:.89rem }
 .target-line label { color:#b7c8da; font-size:.78rem; flex:1 1 11rem; min-width:0; max-width:20rem }
-.target-line select { display:block; margin-top:.16rem }
+.target-line .pick-field { margin-top:.16rem }
 .target-line .art { width:3.2rem; aspect-ratio:1; border-radius:.5rem; border:1px solid #ffaba57a; align-self:end }
 .target-line strong { color:#ffb1a3 }
 .opponents .rules { margin-top:.6rem; padding:0 }
@@ -688,7 +681,7 @@ dialog.wide:has(.shop-filters) > .estimate { padding-block:.35rem }
 .maxima > div { background:#091320b8; padding:.6rem; border-radius:.5rem; display:grid }
 .maxima b { color:white; font-size:1rem }
 .scenario label { flex-wrap:wrap; min-height:var(--tap) }
-.scenario input[type=checkbox],.peak input { width:1.15rem; min-height:0; height:1.15rem; appearance:auto; accent-color:var(--gold) }
+.scenario input[type=checkbox],.peak input { width:1.15rem; min-height:0; height:1.15rem; accent-color:var(--gold) }
 .conditions .scenario { gap:.4rem 1rem }
 .equation .after-armor { color:#ffbaa8 }
 .equation .after-armor b { font-size:.85rem }
@@ -734,3 +727,26 @@ dialog.wide:has(.shop-filters) > .estimate { padding-block:.35rem }
 
 .revision .history-note { flex-basis:100%; font-size:.8rem; color:var(--gold); text-transform:none; letter-spacing:normal; line-height:1.45 }
 .history-note a, .filters a.reason { color:#b5edff; text-underline-offset:.18em }
+
+.tiers { display:flex; flex-wrap:wrap; gap:.2rem }
+.tiers button { flex:1 0 auto; padding-inline:.25rem; border:1px solid transparent }
+.tiers button[aria-pressed=true] { border-color:#ffd08070 }
+.shop-row { min-width:0; border-radius:.6rem; background:#ffffff04 }
+.shop-row > button { width:100% }
+.recipe { font-size:.8rem; color:#c2d1e4; margin-inline:.55rem; border-top:1px solid #ffffff12 }
+.recipe summary {
+  display:flex; align-items:center; gap:.4rem; color:var(--blue);
+  min-height:var(--tap); cursor:pointer; padding-block:.3rem; list-style:none
+}
+.recipe summary::-webkit-details-marker { display:none }
+.recipe summary :last-child { margin-left:auto; color:var(--muted); text-align:right }
+.recipe summary strong:last-child { color:var(--gold) }
+.recipe[open] summary svg { transform:rotate(180deg) }
+.ingredients { background:#091320b8; padding:.45rem .6rem; border-radius:.55rem; margin-bottom:.55rem }
+.ingredients > div { display:flex; align-items:center; gap:.45rem; padding:.2rem 0 }
+.ingredients .art { width:1.75rem; aspect-ratio:1; border-radius:.35rem }
+.ingredients .cost { margin-left:auto; flex:none }
+.ingredients > div:last-child { border-top:1px solid var(--line); margin-top:.3rem; padding-top:.45rem }
+.recipe p { padding-bottom:.5rem }
+.recipe .primary { display:flex; justify-content:center; text-align:center; color:#211709; background:var(--gold); margin:.6rem 0 }
+.info > .recipe { margin:.6rem 0 }

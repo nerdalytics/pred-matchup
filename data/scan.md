@@ -6,7 +6,8 @@ The scanner is experimental. It expects allies on the left, enemies on the right
 
 - A tick includes a value. Tap a hero to skip that entire row. Yellow suggestions start unchecked. Tap **Review** to jump to the first one.
 - Roles come from row positions. The scanner needs one complete, regularly spaced side to infer them. It aligns the other side by height, leaving gaps for missing rows. Drag portraits to correct roles.
-- Only Tier 3 purchases appear. You can still enter components and evolved items manually.
+- Purchases start at **Item 1**, immediately after the separate **Crest**. The numbers refer to positions in the photo. The scanner imports Tier 3 items and their evolved forms. You can enter components manually.
+- Open **Check item slots** to see how the scanner read each row, even on a repeat scan with no changes. The seven crops show the crest and all six purchases, including skipped T1 and T2 components. A question mark indicates an uncertain reading. A dash marks an empty frame.
 - The scanner skips unreadable heroes and uncertain levels. It ignores player names, KDA, creep score, blessings and augments. **Retake** or close the dialog to discard the review. **Undo** is available for five seconds after applying, until another edit.
 
 ## Scanning again
@@ -15,6 +16,7 @@ The [review](../scan-input.js) compares the photo with your current match, inclu
 
 - Levels can increase. Empty roles and Eternals can be filled. Confirmed roles and Eternals stay in place.
 - Crests can advance along [their own path](crest-paths.md). For example, a scan can go directly from Marksman to Liberator if you missed Sharpshooter.
+- An evolved item such as Orb of Enlightenment can replace its base item in place. If an older photo shows Orb of Growth again, the scanner keeps the evolution and holds off on sales for that hero.
 - Moving an item between slots has no effect. A swap such as **Solaris → Imperator** takes one checkbox, even at six items. **Sold Solaris** clears just that item. If multiple items changed, the scanner pairs purchases with missing items for review. The photo cannot tell you the order of the transactions.
 - A hidden hero keeps every saved value. A sale or swap requires six readable slots. A dark patch alone cannot prove a slot is empty. The scanner checks the surrounding border too. An unclear inventory can still add a visible purchase to a free slot. Capture a clearer photo to check for sales.
 - Removing an item or advancing a crest clears counters that belonged only to that item or stage. Whole-match unit kills and the remaining gear keep their counters.
@@ -28,17 +30,15 @@ The [review](../scan-input.js) compares the photo with your current match, inclu
 An initial Chromium experiment used OpenCV.js 4.12 to find edges and square contours. The published scanner uses Canvas and JavaScript with no extra runtime dependency.
 
 1. [Find inventories](../scan.js) by grouping square regions at several brightness thresholds. Require at least five matching borders in the crest and six purchase slots. Estimate the portrait, Eternal and badge positions relative to this row.
-2. [Compare icons](../signatures.js) at several sizes using normalized 12 × 12 RGB samples. Retry close matches with small position shifts. The score is a correlation. Both the score and the gap to the second candidate have to clear thresholds for automatic selection. Neither represents a probability.
+2. [Compare icons](../signatures.js) at several sizes using normalized 12 × 12 RGB samples. Retry close matches with small position shifts. The score is a correlation. Both the score and the gap to the second candidate have to clear thresholds for automatic selection. Neither represents a probability. For uncertain inventory matches at least 28 px wide and tall, compare the full icon again. Automatic selection requires the same winner with a score of at least 0.76 and a lead of at least 0.12 on this second check.
 3. Include all components in the comparison so a cheap sword can beat a similar Tier 3 icon. [Filter the results](../scan-input.js) for the review after matching.
 4. [Read levels](../levels.js) by locating a blue ring and comparing its digits against masks for levels 1 through 18.
 
 ## Development check
 
-One 1536 × 1152 photo of a monitor was used to develop and check the scanner in desktop Chromium. A tooltip covered three enemy rows. The scanner returned the other seven and suggested their heroes, levels, crests and Eternals. Their seven lane assignments followed the visible positions. All eight expected Tier 3 items appeared. Seven started checked and Spirit of Amir needed a tap. The review excluded 20 component purchases and 14 empty slots. The test applied all seven rows and undid the import. The only network request observed between choosing the file and seeing the review was a GET for the reference file.
+One 1536 × 1152 monitor photo had seven readable rows and a tooltip covering three enemy rows. Both Chromium and WebKit initially left Spirit of Amir unchecked as Shinbi's first item. The full-icon check recovered it in both engines, along with Liberator in WebKit. Both now import all seven visible first purchases and all eight expected Tier 3 items with the default selections. The review excluded 20 components and 14 empty slots. The only network request observed between choosing the file and seeing the review was a GET for the reference file.
 
-With the same photo, headless WebKit returned the same seven rows, levels, crests, Eternals and eight Tier 3 suggestions. WebKit also left the Liberator crest unchecked. Skipping that suggestion left the crest slot empty while the player's other values came through.
-
-After accepting all suggestions, reloading and choosing the same photo again, both engines showed **No changes** and preserved the match. The [browser checks](../qa/layout.cjs) also cover a synthetic sequence with two crest upgrades, a skipped swap, an accepted swap and a sale while a tooltip covers an enemy. [Repeat scan tests](../test/rescan.test.js) check full builds, uncertain slots, mirrored heroes and crest paths.
+After applying, reloading and choosing the same photo again, both engines showed **No changes** and preserved the match. The [browser checks](../qa/layout.cjs) include a synthetic first item that fills its frame and a sequence with two crest upgrades, a skipped swap, an accepted swap and a sale while a tooltip covers an enemy. [Repeat scan tests](../test/rescan.test.js) put every complete item in slot one and check full builds, uncertain slots, mirrored heroes and crest paths.
 
 This is one development example. It does not measure accuracy on independent photos or camera performance on an iPhone. The photo is excluded from the repository. [Browser checks](../qa/layout.cjs) generate a synthetic inventory, try a blank image, check the review and request destinations, then verify the import and undo. [Unit tests](../test/scan.test.js) check the reference catalogue, geometry and ambiguous matches.
 
@@ -51,7 +51,7 @@ Selected Chromium results for the 28 Tier 3 items tagged for marksmen follow. Ea
 | Crop | Tilt | Offset per axis | Brightness | JPEG quality | Correct first choice | Correct and checked |
 |---|---|---|---|---|---|---|
 | 44 px | 2° | 1 px | 85% | 77% | 28 | 27 |
-| 28 px | 4° | 1 px | 75% | 70% | 24 | 12 |
+| 28 px | 4° | 1 px | 75% | 70% | 24 | 13 |
 | 24 px | 6° | 2 px | 70% | 65% | 14 | 0 |
 
 During development a 24 px Spirit Locket crop was mistaken for Resolution. The review now leaves inventory slots below 28 px unchecked and requires a stronger match below 36 px. These sizes apply after the photo has been reduced to at most 1600 px on its longest side. If many items need review, move closer.

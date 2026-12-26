@@ -1,6 +1,6 @@
 import { lanes } from './lanes.js'
 import { conflicts } from './match.js'
-import { availableLane, canEvolve } from './scan-match.js'
+import { availableLane, canEvolve, purchaseTier } from './scan-match.js'
 
 // Use the fixed row order only when one complete team establishes the grid.
 // Align partial opponents by height so a missing row never shifts later roles.
@@ -67,19 +67,25 @@ export function scanOptions(db, row, lane, level) {
   if (eternal) add('eternal', eternal.id, eternal.name, row.eternal, row.eternal.accepted)
   const found = { hero: row.hero.id, items: [] }
   let inventoryComplete = row.inventoryComplete === true && items.length === 6
-  for (const slot of items) {
+  for (const [index, slot] of items.entries()) {
     if (slot.empty) continue
     const item = db.items.get(slot.id)
-    const tier = db.recipes[slot.id]?.tier
-    // Unknowns, evolved items without a recipe and double reads of one
-    // finished item make the list unsafe to use as evidence of a sale.
-    if (!item || !tier || conflicts(db, found, item)) {
+    const tier = purchaseTier(db, slot.id)
+    // Unknown slots or duplicate finished items cannot establish a sale.
+    if (!tier || conflicts(db, found, item)) {
       inventoryComplete = false
       continue
     }
     if (!slot.accepted) inventoryComplete = false
     if (tier === 3) {
-      add('item', item.id, item.name, slot, slot.accepted)
+      fields.push({
+        key: 'item',
+        id: item.id,
+        label: item.name,
+        box: slot,
+        selected: slot.accepted,
+        slot: index + 1,
+      })
       found.items.push(item.id)
     }
   }
@@ -96,8 +102,10 @@ export function scanOptions(db, row, lane, level) {
 // Compare the entire observation before a review checkbox can hide a value.
 // The scoreboard can reorder purchases or interleave them with components.
 function purchases(db, p, observed, complete) {
-  const absent = p.items.filter((id) => db.recipes[id]?.tier === 3 && !observed.some((f) => f.id === id))
+  const absent = p.items.filter((id) => purchaseTier(db, id) === 3 && !observed.some((f) => f.id === id))
   const incoming = observed.filter((f) => !p.items.includes(f.id))
+  // Seeing the base of an equipped evolution can indicate an older photo.
+  if (absent.some((id) => incoming.some((f) => db.items.get(id).evolvesFrom === f.id))) complete = false
   const retained = { ...p, items: p.items.filter((id) => !absent.includes(id)) }
   const held =
     absent.length > 0 && (!complete || incoming.some((f) => conflicts(db, retained, db.items.get(f.id))))

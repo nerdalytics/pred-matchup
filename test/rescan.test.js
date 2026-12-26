@@ -37,6 +37,56 @@ function equipped(...ids) {
 }
 const apply = (m, rows) => scanPlan(db, m, selection(rows), m.players[0].hero)
 
+test('every complete purchase survives slot one, separate from the crest, on import and rescan', () => {
+  for (const { id } of items.filter((item) => item.tier === 'complete')) {
+    const hit = photo([id, 'shortsword', 'crossbow'], { crest: 'ortus' })
+    const purchases = hit.fields.filter((f) => f.key === 'item')
+    assert.deepEqual(
+      purchases.map((f) => [f.slot, f.id, f.selected]),
+      [[1, id, true]],
+    )
+    for (const match of [newMatch(), equipped()]) {
+      const { rows } = reviewChanges(db, match, [hit])
+      const plan = scanPlan(db, match, selection(rows), 'kira')
+      assert.deepEqual(plan.skipped, [])
+      const saved = restore(db, plan.next)
+      assert.equal(saved.players[0].crest, 'ortus')
+      assert.deepEqual(saved.players[0].items, [id, '', '', '', '', ''])
+      assert.deepEqual(reviewChanges(db, saved, [hit]).rows, [])
+    }
+  }
+})
+
+test('an unreadable crest cannot shift or drop any of the six purchases', () => {
+  const ids = ['solaris', 'sky-splitter', 'imperator', 'dust-devil', 'terminus', 'tainted-rounds']
+  const hit = photo(ids, { crest: 'unreadable' })
+  assert.deepEqual(
+    hit.fields.map((f) => f.slot),
+    [1, 2, 3, 4, 5, 6],
+  )
+  const p = apply(equipped(), [hit]).next.players[0]
+  assert.equal(p.crest, '')
+  assert.deepEqual(p.items, ids)
+})
+
+test('evolved purchases upgrade in place, never regress and can be sold on a clear scan', () => {
+  for (const { id, evolvesFrom } of items.filter((item) => item.evolvesFrom)) {
+    const m = equipped(evolvesFrom, 'solaris')
+    const hit = photo([id, 'solaris'])
+    const { rows } = reviewChanges(db, m, [hit])
+    assert.equal(rows[0].fields.length, 1)
+    assert.equal(rows[0].fields[0].from, evolvesFrom)
+    const { next } = apply(m, rows)
+    assert.deepEqual(next.players[0].items, [id, 'solaris', '', '', '', ''])
+    assert.deepEqual(reviewChanges(db, next, [hit]).rows, [])
+    assert.deepEqual(reviewChanges(db, next, [photo([evolvesFrom])]).rows, [])
+    const stale = { hero: 'kira', side: 0, trades: [{ from: id, to: evolvesFrom }] }
+    assert.deepEqual(scanPlan(db, next, [stale]).next, next)
+    const sale = reviewChanges(db, next, [photo(['solaris'])])
+    assert.deepEqual(apply(next, sale.rows).next.players[0].items, ['', 'solaris', '', '', '', ''])
+  }
+})
+
 test('a repeat scan shows only the changed value, even if items and rows have moved', () => {
   const m = equipped('solaris', 'sky-splitter')
   Object.assign(m.players[0], { level: 10, crest: 'liberator', eternal: 'vesh' })
@@ -139,7 +189,6 @@ test('a missing or ambiguous hero and incomplete inventories never infer sales',
     photo(['solaris', 'solaris']),
     photo(['bad-id']),
     photo(['ortus']),
-    photo(['alternata']),
     photo([{ id: 'solaris', accepted: false }]),
     photo([{ id: 'shortsword', accepted: false }]),
   ]) {
@@ -147,6 +196,10 @@ test('a missing or ambiguous hero and incomplete inventories never infer sales',
     assert.equal(changes.held, 1)
     assert.deepEqual(changes.rows, [])
   }
+  const uncertain = photo([{ id: 'alternata', accepted: false }])
+  const held = reviewChanges(db, m, [uncertain])
+  assert.equal(held.held, 1)
+  assert.deepEqual(apply(m, held.rows).next, m)
   const partial = photo(['imperator'], { complete: false, level: 12 })
   const { rows } = reviewChanges(db, m, [partial])
   const { next } = apply(m, rows)

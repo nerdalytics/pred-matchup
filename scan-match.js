@@ -44,14 +44,21 @@ export function canEvolve(db, from, to) {
   )
 }
 
+// Evolved purchases have icons of their own but only their base has a recipe.
+export function purchaseTier(db, id) {
+  const item = db.items.get(id)
+  if (item && item.tier !== 'crest') return db.recipes[item.evolvesFrom || id]?.tier
+}
+
 // Each checked exchange is one operation. Never free the old slot before
 // verifying the incoming purchase, even if the build already has six items.
 function trade(db, p, { from, to }) {
   const slot = p.items.indexOf(from)
-  if (slot < 0 || db.recipes[from]?.tier !== 3 || from === to) return false
+  if (slot < 0 || purchaseTier(db, from) !== 3 || from === to) return false
   if (to !== '') {
     const item = db.items.get(to)
-    if (!item || db.recipes[to]?.tier !== 3 || conflicts(db, p, item, slot)) return false
+    if (purchaseTier(db, to) !== 3 || db.items.get(from).evolvesFrom === to || conflicts(db, p, item, slot))
+      return false
   }
   p.items[slot] = to
   return true
@@ -96,7 +103,7 @@ function applyRow(db, m, seat, row, skip) {
     if (!id || p.items.includes(id)) continue
     const item = db.items.get(id)
     const gap = p.items.indexOf('')
-    if (!item || db.recipes[id]?.tier !== 3) skip('Only Tier 3 items can be added')
+    if (purchaseTier(db, id) !== 3) skip('Only Tier 3 items can be added')
     else if (conflicts(db, p, item)) skip(`${item.name} conflicts with this build`)
     else if (gap === -1) skip(`No space for ${item.name}`)
     else {

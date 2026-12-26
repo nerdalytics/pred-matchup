@@ -48,7 +48,7 @@ export function scoreboard(db, m) {
     <button class="open-shop" data-team-shop="${side}" aria-label="Quick items · ${side ? 'Enemy team' : 'Your team'}">${icon('shop', 16)}Items</button>
   </div>`
   return `<section class="scoreboard" aria-label="Scoreboard">
-    ${heading(0)}<span class="lane-vs">VS</span>${heading(1)}
+    ${heading(0)}<button class="scan-trigger" data-scan aria-label="Scan scoreboard">${icon('camera',19)}Scan</button>${heading(1)}
     ${lanes
       .map(
         (lane, i) => `${participant(db, m, left[i], lane)}

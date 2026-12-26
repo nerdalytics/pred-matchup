@@ -19,6 +19,8 @@ Open **Draft choices** after each pick. Choose one [Eternal and two minor blessi
 
 Switch to **In game**. Each row pairs the two players in one role. Drag a portrait to another lane on the same team or focus a hero and press ↑ or ↓. Players keep their items, levels and fight settings. A question mark marks a suggested lane. Use **Confirm lanes** to accept the shown positions or set a player’s **Scoreboard role** individually. You can play any hero in any lane.
 
+For a [local scoreboard scan](data/scan.md), close tooltips in the game and tap **Scan** between the teams. Take a straight-on photo of both teams or choose an image. Check **You** and the lanes. Tap any incorrect value to skip it or a yellow suggestion to include it. **Update** applies all checked changes together. Use **Undo** to roll back that scan.
+
 Select any player to update their draft choices, crest and up to six items. Tap a blessing or augment to select it. Tap it again to clear it. Changing an Eternal clears incompatible blessings.
 
 Open **Crest** to see a [quest and its upgrades](data/crest-paths.md). Select the stage you see on the scoreboard. For example, Marksman evolves into Sharpshooter. After completing that quest, choose Pacifier, Liberator, Eviscerator or Exodus.

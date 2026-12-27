@@ -38,7 +38,17 @@ export function bindPickDrag(root, swap, move) {
       row.classList.add('swapping')
       source.classList.add('swap-origin')
     }
-    const hit = doc.elementFromPoint(event.clientX, event.clientY)?.closest(lane ? '[data-lane]' : card)
+    const under = doc.elementFromPoint(event.clientX, event.clientY)
+    let hit = under?.closest(lane ? '[data-lane]' : card)
+    // Keep an already highlighted lane through the small gap between rows.
+    // Leaving the column, entering a different row or cancelling still clears it.
+    if (lane && under === row && drag.target) {
+      const { left, right, top, bottom } = drag.target.getBoundingClientRect()
+      const gap = Number.parseFloat(doc.defaultView.getComputedStyle(row).rowGap)
+      const { clientX, clientY } = event
+      if (clientX >= left && clientX <= right && clientY >= top - gap && clientY <= bottom + gap)
+        hit = drag.target
+    }
     // The central lane label accepts a drop from either side. An opposing
     // portrait never changes a role on our side.
     const dest =

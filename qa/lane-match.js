@@ -1,6 +1,7 @@
 import { newMatch, player } from '../match.js'
 
-// Only three roles were recorded. The scoreboard fills the rest from the heroes.
+// Murdock faces Akeron in Offlane and Bayle faces Boris in Jungle.
+// Leave Bayle automatic to exercise the editor and simulation fallback.
 export function laneMatch() {
   const m = newMatch()
   m.view = 'In game'
@@ -19,7 +20,8 @@ export function laneMatch() {
     'adele',
   ].map(player)
   m.players[2].role = 'Midlane'
-  m.players[5].role = 'Jungle'
+  m.players[5].role = 'Offlane'
+  m.players[6].role = 'Jungle'
   m.fight.seconds = 5
   return m
 }

@@ -9,7 +9,7 @@ Choose your role and tap any suggested hero to pick them. You can enter the hero
 1. Choose **Dawn** (blue) or **Dusk** (orange). Enter each team's two confirmed bans in any order.
 2. Tap **1–5** above your team to set your position. The [pick order](data/ranked.md) shows your overall number and highlights the current turn. For example, fifth on Dawn is pick #9. Fifth on Dusk is pick #10.
 3. After a successful swap vote, drag a number or portrait onto another player on the same team. You can also focus a hero slot and press the left or right arrow key. Positions change immediately. The hero, build and fight targets stay with the player.
-4. Tap your **+** for a shortlist, or pick directly from the cards under the teams. Suggestions exclude bans and taken heroes. They consider every revealed enemy without assigning them a lane. Once you know the roles, select each player under **In game** and enter their role.
+4. Tap your **+** for a shortlist, or pick directly from the cards under the teams. Suggestions exclude bans and taken heroes. They consider every revealed enemy without assigning them a lane. When you know the roles, switch to **In game** and drag any misplaced heroes to their lanes.
 
 Open a ban slot to see heroes who win often and get picked when available. Tap **Adjusted win rate** to check the source. The date shows when we fetched the rates. [Pred.gg](https://pred.gg/heroes) combines all ranks and roles for the patches shown. Smaller samples have less influence. The [ranking rules](data/ranked.md#ranked-win-rates) affect draft suggestions only. Your fight estimate still uses your match settings.
 

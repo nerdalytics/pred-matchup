@@ -1,3 +1,4 @@
+import {abilityText,keycap,layoutPicker,mouseKeys} from './controls.js'
 import {choiceButton,numbers} from './choices.js'
 import {movementChanges,skillTravel} from './movement.js'
 import {esc, art, title} from './ui.js'
@@ -11,7 +12,7 @@ const ref = (db, source) => db.timings.patches?.[source]?.url ?? source
 const sourceLink = (db,source) => link(ref(db,source), source.startsWith('http') ? 'Source' : source)
 const tag = kind => outputs[kind] ?? 'Cooldown'
 
-export function abilityChanges(db,p,slot,id,current,consumed) {
+export function abilityChanges(db,p,slot,id,current,consumed,layout) {
   if (!p.hero || !db.scaling[p.hero]) return ''
   const rows = compareSkills(db,p,slot,id,current,consumed)
   const deltas = rows.map(row => {
@@ -20,7 +21,7 @@ export function abilityChanges(db,p,slot,id,current,consumed) {
     const showLabel = row.label.startsWith('Per ') || ['heal','buff','shield'].includes(row.kind) ||
       rows.some(r=>r !== row && r.slot === row.slot && r.kind !== 'cooldown')
     const extra = time ? ' cooldown' : showLabel ? ` · ${row.label}` : ''
-    const label = esc(name + extra) + (row.partial ? '*' : '')
+    const label = keycap(row.slot,layout) + esc(name + extra) + (row.partial ? '*' : '')
     if (row.fromRange) return `<span>${label} <b>${interval(row.fromRange)} → ${interval(row.toRange)}</b></span>`
     const diff = row.to - row.from
     return `<span>${label} <b class="${(time ? diff < 0 : diff > 0) ? 'gain' : 'loss'}">${format('',diff,true)}${time ? 's' : ''}</b></span>`
@@ -41,12 +42,12 @@ export function abilityChanges(db,p,slot,id,current,consumed) {
   return `<span class="skill-changes">${deltas.join('')}${rows.some(r => r.partial) ? '<span>* Known terms only</span>' : ''}</span>`
 }
 
-export function gearEffects(db, ids, title = 'Item effects') {
+export function gearEffects(db, ids, title = 'Item effects', layout) {
   const effects = ids.filter(id=>db.modifiers[id]?.length)
   if (!effects.length) return ''
   return `<details class="rules"><summary>${esc(title)}</summary>
     ${effects.map(id => `<h3>${esc(db.items.get(id).name)}</h3>
-      ${db.modifiers[id].map(e=>`<p>${link(e.url,e.name)} ${esc(e.text)}</p>`).join('')}`).join('')}
+      ${db.modifiers[id].map(e=>`<p>${link(e.url,e.name)} ${abilityText(e.text,layout)}</p>`).join('')}`).join('')}
   </details>`
 }
 
@@ -71,7 +72,7 @@ function equation(db, row) {
   </div>`
 }
 
-function skill(db,p,slot,rows,total) {
+function skill(db,p,slot,rows,total,layout) {
   const info = db.abilities[p.hero][slot]
   const count = maxRank(db,p.hero,slot)
   const rank = Math.min(count, p.ranks[slot] ?? 1)
@@ -84,7 +85,7 @@ function skill(db,p,slot,rows,total) {
   const select = count > 1 ? `<label class="rank">Rank
     ${choiceButton(`${info.name} rank`,`data-rank="${slot}"`,{...numbers(count),auto:'Auto'},p.ranks[slot] == null ? 'auto' : rank)}</label>` : ''
   return `<article class="skill" data-ability="${slot}">
-    <div class="skill-title">${art(info)}<div><small>${abilities[slot]}</small><h3>${esc(info.name)}</h3></div>${select}</div>
+    <div class="skill-title">${art(info)}<div><div class="skill-slot"><small>${abilities[slot]}</small>${keycap(slot,layout)}</div><h3>${esc(info.name)}</h3></div>${select}</div>
     <p class="reason">${esc(info.hint)}</p>
     ${cooldown || cost ? `<div class="timing">
       ${cooldown ? `<span>Cooldown ${cooldown.start !== cooldown.value ? `${number(cooldown.start)} → ` : ''}${number(cooldown.value)}s ${cooldown.conflict ? link(cooldown.source,'1.19.1 estimate') : sourceLink(db,cooldown.source)}</span>` : ''}
@@ -97,22 +98,23 @@ function skill(db,p,slot,rows,total) {
   </article>`
 }
 
-export function kit(db, p) {
+export function kit(db, p, layout) {
   const hero = db.heroes.get(p.hero)
   const build = buildStats(db,p)
   const rows = calculate(db,p,build)
   return `<section class="panel" id="abilities">
     <div class="row">${title('spark','Abilities')}<a href="#stats">Stats ↑</a></div>
+    ${layoutPicker(layout)}${mouseKeys(layout)}
     <p class="reason">Auto previews rank 1 here. Fights assign unspent points by level. Choose a rank to override it, or Auto to clear it. Values are before defenses. A leading + shows only the verified part of a formula.</p>
     ${p.target?`<p class="reason">Armor estimates use ${esc(p.target.hero.name)}’s recorded build. Shields, other damage reductions and negative armor are excluded.</p>`:''}
     ${specialEffects(build).map(r=>`<p class="bonus-event">${esc(r.name)} · ${r.amount == null ? `${esc(r.text)} Active damage shows the full range where applicable. The exact curve is unknown.` :
       `+${number(r.amount)} damage per eligible ability hit, once per target every ${r.intervalSeconds}s.`}</p>`).join('')}
-    ${Object.keys(abilities).map(slot => skill(db,p,slot,rows.filter(r=>r.slot === slot),build.total)).join('')}
+    ${Object.keys(abilities).map(slot => skill(db,p,slot,rows.filter(r=>r.slot === slot),build.total,layout)).join('')}
     <div class="source">${link(hero.url,`${hero.name} on Predecessor`)}</div>
   </section>`
 }
 
-export function scaleSummary(db,p) {
+export function scaleSummary(db,p,layout) {
   const rows = calculate(db,p)
   const fields = Object.keys(attributes).filter(key => rows.some(r => r.terms?.some(t=>t.field===key) || r.rateScaling?.field===key))
   const input = (key,label,max) => `<label>${label}<input type="number" inputmode="numeric" min="1" max="${max}" step="1" data-scenario="${key}" value="${p[key]}"></label>`
@@ -135,13 +137,13 @@ export function scaleSummary(db,p) {
     <p>These are direct ratios at the selected ranks. Total physical power includes bonus power. Damage multipliers and separate item hits come later.</p>
     <div class="ratios">${fields.map(key=>`<div><h3>${esc(attributes[key])}</h3>
       ${rows.flatMap(row=> (row.terms ?? []).filter(t=>t.field===key).map(t=>`<div>
-        <span>${esc(db.abilities[p.hero][row.slot].name)} · ${esc(row.label)}</span><b>${row.step ? `1 per ${row.step}` : `${Number(t.rate.toFixed(5))}%`}</b>
+        <span>${keycap(row.slot,layout)}${esc(db.abilities[p.hero][row.slot].name)} · ${esc(row.label)}</span><b>${row.step ? `1 per ${row.step}` : `${Number(t.rate.toFixed(5))}%`}</b>
       </div>`)).join('')}
       ${rows.filter(r=>r.rateScaling?.field===key).map(r=>`<div>
         <span>${esc(r.label)} · ${esc(attributes[r.terms[0].field])}</span><b>+${r.rateScaling.points} pp per ${r.rateScaling.per}</b>
       </div>`).join('')}</div>`).join('')}</div>
   </details>
-  ${gearEffects(db,[p.crest,...p.items],'Equipped item effects')}`
+  ${gearEffects(db,[p.crest,...p.items],'Equipped item effects',layout)}`
 }
 
 export function percentGuide(db,total) {
@@ -151,7 +153,7 @@ export function percentGuide(db,total) {
   return `<details class="rules">
     <summary>How percentages work</summary>
     <p>Ability haste applies to all four active abilities. Ultimate haste adds to it only for the ultimate. ${link('https://www.predecessorgame.com/en-US/news/patch-notes/v1-3-patch-notes','Omeda 1.3')}</p>
-    <p>Primary, secondary and alternative · ${number(haste)} haste reduces cooldowns by ${number(ratingPercent(haste))}%.</p>
+    <p>Primary, secondary and alternate · ${number(haste)} haste reduces cooldowns by ${number(ratingPercent(haste))}%.</p>
     <p>Ultimate · ${number(ultimate)} total haste reduces its cooldown by ${number(ratingPercent(ultimate))}%. ${link('https://predecessor.wiki.gg/wiki/Ability_Haste','Haste formula')}</p>
     <p>${number(tenacity)} tenacity reduces affected crowd control by ${number(ratingPercent(tenacity))}%. Both ratings use 100 × rating ÷ (100 + rating).</p>
     <p>Percentage armor shred applies to the armor left over. A 30% shred followed by 20% leaves 70% × 80% = ${number(remainingArmor([30,20])*100)}%, for 44% total shred. ${sourceLink(db,'1.14')}</p>

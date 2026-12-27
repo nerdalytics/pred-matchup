@@ -18,7 +18,7 @@ export const stats = {
 }
 
 export const abilities = {
-  primary: 'Primary', secondary: 'Secondary', alternative: 'Alternative',
+  primary: 'Primary', secondary: 'Secondary', alternative: 'Alternate',
   ultimate: 'Ultimate', basic: 'Basic attack', passive: 'Passive'
 }
 

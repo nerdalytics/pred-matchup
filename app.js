@@ -1,3 +1,4 @@
+import {controlsSheet, isLayout, syncLayout} from './controls.js'
 import {showPlan} from './build-dialog.js'
 import {adviceSeat,scanBase,mergeScan,recorded} from './build-context.js'
 import {syncPlanned} from './planned.js'
@@ -381,7 +382,7 @@ function equip(p, slot, id, consumed = []) {
   const old = slot === 'crest' ? p.crest : p.items[slot]
   const rows = preview(db, p, slot, id,undefined,consumed)
   const seat = p === match.trial ? 'trial' : match.players.indexOf(p)
-  const skills = abilityChanges(db,against(db,match,seat),slot,id,undefined,consumed)
+  const skills = abilityChanges(db,against(db,match,seat),slot,id,undefined,consumed,match.layout)
   const name = key => db.items.get(key).name
   const label = consumed.length ? `${name(id)} assembled` : old && id ? `${name(old)} → ${name(id)}` : id ? `${name(id)} added` : `${name(old)} removed`
   Object.assign(p,replaced(p,slot,id,consumed))
@@ -426,6 +427,8 @@ function changeMode(mode) {
 function help() {
   open(`${dialogHead('How to use Pred Matchup')}<div class="info">
     <button class="secondary" data-do="coverage">Simulation coverage</button>
+    <h3>Ability buttons</h3>
+    <p>Pick a hero and open Controls next to Plan build. Choose PlayStation, Xbox or Keyboard to see the default buttons for that hero. The same buttons appear beside ability ranks and item comparisons. The game’s cast setting controls how an ability fires.</p>
     <h3>Build plans</h3>
     <p>Select any hero and tap Plan build. Proposals use that hero’s team, opponents, lane and scaling. Fill gaps keeps recorded choices. Dashed borders mark proposed gear. It affects fights. Tap a proposed item to replace or record it. Review plan lets you clear suggestions or mark them all as recorded.</p>
     <p>Simulate builds tests a limited set of level 18 combinations. The scores compare survival, health and fight results. Missing gear and heroes are projected. Check Simulation gaps for assumptions. Use the ? in the header to hide or show tips.</p>
@@ -479,8 +482,20 @@ function showPurchase(recent,slot){
   app.querySelector('.equipment')?.scrollIntoView({block:'nearest'})
 }
 
+function chooseLayout(layout) {
+  if (!isLayout(layout) || match.layout === layout) return
+  match.layout = layout
+  syncLayout(document, layout)
+  save()
+}
+
 function action(name) {
   switch (name) {
+    case 'controls': {
+      const p=owner(match,adviceSeat(match))
+      target=null
+      return open(dialogHead(`${db.heroes.get(p.hero).name} · Controls`)+controlsSheet(db,p,match.layout))
+    }
     case 'plan': return planForSelection()
     case 'coverage':
       open(coverageDialog(db), true)
@@ -511,8 +526,8 @@ function action(name) {
       update('', '[data-seat="0"]')
       return app.querySelector('.equipment, [data-loadout]')?.scrollIntoView({block: 'nearest'})
     case 'reset': {
-      const {mode,role,shops,explain}=match
-      match = {...newMatch(),mode,role,shops,explain}
+      const {mode,role,shops,explain,layout}=match
+      match = {...newMatch(),mode,role,shops,explain,layout}
       update('Match reset')
       return window.scrollTo(0, 0)
     }
@@ -745,6 +760,7 @@ app.addEventListener('click', event => {
     }
     return
   }
+  if (data.layout) return chooseLayout(data.layout)
   if (data.do) return action(data.do)
   if (data.fighter!=null || data.groupPreset) {
     const toggle=data.fighter!=null
@@ -854,6 +870,7 @@ dialog.addEventListener('click', event => {
   const button = event.target.closest('button')
   if (!button || button.disabled) return
   const data = button.dataset
+  if (data.layout) return chooseLayout(data.layout)
   if (data.do) return action(data.do)
   if (data.clearShop) {
     savePickerFilters()

@@ -1,5 +1,6 @@
+import {abilityText} from './controls.js'
 import {adviceSeat,buildContext} from './build-context.js'
-import {planButton} from './build-view.js'
+import {buildTools} from './build-view.js'
 import {owner} from './match.js'
 import {scoreboard} from './scoreboard.js'
 import {scoreboardMatch} from './lanes.js'
@@ -91,8 +92,8 @@ function equipment(db, m, recent) {
       ${choiceButton('Scoreboard role','data-score-role',n===0?names(roles):{'':automatic,...names(roles)},selectedRole)}
     </div></div>
     ${inventory(db, p)}
-    ${hero ? `<div class="build-tools">${planButton(db,p)}${control('Stats & abilities', 'profile')}</div>` : ''}
-    ${loadout(db,p,n,false,true)}
+    ${buildTools(db,p,control('Stats & abilities', 'profile'))}
+    ${loadout(db,p,n,false,true,m.layout)}
     ${killsPanel(db,p)}
     ${recentChanges(recent)}
   </section>`
@@ -135,7 +136,7 @@ export function itemPicks(db, m) {
         <span class="item-text"><span class="item-meta">${goal ? goalDelta(goal) : `<small class="${kind}">${kind}</small>`}<span class="cost">${icon('coin', 14)}${entry.cost}</span></span>
         <strong>${esc(entry.name)}</strong>
         ${full ? `<span class="swap-label ${swap?'':'compare-only'}">${swap ? `Replace #${swap.slot+1} · ${esc(swap.old.name)}` : goal ? `Compare only · #${swaps[0].slot+1}` : 'Compare only'}</span>` : ''}
-        <span class="reason">${esc(goal ? entry.hint : reason)}${!goal && fit && fit!==reason ? ` ${esc(fit)}`:''}</span></span>
+        <span class="reason">${abilityText(goal ? entry.hint : reason,m.layout)}${!goal && fit && fit!==reason ? ` ${esc(fit)}`:''}</span></span>
       </button>`).join('')}
     </div>
     ${picks.length>Math.min(6,shortlist.length) ? control(m.showAll?'Show shortlist':`Show all ${picks.length}${full?' comparisons':' suggestions'}`,'moreItems') : ''}
@@ -154,7 +155,7 @@ export function render(db, m, recent) {
     (draft ? `<div class="teams ${ranked ? 'ranked' : ''}">${team(db, m, 0)}${ranked?'':'<span class="vs" aria-hidden="true">VS</span>'}${team(db, m, 1)}</div>` : scoreboard(db,board)) +
     (ranked ? '' : fightPanel(db,board)) +
     (draft ? draftCounters(db,m) : '') +
-    (draft ? planButton(db,m.players[m.draftSeat])+loadout(db,m.players[m.draftSeat],m.draftSeat,true) : equipment(db, board, recent)) +
+    (draft ? buildTools(db,m.players[m.draftSeat])+loadout(db,m.players[m.draftSeat],m.draftSeat,true,false,m.layout) : equipment(db, board, recent)) +
     (ranked ? fightPanel(db,board) : '') +
     (draft && !ranked && !mine ? heroPicks(db, m) : '') +
     (!draft || mine || m.players.some(p => p.hero || p.crest || p.eternal || p.items.some(Boolean)) ? itemPicks(db, board) : '')
@@ -165,11 +166,11 @@ export function dialogHead(text) {
     <button class="quiet" data-do="close" aria-label="Close">${icon('close')}</button></div>`
 }
 
-function comparison(db,p,slot,id,before,skills,consumed) {
-  return changes(preview(db,p,slot,id,before,consumed)) + abilityChanges(db,p,slot,id,skills,consumed)
+function comparison(db,p,layout,slot,id,before,skills,consumed) {
+  return changes(preview(db,p,slot,id,before,consumed)) + abilityChanges(db,p,slot,id,skills,consumed,layout)
 }
 
-function recipePanel(db,p,entry,plan,before,skills) {
+function recipePanel(db,p,layout,entry,plan,before,skills) {
   const {id}=entry
   const recipe = db.recipes[id]
   if (!recipe?.parts.length) return ''
@@ -181,7 +182,7 @@ function recipePanel(db,p,entry,plan,before,skills) {
       ${plan ? `<strong>Assemble · ${plan.remaining} gold</strong>` : `<span>${parts.length} ${parts.length===1?'part':'parts'} + ${recipe.fee} gold</span>`}
     </summary>
     ${plan ? `<p>Uses ${used}. Places ${esc(entry.name)} in slot ${plan.slot+1}.</p>
-      ${comparison(db,p,plan.slot,id,before,skills,plan.consumed)}
+      ${comparison(db,p,layout,plan.slot,id,before,skills,plan.consumed)}
       <button class="primary" data-assemble="${id}">Assemble ${esc(entry.name)} · ${plan.remaining} gold</button>` : ''}
     <div class="ingredients">
       ${parts.map(part=>`<div>${art(part)}<span>${esc(part.name)}</span>${cost(part.cost)}</div>`).join('')}
@@ -237,7 +238,7 @@ export function picker(db, m, target) {
     (current ? `<div class="current">${art(current, type)}<span><strong>${esc(current.name)}</strong>
       <span class="reason">${esc(current.hint)}</span></span>
       <button class="remove" data-value="">Remove</button>
-      ${gear ? `<span class="removal">If removed${comparison(db,p,slot ?? type,'')}</span>` : ''}</div>` : '') +
+      ${gear ? `<span class="removal">If removed${comparison(db,p,m.layout,slot ?? type,'')}</span>` : ''}</div>` : '') +
     `<div class="filters">${search}
     ${gear ? shopFilters(db,type,shop,!!hero) : ''}
     ${chips}
@@ -295,14 +296,14 @@ export function results(db, match, target, query, filter, shop = {}) {
     const note=unavailable || (flex?'Flex support':'')
     const attrs = `data-value="${entry.id}" ${unavailable ? 'disabled' : ''}`
     const plan = type==='item' ? assembly(db,p,entry.id,slot) : null
-    const previewHtml = gear && !unavailable ? comparison(db,p,slot ?? type,entry.id,before.total,skills) : ''
+    const previewHtml = gear && !unavailable ? comparison(db,p,m.layout,slot ?? type,entry.id,before.total,skills) : ''
     const pick = hero ?
       `<button ${attrs}>${art(entry)}<strong>${esc(entry.name)}</strong>${note ? `<small>${esc(note)}</small>` : ''}</button>` :
-      `<button ${attrs}>${art(entry, type)}<span><strong>${esc(entry.name)}</strong>${goalDelta(delta)}<span class="reason">${esc(unavailable || entry.hint)}</span></span>
+      `<button ${attrs}>${art(entry, type)}<span><strong>${esc(entry.name)}</strong>${goalDelta(delta)}<span class="reason">${abilityText(unavailable || entry.hint,m.layout)}</span></span>
         ${entry.cost ? `<span class="cost">${icon('coin', 14)}${entry.cost}</span>` : ''}
         ${plan ? `<small class="single-slot">Edit slot ${slot+1} only</small>` : ''}
         ${previewHtml}</button>`
-    const recipe = type==='item' ? recipePanel(db,p,entry,plan,before.total,skills) : ''
+    const recipe = type==='item' ? recipePanel(db,p,m.layout,entry,plan,before.total,skills) : ''
     const content = recipe ? `<div class="shop-row">${pick}${recipe}</div>` : pick
     rows.push({entry, content, preview:previewHtml, gain, score: gear ? priority : (unavailable ? 4 : 0) + (terms.length && !name.includes(terms.join('')) ? 2 : 0)})
   }
@@ -327,7 +328,7 @@ export function results(db, match, target, query, filter, shop = {}) {
   return goalContext(shop.order,goal) + rows.sort(compareRows).map(row => row.content).join('')
 }
 
-function compareSwap(db,p,id,option,first) {
+function compareSwap(db,p,layout,id,option,first) {
   const {slot,old,lost,protectedItem,component}=option
   const highlight=first && option.recommend
   const message = lost.length ? `Lose ${lost.join(', ')}.` :
@@ -341,7 +342,7 @@ function compareSwap(db,p,id,option,first) {
       ${message?`<span class="reason ${lost.length || protectedItem?'loss':''}">${esc(message)}</span>`:''}
     </span>${icon('down',16)}</summary>
     <div class="tradeoff"><span class="reason">You give up · ${esc(old.hint)}</span>
-      ${comparison(db,p,slot,id)}
+      ${comparison(db,p,layout,slot,id)}
       <button class="${highlight?'primary':'secondary'}" data-buy="${slot}">Replace ${esc(old.name)}</button>
     </div>
   </details>`
@@ -355,12 +356,12 @@ export function details(db, m, id, seat=adviceSeat(m)) {
   const add=seat===0 ? 'Add to your build' : seat==='trial'?'Add to test build':`Add to ${esc(db.heroes.get(p.hero).name)}`
   const free = p.items.indexOf('')
   const plan = assembly(db,p,id)
-  const action = free >= 0 ? `${comparison(db,p,free,id)}<button class="primary" data-buy="${free}">${icon('plus')}${plan?'Add without using parts':add}</button>` :
+  const action = free >= 0 ? `${comparison(db,p,m.layout,free,id)}<button class="primary" data-buy="${free}">${icon('plus')}${plan?'Add without using parts':add}</button>` :
     `<p class="swap-explainer">${swap ? `Compare this swap with keeping your build.${swaps.length>1 ? ' Other slots are listed below.' : ''}` :
         'Comparison only. There’s no clear reason to sell an item for this one.'} Prices exclude resale gold.</p>
-    ${swaps.map((option,i)=>compareSwap(db,p,id,option,i===0)).join('')}`
+    ${swaps.map((option,i)=>compareSwap(db,p,m.layout,id,option,i===0)).join('')}`
   return `${dialogHead(entry.name)}<div class="info"><div class="current">${art(entry)}<span><span class="cost">${icon('coin', 16)}${entry.cost} gold</span>
-    <p>${esc(entry.hint)}</p></span></div>
+    <p>${abilityText(entry.hint,m.layout)}</p></span></div>
     ${goalContext(order,goal)}${goal && free>=0 ? goalDelta(goal) : ''}
-    ${goal || kind === 'Core' ? '' : `<p><b>${kind}</b> · ${esc(reason)}</p>`}${gearEffects(db,[id])}${estimate(db, p)}${recipePanel(db,p,entry,plan)}${action}</div>`
+    ${goal || kind === 'Core' ? '' : `<p><b>${kind}</b> · ${esc(reason)}</p>`}${gearEffects(db,[id],'Item effects',m.layout)}${estimate(db, p)}${recipePanel(db,p,m.layout,entry,plan)}${action}</div>`
 }

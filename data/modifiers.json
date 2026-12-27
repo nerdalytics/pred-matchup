@@ -53,14 +53,14 @@
   "alternata": [
     {
       "name": "Alternate Reality",
-      "text": "Alternative ability damage increases by 15%.",
+      "text": "Alternate ability damage increases by 15%.",
       "scope": "alternative",
       "url": "https://www.predecessorgame.com/en-US/news/patch-notes/1.13.2_Patch_Notes",
       "multiplier": 1.15
     },
     {
       "name": "Nata Style",
-      "text": "Casting your alternative ability removes 12% of the remaining cooldowns on your other basic abilities.",
+      "text": "Casting your alternate ability removes 12% of the remaining cooldowns on your other basic abilities.",
       "scope": "utility",
       "url": "https://statz.gg/predecessor/items"
     }
@@ -68,14 +68,14 @@
   "alternator": [
     {
       "name": "Alternate Reality",
-      "text": "Alternative ability damage increases by 15%.",
+      "text": "Alternate ability damage increases by 15%.",
       "scope": "alternative",
       "url": "https://www.predecessorgame.com/en-US/news/patch-notes/1.13.2_Patch_Notes",
       "multiplier": 1.15
     },
     {
       "name": "Adeptus",
-      "text": "Hit heroes with 15 casts of your alternative ability, then return to base to evolve.",
+      "text": "Hit heroes with 15 casts of your alternate ability, then return to base to evolve.",
       "scope": "utility",
       "url": "https://statz.gg/predecessor/items"
     }

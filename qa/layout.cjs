@@ -217,7 +217,7 @@ test('match flow and viewport widths, no external traffic', async t => {
   await go('Browse heroes')
   await choose('murdock')
   assert.deepEqual(await page.locator('.skill small').allTextContents(),
-    ['Primary','Secondary','Alternative','Ultimate','Basic attack','Passive'])
+    ['Primary','Secondary','Alternate','Ultimate','Basic attack','Passive'])
   assert.equal(await page.locator('[data-ability=alternative] h3').textContent(), 'Buckshot')
   await setOption('Hero level','10')
   await go('Item 1')
@@ -484,6 +484,67 @@ async function midpoint(field) {
   const rect=await field.boundingBox()
   return {x:Math.round(rect.x+rect.width/2),y:Math.round(rect.y+rect.height/2)}
 }
+
+test('default controls match Greystone’s skills and keep the selected layout on mobile',async t=>{
+  const browser=await driver.launch()
+  t.after(()=>browser.close())
+  const errors=[]
+  const page=await fixturePage(browser,errors,{hasTouch:true,isMobile:true,viewport:{width:353,height:768}})
+  await page.goto(`${base}#heroes/greystone`)
+  const sheet=page.locator('#dialog .controls-sheet')
+  const kit=page.locator('#abilities')
+  const expected={
+    primary:{name:'Make Way',ps:'L1',xbox:'LB',pc:'Q'},
+    secondary:{name:'Sacred Oath',ps:'L2',xbox:'LT',pc:'E'},
+    alternative:{name:'Assault The Gates',ps:'R1',xbox:'RB',pc:'RMB'},
+    ultimate:{name:'Stone Forged Soul',ps:'L1 + R1',xbox:'LB + RB',pc:'R'},
+    basic:{name:'Lightbringer',ps:'R2',xbox:'RT',pc:'LMB'},
+    passive:{name:'Stoicism',ps:null,xbox:null,pc:null},
+    blink:{name:'Blink',ps:'Triangle',xbox:'Y',pc:'4'}
+  }
+  const check=async (panel,layout)=>{
+    await panel.locator(`[data-layout="${layout}"][aria-pressed=true]`).waitFor()
+    assert.equal(await panel.locator('[data-mouse-keys]').isVisible(),layout==='pc')
+    const rows=panel===kit?'[data-ability]':'[data-control-row]'
+    const controls=await panel.locator(rows).evaluateAll(nodes=>Object.fromEntries(nodes.map(el=>{
+      const slot=el.dataset.ability||el.dataset.controlRow
+      const key=el.querySelector('kbd')
+      return [slot,{text:el.textContent,binding:key?.dataset.binding,key:key?.textContent??null,shown:!!key?.offsetWidth}]
+    })))
+    for (const [slot,row] of Object.entries(expected)) {
+      if (panel===kit && slot==='blink') continue
+      assert.ok(controls[slot]?.text.includes(row.name),slot)
+      assert.equal(controls[slot].key,row[layout],`${layout} ${slot}`)
+      if (row[layout]) {
+        assert.equal(controls[slot].binding,slot)
+        assert.ok(controls[slot].shown,slot)
+      }
+    }
+    assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth))
+  }
+  await page.locator('button[data-do=controls]').tap()
+  await check(sheet,'ps')
+  if(process.env.SNAPSHOTS) await page.screenshot({path:join(process.env.SNAPSHOTS,'controls-353.png')})
+  await page.setViewportSize({width:780,height:360})
+  for(const id of ['ps','xbox','pc']){
+    if(id!=='ps') await sheet.locator(`[data-layout="${id}"]`).tap()
+    await check(sheet,id)
+    assert.equal(await sheet.locator('[data-combo]').isVisible(),id!=='pc')
+    const lastRow=await sheet.locator('[data-control-row=blink]').boundingBox()
+    const dialog=await page.locator('#dialog').boundingBox()
+    assert.ok(lastRow.y+lastRow.height<=dialog.y+dialog.height,`Blink fits in landscape on ${id}`)
+  }
+  await page.setViewportSize({width:353,height:768})
+  await check(sheet,'pc')
+  await page.locator('#dialog [data-do=close]').tap()
+  await check(kit,'pc')
+  await kit.locator('[data-layout=xbox]').tap()
+  await check(kit,'xbox')
+  await page.reload()
+  await check(kit,'xbox')
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0)
+  assert.deepEqual(errors,[])
+})
 
 test('ultimate haste at 320px shows combined cooldowns and remembers the item filter',async t=>{
   const browser=await driver.launch()

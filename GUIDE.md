@@ -79,6 +79,10 @@ The browser remembers filters and sort order by hero and game mode. Apart from t
 
 Select **Heroes** to view a player’s build or **Browse heroes** to experiment without affecting the match. The test build keeps its level and compatible gear when you browse another hero. Choosing Phase removes Warp Stream from that build. Each player has their own level, crest and inventory. On the scoreboard, choose **Stats & abilities** to open that player directly.
 
+Tap **Controls** beside **Plan build** in Draft, In game or Heroes to see the selected hero’s [default buttons](data/abilities.md#reading-the-slots). For Greystone, **Secondary** is Sacred Oath (L2) and **Alternate** is Assault The Gates (R1). Press L1 and R1 together for his ultimate.
+
+The guide starts on PlayStation. Choose **Xbox** or **Keyboard** in Controls or above the ability list to update button labels throughout the match. Shared links include the layout and resetting the match keeps it.
+
 **Ability target** starts with the opponent who has the highest calculated max HP. Choose a specific opponent, test custom HP or compare everyone on the opposing side at level 18. Open **Highest opposing stats** to see who leads each stat. Under **Stacks & active effects**, record earned stats and temporary bonuses for the selected hero. See [target calculations](data/targets.md) for formulas and limits.
 
 An item preview shows the current value, the result and the net change. Replacing Tainted Rounds with Demolisher adds 10 physical power and costs 30 percentage points of attack speed. Both grant 20% crit chance, so crit stays out of the preview.

@@ -1,0 +1,99 @@
+/* Default buttons stay visible in compact mode. */
+.controls-trigger { gap:.36rem }
+main > .build-tools, .profile > .build-tools {
+  justify-content:flex-start;
+  gap:.5rem 1rem;
+  margin-top:var(--gap);
+}
+.equipment .build-tools { gap:.2rem .4rem }
+.equipment .build-tools button { font-size:clamp(.75rem,3.55svmin,.85rem); gap:.24rem }
+.equipment .build-tools .plan-trigger { padding-inline:.42rem }
+.equipment .build-tools svg { display:none }
+
+.layout-picker {
+  display:grid;
+  grid-template-columns:1.2fr .8fr 1.2fr;
+  padding:.2rem;
+  gap:.15rem;
+  border-radius:.72rem;
+  background:#080f1c;
+  border:1px solid var(--line);
+  margin-block:.55rem .7rem;
+}
+.layout-picker button {
+  font-size:clamp(.76rem,3.45svmin,.88rem);
+  line-height:1.2;
+  overflow-wrap:anywhere;
+  color:#c1cedd;
+  border:1px solid transparent;
+}
+.layout-picker [aria-pressed=true] {
+  border-color:#ffd080a6;
+  color:var(--gold);
+  background:#ffd0801a;
+}
+.layout-note { color:#b6c4d5; font-size:.8rem; line-height:1.4 }
+.skill-slot { display:flex; flex-wrap:wrap; align-items:center; gap:.2rem .55rem }
+kbd[data-binding] {
+  display:inline-block;
+  background:#0a1422;
+  color:#ddf6ff;
+  border:1px solid #83b1c9a8;
+  border-bottom-width:2px;
+  border-radius:.32em;
+  font:700 .77rem/1.1 system-ui,sans-serif;
+  letter-spacing:.015em;
+  min-width:1.85em;
+  padding:.16em .37em;
+  text-align:center;
+  white-space:nowrap;
+  vertical-align:middle;
+}
+dialog:has(> .controls-sheet) { width:min(94vw,42rem) }
+dialog:has(> .controls-sheet) .dialog-head { padding-block:clamp(.15rem,4dvh - .7rem,.65rem) }
+.controls-sheet { padding:clamp(.75rem,3.8svmin,1.15rem); padding-block-start:0 }
+.controls-sheet .layout-picker { margin-block:clamp(.2rem,4dvh - .65rem,.7rem) }
+.controls-sheet ul {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));
+  gap:.1rem 1.2rem;
+  padding:0;
+  margin:0;
+  list-style:none;
+}
+.controls-sheet li {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;
+  gap:clamp(.5rem,2.4svmin,.84rem);
+  padding-block:clamp(.17rem,3dvh - .5rem,.72rem);
+  border-bottom:1px solid var(--line);
+  overflow-wrap:anywhere;
+}
+.controls-sheet li[role=presentation] { display:block; border:0; align-self:center; padding-block:.2rem; line-height:1.15 }
+.controls-sheet .art, .blink-icon {
+  width:clamp(2rem,10svmin,2.85rem);
+  aspect-ratio:1;
+  border-radius:.55rem;
+  background:#0a1422;
+  border:1px solid var(--line);
+}
+.blink-icon { display:grid; place-items:center; color:var(--blue) }
+.controls-sheet li small {
+  display:block;
+  color:var(--blue);
+  font-size:.65rem;
+}
+.controls-sheet li strong { display:block; font-size:.95rem; line-height:1.25 }
+.controls-sheet kbd[data-binding] {
+  color:var(--gold);
+  font-size:.9rem;
+  min-width:2.55em;
+  padding:.36em .5em;
+}
+.no-binding { max-width:12ch; font-size:.73rem; text-align:right; color:var(--muted); line-height:1.26 }
+.skill-changes kbd, .ratios kbd, .metric kbd {
+  font-size:.72rem;
+  margin-inline-end:.34rem;
+}
+.metric kbd { float:left }

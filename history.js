@@ -49,6 +49,7 @@ export function records(history, id, key, query, issues = []) {
   const groups = new Map()
   const terms = query
     .toLowerCase()
+    .replace(/\balternative\b/g, 'alternate')
     .replace(/\bbas(?:e|ic)\s+attack\s+timer?\b/g, 'bat')
     .split(/\s+/)
   for (const row of history.heroes[id] ?? []) {

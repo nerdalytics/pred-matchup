@@ -1,3 +1,4 @@
+import {keycap} from './controls.js'
 import {abilities,format} from './stats.js'
 import {esc,title} from './ui.js'
 
@@ -78,9 +79,9 @@ export function travelRows(db,p) {
   })
 }
 
-function metric(row,context='') {
+function metric(row,context='',binding='') {
   return `<div class="metric" data-movement="${esc(row.label)}">
-    <div>${context?`<span>${esc(context)}</span>`:''}${ref(row.source,row.label)}</div>
+    <div>${binding}${context?`<span>${esc(context)}</span>`:''}${ref(row.source,row.label)}</div>
     <b>${esc(display(row))}</b>
     ${row.note ? `<p>${esc(row.note)}</p>`:''}
   </div>`
@@ -90,7 +91,7 @@ export function skillTravel(db,p,slot) {
   return travelRows(db,p).filter(r=>r.slot===slot).map(r=>metric(r)).join('')
 }
 
-export function movementPanel(db,p) {
+export function movementPanel(db,p,layout) {
   const global = [...movementStats(db,p).values()]
   if (!global.length) return ''
   const travel=travelRows(db,p)
@@ -98,9 +99,9 @@ export function movementPanel(db,p) {
   return `<section class="panel movement" id="movement">
     <div class="row">${title('spark','Movement & Blink')}<a href="#stats">Stats ↑</a></div>
     <p class="reason">Distances use game units. Tap a label for its source.</p>
-    <div class="metrics">${global.filter(blink).map(r=>metric(r)).join('')}</div>
+    <div class="metrics">${global.filter(blink).map((r,i)=>metric(r,'',i===0?keycap('blink',layout):'')).join('')}</div>
     ${travel.length ? `<h3>Hero abilities</h3>
-      ${travel.map(r=>metric(r,r.slot ? `${abilities[r.slot]} · ${db.abilities[p.hero][r.slot].name}` : '')).join('')}` : ''}
+      ${travel.map(r=>metric(r,r.slot ? `${abilities[r.slot]} · ${db.abilities[p.hero][r.slot].name}` : '',keycap(r.slot,layout))).join('')}` : ''}
     <h3>Jumping and movement</h3>
     ${global.filter(r=>!blink(r)).map(r=>metric(r)).join('')}
     <div class="source">${ref(guide('movement'),'Movement rules')} · ${ref(guide('mobility'),'Ability distances')}</div>

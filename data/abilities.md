@@ -4,16 +4,21 @@
 
 ## Reading the slots
 
-The names and default controls follow the StatZ 1.19 skill order pages below. Each image links to the corresponding ability icon on StatZ. Players can rebind controls. The display label “Alternative” corresponds to “Alternate” in Omeda’s notes.
+The StatZ 1.19 pages below supply hero names, skill slots and icons. The [controls guide](../controls.js) matches buttons to those slots even when the game shows the icons in a different order. The cast settings menu calls the saved `alternative` slot **Alternate**.
 
-| JSON field | Label | Default input |
-| --- | --- | --- |
-| `passive` | Passive | Automatic |
-| `basic` | Basic attack | Left mouse |
-| `primary` | Primary | Q |
-| `secondary` | Secondary | E |
-| `alternative` | Alternative | Right mouse |
-| `ultimate` | Ultimate | R |
+| Slot | [Greystone](https://nerdalytics.github.io/pred-matchup/#heroes/greystone) | PlayStation | Xbox | Mouse and keyboard |
+| --- | --- | --- | --- | --- |
+| Primary | Make Way | L1 | LB | Q |
+| Secondary | Sacred Oath | L2 | LT | E |
+| Alternate | Assault The Gates | R1 | RB | Right mouse |
+| Ultimate | Stone Forged Soul | L1 + R1 | LB + RB | R |
+| Basic attack | Lightbringer | R2 | RT | Left mouse |
+| Passive | Stoicism | — | — | — |
+| Blink | Blink | Triangle | Y | 4 |
+
+Press both buttons together for the controller ultimate. Passives have no dedicated button. Phase replaces Blink with Essence Catalyst. Warp Stream upgrades Blink to Tele-Blink. Both use the Blink input.
+
+These are default bindings. The app cannot read custom bindings or cast settings from the game. See Omeda’s [controller diagram](https://d3tyjtqxpxwenc.cloudfront.net/kVgp1B/controller_layout_b95d795281.png), [Greystone ability slots](https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-8) and the [community ability reference](https://predecessor.wiki.gg/wiki/Abilities).
 
 Eden and Wukong have two forms. A slash separates their names for a shared slot. Each `hint` is a short editorial description of the base kit. It omits damage ratios, rank scaling, cooldowns and augment variations. Confirm exact mechanics against the current game client before using a hint in a calculation.
 

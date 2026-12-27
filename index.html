@@ -18,18 +18,23 @@
   <script type="module" src="./app.js"></script>
 </head>
 <body>
-  <header>
-    <div class="wrap mast">
-      <h1><img src="./assets/mark.svg" width="38" height="38" alt=""><span>Pred <em>Matchup</em></span></h1>
-      <button id="share" type="button" class="quiet" aria-label="Share match" disabled><span data-icon="share"></span>Share</button>
-      <button id="reset" class="quiet" type="button" aria-label="Reset match"><span data-icon="reset"></span>Reset</button>
-      <button id="help" class="quiet" type="button" aria-label="Help and data sources"><span data-icon="help"></span></button>
-    </div>
-  </header>
-  <main class="wrap" id="app">
-    <p class="loading">Loading match…</p>
-    <noscript>Enable JavaScript to use the draft and scoreboard.</noscript>
-  </main>
+  <div id="app">
+    <header>
+      <div class="wrap app-bar">
+        <div class="mast">
+          <h1><img src="./assets/mark.svg" width="38" height="38" alt=""><span>Pred <em>Matchup</em></span></h1>
+          <button id="share" type="button" class="quiet" aria-label="Share match" disabled><span data-icon="share"></span>Share</button>
+          <button id="reset" class="quiet" type="button" aria-label="Reset match"><span data-icon="reset"></span>Reset</button>
+          <button id="help" class="quiet" type="button" aria-label="Help and data sources"><span data-icon="help"></span></button>
+        </div>
+        <div class="toolbar"></div>
+      </div>
+    </header>
+    <main class="wrap">
+      <p class="loading">Loading match…</p>
+      <noscript>Enable JavaScript to use the draft and scoreboard.</noscript>
+    </main>
+  </div>
   <footer class="wrap">
     <a href="https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.19.1" target="_blank" rel="noopener">Patch 1.19.1 <span data-icon="external"></span></a>
     <a href="./patches.html">Patch audit</a>

@@ -1050,6 +1050,20 @@ test('rapid item entry switches teams, saves each tap and protects full builds',
   assert.equal(await seat(5).getAttribute('aria-pressed'),'true')
   assert.equal(await grid.locator('.changes,.recipe,.reason').count(),0)
   assert.equal(await page.getByRole('searchbox').evaluate(el=>el===document.activeElement),false)
+  await page.evaluate(()=>document.documentElement.style.setProperty('--safe-x','60px'))
+  await checkLayout(844,390,15)
+  if (process.env.SNAPSHOTS) await page.screenshot({path:join(process.env.SNAPSHOTS,'quick-items-844.png')})
+  const sheet = await page.locator('#dialog').boundingBox()
+  assert.ok(sheet.x>=60 && sheet.x+sheet.width<=844-60)
+  await tap('[data-quick-filter]')
+  await checkLayout(844,390,15)
+  await tap('[data-quick-mode]')
+  const results=await page.locator('#options.list').boundingBox()
+  assert.ok(results.x>=(await page.locator('.filters').boundingBox()).width && results.height>=300)
+  await tap('[data-quick-mode]')
+  await page.evaluate(()=>document.documentElement.style.removeProperty('--safe-x'))
+  await checkLayout(568,320,9)
+  await tap('[data-quick-filter]')
   await checkLayout(320,568,6)
   await checkLayout(1280,850,30)
   await checkLayout(390,844,20)
@@ -1100,6 +1114,59 @@ test('rapid item entry switches teams, saves each tap and protects full builds',
   await grid.waitFor({state:'hidden'})
   await page.locator('[data-slot="5"][aria-label*="·"]').waitFor()
   assert.equal(await first.getAttribute('aria-label'),`Item 1 · ${names[0]}`)
+  assert.deepEqual(errors,[])
+})
+
+test('rotating a phone fits ten inventories beside their heroes without growing the controls',async t=>{
+  const {newMatch,player}=await import('../match.js')
+  const {encodeMatch}=await import('../share.js')
+  const match=newMatch()
+  match.view='In game'
+  match.role='Offlane'
+  const heroes=['murdock','khaimera','morigesh','adele','akeron','iggy-scorch','aurora','lt-belica','dekker','twinblast']
+  const roles=['Offlane','Jungle','Midlane','Support','Carry']
+  match.players=heroes.map((id,i)=>({
+    ...player(id), role:i ? roles[i%5] : '', level:18, crest:'liberator', eternal:'xyris'
+  }))
+  match.players[5].items=['mindrazor','tainted-rounds','ruination','sky-splitter','draconum','solaris']
+  const browser=await driver.launch()
+  t.after(()=>browser.close())
+  const errors=[]
+  const page=await fixturePage(browser,errors,{hasTouch:true,isMobile:true,viewport:{width:390,height:844}})
+  await page.goto(`${base}?m=${await encodeMatch(match)}`)
+  const board=page.locator('.scoreboard')
+  await board.waitFor()
+  await page.evaluate(()=>document.fonts.ready)
+  const measure=()=>board.evaluate(el=>({
+    face:el.querySelector('.lane-face').offsetWidth,
+    name:getComputedStyle(el.querySelector('.lane-copy strong')).fontSize,
+    height:el.offsetHeight
+  }))
+  const portrait=await measure()
+  for (const [width,height,safe] of [[844,390,60],[874,402,62],[844,306,60],[568,320,0]]) {
+    await page.setViewportSize({width,height})
+    // WebKit's test viewport has no camera cutout.
+    await page.evaluate(px=>document.documentElement.style.setProperty('--safe-x',`${px}px`),safe)
+    const box=await board.boundingBox()
+    assert.ok(box.x>=safe && box.x+box.width<=width-safe)
+    assert.ok(box.height<=height && box.height<portrait.height)
+    if(height>=375) assert.ok(box.y+box.height<=height-21,'keep the last lane above the home indicator')
+    if(height===390) {
+      if(process.env.SNAPSHOTS) await page.screenshot({path:join(process.env.SNAPSHOTS,'scoreboard-844.png')})
+      const rotated=await measure()
+      assert.equal(rotated.face,portrait.face)
+      assert.equal(rotated.name,portrait.name)
+    }
+    const rows=await board.locator('.lane-player').evaluateAll(nodes=>nodes.map(row=>{
+      const person=row.querySelector('.lane-person').getBoundingClientRect()
+      const items=row.querySelector('.lane-items').getBoundingClientRect()
+      return person.right<=items.left && person.height>=44 && items.height>=44 && row.scrollWidth<=row.clientWidth
+    }))
+    assert.equal(rows.filter(Boolean).length,10,`${width}×${height} should keep each inventory on its hero's row`)
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0)
+  }
+  await page.setViewportSize({width:390,height:844})
+  assert.deepEqual(await measure(),portrait)
   assert.deepEqual(errors,[])
 })
 
@@ -1164,6 +1231,12 @@ test('fixed lanes swap heroes on the same team and record a single item in two t
   await verify('Carry','Offlane')
   await drag(2)
   await verify('Offlane','Carry')
+  await page.setViewportSize({width:844,height:390})
+  await board.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+  await drag(2)
+  await verify('Carry','Offlane')
+  await drag(2)
+  await verify('Offlane','Carry')
   await person(0).press('ArrowDown')
   await verify('Jungle','Carry')
   await person(0).press('ArrowUp')
@@ -1175,6 +1248,7 @@ test('fixed lanes swap heroes on the same team and record a single item in two t
   await page.locator('#dialog[open]').waitFor({state:'hidden'})
   await verify('Offlane','Carry')
   assert.match(await gear.getAttribute('title'),/Sky Splitter.*Solaris/)
+  await page.setViewportSize({width:390,height:844})
   await page.locator('#status button').tap()
   assert.doesNotMatch(await gear.getAttribute('title'),/Solaris/)
   await gear.tap()

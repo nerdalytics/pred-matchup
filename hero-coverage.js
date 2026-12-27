@@ -11,18 +11,18 @@ export const heroCoverage = {
   bayle: partial('Cursed Edge bleeds after three hits. Kingslayer uses one target and a nearby slam.'),
   boris: partial('Chrono Swipe applies on-hit effects twice. Roar uses a timed area check.'),
   countess: partial(
-    'Feast heals on bleeding targets. Its magical power unit is unverified. Shadow Slip has no return cast.',
+    'Feast heals on bleeding targets. Its magical power unit is unverified. Shadow Slip returns at low health.',
   ),
   crunch: partial('Re-Crunch repeats a cast with Turbo tracking. Punches use one selected target.'),
   dekker: partial('Stasis Bomb control depends on range. Rocket Boots and vertical travel are omitted.'),
   drongo: partial('Old Rusty can detonate Rad Rounds. Its return path uses the same target.'),
   eden: partial('Stance changes the attack and spell formulas. Aerial strikes use a flat battlefield.'),
-  faith: partial('Kindred Light channels into one ally. Sacred Tome expands without wall bounces.'),
+  faith: partial('Kindred Light channels into one ally. Book Buddy chases misses without wall bounces.'),
   'feng-mao': partial(
     'Hamstring checks isolation. Earth Shatter checks the execute threshold in an estimated area.',
   ),
   gadget: partial(
-    'Sticky Mine delays its explosion. Tesla Dome expands and stacks armor shred with estimated radii.',
+    'FDA grows during combat. Tesla Dome shreds armor. Droid speed and area sizes are estimates.',
   ),
   gideon: partial(
     'Black Hole pulls over time. Torn Space moves the caster without planning allied portal routes.',
@@ -60,7 +60,9 @@ export const heroCoverage = {
   morigesh: partial(
     'Pestilence and Mark affect subsequent attacks and Curse. Swarm paths ignore map obstacles.',
   ),
-  mourn: partial('Contagion uses damage and healing ticks. Extract and fog of war are omitted.'),
+  mourn: partial(
+    'Contagion applies seven ticks. Extract cleaves in an estimated arc. Fog of war is omitted.',
+  ),
   murdock: partial(
     'Shots Fired, Buckshot range and Hot Pursuit resets interact. Sniper aim is probabilistic.',
   ),
@@ -68,7 +70,9 @@ export const heroCoverage = {
   neon: partial(
     'Orb, dash follow-up and bomb damage use ability formulas. Orb trajectories are approximate.',
   ),
-  narbash: partial('Songs affect nearby allies and the ultimate channels. Drumstick aim uses a hit roll.'),
+  narbash: partial(
+    'Songs and drums affect nearby heroes. Thunk travels before impact. Pickup range is estimated.',
+  ),
   phase: partial(
     'Link shares support effects. Lance slows build toward a root. Pull paths ignore obstacles.',
   ),
@@ -80,7 +84,9 @@ export const heroCoverage = {
     'Dash shielding and Swan Song restraint use ability values. Edge hits depend on estimated position.',
   ),
   serath: partial('Strikes and Heresy use damage formulas. Ascend has no vertical collision model.'),
-  sevarog: partial('Siphon temporarily steals max health. Minions cannot be farmed during a trial.'),
+  sevarog: partial(
+    'Siphon steals max health. Colossal Blow uses an estimated knockback distance and recorded Souls.',
+  ),
   shinbi: partial('Circle Rhythm shields twice. All-Kill tracks marked heroes. Wolf paths are approximate.'),
   skylar: partial(
     'Hypercharge tracks repeated hits and kills can explode. Air combat uses horizontal distance.',

@@ -225,6 +225,7 @@ function canCast(a, spell, b, t, distance, team) {
   if (a.p.hero === 'skylar' && spell.slot === 'secondary') return distance <= a.range + 100
   if (a.p.hero === 'murdock' && spell.slot === 'secondary') return distance <= gunRange(a, t)
   if (a.p.hero === 'howitzer' && spell.slot === 'primary') return distance <= 2000
+  if (a.p.hero === 'sevarog' && spell.slot === 'ultimate') return distance <= 425 && b.hp > 0
   if (a.p.hero === 'narbash') {
     if (spell.slot === 'primary')
       return team.some((ally) => ally.hp > 0 && ally.hp < ally.max && gap(a, ally) <= 1000)

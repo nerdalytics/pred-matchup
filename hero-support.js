@@ -86,6 +86,7 @@ export function supportRevive(b, t) {
   if (b.revivalAt) return true
   if (!(b.revival?.until > t)) return false
   b.revivalAt = t + 2.5
+  b.contributors?.clear()
   cancelCasts(b, t)
   b.shields = []
   b.burns = []
@@ -161,14 +162,16 @@ function mourn({ a, b, t, slot, r, rows, allies, enemies, area, strike, lock, re
     const foes = (global ? enemies.filter((x) => x.hp && !x.buff.stasis) : area(a, 700)).filter(
       (x) => !effects.blocked(x, t),
     )
-    // Refresh on Eclipse instead of duplicating six ticks on the same actor.
+    // Patch 1.9 specifies seven ticks. Apply on contact, then every 0.5s.
     for (const x of friends) x.contagionUntil = t + 3
     for (const x of foes) x.infectedUntil = t + 3
-    repeat(6, 0.5, (time) => {
+    function pulse(time) {
       for (const x of friends)
         if (x.hp && x.contagionUntil === t + 3) effects.heal(x, hitValue(primary[1], a, x), time, a)
       for (const x of foes) if (x.hp && x.infectedUntil === t + 3) strike(x, time, primary[0])
-    })
+    }
+    pulse(t)
+    repeat(6, 0.5, pulse)
     log(a, global ? 'Eclipse · global Contagion' : 'Contagion · heal and armor shift')
   } else if (slot === 'alternative') {
     slow(a, t, 0.25, 1)

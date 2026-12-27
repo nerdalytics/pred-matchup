@@ -265,8 +265,35 @@ function countess({ a, b, t, slot, rows, roll, strike, lock, repeat, effects, ar
       )
     }
   } else if (slot === 'primary') {
+    const shadow = { x: a.x, y: a.y }
     travel(a, b, gap(a, b))
     for (const x of area(a, 350)) if (roll() && strike(x, t)) slow(x, t, 0.35, 1.5)
+    // Choose the return as an escape. The 35% threshold is a tactical
+    // preference, not an activation condition imposed by Shadow Slip.
+    repeat(27, 0.125, (time) => {
+      if (time >= t + 3.5) return false
+      if (
+        a.hp > a.max * 0.35 ||
+        !active(a, time) ||
+        a.castReady > time ||
+        a.channelUntil > time ||
+        a.ccUntil > time ||
+        a.silenceUntil > time ||
+        a.rootUntil > time ||
+        a.airborne > time ||
+        a.debuff.ground ||
+        !gap(a, shadow)
+      )
+        return
+      const departure = { x: a.x, y: a.y }
+      travel(a, shadow, gap(a, shadow))
+      log(a, 'Shadow Slip returned to the starting position')
+      if (a.p.augment === 'shadow-echo') {
+        for (const x of area(departure, 350, time))
+          if (strike(x, time)) log(a, 'Shadow Echo hit at the departure point')
+      }
+      return false
+    })
   } else if (slot === 'alternative') {
     const targets = area(a, 550)
     const isolated = dynamic(a, 'sanguine-slash') && targets.length === 1
@@ -374,10 +401,42 @@ function faith({ a, b, t, slot, r, rows, area, allies, roll, strike, lock, repea
       x.tomeUntil = time + (first ? 1.75 : 1)
       x.tome = 0.05 + 0.01 * r
     }
-    if (roll() && strike(b, t)) weaken(b, t, true)
-    repeat(5, 0.5, (time, i) => {
-      for (const x of area(center, 70 * i, time)) if (strike(x, time, rows[1])) weaken(x, time)
-    })
+    const expand = (start) => {
+      schedule(
+        a,
+        start + 0.5,
+        (time, i) => {
+          for (const x of area(center, 70 * i, time)) if (strike(x, time, rows[1])) weaken(x, time)
+        },
+        5,
+        0.5,
+      )
+    }
+    const impact = roll()
+    if (impact && strike(b, t)) weaken(b, t, true)
+    if (impact || a.p.augment !== 'book-buddy') expand(t)
+    else {
+      // Approximate a miss one detection radius beyond the aim point.
+      // Book speed is unpublished, so use Faith's unbuffed movement speed.
+      travel(center, a, -300)
+      const lifetime = [6, 7, 8, 10, 15][r - 1]
+      let target
+      let deadline
+      repeat((lifetime + 2.5) * 8, 0.125, (time) => {
+        if (!deadline && time >= t + lifetime) return false
+        if (!target || !active(target, time)) target = closest(center, area(center, 300, time))
+        if (target) {
+          deadline ??= time + 2.5
+          travel(center, target, 0.125 * a.base.movementSpeed)
+        }
+        if ((target && !gap(center, target)) || time >= deadline) {
+          // A missed cast has no impact hit. Start exactly one field.
+          expand(time)
+          log(a, 'Book Buddy expanded a missed Sacred Tome')
+          return false
+        }
+      })
+    }
   } else return false
   return true
 }
@@ -427,12 +486,19 @@ function gadget({ a, b, slot, repeat, roll, strike, rows, area }) {
     }
   } else if (slot === 'ultimate' || slot === 'alternative') {
     const dome = slot === 'ultimate'
-    const center = dome ? { x: b.x, y: b.y } : b
+    const center = { x: b.x, y: b.y }
     const n = dome ? 10 : 5
     repeat(n, 0.5, (time, i) => {
+      if (!dome) {
+        // Estimate the droid's unreported pursuit speed from Gadget's
+        // base movement. Reacquire on each pulse after a dash or death.
+        const target = closest(center, area(center, a.range, time))
+        if (target)
+          travel(center, target, 0.5 * a.base.movementSpeed * (a.p.augment === 'auto-lock-amp' ? 1.2 : 1))
+      }
       for (const x of area(center, dome ? 350 + 21 * i : 300, time))
         if (strike(x, time, rows[0], 1 / n)) {
-          slow(x, time, dome ? 0.5 : 0.3, 0.5)
+          slow(x, time, dome ? 0.5 : 0.3, dome ? 0.5 : 1)
           if (dome) {
             x.tesla = Math.min(10, (x.teslaUntil > time ? x.tesla : 0) + 1)
             x.teslaUntil = time + 3

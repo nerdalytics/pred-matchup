@@ -200,3 +200,17 @@ test('Hallowed Strikes boosts exactly two basics, with bounded bounces and no du
     }
   }
 })
+
+test('lethal spirit transfer checks Neural Regenesis before Rebirth, even after the dash itself was survived', () => {
+  for (const protectedByZinx of [false, true]) {
+    const a = fighter(0)
+    const b = fighter(100, { items: ['rebirth'] })
+    a.spirits = new Map([[b, { hp: 200, until: 4 }]])
+    if (protectedByZinx) b.revival = { until: 4, health: 600, mana: 300, source: a }
+    b.hp = 160
+    fire(a, b, 'secondary', 1)
+    close(b.hp, 0)
+    assert.equal(b.reviveAt, protectedByZinx ? undefined : 4)
+    assert.equal(b.revivalAt, protectedByZinx ? 3.5 : undefined)
+  }
+})

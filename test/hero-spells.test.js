@@ -537,3 +537,114 @@ test('Turret Maniac permits four turrets, Hold This stacks on impact and Badland
   advance(e, 0, 3)
   close(f.max - f.hp, 825 * 1.1 + 265)
 })
+
+test('Shadow Slip waits for a low-health return and Shadow Echo damages only the departure area once', () => {
+  for (const echo of [false, true]) {
+    const [a, b] = pair('countess', echo ? { augment: 'shadow-echo' } : {})
+    const home = opponent(6, 0)
+    b.x = 800
+    fire(a, b, 'primary', 0, [a], [b, home])
+    const after = b.hp
+    advance(a, 0, 1)
+    close(a.x, 800)
+    a.hp = a.max * 0.35
+    a.rootUntil = 2
+    advance(a, 1, 1.875)
+    close(a.x, 800)
+    advance(a, 1.875, 3.5)
+    close(a.x, 0)
+    close(after - b.hp, echo ? spell(a, 'primary').rows[0].value : 0)
+    close(home.hp, home.max)
+    close(b.slowUntil, 1.5)
+  }
+})
+
+test('Shadow Slip cannot swap after control outlasts the return window', () => {
+  const [a, b] = pair('countess', { augment: 'shadow-echo' })
+  fire(a, b, 'primary', 0)
+  a.hp = a.max * 0.25
+  a.ccUntil = 3.5
+  const after = b.hp
+  advance(a, 0, 4)
+  close(a.x, b.x)
+  close(b.hp, after)
+})
+
+test('Book Buddy produces a single field after impact or delayed contact and cannot duplicate an impact', () => {
+  for (const hit of [false, true]) {
+    const [a, b] = pair('faith', { augment: 'book-buddy' })
+    fire(a, b, 'alternative', 0, [a], [b], hit ? () => 0 : noCrit)
+    const [impact, pulse] = spell(a, 'alternative').rows
+    const direct = hit ? impact.value : 0
+    advance(a, 0, hit ? 0.375 : 0.875)
+    close(b.max - b.hp, direct)
+    advance(a, hit ? 0.375 : 0.875, 16)
+    close(b.max - b.hp, direct + 5 * pulse.value)
+    close(b.tomeUntil, hit ? 3.5 : 4)
+  }
+})
+
+test('Book Buddy keeps an idle missed tome for its rank duration and checks the 300-unit detection radius', () => {
+  for (const [i, lifetime] of [6, 7, 8, 10, 15].entries()) {
+    for (const expired of [false, true]) {
+      const [a, b] = pair('faith', { augment: 'book-buddy' })
+      spell(a, 'alternative').rank = i + 1
+      fire(a, b, 'alternative', 0, [a], [b], noCrit)
+      b.y = 301
+      b.x = 550
+      const wait = expired ? lifetime : lifetime - 0.25
+      advance(a, 0, wait)
+      close(b.hp, b.max)
+      b.y = 300
+      advance(a, wait, wait + 4)
+      close(b.max - b.hp, expired ? 0 : 5 * spell(a, 'alternative').rows[1].value)
+    }
+  }
+})
+
+test('Book Buddy chases a moving target, then expands at the last book position after 2.5 seconds', () => {
+  const [a, b] = pair('faith', { augment: 'book-buddy' })
+  const edge = opponent(6, -1200)
+  fire(a, b, 'alternative', 0, [a], [b, edge], noCrit)
+  advance(a, 0, 0.125)
+  b.x = -3000
+  advance(a, 0.125, 3)
+  close(edge.hp, edge.max)
+  advance(a, 3, 6)
+  close(edge.max - edge.hp, 5 * spell(a, 'alternative').rows[1].value)
+  close(b.hp, b.max)
+})
+
+test('Seek and Destroy can lag behind a dash, Auto-Lock Amp reaches sooner and the droid can reacquire', () => {
+  for (const amp of [false, true]) {
+    const [a, b] = pair('gadget', { augment: amp ? 'auto-lock-amp' : '' })
+    const c = opponent(6, b.x + 1800)
+    fire(a, b, 'alternative', 0, [a], [b, c])
+    b.x += 660
+    advance(a, 0, 0.5)
+    assert.equal(b.hp < b.max, amp)
+    advance(a, 0.5, 1)
+    close(b.slowUntil, 2)
+    close(b.max - b.hp, amp ? 136 : 68)
+    c.x = b.x
+    b.hp = 0
+    advance(a, 1, 1.5)
+    close(c.max - c.hp, 68)
+    close(a.fda, 5)
+  }
+})
+test('Blast Zone grants FDA once per empowered mine, damage once per cast, and takedowns carry the stack remainder', () => {
+  const [a, b] = pair('gadget', { augment: 'blast-zone', conditions: { fda: 9 } })
+  const c = opponent(6, b.x + 200)
+  fire(a, b, 'primary', 0, [a], [b, c])
+  basic(a, b, 0.125, noCrit, [b, c])
+  basic(a, b, 0.75, noCrit, [b, c])
+  close(a.fda, 12)
+  close(a.heroMagic, 1)
+  c.hp = 1
+  advance(a, 0.75, 2.5)
+  close(a.fda, 37)
+  advance(a, 2.5, 3)
+  close(a.heroMagic, 5)
+  close(a.p.conditions.fda, 9)
+})

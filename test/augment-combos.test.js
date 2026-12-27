@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert'
 import test from 'node:test'
 import { basic } from '../combat-effects.js'
+import { heroSpeed } from '../hero-events.js'
 import { supportReduction, supportSpeed } from '../hero-support.js'
 import { advance, close, fighter, fire, spell } from '../qa/fight-fixture.js'
 
@@ -107,4 +108,63 @@ test('Devastating Bombs applies the isolated bonus exactly once, including a man
     advance(a, 0, 0.5)
     close(a.damage, 255 * 1.15)
   }
+})
+test('Mourn cleaves the front line, heals once and shortens the remaining cooldown per cast', () => {
+  const a = withAugment('mourn', 'nightmare-extractor'),
+    b = enemy(),
+    near = fighter(6, 180, 'murdock'),
+    back = fighter(7, -100, 'murdock')
+  close(heroSpeed(a, 0), 24)
+  a.hp -= 500
+  basic(a, b, 0, () => 1, [b, near, back])
+  close(a.healing, 0.06 * a.max)
+  close(near.hp, b.hp)
+  close(back.hp, back.max)
+  close(a.extractAt, 8.9)
+  close(heroSpeed(a, 1), 0)
+  fire(a, b, 'primary', 1)
+  close(a.extractAt, 1 + 7.9 * 0.8)
+  fire(a, b, 'alternative', 2)
+  close(a.extractAt, 2 + (1 + 7.9 * 0.8 - 2) * 0.8)
+  const normal = b.hp
+  basic(a, b, 4.5, () => 1, [b])
+  const raw = normal - b.hp
+  const before = b.hp
+  basic(a, b, 6.5, () => 1, [b])
+  close(before - b.hp, raw + 156)
+})
+test('Colossal Blow uses a 120-degree cone and Gravebreaker scales by recorded Souls only', () => {
+  for (const souls of [0, 39, 40, 80, 120, 160, 200]) {
+    const a = fighter(0, 0, 'sevarog', { augment: 'gravebreaker', conditions: { souls } })
+    a.souls = 999
+    const b = enemy(),
+      other = fighter(6, 160, 'murdock'),
+      behind = fighter(7, -200, 'murdock'),
+      far = enemy(426)
+    other.y = 150
+    fire(a, b, 'ultimate', 0, [a], [b, other, behind, far])
+    const shift = 425 * (1.15 + 0.35 * Math.min(4, Math.floor(souls / 40)))
+    close(b.x, 200 + shift)
+    close(other.x, 160 + shift)
+    close(other.y, 150)
+    close(behind.hp, behind.max)
+    close(far.hp, far.max)
+  }
+  const a = fighter(0, 0, 'sevarog'),
+    b = enemy()
+  fire(a, b, 'ultimate', 0)
+  close(b.x, 625)
+})
+test('Tier three Siphon doubles only Sevarog’s gain and returns both health changes after 15s', () => {
+  const a = fighter(0, 0, 'sevarog', { conditions: { souls: 120 } }),
+    b = enemy(),
+    start = a.max,
+    target = b.max
+  fire(a, b, 'primary', 0)
+  close(a.max, start + 0.052 * target)
+  close(b.max, 0.974 * target)
+  advance(a, 0, 15)
+  advance(b, 0, 15)
+  close(a.max, start)
+  close(b.max, target)
 })

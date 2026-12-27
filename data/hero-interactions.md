@@ -28,6 +28,13 @@ The [pinned 1.19.1 export](https://github.com/kingoofoooo/predecessor-patch-data
 | Greystone | Make Way stacks physical armor shred. Stone Forged Soul delays recovery and landing damage. | Recovery interpolates linearly with missing health. Its magical power unit is unresolved. |
 | Iggy & Scorch | Spew redirects up to three turrets. Fire ignites Slick and oil pools. Repeated ignitions preserve the next damage tick. | The assumed one-second turret interval accelerates by 40% against heroes. Turrets have no independent health or incoming attacks. |
 
+### Returning, chasing and stacking
+
+- **Countess** attempts a Shadow Slip return at or below 35% health while free to act in the 3.5-second window. This is a tactical assumption. Shadow Echo repeats damage around the departure point without applying another slow.
+- **Faith** can recover a missed Sacred Tome with Book Buddy. The model places a miss 300 units beyond its aim point. Until the rank-dependent timer expires, it looks for a hero within 300 units. Contact or 2.5 seconds of pursuit starts one five-pulse field. The tome moves at Faith's base speed as an estimate. Wall bounces and reveal are omitted.
+- **Gadget** gets five FDA stacks once per damaging cast, 20 per takedown and three per mine empowered with Blast Zone. New stacks carry forward the entered remainder toward six stacks per magical power. Recorded power stays in the build. Seek and Destroy moves toward the nearest visible enemy within basic range every half second. It uses Gadget's base pace as an estimate and [Auto-Lock Amp](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.18.2) increases that pace by 20%. The slow lasts [one second](https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19).
+- **Sevarog** uses Colossal Blow in a 120° cone with [425 units of reach](evidence.json). The model uses that reach as an estimate of the unpublished knockback distance. Gravebreaker adds 15% plus 35% for each 40 Souls up to four tiers. The third tier doubles Sevarog's gain from Siphon without doubling the target's loss. The [tests](../test/augment-combos.test.js) separate these Souls from Obelisk charges.
+
 ## Timing and targets
 
 [Combo tests](../test/hero-combos.test.js) check the following sequences. All radii and delays below are model assumptions unless explicitly listed in the [1.19.1 ability descriptions](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json). Other kits use the [support](support.md), [rotation](hero-rotations.md) and [linked ability](combat.md#linked-abilities) rules.
@@ -56,6 +63,6 @@ The [pinned 1.19.1 export](https://github.com/kingoofoooo/predecessor-patch-data
 
 ## Augments and equipment
 
-The [scope registry](../fight-scope.js) and its [test](../test/hero-coverage.test.js) account for all 171 [augments](augments.json). Of these, 102 have fight-specific logic, 55 use build rules alone and 14 have no simulated effect. A fight-specific rule can cover only one part of an augment. For example, Blast Zone changes the blast radius but does not award FDA stacks. An entered stack count can replace an automatic estimate. Lust for Blood uses the linked 1.13.2 range in the augment catalogue. Its maximum differs from the community export.
+The [scope registry](../fight-scope.js) and its [test](../test/hero-coverage.test.js) account for all 171 [augments](augments.json). Of these, 108 have fight-specific logic, 55 use build rules alone and 8 have no simulated effect. A fight-specific rule can cover only one part of an augment. For example, Gravebreaker changes knockback, but fights contain no towers. An entered stack count can replace an automatic estimate. Lust for Blood uses the linked 1.13.2 range in the augment catalogue. Its maximum differs from the community export.
 
 The [item audit](fight-items.md), [crest paths](crest-paths.md) and [blessing rules](fight-blessings.md) describe their own scope. Rebirth and Neural Regenesis discard interrupted casts before the fighter returns. Missing equipment remains empty. No trial estimates unobserved skill, gold, player deaths before the fight or future objectives.

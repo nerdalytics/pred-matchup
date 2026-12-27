@@ -63,22 +63,22 @@ test('Zinx stacks Triage from basics and two-stage Bad Medicine, empowering Infu
   close(ally.healing, 210 * 1.25 * 1.75)
 })
 
-test('Mourn attaches six Contagion ticks to nearby heroes, Eclipse refreshes and reaches distant targets', () => {
+test('Mourn attaches seven Contagion ticks to nearby heroes, Eclipse refreshes and reaches distant targets', () => {
   const a = fighter(1, 0, 'mourn'),
     ally = fighter(0, 100, 'steel'),
     foe = fighter(5, 200, 'murdock'),
     far = fighter(6, 2500, 'muriel')
   ally.hp -= 500
   fire(a, foe, 'primary', 0, [a, ally], [foe, far])
-  close(ally.healing, 0)
+  close(ally.healing, 14.5)
   close(supportArmor(ally, 0, 100, 'physical'), 105 + 0.08 * ally.stats.physicalArmor)
   close(supportArmor(foe, 0, 100, 'physical'), 95)
   advance(a, 0, 1)
   close(far.hp, far.max)
-  close(ally.healing, 29)
+  close(ally.healing, 43.5)
   fire(a, foe, 'ultimate', 1, [a, ally], [foe, far])
   advance(a, 1, 4)
-  close(ally.healing, 116)
+  close(ally.healing, 145)
   close(supportArmor(ally, 4, 100, 'physical'), 100)
   assert.ok(far.hp < far.max)
 })

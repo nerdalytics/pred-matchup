@@ -195,15 +195,15 @@ function trade(a, t) {
   }
 }
 
-function threshold(b, t) {
-  if (!b.hp) {
-    if (has(b, 'rebirth') && !(b.rebirthReady > t)) {
-      b.rebirthReady = t + 300
-      b.reviveAt = t + 3
-      cancelCasts(b, t)
-    }
-    return
+export function itemDefeat(b, t) {
+  if (has(b, 'rebirth') && !(b.rebirthReady > t)) {
+    b.rebirthReady = t + 300
+    b.reviveAt = t + 3
+    cancelCasts(b, t)
   }
+}
+function threshold(b, t) {
+  if (!b.hp) return
   if (has(b, 'forticus') && !(b.forticusReady > t)) {
     b.forticusReady = t + levelScale(b, 16, 10)
     shield(b, 0.06 * b.max, t + 3)

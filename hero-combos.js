@@ -612,6 +612,29 @@ function serath({ a, b, t, slot, r, rows, area, strike, roll, repeat, effects })
 }
 
 function sevarog({ a, b, t, r, slot, roll, area, repeat, rows, strike, effects }) {
+  // Obelisk's actor.souls counter is unrelated to Sevarog's Reaper of Souls.
+  const tier = Math.min(4, Math.floor(((a.p.conditions.souls ?? 0) + (a.pursuitSouls ?? 0)) / 40))
+  if (slot === 'ultimate') {
+    if (!roll()) return true
+    // 1.17.2 specifies a 425-unit reach and a 120-degree cone. No base
+    // knockback distance is published, so estimate displacement at one reach.
+    const reach = 425
+    const grave = a.p.augment === 'gravebreaker'
+    const displacement = reach * (grave ? 1.15 + 0.35 * tier : 1)
+    const length = gap(a, b)
+    const dx = length ? (b.x - a.x) / length : a.side ? -1 : 1
+    const dy = length ? ((b.y ?? 0) - (a.y ?? 0)) / length : 0
+    for (const x of area(a, reach)) {
+      const projection = dx * (x.x - a.x) + dy * ((x.y ?? 0) - (a.y ?? 0))
+      if (projection < gap(a, x) * 0.5 || effects.blocked(x, t)) continue
+      strike(x, t)
+      if (!x.hp || x.immuneUntil > t) continue
+      x.x += dx * displacement
+      x.y = (x.y ?? 0) + dy * displacement
+      log(a, grave ? 'Gravebreaker · Soul tier knockback' : 'Colossal Blow · knockback')
+    }
+    return true
+  }
   if (slot === 'primary') {
     for (const x of area(a, 550))
       if (roll() && strike(x, t) && x.hp) {
@@ -625,13 +648,14 @@ function sevarog({ a, b, t, r, slot, roll, area, repeat, rows, strike, effects }
         const amount = x.max * (0.016 + 0.002 * r)
         x.max -= amount
         x.hp = Math.min(x.hp, x.max)
-        a.max += amount
-        a.hp += amount
+        const gain = tier >= 3 ? 2 * amount : amount
+        a.max += gain
+        a.hp += gain
         log(a, 'Siphon stole maximum health')
         // Restore each side independently, including when the opponent dies.
         for (const actor of [a, x]) {
           actor.maxChanges ??= []
-          actor.maxChanges.push({ until: t + 15, amount: actor === a ? -amount : amount })
+          actor.maxChanges.push({ until: t + 15, amount: actor === a ? -gain : amount })
         }
       }
   } else if (slot === 'secondary') {

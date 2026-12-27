@@ -1,6 +1,7 @@
 import { applyControl } from './cc.js'
 import { hitValue } from './fight-profile.js'
-import { gap } from './position.js'
+import { active, log, schedule } from './hero-timing.js'
+import { gap, travel } from './position.js'
 
 // Healing stance for the selected fight. Distances other than the passive's
 // 1,700 units are estimates. See data/narbash.md.
@@ -16,6 +17,7 @@ export function narbashAura(a, allies, enemies, t, dt, heal) {
     if (anthem) for (const ally of allies) ally.anthem = 0
     return
   }
+  if (a.drumstick) retrieve(a, t)
   // Manual nearby stacks are already in the build. Never count them twice.
   if (!a.p.conditions.nearby) {
     const nearby = (other) => other !== a && other.hp > 0 && gap(a, other) <= 1700
@@ -50,7 +52,44 @@ function shred(a, target, time) {
   target.tearUntil = time + 3
 }
 
-export function narbashCast(a, _b, spell, t, rng, accuracy, allies, enemies, effects) {
+// Thunk uses the published projectile speed and radius. Estimate the
+// splash from its footprint and check for retrieval at the landing point.
+function thunk(a, b, spell, t, rng, accuracy, enemies, effects) {
+  if (rng() >= accuracy) return
+  const origin = { x: a.x, y: a.y }
+  schedule(a, t + gap(a, b) / 3500, (time) => {
+    const point = { x: b.x, y: b.y }
+    let landed = false
+    for (const target of enemies) {
+      if (!active(target, time) || gap(target, point) > 90 || effects.blocked(target, time)) continue
+      landed = true
+      if (applyControl(a, target, spell, time)) {
+        effects.immobilize(a, target, time)
+        travel(target, origin, -225)
+      }
+      if (effects.hit(a, target, hitValue(spell.rows[0], a, target), 'magical', time, spell.slot))
+        effects.spellEffects(a, target, spell, time)
+    }
+    if (landed && a.p.augment === 'thonk') a.drumstick = { point, spell }
+  })
+}
+
+function retrieve(a, t) {
+  const { point, spell } = a.drumstick
+  if (!(a.cd.alternative > t)) a.drumstick = null
+  else if (gap(a, point) <= a.range) {
+    a.drumstick = null
+    a.cd.alternative = Math.max(t, a.cd.alternative - 0.35 * spell.cooldown)
+    a.mana = Math.min(a.stats.mana, a.mana + spell.cost / 2)
+    log(a, 'Thonk recovered the drumstick')
+  }
+}
+
+export function narbashCast(a, b, spell, t, rng, accuracy, allies, enemies, effects) {
+  if (spell.slot === 'alternative') {
+    a.drumstick = null
+    return thunk(a, b, spell, t, rng, accuracy, enemies, effects)
+  }
   if (spell.slot === 'primary') return march(a, allies, spell, t)
   const { hit, spellEffects, immobilize } = effects
   const hits = new Map()

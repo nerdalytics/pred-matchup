@@ -192,7 +192,7 @@ function hit(a, b, raw, kind, t, slot = 'effect', hide) {
     const reflected = healthLoss(a, power * b.buff.reflect)
     if (reflected) {
       b.damage += reflected
-      if (a.hp || !support.supportRevive(a, t)) contribution(b, a, t, heal)
+      contribution(b, a, t, heal)
       crestHit(b, a, t, 'true', 'effect', reflected, hit, heal)
     }
   }
@@ -446,7 +446,7 @@ export function upkeep(a, t, dt, enemies = []) {
     a.mana + ((a.stats.manaRegen ?? 0) + Math.max(0, a.aion.length - (a.p.conditions.aionCasts ?? 0))) * dt,
   )
   blessings.blessingTick(a, t, dt, heal, protect, healthLoss, (from, to, time) => {
-    if (to.hp || !support.supportRevive(to, time)) contribution(from, to, time, heal)
+    contribution(from, to, time, heal)
   })
   crestTick(a, t, dt, enemies, hit, heal)
   tickTimeline(a, t)
@@ -498,7 +498,7 @@ function hitsPerCast(a, spell, row) {
 // The simulator can direct these skills to one ally. Team crests always
 // use all living teammates and self-only effects never transfer.
 export function canDirectAid(p, slot) {
-  if (p.augment === 'wardens-leash' && slot === 'alternative') return true
+  if (p.augment === 'wardens-leash' && (slot === undefined || slot === 'alternative')) return true
   if (p.hero === 'maco') return slot !== 'secondary'
   return (
     ['muriel', 'faith', 'zinx', 'phase'].includes(p.hero) ||
@@ -599,6 +599,7 @@ function castEffects(minute) {
       if (slot && blocked(b, t)) return 0
       const damage = hit(a, b, raw, kind, t, slot, hide)
       if (damage && slot && slot !== 'effect' && slot !== 'basic') {
+        if (first && a.p.hero === 'gadget') hero.gainFDA(a, 5)
         blessings.blessingSpell(a, b, t, first, heal)
         first = false
       }
@@ -670,7 +671,7 @@ export function cast(a, b, spell, t, rng, accuracy, allies, minute, enemies) {
     (a.p.hero === 'khaimera' && slot === 'primary')
   if (a.targets && !friendly && !spell.healOnly && !healingGem && spell.control?.kind !== 'cleanse')
     a.targets[b.index]++
-  if (a.p.hero === 'narbash' && slot !== 'alternative')
+  if (a.p.hero === 'narbash')
     return narbashCast(a, b, spell, t, rng, accuracy, allies, enemies ?? [b], effects)
   if (a.p.hero === 'aurora') return auroraCast(a, b, spell, t, rng, accuracy, enemies ?? [b], effects)
   if (a.p.hero === 'howitzer') return howitzerCast(a, b, spell, t, rng, accuracy, enemies ?? [b], effects)

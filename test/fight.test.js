@@ -61,7 +61,7 @@ function offlaneMatch() {
   return m
 }
 
-test('the 18:38 offlane replay favors Yurei in the duel and gives both teams a chance in the 5v5', () => {
+test('the 18:38 offlane replay favors Yurei in the duel and gives both teams a chance in the 5v5', (t) => {
   const m = offlaneMatch()
   const result = simulate(db, m)
   const { team, duel, trials } = result
@@ -79,6 +79,21 @@ test('the 18:38 offlane replay favors Yurei in the duel and gives both teams a c
   assert.match(card.players, /Soulstorm completed/)
   assert.match(card.team, /Murdock.*1v1.*Yurei/)
   assert.match(card.summary, /Nearby targets.*Split targets/)
+  const group = normalizeGroup({ seats: m.players.map((_, i) => i), edit: 5, plans: {} })
+  const full = simulate(db, { ...m, fight: { ...m.fight, group } }).duel
+  const yurei = full.fighters.find((f) => f.seat === 5)
+  assert.equal(full.points, team.points)
+  assert.ok(yurei.disabled > duel.fighters[1].disabled)
+  assert.ok(yurei.interactions['Soulstorm completed'] < events['Soulstorm completed'])
+  for (const [mode, score, actor] of [
+    ['1v1', duel, duel.fighters[1]],
+    ['5v5', full, yurei],
+  ]) {
+    const casts = Math.round(trials * actor.interactions['Soulstorm completed'])
+    t.diagnostic(
+      `18:38 ${mode} · Murdock side ${score.points}/${trials} points · Yurei completed ${casts} Soulstorms and averaged ${actor.disabled.toFixed(2)}s disabled`,
+    )
+  }
   const flipped = simulate(db, { ...m, players: [...m.players.slice(5), ...m.players.slice(0, 5)] })
   for (const key of ['team', 'duel']) {
     assert.equal(result[key].points + flipped[key].points, trials)

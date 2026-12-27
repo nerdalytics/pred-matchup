@@ -1,7 +1,7 @@
-import { physical } from './item-helpers.js'
-import { hitValue } from './fight-profile.js'
-import { gap } from './position.js'
+import { basicHit, hitValue } from './fight-profile.js'
 import { control, log, refund, schedule, slow, tier, value } from './hero-timing.js'
+import { physical } from './item-helpers.js'
+import { gap } from './position.js'
 
 const skills = ['primary', 'alternative', 'secondary']
 function reduce(a, t, seconds, slots = skills) {
@@ -36,6 +36,11 @@ export function canStart(a, s, t) {
   return true
 }
 export function prepareCast(a, b, s, t) {
+  if (a.p.augment === 'nightmare-extractor' && a.extractAt > t) {
+    // The modifier says 20% each cast. Apply it to the remaining cooldown.
+    a.extractAt -= 0.2 * (a.extractAt - t)
+    log(a, 'Nightmare Extractor · passive cooldown reduced')
+  }
   if (a.p.hero === 'twinblast') a.burstUntil = t + 4
   if (a.p.hero === 'terra' && s.slot === 'ultimate') a.hersir = 5
   if (a.p.hero === 'zarus' && s.slot === 'ultimate') {
@@ -125,6 +130,7 @@ function augmentHit(a, b, t, slot, lost, e) {
   if (id === 'unholy-pursuit') {
     if (slot === 'ultimate') a.cd.alternative = t
     if (slot === 'alternative') {
+      a.pursuitSouls = (a.pursuitSouls ?? 0) + 1
       a.max += 2
       a.hp += 2
     }
@@ -239,7 +245,42 @@ function rads(a, b, t, e) {
   a.rads.set(b, shot)
   schedule(a, t + 1.5, (time) => erupt(a, b, time, e, shot))
 }
+// Extract uses the audited 1.5/1.7.3 damage and 1.14 healing rows. The
+// export's older menu mixes different health ratios with the base attack.
+function extract(a, b, t, crit, damage, e, enemies) {
+  a.extractAt = t + 14 - 0.3 * (a.p.level - 1)
+  let landed = damage > 0
+  function empowered(x) {
+    if (e.hit(a, x, value(a, x, 'Empowered strike'), 'magical', t) > 0) landed = true
+  }
+  if (b.hp) empowered(b)
+  // 100% cleave. Approximate the arc with the forward half of melee reach.
+  for (const x of enemies) {
+    if (x === b || !x.hp || x.buff.stasis || x.hidden > t || gap(a, x) > a.range) continue
+    if ((x.x - a.x) * (b.x - a.x) + ((x.y ?? 0) - (a.y ?? 0)) * ((b.y ?? 0) - (a.y ?? 0)) < 0) continue
+    const critScale = crit ? (a.p.items.includes('imperator') ? 1.8 : 1.5) : 1
+    if (e.hit(a, x, basicHit(a, x) * critScale, 'physical', t) > 0) landed = true
+    if (x.hp) empowered(x)
+  }
+  if (landed) {
+    e.heal(a, value(a, a, 'Healing'), t, a)
+    log(a, 'Extract · empowered cleave and heal')
+  }
+}
+// The build already includes the power from the entered stacks. Apply
+// only newly crossed thresholds, preserving progress towards the next six.
+export function gainFDA(a, stacks) {
+  const initial = a.p.conditions.fda ?? 0
+  a.fda = (a.fda ?? initial) + stacks
+  const power = Math.floor(a.fda / 6) - Math.floor(initial / 6)
+  if (power > (a.fdaPower ?? 0)) {
+    add(a, 'heroMagic', power - (a.fdaPower ?? 0))
+    a.fdaPower = power
+    log(a, 'FDA granted magical power')
+  }
+}
 export function heroBasic(a, b, t, crit, damage, e, enemies) {
+  if (a.p.hero === 'mourn' && !(a.extractAt > t)) extract(a, b, t, crit, damage, e, enemies)
   const h = a.p.hero
   if (h === 'boris') {
     if (a.shots % 2 === 0) canister(a, t)
@@ -262,7 +303,10 @@ export function heroBasic(a, b, t, crit, damage, e, enemies) {
     if (crit) e.burn(b, a, 'drongo', hitValue(a.passive, a, b), t, 3, 'physical')
     if (a.radsUntil > t) rads(a, b, t, e)
   }
-  if (h === 'gadget' && a.mine?.target === b) a.mine.boosted = true
+  if (h === 'gadget' && a.mine?.target === b && !a.mine.boosted) {
+    a.mine.boosted = true
+    if (a.p.augment === 'blast-zone') gainFDA(a, 3)
+  }
   if (h === 'gideon')
     e.hit(a, b, value(a, b, 'On-hit bonus') + 0.02 * (a.portalUntil > t ? a.portalMana : 0), 'magical', t)
   if (h === 'gideon' && a.tetherUntil > t) {
@@ -358,6 +402,7 @@ export function heroBasic(a, b, t, crit, damage, e, enemies) {
 }
 export function heroSpeed(a, t) {
   let bonus = a.rallyUntil > t ? a.rallySpeed : 0
+  if (a.p.hero === 'mourn' && !(a.extractAt > t)) bonus += 15 + 3 * tier(a)
   if (a.berserkUntil > t) bonus += 15 + 4.5 * (a.p.level - 1)
   if (a.p.augment === 'red-mist' && !a.p.conditions['augment-grux-red-mist']) {
     for (const x of a.foes ?? [])
@@ -405,7 +450,7 @@ export function heroTick(a, t, dt, e) {
   }
   if (a.expiries?.length) a.expiries = a.expiries.filter((x) => x.at > t)
   a.heroPower = (a.howl?.power ?? 0) + (a.coliseum ?? 0)
-  a.heroMagic = 0
+  a.heroMagic = a.fdaPower ?? 0
   if (a.expiries)
     for (const x of a.expiries) {
       a.heroPower += x.power
@@ -446,6 +491,7 @@ export function rally(a, center, t, allies) {
   log(a, 'Rally Point increased fire rate')
 }
 export function heroTakedown(a, b, t) {
+  if (a.p.hero === 'gadget') gainFDA(a, 20)
   if (a.p.augment === 'press-the-advantage') rally(a, b, t, a.allies ?? [a])
 
   const h = a.p.hero

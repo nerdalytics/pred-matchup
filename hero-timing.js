@@ -110,7 +110,6 @@ export function cancelCasts(a, t) {
   a.channelUntil = t
   a.pendingHits = []
   a.drums = a.lance = a.soulstorm = a.curse = a.swarm = a.beam = a.grenade = null
-  a.mine = a.pop = a.drone = null
+  a.mine = a.pop = a.drone = a.drumstick = null
   a.turrets = []
-  a.contributors?.clear()
 }

@@ -1,3 +1,4 @@
+import { boardContents } from '../lineup-view.js'
 import { strict as assert } from 'node:assert'
 import test from 'node:test'
 import { advance, close, db, fighter, fire, spell } from '../qa/fight-fixture.js'
@@ -415,4 +416,17 @@ test('Colossal Crash increases the estimated radius and displaces the enemies it
   fire(a, b, 'ultimate', 0, [a], [b, c])
   close(c.ccUntil, 1.75)
   assert.ok(c.x > 520)
+})
+
+test('Warden’s Leash exposes the ally target control on the board', () => {
+  const m = newMatch()
+  m.players[0] = player('riktor')
+  m.players[1] = player('kira')
+  m.players[5] = player('muriel')
+  m.fight.group = { seats: [0, 1, 5], edit: 0, plans: {} }
+  const board = () => boardContents(db, m)
+  assert.doesNotMatch(board(), /data-can-aid[^>]*data-fighter="0"/)
+  m.players[0].augment = 'wardens-leash'
+  assert.match(board(), /data-can-aid[^>]*data-fighter="0"/)
+  assert.match(board(), />Rescue</)
 })

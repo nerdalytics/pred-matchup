@@ -124,3 +124,48 @@ test('interrupting the drum solo releases its hold without removing other stuns 
     assert.equal(a.drums, null)
   }
 })
+
+test('Thunk travels before hitting nearby opponents and Thonk needs one pickup at the original impact point', () => {
+  const a = fighter(0, 0, 'narbash', { augment: 'thonk' })
+  const b = fighter(5, 875, 'steel')
+  const near = fighter(6, 965, 'steel')
+  const far = fighter(7, 966, 'steel')
+  const targets = [b, near, far]
+  fire(a, b, 'alternative', 0, [a], targets)
+  const mana = a.mana
+  const cd = a.cd.alternative
+  advance(a, 0, 0.125)
+  close(b.hp, b.max)
+  advance(a, 0.125, 0.25)
+  close(b.x, 1100)
+  close(b.ccUntil, 1.7)
+  close(b.max - b.hp, 275)
+  close(near.hp, b.hp)
+  close(far.hp, far.max)
+  a.x = 875 - a.range - 1
+  const check = (time) => narbashAura(a, [a], targets, time, 0.125, heal)
+  check(0.375)
+  close(a.cd.alternative, cd)
+  close(a.mana, mana)
+  a.x++
+  check(0.5)
+  check(0.625)
+  close(a.mana, mana + 35)
+  close(a.cd.alternative, cd * 0.65)
+  assert.ok(a.interactions.has('Thonk recovered the drumstick'))
+})
+
+test('Thonk gives nothing for a miss or a spell ward and control immunity stops displacement', () => {
+  for (const mode of ['immune', 'miss', 'ward']) {
+    const a = fighter(0, 0, 'narbash', { augment: 'thonk' })
+    const b = fighter(5, 100, 'steel')
+    if (mode === 'immune') b.immuneUntil = 3
+    if (mode === 'ward') b.fengWard = 3
+    fire(a, b, 'alternative', 0, [a], [b], () => (mode === 'miss' ? 0.99 : 0))
+    advance(a, 0, 0.125)
+    close(b.x, 100)
+    close(b.ccUntil, 0)
+    assert.equal(Boolean(a.drumstick), mode === 'immune')
+    assert.equal(b.hp < b.max, mode === 'immune')
+  }
+})

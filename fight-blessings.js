@@ -1,3 +1,4 @@
+import { basicSlots, refundSlot } from './cooldowns.js'
 import { gap } from './position.js'
 
 export { blessingCoverage } from './blessing-catalog.js'
@@ -11,7 +12,6 @@ const fraction = (a) => a.hp / a.max
 const nearby = (a, b, r) => b.hp > 0 && gap(a, b) <= r
 const team = (a) => a.allies ?? [a]
 const foes = (a) => a.foes ?? []
-const basicSlots = ['primary', 'secondary', 'alternative']
 const active = (slot) => slot === 'ultimate' || basicSlots.includes(slot)
 const minute = (a) => Math.max(a.minute ?? 0, count(a, 'minutes'))
 const event = (a, label) => a.interactions?.add(label)
@@ -22,7 +22,7 @@ const mana = (a, amount) => {
 const power = (a, key) => a.stats[key] ?? 0
 const levelAmount = (a, start, step) => start + step * a.p.level
 function reduceCooldown(a, slot, t, value) {
-  if (a.cd[slot] > t) a.cd[slot] = Math.max(t, a.cd[slot] - value)
+  refundSlot(a, t, slot, null, 0, value)
 }
 function forTeam(a, allies, radius, callback) {
   for (const ally of allies) if (nearby(a, ally, radius)) callback(ally)
@@ -309,12 +309,15 @@ function cooldowns(a, t, dt) {
   if (has(a, 'tithe-of-death'))
     haste += 2 * Math.max(0, Math.min(15 - count(a, 'takedowns'), a.earnedTakedowns ?? 0))
   haste += 2 * frequency(a, t)
-  progress += haste / (100 + power(a, 'abilityHaste'))
   if (a.phylacteryUntil >= t) {
     progress += 0.75
     reduceCooldown(a, 'ultimate', t, 0.75 * dt)
   }
-  if (progress) for (const key of basicSlots) reduceCooldown(a, key, t, dt * progress)
+  if (progress || haste)
+    for (const key of basicSlots) {
+      const rating = a.hasteAtCast?.[key] ?? power(a, 'abilityHaste')
+      reduceCooldown(a, key, t, dt * (progress + haste / (100 + rating)))
+    }
 }
 
 function patina(a, t, protect) {

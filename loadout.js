@@ -118,10 +118,21 @@ export function prune(db,p,values=p.conditions) {
   p.conditions = valid
 }
 
+// Also applied at cast time if Rampage enters Behemoth mid-fight.
+export const rumbleReduction = 0.35
+
 export function activeRules(db,p) {
   const flags = p.conditions ?? {}
   const ranged = p.hero === 'eden' ? !flags.melee : db.heroStats[p.hero]?.base.attackRange >= 1300
   const rules = []
+  if (p.hero==='ikra' && ['xyris','vesh'].includes(p.eternal)) rules.push({
+    name:'Herald · Sovereigns',scope:'secondary',cooldownMultiplier:0.75,
+    url:'https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15'
+  })
+  if (p.hero==='rampage' && flags.behemoth) rules.push({
+    name:'Behemoth',scope:'secondary',cooldownMultiplier:1-rumbleReduction,
+    url:'https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes'
+  })
   for (const source of sources(db,p)) {
     for (const r of source.rules ?? []) {
       if (r.conditional && !flags[`${source.id}-active`]) continue

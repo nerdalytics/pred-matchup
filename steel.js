@@ -1,3 +1,4 @@
+import { spendCharge } from './cooldowns.js'
 import { active, log, schedule, slow } from './hero-timing.js'
 import { gap, travel } from './position.js'
 
@@ -195,15 +196,9 @@ function bash({ a, b, t, roll, area, lock, strike, effects }) {
   }
 }
 
-function forceShield({ a, b, s, r, t, enemies, strike, effects }) {
+function forceShield({ a, b, r, t, enemies, strike, effects }) {
   const adaptive = a.p.augment === 'adaptive-force'
-  if (adaptive) {
-    // Store charge deadlines separately. The next cast can spend a spare
-    // charge while the first one recovers.
-    a.wallCharges = (a.wallCharges ?? []).filter((at) => at > t)
-    a.wallCharges.push(t + s.cooldown)
-    a.cd.secondary = a.wallCharges.length < 2 ? t : Math.min(...a.wallCharges)
-  }
+  if (adaptive) spendCharge(a, t, 'secondary')
   const dir = direction(a, b)
   const center = offset(a, dir, Math.min(300, gap(a, b) / 2))
   const wall = { ...center, dir, halfWidth: adaptive ? 250 : 500, until: t + 4 }

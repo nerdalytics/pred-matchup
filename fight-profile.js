@@ -305,8 +305,16 @@ export function basicHit(a, b) {
   return value
 }
 
-export function hitsPerCast(a, spell, row) {
+// Per-hit formulas need their full cast count for the build comparison.
+// The timed abilities use the same counts, with individual rolls in combat.
+export function hitsPerCast(a, spell, row = spell) {
+  if (a.p.hero === 'kaelen' && spell.slot === 'primary') {
+    const hunt = a.p.augment === 'relentless-hunt'
+    return 14 + (hunt ? Math.min(10, Math.floor(a.stats.attackSpeed / 20)) : 0)
+  }
+  if (a.p.hero === 'scarlett' && spell.slot === 'alternative') return 3
   if (spell.slot === 'ultimate') {
+    if (a.p.hero === 'sparrow') return 10 + 2 * spell.rank + (a.p.augment === 'inner-fury' ? 2 : 0)
     if (a.p.hero === 'eden' && !a.melee) return 4
     if (a.p.hero === 'argus') return 2 + spell.rank
     if (a.p.hero === 'twinblast') return 30 + Math.floor(0.1 * a.stats.attackSpeed)
@@ -321,7 +329,10 @@ export function hitsPerCast(a, spell, row) {
 // Fraction of damage that can heal the attacker, before healing modifiers
 // and the cap at missing health. Item-specific triggers are handled separately.
 export function drainRatio(a, kind, slot, t) {
-  const life = slot === 'basic' || (a.p.hero === 'kira' && (slot === 'ultimate' || slot === 'alternative'))
+  const life =
+    slot === 'basic' ||
+    (a.p.hero === 'kira' && (slot === 'ultimate' || slot === 'alternative')) ||
+    (a.p.hero === 'scarlett' && slot === 'alternative')
   const vamp =
     (a.stats.omnivamp ?? 0) +
     (a.howl?.until > t ? a.howl.vamp : 0) +

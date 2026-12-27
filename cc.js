@@ -1,3 +1,4 @@
+import { pauseCooldowns } from './cooldowns.js'
 import { gap } from './position.js'
 
 // Durations in data/combat.json come from the patch archive and the 1.19.1
@@ -98,10 +99,7 @@ export function thresholdCleanse(a, t) {
 export function trackControl(a, t, dt) {
   if (a.haltedUntil > t) {
     const blocked = Math.min(dt, a.haltedUntil - t)
-    for (const bank of [a.cd, a.wukongReserve, a.edenRest]) {
-      if (!bank) continue
-      for (const slot of Object.keys(bank)) if (bank[slot] > t) bank[slot] += blocked
-    }
+    pauseCooldowns(a, t, blocked)
   }
   const lock = a.ccUntil > t ? Math.min(dt, a.ccUntil - t) : 0
   if (lock) {

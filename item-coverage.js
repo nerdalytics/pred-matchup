@@ -88,7 +88,7 @@ export const itemCoverage = {
     brimstone: 'Nearby burn uses an estimated radius.',
     citadel: 'Nearby armor aura uses an estimated radius.',
     combustion: 'Pyro and recharge. Splash radius estimated.',
-    demolisher: 'Bonus armor penetration covers basics. Other critical hits excluded.',
+    demolisher: 'Basics and physical critical hits ignore 30% of bonus physical armor.',
     devotion:
       'Low-health aid and single-instance magic reduction. Grouped spell hits may cross the threshold.',
     dreambinder: 'Ability slow. No separate reduced slow for damage over time.',
@@ -139,7 +139,7 @@ export const itemCoverage = {
     voidbinder: 'Burn uses target health at application.',
     volcanica: 'Basic cooldown refund. Stance adjustment restricted to Eden and Wukong.',
     'vyzar-carapace': 'Per-target stacks, shield and damage with interpolated level scaling.',
-    'wardens-faith': 'Basic crit reduction and nearby power reduction with estimated radius.',
+    'wardens-faith': 'Reduces critical damage by 20%. Nearby power reduction uses an estimated radius.',
     'warp-stream': 'Damage locks Blink. The simulator allows one Blink.',
   }),
   ...effects('modeled', {
@@ -176,7 +176,7 @@ export const itemCoverage = {
     'heretics-blade': 'Bonus on controlled targets and post-ultimate slow.',
     'hexbound-bracers': 'Flat basic reduction and mana recovery.',
     'horned-plate': 'Basic attackers receive reduced healing.',
-    imperator: 'Higher critical damage.',
+    imperator: 'Adds 30 points of critical damage. Ability crits use their own effectiveness.',
     infernum: 'Per-attacker marks trigger a burn scaled by armor and power.',
     kingsbane: 'Damage increases on consecutive hits and resets after a gap.',
     legacy: 'Low health cleanses and briefly grants control immunity.',

@@ -6,8 +6,9 @@ import { isCandidate, suggestItems } from './advice.js'
 import { extendPairs, interactions, pairOptions } from './build-combinations.js'
 import { itemGoal } from './item-goals.js'
 import { buildAlternatives, planBuild } from './build-plan.js'
-import { duelSeats, fightRanks, profileFor, sampleTeams } from './fight-profile.js'
-import { sequence, skirmish } from './fight.js'
+import { duelSeats, fightRanks, hitsPerCast, profileFor, sampleTeams } from './fight-profile.js'
+import { abilityCritEffect, basicCritRate, critChance, expectedCrit } from './critical.js'
+import { gearMeans, sequence, skirmish } from './fight.js'
 import { combatMatch, scoreboardMatch } from './lanes.js'
 
 // Fixed work per search. A worker can be terminated at any time without
@@ -82,6 +83,7 @@ function compare(db, match, seat, focus, scenarios, plan) {
   const left = focus.seats.filter((i) => i < 5).length
   const perspective = (n) => (seat < 5 ? n : 100 - n)
   const pairs = []
+  const gear = []
   let wins = 0
   let draws = 0
   let totalTeam = 0
@@ -90,7 +92,8 @@ function compare(db, match, seat, focus, scenarios, plan) {
     const profiles = roster.with(seat, tested)
     let paired = 0
     for (const reverse of [false, true]) {
-      const fight = skirmish(profiles, match.fight, seed, undefined, { split, reverse })
+      const fight = skirmish(profiles, match.fight, seed, undefined, { split, reverse, track: seat })
+      gear.push(fight.gear)
       const team = perspective(points(fight, 5, 5))
       if (fight.score === 0.5) draws++
       else if (fight.score === Number(seat < 5)) wins++
@@ -110,6 +113,7 @@ function compare(db, match, seat, focus, scenarios, plan) {
   const n = scenarios.length * 2
   return {
     plan,
+    gear: gearMeans(gear),
     team: totalTeam / n,
     focus: totalFocus / n,
     score: (3 * totalTeam + totalFocus) / (4 * n),
@@ -186,16 +190,23 @@ function choices(db, match, seat, plan) {
 // strongest row per slot to avoid adding mutually exclusive skill forms.
 function rotation(db, p, opponents, trade) {
   const build = buildStats(db, p)
-  const { health, physicalArmor, magicalArmor, attackRate, critChance } = build.total
+  const { health, physicalArmor, magicalArmor, attackRate } = build.total
   const rows = calculate(db, p, build)
-  const crit = 1 + Math.min(1, (critChance ?? 0) / 100) * (p.items.includes('imperator') ? 0.8 : 0.5)
+  const chance = critChance({ p, stats: build.total })
+  const crit = expectedCrit(p, basicCritRate(p, chance))
   let damage = 0
   for (const target of opponents) {
     const slots = {}
     for (const row of rows) {
       if (!['physical', 'magical', 'true'].includes(row.kind) || !(row.value > 0)) continue
       const armor = Math.max(0, effectiveArmor(p, build, row.kind, row.slot, target))
-      const hits = row.slot === 'basic' ? (trade ? 4 : 1) * attackRate * crit : 1
+      const effect = abilityCritEffect(p, row.slot)
+      const hits =
+        row.slot === 'basic'
+          ? (trade ? 4 : 1) * attackRate * crit
+          : effect
+            ? hitsPerCast({ p, stats: build.total }, row) * expectedCrit(p, chance, effect)
+            : 1
       slots[row.slot] = Math.max(slots[row.slot] ?? 0, (hits * row.value * 100) / (100 + armor))
     }
     damage += Object.values(slots).reduce((a, b) => a + b, 0)
@@ -416,6 +427,7 @@ export function searchBuild(db, input, seat, plan, onProgress = () => {}, refere
       player,
       reasons,
       synergies: interactions(db, player),
+      gear: row.gear,
       ...scores(row),
       eligible: row.eligible,
       initial: row === baseline,

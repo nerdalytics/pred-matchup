@@ -1,3 +1,4 @@
+import { gearReport } from './gear-view.js'
 import { canDirectAid } from './combat-effects.js'
 import { choiceButton } from './choices.js'
 import { scoreboardMatch } from './lanes.js'
@@ -264,6 +265,7 @@ export function fighterReport(db, m, fighters) {
               .join('')
           : ''
       }
+      ${gearReport(db, m.players[f.seat].hero, f.gear, m.explain)}
       ${openingReport(db, m.players[f.seat].hero, f.opening)}
       ${aidReport(db, m, f)}
     </div>`,

@@ -49,7 +49,7 @@ export const heroCoverage = {
   'iggy-scorch': partial(
     'Fire ignites Slick and oil pools. Turret cadence is estimated and turrets cannot be attacked.',
   ),
-  ikra: partial('Eternal choice affects Hydroclasm and Narcosis. Bubble geometry is approximate.'),
+  ikra: partial('Sovereigns shorten Hydroclasm. Harbinger hits refund Brine. Bubble geometry is approximate.'),
   kaelen: partial('Razorstorm uses spin damage and Frostfall uses landing damage. Flight height is omitted.'),
   kallari: partial(
     'Dagger, dash and slash use target damage formulas. Extra jumps and map vision are omitted.',
@@ -59,7 +59,7 @@ export const heroCoverage = {
     'Mercy applies Vengeance and on-hit effects. Purge uses an estimated 800-unit radius. Kira holds her position during the channel and cannot dash in the model.',
   ),
   kwang: partial(
-    'Blade attacks and shielding use ability formulas. Blade placement and teleport paths are simplified.',
+    'Energized bolts refund time when a target loses health. Blade placement and teleport paths are simplified.',
   ),
   legion: partial('Basic shots use physical penetration. Mine scatter and grenade paths are approximate.'),
   'lt-belica': partial(
@@ -87,7 +87,7 @@ export const heroCoverage = {
   phase: partial(
     'Link shares support effects. Lance slows build toward a root. Pull paths ignore obstacles.',
   ),
-  rampage: partial('Boulder control and Behemoth regeneration affect fights. Jungle geography is omitted.'),
+  rampage: partial('Behemoth boosts recovery and shortens Rumble. Jungle geography is omitted.'),
   renna: partial('Stupor can mesmerize and Soulfire uses wave damage. Hover height is omitted.'),
   revenant: partial('Scar directs missiles and can root its target. Realm isolation is omitted.'),
   riktor: partial('Shock Therapy breaks shields and silences. Hook paths omit minion and terrain collision.'),

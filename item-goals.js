@@ -5,6 +5,9 @@ import {
   blessingPenetration,
   blessingRegen,
 } from './fight-blessings.js'
+import { alternataRefund, timewarpPeriod, timewarpSeconds, volcanicaRefund } from './cooldowns.js'
+import { abilityCritEffect, basicCritRate, critChance, critMultiplier } from './critical.js'
+import { edenOnHit } from './eden.js'
 import { xyrisFactor } from './kills.js'
 import { basicHit, drainRatio, hitValue, hitsPerCast, profileFor } from './fight-profile.js'
 import { basicItemBonus, repeatableHits, solarDamage, solarCooldown, ashRefund } from './fight-items.js'
@@ -74,9 +77,32 @@ function averageBasic(a, b) {
   return sum / length
 }
 
-// Compare the same uninterrupted rotation before and after each purchase.
-// A single target is held at the selected health. Damage therefore measures
-// pressure, not health actually removed or the probability of winning.
+// Each hit removes a fraction of the remaining wait. For fractional
+// reductions k and flat reductions f per second, dR/dt = -(1 + f) - kR.
+function cooldownEstimate(a, seconds, rate) {
+  const has = (id) => a.p.items.includes(id)
+  const ash = has('ashbringer') ? ashRefund(rate) : 0
+  const onHit = !ash || a.p.hero !== 'eden' ? 1 : (4 * edenOnHit(a) + edenOnHit({ ...a, shots: 5 })) / 5
+  const basics = ash * onHit * (a.stats.attackRate ?? 0)
+  const pulse = has('timewarp')
+    ? (Math.floor((seconds - 0.001) / timewarpPeriod) * timewarpSeconds) / seconds
+    : 0
+  const otherCasts = has('volcanica') || has('alternata') ? a.spells.filter((s) => s.cooldown >= 1) : []
+  return ({ slot, cooldown }, mercy) => {
+    if (slot === 'ultimate' || cooldown < 1) return cooldown
+    let flat = pulse
+    let fraction = basics
+    for (const other of otherCasts) {
+      if (other.slot === slot) continue
+      if (has('volcanica')) flat += volcanicaRefund(a.p.hero, other.slot) / other.cooldown
+      if (has('alternata') && other.slot === 'alternative') fraction += alternataRefund / other.cooldown
+    }
+    const wait = (cooldown * (mercy ? 1 - ash : 1)) / (1 + flat)
+    return fraction ? Math.log1p(fraction * wait) / fraction : wait
+  }
+}
+
+// Hold the target at the selected health to compare uninterrupted pressure.
 function rotation(source, target, seconds, targetHp, recovery = false) {
   const a = actor(source, 0)
   const b = actor(target, a.melee ? 200 : Math.min(1500, a.range))
@@ -85,32 +111,31 @@ function rotation(source, target, seconds, targetHp, recovery = false) {
   b.foes = [a]
   const { stats, p } = a
   const has = (id) => p.items.includes(id)
-  const override = p.augment === 'critical-override'
-  const chance = Math.min(1, ((stats.critChance ?? 0) / 100) * (a.melee && has('onixian-quiver') ? 1.25 : 1))
+  const chance = critChance(a)
+  const rate = basicCritRate(p, chance)
   let damage = 0,
     healing = 0,
     magicalHit = false
-  function hit(value, kind, slot, count) {
+  function hit(value, kind, slot, count, critical = false) {
     if (!(value > 0 && count > 0)) return
     const defense = (b.stats[`${kind}Armor`] ?? 0) + blessingArmor(b, kind, 0)
-    const base = kind === 'true' ? 0 : itemArmor(a, b, 0, kind, defense, slot)
+    const base = kind === 'true' ? 0 : itemArmor(a, b, 0, kind, defense, slot, critical)
     const armor = effectiveArmor(p, a.build, kind, slot, { [`${kind}Armor`]: base })
     const power = value * blessingFactor(a, b, 0, kind, slot) * (kind === 'true' ? 1 : xyrisFactor(p))
     const net = Math.max(0, armor - blessingPenetration(a, kind))
-    const amount = itemImpact(a, b, 0, kind, slot, (power * 100) / (100 + net)) * count
+    const amount = itemImpact(a, b, 0, kind, slot, (power * 100) / (100 + net), critical) * count
     damage += amount
     if (!recovery) return
     if (kind === 'magical' && amount > 0) magicalHit = true
     let drain = drainRatio(a, kind, slot, 0)
-    if (slot === 'basic' && p.minors.includes('iron-will')) drain += a.criticalBasic ? 0.06 : 0.03
+    if (slot === 'basic' && p.minors.includes('iron-will')) drain += critical ? 0.06 : 0.03
     if (slot !== 'basic' && slot !== 'effect' && has('nightfall')) drain += 0.06
     if (slot === 'ultimate' && has('overseer')) drain += 0.25
     healing += amount * drain
   }
-  // Estimate continuous basic attacks between casts. Each Ashbringer hit
-  // removes a fraction of *remaining* time, not of the original cooldown.
-  // With k refunds per second (weighted by size), dR/dt = -1 - kR.
-  const refunds = has('ashbringer') ? ashRefund(chance) * (stats.attackRate ?? 0) : 0
+  // Approximate repeat casts for the quick sort. The fight model handles
+  // individual hits, misses, cast order, charges and actual proc timing.
+  const intervalFor = cooldownEstimate(a, seconds, rate)
   let casts = 0,
     mercyHits = 0
   for (const spell of a.spells) {
@@ -128,18 +153,14 @@ function rotation(source, target, seconds, targetHp, recovery = false) {
     }
     if (!best) continue
     const mercy = p.hero === 'kira' && slot === 'alternative'
-    const initial = mercy && refunds ? cooldown * (1 - ashRefund(chance)) : cooldown
-    const interval = refunds && slot !== 'ultimate' ? Math.log1p(refunds * initial) / refunds : cooldown
+    const interval = intervalFor(spell, mercy)
     const count = cooldown >= 1 ? Math.max(1, seconds / interval) : 1
     if (mercy) mercyHits += count
     casts += count
-    const bullet = mercy || (p.hero === 'kira' && slot === 'ultimate')
-    const crit = bullet
-      ? 1 + chance * (has('imperator') ? 0.8 : 0.5)
-      : override
-        ? 1 + chance * (has('imperator') ? 0.45 : 0.15)
-        : 1
-    hit(best * crit, kind, slot, count)
+    const effect = abilityCritEffect(p, slot)
+    const probability = effect ? chance : 0
+    hit(best, kind, slot, count * (1 - probability))
+    if (probability) hit(best * critMultiplier(p, effect), kind, slot, count * probability, true)
     hit(a.extra, 'magical', 'effect', count)
     if (has('mutilator')) hit(b.max * 0.035 * a.itemFactor, 'physical', 'effect', count)
   }
@@ -147,17 +168,11 @@ function rotation(source, target, seconds, targetHp, recovery = false) {
   // actual interruptions, movement and combo timing separately.
   const shots = (stats.attackRate ?? 1) * Math.max(seconds * 0.25, seconds - 0.4 * casts)
   const base = averageBasic(a, b)
-  const rate = p.hero === 'revenant' ? 0.25 + 0.75 * chance : chance
-  const multiplier =
-    p.hero === 'revenant'
-      ? 1.4 + 0.02 * (p.ranks.alternative ?? 0) + (has('imperator') ? 0.3 : 0)
-      : (has('imperator') ? 1.8 : 1.5) - (override ? 0.35 : 0)
+  const multiplier = critMultiplier(p)
   const kind = p.hero === 'grim-exe' ? 'magical' : 'physical'
   const rider = basicItemBonus(a, b)
   hit(base + rider, kind, 'basic', shots * (1 - rate))
-  a.criticalBasic = true
-  hit(base * multiplier + rider, kind, 'basic', shots * rate)
-  a.criticalBasic = false
+  hit(base * multiplier + rider, kind, 'basic', shots * rate, true)
   if (p.hero === 'murdock') hit(hitValue(a.passive, a, b), kind, 'basic', Math.floor(shots / 6))
   for (const row of a.basics) {
     if (row.label === 'On-hit bonus') hit(hitValue(row, a, b), row.kind, 'effect', shots)
@@ -169,7 +184,8 @@ function rotation(source, target, seconds, targetHp, recovery = false) {
     // At most one charge per cast. Mercy can consume its own charge.
     const charges = Math.min(casts, shots + mercyHits, Math.ceil(seconds / solarCooldown))
     const before = damage
-    hit(solarDamage(a, chance) * a.itemFactor, 'physical', 'effect', charges)
+    hit(solarDamage(a, 0) * a.itemFactor, 'physical', 'effect', charges * (1 - rate))
+    hit(solarDamage(a, 1) * a.itemFactor, 'physical', 'effect', charges * rate, true)
     healing += 0.5 * (damage - before)
   }
   const pain = has('cursed-scroll') ? 20 + 0.02 * a.max : 0

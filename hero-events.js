@@ -1,4 +1,6 @@
+import { critMultiplier } from './critical.js'
 import { disintegrate } from './argus.js'
+import { refund as refundBasics } from './cooldowns.js'
 import { basicHit, hitValue } from './fight-profile.js'
 import { control, log, refund, schedule, slow, tier, value } from './hero-timing.js'
 import { physical } from './item-helpers.js'
@@ -257,8 +259,8 @@ function extract(a, b, t, crit, damage, e, enemies) {
   for (const x of enemies) {
     if (x === b || !x.hp || x.buff.stasis || x.hidden > t || gap(a, x) > a.range) continue
     if ((x.x - a.x) * (b.x - a.x) + ((x.y ?? 0) - (a.y ?? 0)) * ((b.y ?? 0) - (a.y ?? 0)) < 0) continue
-    const critScale = crit ? (a.p.items.includes('imperator') ? 1.8 : 1.5) : 1
-    if (e.hit(a, x, basicHit(a, x) * critScale, 'physical', t) > 0) landed = true
+    const raw = basicHit(a, x) * (crit ? critMultiplier(a.p) : 1)
+    if (e.hit(a, x, raw, 'physical', t, 'effect', crit) > 0) landed = true
     if (x.hp) empowered(x)
   }
   if (landed) {
@@ -345,15 +347,16 @@ export function heroBasic(a, b, t, crit, damage, e, enemies) {
       e.hit(a, b, value(a, b, 'Harbinger on-hit'), 'magical', t)
       reduce(a, t, 0.5, ['alternative'])
     }
-    if (['xyris', 'vesh'].includes(a.p.eternal)) reduce(a, t, 0.25, ['secondary'])
   }
   if (h === 'kwang' && a.energyUntil > t) {
     const base = [10, 12, 14, 16, 18, 21, 24, 27, 30, 33, 37, 41, 45, 49, 53, 57, 62, 67][a.p.level - 1]
-    for (const x of enemies.length ? enemies : [b])
-      if (gap(b, x) <= 300) e.hit(a, x, base + value(a, x, 'Energized strike'), 'magical', t)
-    reduce(a, t, a.energy * 0.5)
+    let damaged = false
+    for (const x of enemies.length ? enemies : [b]) {
+      if (gap(b, x) > 300) continue
+      if (e.hit(a, x, base + value(a, x, 'Energized strike'), 'magical', t) > 0) damaged = true
+    }
     a.energyUntil = 0
-    log(a, 'Energized strike refunded cooldowns')
+    if (damaged && refundBasics(a, t, null, 0, a.energy * 0.5)) log(a, 'Energized strike refunded cooldowns')
   }
   if (h === 'neon' && a.followUp > t) {
     a.followUp = 0

@@ -116,7 +116,7 @@ test('Mercy and Purge benefit from critical hits and lifesteal while Raven follo
       close(a.healing, a.damage * 0.25)
       if (slot === 'ultimate') assert.equal(b.blight, 4.5)
     }
-    close(damage[1], 1.5 * damage[0])
+    close(damage[1], (slot === 'alternative' ? 1.325 : 1.5) * damage[0])
   }
 })
 test('Kwang places the blade to deal true damage, recovers it and spends energy to refresh skills', () => {

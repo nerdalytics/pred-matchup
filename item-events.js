@@ -1,3 +1,13 @@
+import {
+  refund,
+  refundSlot,
+  refundCast,
+  basicSlots,
+  alternataRefund,
+  volcanicaRefund,
+  timewarpPeriod,
+  timewarpSeconds,
+} from './cooldowns.js'
 import { cleanse } from './cc.js'
 import { cancelCasts } from './hero-timing.js'
 import {
@@ -12,7 +22,6 @@ import {
   magic,
   near,
   physical,
-  refund,
   shield,
   slow,
   stack,
@@ -37,11 +46,10 @@ export function itemCast(a, spell, t, enemies, { hit }) {
   }
   if (has(a, 'golems-gift') && !a.p.conditions?.golem) a.stoneSkin = Math.min(5, (a.stoneSkin ?? 5) + 1)
   if (has(a, 'painweaver')) stack(a, 'splice', t, 4, 4)
-  if (has(a, 'volcanica')) {
-    const factor = ['eden', 'wukong'].includes(a.p.hero) ? 0.4 : 1
-    refund(a, t, 0, (slot === 'ultimate' ? 1.5 : 0.5) * factor, slot)
-  }
-  if (slot === 'alternative' && has(a, 'alternata')) refund(a, t, 0.12, 0, slot)
+  if (has(a, 'volcanica'))
+    refund(a, t, 'Volcanica shortened cooldowns', 0, volcanicaRefund(a.p.hero, slot), slot)
+  if (slot === 'alternative' && has(a, 'alternata'))
+    refund(a, t, 'Alternata shortened cooldowns', alternataRefund, 0, slot)
   if (has(a, 'orb-of-growth') || has(a, 'orb-of-enlightenment')) {
     a.fortitude ??= []
     a.fortitude.push({ until: t + 5, rate: ((a.max - a.hp) * 0.03) / 5 })
@@ -55,8 +63,7 @@ export function itemCast(a, spell, t, enemies, { hit }) {
   // leap or dash. The tags alone conflate them. See data/mobility.json.
   const teleport =
     (a.p.hero === 'gideon' && slot === 'secondary') || (a.p.hero === 'serath' && slot === 'primary')
-  const mobile =
-    spell.type === 'MOBILITY' && !['murdock', 'morigesh', 'skylar', 'gideon'].includes(a.p.hero)
+  const mobile = spell.type === 'MOBILITY' && !['murdock', 'morigesh', 'skylar', 'gideon'].includes(a.p.hero)
   const dash =
     mobile ||
     (slot === 'ultimate' &&
@@ -65,7 +72,7 @@ export function itemCast(a, spell, t, enemies, { hit }) {
     if (dash && has(a, 'berserkers-axe') && !(a.blitzReady > t)) a.blitzUntil = t + 3
     if (dash && has(a, 'envy')) a.envyUntil = t + 2.5
     if (slot !== 'ultimate' && has(a, 'helix-treads') && !(a.echoReady > t)) {
-      a.cd[slot] -= 0.5 * Math.max(0, a.cd[slot] - t)
+      refundCast(a, t, slot, 'Helix Treads shortened a mobility cooldown', 0.5)
       a.echoReady = t + 15
       a.echoPenUntil = t + 5
     }
@@ -97,6 +104,14 @@ export function itemCast(a, spell, t, enemies, { hit }) {
   }
 }
 
+// Retribution requires a basic attack landing. A damage shield can
+// absorb all HP loss, while a deflection prevents the contact itself.
+export function itemBasicReceived(a, t) {
+  if (!has(a, 'giants-ring') || a.retributionReady > t) return
+  a.retributionReady = t + 0.5
+  refund(a, t, 'Giant’s Ring shortened cooldowns', 0, a.giantUntil > t ? 0.5 : 0.25)
+}
+
 export function itemControl(a, b, t, { protect }) {
   if (has(a, 'dawnstar')) {
     stack(a, 'crusader', t, 1, 3)
@@ -104,7 +119,7 @@ export function itemControl(a, b, t, { protect }) {
   }
   if (has(a, 'vortex-stone') && !(a.vortexReady > t)) {
     a.vortexReady = t + 12
-    refund(a, t, 0.2)
+    refund(a, t, 'Vortex Stone shortened cooldowns', 0.2)
     shield(a, a.max * (a.melee ? 0.1 : 0.05), t + 4)
   }
   for (const source of b.allies ?? []) {
@@ -140,13 +155,12 @@ export function itemAid(a, b, t, { heal }) {
 export function itemTakedown(a, _b, t, killed) {
   if (!a.hp) return
   if (has(a, 'amulet-of-chaos')) {
-    refund(a, t, 0.65)
+    refund(a, t, 'Amulet refunded cooldowns', 0.65)
     if (a.stats.mana) a.mana += 0.35 * (a.stats.mana - a.mana)
-    tracked(a, 'Amulet refunded cooldowns')
   }
-  if (has(a, 'penumbra')) refund(a, t, 0, 4)
+  if (has(a, 'penumbra')) refund(a, t, 'Penumbra shortened cooldowns', 0, 4)
   if (has(a, 'astral-catalyst') && a.cd.ultimate > t)
-    a.cd.ultimate -= (a.cd.ultimate - t) * (killed ? 0.25 : 0.15)
+    refundSlot(a, t, 'ultimate', 'Astral Catalyst shortened the ultimate cooldown', killed ? 0.25 : 0.15)
   if (a.tyrantUntil > t) a.tyrantUntil = t + 8
   if (has(a, 'nightfall')) shield(a, levelScale(a, 200, 400), t + 3.5)
   if (has(a, 'draconum')) a.gearHeal?.(a, 1.2 * bonusPower(a) + 0.06 * (a.max - a.hp), t)
@@ -285,10 +299,6 @@ export function itemDamage(a, b, t, kind, slot, lost, { hit, heal }) {
   }
   if (slot === 'basic') {
     if (has(b, 'horned-plate')) a.smallBlight = t + 3
-    if (has(b, 'giants-ring') && !(b.retributionReady > t)) {
-      b.retributionReady = t + 0.5
-      refund(b, t, 0, b.giantUntil > t ? 0.5 : 0.25)
-    }
     if (has(b, 'frostguard') || has(b, 'barbed-pauldron')) {
       stack(a, 'stifled', t, 5, 2.5)
       a.stifled.rate = has(b, 'frostguard') ? 3.5 : 2.5
@@ -450,10 +460,10 @@ function shadow(a, t, dt, heal) {
 function clocks(a, t, dt, heal) {
   if (has(a, 'echelon-cloak')) shadow(a, t, dt, heal)
   if (has(a, 'timewarp')) {
-    a.chime ??= (a.arrival ?? 0) + 8
+    a.chime ??= (a.arrival ?? 0) + timewarpPeriod
     if (t >= a.chime) {
-      refund(a, t, 0, 1)
-      a.chime += 8
+      refund(a, t, 'Timewarp shortened cooldowns', 0, timewarpSeconds)
+      a.chime += timewarpPeriod
     }
   }
   if (t <= 0) return
@@ -476,9 +486,15 @@ function clocks(a, t, dt, heal) {
     a.mana = Math.min(a.stats.mana, a.mana + regen * dt)
   }
   if (!(a.haltedUntil > t)) {
-    const haste = (a.tearBuffUntil >= t ? 15 : 0) + (a.tyrantUntil >= t ? 20 : 0)
-    const extra = (a.bloomUntil >= t ? 0.5 : 0) + haste / (100 + (a.stats.abilityHaste ?? 0))
-    if (extra) refund(a, t, 0, dt * extra)
+    if (a.bloomUntil >= t) refund(a, t, 'Elysia accelerated cooldowns', 0, dt * 0.5)
+    if (a.tearBuffUntil >= t || a.tyrantUntil >= t) {
+      for (const slot of basicSlots) {
+        const rating = 100 + (a.hasteAtCast?.[slot] ?? a.stats.abilityHaste ?? 0)
+        if (a.tearBuffUntil >= t)
+          refundSlot(a, t, slot, 'Crystal Tear accelerated cooldowns', 0, (dt * 15) / rating)
+        if (a.tyrantUntil >= t) refundSlot(a, t, slot, 'Tyranny accelerated cooldowns', 0, (dt * 20) / rating)
+      }
+    }
   }
   if (t % 1 === 0) {
     if (has(a, 'tainted-scepter')) a.malice = Math.min(15, (a.malice ?? 0) + 1)

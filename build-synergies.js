@@ -51,6 +51,13 @@ function castPairs(db, profile, attack, add) {
   if (!fast) return
   const spell = db.abilities[profile.p.hero][fast.slot].name
   const cadence = Math.min(1, 4 / fast.cooldown)
+  if (!profile.p.minors?.includes('cursed-corrupted'))
+    add(
+      'imperator',
+      'ashbringer',
+      1.9 * attack,
+      'Both items raise crit chance. A critical hit deals more damage with Imperator and refunds 12% of the remaining basic cooldowns with Ashbringer instead of 8%.',
+    )
   for (const id of ['solaris', 'augmentation', 'oathkeeper', 'crescelia', 'elafrost']) {
     const name = db.items.get(id)?.name
     const crit = db.itemStats[id]?.critChance ? 1.25 : 1
@@ -60,6 +67,13 @@ function castPairs(db, profile, attack, add) {
       2.1 * cadence * attack * crit,
       `Ashbringer shortens non-ultimate cooldowns on basic hits. Casting ${spell} can prime ${name} for the next eligible hit.`,
     )
+    if (profile.spells.some((s) => s.slot !== fast.slot && s.slot !== 'ultimate'))
+      add(
+        'volcanica',
+        id,
+        1.35 * cadence,
+        `Casting ${spell} primes ${name} when ready. Volcanica also shortens the other basic cooldowns.`,
+      )
     add(
       'timewarp',
       id,
@@ -221,14 +235,14 @@ function statPairs(db, profile, attack, front, items, add) {
         1.25 * attack,
         `${name} adds lifesteal. Terminus turns excess lifesteal into a shield.`,
       )
-    if (grants.critChance) {
+    if (grants.critChance && !profile.p.minors?.includes('cursed-corrupted')) {
       const extra = ['scattershot', 'solaris'].includes(id)
       add(
         'imperator',
         id,
         attack * (extra ? 1.5 : 1.05),
         extra
-          ? `Imperator boosts critical hits from ${name}.`
+          ? `Imperator boosts the damage of ${name}’s critical hits.`
           : `${name} raises crit chance. Imperator makes critical attacks hit harder.`,
       )
     }

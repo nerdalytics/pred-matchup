@@ -1,4 +1,5 @@
 import { blessingPower } from './fight-blessings.js'
+import { basicSlots } from './cooldowns.js'
 import { gap } from './position.js'
 
 export const has = (a, id) => a.p.items.includes(id)
@@ -25,14 +26,8 @@ export const near = (a, list, r = 550) => list.filter((b) => inRange(a, b, r) &&
 export const hasAlly = (a, id) => a.allies?.some((c) => c !== a && has(c, id) && inRange(a, c))
 export const hasEnemy = (a, id) => a.foes?.some((c) => has(c, id) && inRange(a, c, 550))
 export const shielded = (a, t) => a.shields.some((s) => s.until > t && s.amount > 0)
-export const basicSlots = ['primary', 'secondary', 'alternative']
 export const activeAbility = (slot) => slot === 'ultimate' || basicSlots.includes(slot)
 export const tracked = (a, label) => a.interactions?.add(label)
-export function refund(a, t, fraction, flat = 0, skip) {
-  for (const slot of basicSlots)
-    if (slot !== skip && a.cd[slot] > t)
-      a.cd[slot] = Math.max(t, a.cd[slot] - flat - fraction * (a.cd[slot] - t))
-}
 
 export function slow(a, t, amount, duration) {
   if (

@@ -1,0 +1,248 @@
+import { blessingFactor, blessingPenetration } from './fight-blessings.js'
+import { xyrisFactor } from './kills.js'
+import { basicHit, hitValue, hitsPerCast, profileFor } from './fight-profile.js'
+import { basicItemBonus, repeatableHits } from './fight-items.js'
+import { itemArmor, itemHealing, itemImpact } from './item-stats-combat.js'
+import { thresholdShield } from './item-events.js'
+import { scoreboardMatch } from './lanes.js'
+import { prune } from './loadout.js'
+import { replaced } from './stats.js'
+import { effectiveArmor } from './targets.js'
+
+export const goalLabels = {
+  overpower: 'Overpower enemy',
+  burst: 'Burst damage',
+  sustain: 'Sustain',
+  defend: 'Survive burst',
+}
+
+function opponents(db, match, seat) {
+  const { players, fight } = match
+  const p = players[seat]
+  const role = (i) => (i === 0 ? match.role : players[i].role)
+  const side = Math.floor(seat / 5)
+  const foes = players.flatMap((other, i) =>
+    Math.floor(i / 5) !== side && db.combat?.[other.hero] ? [i] : [],
+  )
+  const group = fight.group
+  const focus = group?.seats.includes(seat) ? group.plans[seat]?.target : undefined
+  const duel = group ? undefined : seat < 5 ? fight.enemy : fight.ally
+  const target = [
+    focus,
+    duel,
+    foes.find((i) => players[i].hero === p.opponent),
+    foes.find((i) => role(seat) && role(i) === role(seat)),
+  ].find((i) => foes.includes(i))
+  return target == null ? foes : [target]
+}
+
+// Shortlist estimates use the same trained spells and conversions as a fight.
+// Never advance time, consume a shield, or spend a charge on a shared profile.
+function actor(profile, x) {
+  const { p, stats } = profile
+  return {
+    ...profile,
+    max: stats.health,
+    hp: (stats.health * p.hp) / 100,
+    mana: stats.mana ?? 0,
+    x,
+    buff: {},
+    shields: [],
+    shots: 1,
+    itemFactor: p.eternal === 'demiurge' ? 1.1 : 1,
+  }
+}
+
+function shieldPool(actor) {
+  return actor.p.items.reduce((sum, id) => sum + (thresholdShield[id]?.(actor) ?? 0), 0)
+}
+
+function averageBasic(a, b) {
+  // Steel alternates light and heavy attacks. Eden finishes a five-hit chain.
+  const length = a.p.hero === 'steel' ? 2 : a.p.hero === 'eden' && a.melee ? 5 : 1
+  let sum = 0
+  for (let shot = 1; shot <= length; shot++) {
+    a.shots = shot
+    sum += basicHit(a, b)
+  }
+  return sum / length
+}
+
+// Compare the same uninterrupted rotation before and after each purchase.
+// A single target is held at the selected health. Damage therefore measures
+// pressure, not health actually removed or the probability of winning.
+function rotation(source, target, seconds, targetHp) {
+  const a = actor(source, 0)
+  const b = actor(target, a.melee ? 200 : Math.min(1500, a.range))
+  b.hp = (b.max * targetHp) / 100
+  const { stats, p } = a
+  const has = (id) => p.items.includes(id)
+  const override = p.augment === 'critical-override'
+  const chance = Math.min(1, ((stats.critChance ?? 0) / 100) * (a.melee && has('onixian-quiver') ? 1.25 : 1))
+  let damage = 0,
+    healing = 0
+  function hit(value, kind, slot, count) {
+    if (!(value > 0 && count > 0)) return
+    const base = kind === 'true' ? 0 : itemArmor(a, b, 0, kind, b.stats[`${kind}Armor`], slot)
+    const armor = effectiveArmor(p, a.build, kind, slot, { [`${kind}Armor`]: base })
+    const power = value * blessingFactor(a, b, 0, kind, slot) * (kind === 'true' ? 1 : xyrisFactor(p))
+    const net = Math.max(0, armor - blessingPenetration(a, kind))
+    const amount = itemImpact(a, b, 0, kind, slot, (power * 100) / (100 + net)) * count
+    damage += amount
+    let drain = stats.omnivamp ?? 0
+    if (kind === 'magical') drain += stats.magicalLifesteal ?? 0
+    if (slot === 'basic' || (p.hero === 'kira' && ['ultimate', 'alternative'].includes(slot)))
+      drain += stats.lifesteal ?? 0
+    if (slot === 'basic' && p.minors.includes('iron-will')) drain += a.criticalBasic ? 6 : 3
+    if (slot !== 'basic' && slot !== 'effect' && has('nightfall')) drain += 6
+    if (slot === 'ultimate' && has('overseer')) drain += 25
+    healing += (amount * drain) / 100
+  }
+  let casts = 0
+  for (const spell of a.spells) {
+    const { slot, cooldown } = spell
+    // Do not count two mutually exclusive forms of the same skill.
+    let best = 0,
+      kind
+    for (const row of spell.rows) {
+      if (!['physical', 'magical', 'true'].includes(row.kind)) continue
+      const value = hitValue(row, a, b) * hitsPerCast(a, spell, row)
+      if (value > best) {
+        best = value
+        kind = row.kind
+      }
+    }
+    if (!best) continue
+    const count = cooldown >= 1 ? Math.max(1, seconds / cooldown) : 1
+    casts += count
+    const crit = override ? 1 + chance * (has('imperator') ? 0.45 : 0.15) : 1
+    hit(best * crit, kind, slot, count)
+    hit(a.extra, 'magical', 'effect', count)
+    if (has('mutilator')) hit(b.max * 0.035 * a.itemFactor, 'physical', 'effect', count)
+  }
+  // Allow a short cast animation before resuming fire. The simulator handles
+  // actual interruptions, movement and combo timing separately.
+  const shots = (stats.attackRate ?? 1) * Math.max(seconds * 0.25, seconds - 0.4 * casts)
+  const base = averageBasic(a, b)
+  const rate = p.hero === 'revenant' ? 0.25 + 0.75 * chance : chance
+  const multiplier =
+    p.hero === 'revenant'
+      ? 1.4 + 0.02 * (p.ranks.alternative ?? 0) + (has('imperator') ? 0.3 : 0)
+      : (has('imperator') ? 1.8 : 1.5) - (override ? 0.35 : 0)
+  const kind = p.hero === 'grim-exe' ? 'magical' : 'physical'
+  const rider = basicItemBonus(a, b)
+  hit(base + rider, kind, 'basic', shots * (1 - rate))
+  a.criticalBasic = true
+  hit(base * multiplier + rider, kind, 'basic', shots * rate)
+  a.criticalBasic = false
+  if (p.hero === 'murdock') hit(hitValue(a.passive, a, b), kind, 'basic', Math.floor(shots / 6))
+  for (const row of a.basics) {
+    if (row.label === 'On-hit bonus') hit(hitValue(row, a, b), row.kind, 'effect', shots)
+  }
+  repeatableHits(a, b, 0, (amount, type = 'physical') => hit(amount * a.itemFactor, type, 'effect', shots))
+  if (has('mutilator')) hit(b.max * 0.01 * a.itemFactor, 'physical', 'effect', shots)
+  if (has('overlord')) hit(a.max * 0.01 * a.itemFactor, 'physical', 'effect', shots)
+  const pain = has('cursed-scroll') ? 20 + 0.02 * a.max : 0
+  if (pain) hit(pain * a.itemFactor, 'physical', 'effect', shots)
+  const strain = Math.min(Math.max(0, a.hp - a.max * 0.35), pain * shots)
+  const shields = shieldPool(b)
+  if (has('demon-edge') || has('astral-catalyst'))
+    damage += Math.min(shields, damage * (has('demon-edge') ? 0.45 : 0.4))
+  const regen = stats.healthRegen ?? 0
+  // Assume repeated attacks keep a known source of Blight active.
+  const blight = b.p.items.some((id) =>
+    ['tainted-rounds', 'tainted-blade', 'tainted-trident', 'tainted-scepter', 'tainted-totem'].includes(id),
+  )
+  const restored = itemHealing(a, regen + healing / seconds, 0) * (blight ? 0.55 : 1)
+  return { damage, recovery: restored - strain / seconds }
+}
+
+function neutralTarget(p) {
+  const stats = { health: p.targetMax, physicalArmor: 0, magicalArmor: 0 }
+  return { p: { items: [], hp: 100, conditions: {} }, base: stats, stats }
+}
+
+// Bound the cache while the player types a search, changes slots or goes
+// back to the same hero. The state key excludes filters and presentation.
+const cache = new WeakMap()
+export function itemGoal(db, input, seat, order) {
+  if (!Object.hasOwn(goalLabels, order)) return null
+  const match = scoreboardMatch(db, input)
+  const { fight, players } = match
+  const p = players[seat]
+  if (!db.combat?.[p?.hero] || !db.scaling?.[p.hero] || !db.heroStats?.[p.hero]) return null
+  const peak = (match.view === 'Draft' && players[0] !== match.trial) || fight.peak
+  const seconds = order === 'burst' || order === 'defend' ? 3 : fight.seconds
+  const foes = opponents(db, match, seat)
+  const key = JSON.stringify([
+    order,
+    seat,
+    p,
+    foes.map((i) => [i, players[i]]),
+    peak,
+    seconds,
+    fight.objectives,
+    fight.minute,
+  ])
+  if (!cache.has(db)) cache.set(db, new Map())
+  const recent = cache.get(db)
+  if (recent.has(key)) return recent.get(key)
+  const { objectives, minute } = fight
+  const profile = (player, i) => ({
+    ...profileFor(db, peak ? { ...player, level: 18 } : player, objectives, i, minute),
+    minute,
+  })
+  const saved = structuredClone(p)
+  const targets = foes.map((i) => profile(structuredClone(players[i]), i))
+  const versus =
+    foes.length === 1
+      ? db.heroes.get(players[foes[0]].hero).name
+      : foes.length
+        ? `${foes.length} enemies`
+        : order === 'defend'
+          ? 'mixed damage'
+          : 'no armor'
+  const context = `${seconds}s vs ${versus}${peak ? ' · Lv 18' : ''}`
+  const recovery = order === 'sustain'
+  const defense = order === 'defend'
+  if (!targets.length) targets.push(neutralTarget(p))
+  function value(player) {
+    const hero = profile(player, seat)
+    let total = 0
+    for (const enemy of targets) {
+      if (defense) {
+        const { health, physicalArmor, magicalArmor } = hero.stats
+        const incoming = enemy.spells
+          ? rotation(enemy, hero, seconds, player.hp).damage
+          : 50 / (100 + physicalArmor) + 50 / (100 + magicalArmor)
+        total += (health + shieldPool(actor(hero, 0))) / Math.max(0.01, incoming)
+      } else {
+        const result = rotation(hero, enemy, seconds, player.targetHp)
+        total += recovery ? result.recovery : result.damage
+      }
+    }
+    return total / targets.length
+  }
+  const baseline = value(saved)
+  const memo = new Map()
+  function evaluate(slot, entry) {
+    const id = `${slot}:${entry.id}`
+    if (memo.has(id)) return memo.get(id)
+    const next = replaced(saved, slot, entry.id)
+    if (Object.keys(saved.conditions).length) prune(db, next)
+    const change = value(next) - baseline
+    const gain = recovery ? change : (100 * change) / Math.max(0.01, baseline)
+    const n = Number(gain.toFixed(1))
+    const label =
+      (n > 0 ? '+' : n < 0 ? '−' : '') +
+      Math.abs(n) +
+      (recovery ? ' HP/s' : defense ? '% durability' : '% damage')
+    const result = { gain, label, context }
+    memo.set(id, result)
+    return result
+  }
+  const result = { context, evaluate }
+  if (recent.size >= 8) recent.delete(recent.keys().next().value)
+  recent.set(key, result)
+  return result
+}

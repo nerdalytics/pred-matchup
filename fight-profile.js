@@ -309,3 +309,16 @@ export function basicHit(a, b) {
   if (p.hero === 'lt-belica') return value * 3
   return value
 }
+
+export function hitsPerCast(a, spell, row) {
+  if (spell.slot === 'ultimate') {
+    if (a.p.hero === 'eden' && !a.melee) return 4
+    if (a.p.hero === 'argus') return 2 + spell.rank
+    if (a.p.hero === 'twinblast') return 30 + Math.floor(0.1 * a.stats.attackSpeed)
+    if (row.label === 'Each of eight hits') return 8
+  }
+  if (row.label === 'Spin per hit') return 2
+  if (a.p.hero === 'eden' && row.label === 'Melee spin') return 4
+  if (a.p.hero === 'argus' && spell.slot === 'secondary') return 4
+  return 1
+}

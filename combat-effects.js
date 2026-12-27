@@ -12,7 +12,7 @@ import { activateCrest, crestHit, crestTick } from './crest-combat.js'
 import * as gear from './fight-items.js'
 import { triggerItems } from './fight-items.js'
 import * as blessings from './fight-blessings.js'
-import { basicHit, hitValue } from './fight-profile.js'
+import { basicHit, hitsPerCast, hitValue } from './fight-profile.js'
 import { howitzerBasic, howitzerCast, howitzerUpkeep } from './howitzer.js'
 import { khaimeraBasic, khaimeraCast, khaimeraUpkeep, unleashing } from './khaimera.js'
 import { xyrisFactor } from './kills.js'
@@ -344,8 +344,7 @@ export function basic(a, b, t, random, enemies = []) {
     if (a.p.augment === 'justices-reach') pierce(a, b, t, raw, enemies, hit)
   }
   if (a.buff.onHit) raw += a.buff.onHit * onHit
-  if (item(a, 'resolution')) raw += 0.025 * (a.stats.mana ?? 0) * a.itemFactor * onHit
-  if (item(a, 'sky-splitter')) raw += Math.max(12, b.hp * (a.melee ? 0.05 : 0.035)) * a.itemFactor * onHit
+  raw += gear.basicItemBonus(a, b) * onHit
   const damage = hit(a, b, raw, a.p.hero === 'grim-exe' ? 'magical' : 'physical', t, 'basic')
   if (a.p.hero === 'grim-exe' && damage) pulsefire(a, b, t, hit)
   if (a.p.hero === 'skylar' && damage) missile(a, b, t, hit)
@@ -470,19 +469,6 @@ export function pulses(a, b, t, distance) {
     hit(a, b, damage * (1 + 0.05 * Math.min(8, a.flames++)) * a.itemFactor, 'magical', t)
     a.flame = t + 1
   }
-}
-
-function hitsPerCast(a, spell, row) {
-  if (spell.slot === 'ultimate') {
-    if (a.p.hero === 'eden' && !a.melee) return 4
-    if (a.p.hero === 'argus') return 2 + spell.rank
-    if (a.p.hero === 'twinblast') return 30 + Math.floor(0.1 * a.stats.attackSpeed)
-    if (row.label === 'Each of eight hits') return 8
-  }
-  if (row.label === 'Spin per hit') return 2
-  if (a.p.hero === 'eden' && row.label === 'Melee spin') return 4
-  if (a.p.hero === 'argus' && spell.slot === 'secondary') return 4
-  return 1
 }
 
 // The simulator can direct these skills to one ally. Team crests always

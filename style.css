@@ -697,6 +697,10 @@ main > .loadout { padding:.65rem clamp(.8rem,2vw,1.3rem); background:linear-grad
 .shop-filters .link { margin:0; justify-self:stretch; font-size:.78rem; min-width:0 }
 .suggest .shop-filters { padding-block:0 .8rem }
 .shop-filters .pick-field { font-size:.84rem }
+.shop-filters [data-shop="order"] span { white-space:normal; overflow-wrap:anywhere; line-height:1.15 }
+.goal-context { color:var(--muted); font-size:.78rem; margin-block:0 .45rem; line-height:1.25 }
+.goal-delta { display:block; font-size:.81rem; font-variant-numeric:tabular-nums }
+.quick-grid .goal-delta { font-size:.73rem }
 .shop-filters + .chips { padding-top:0 }
 dialog.wide:has(.shop-filters) .current { max-height: min(27dvh,12rem); overflow-y:auto; flex:none }
 dialog.wide:has(.shop-filters) .filters { padding-top:.35rem }

@@ -22,11 +22,11 @@ import {nextEmpty,quickStatus,quickEdit,syncTiles,teamSeat,undoEdit} from './qui
 import {against} from './targets.js'
 import {changeChoice,prune} from './loadout.js'
 import {catalog, newMatch, restore, roles, mirrors, player, owner, selectedSeat, conflicts} from './match.js'
-import {render, toolbar, picker, results, dialogHead, details} from './view.js'
+import {render, toolbar, picker, results, dialogHead, details, itemPicks} from './view.js'
 import {abilityChanges} from './ability-view.js'
 import {showHistory} from './history.js'
 import {preview,replaced} from './stats.js'
-import {readShop,rememberShop,shopFor} from './shop.js'
+import {readShop,rememberShop,shopFor,clearShopQuery,isGoal} from './shop.js'
 import {icon} from './icons.js'
 
 const app = document.querySelector('#app')
@@ -188,7 +188,10 @@ async function shareLink(native) {
 }
 
 function update(message = '', focus = focusAfterClose, recent) {
-  if (target?.session) target.dirty = false
+  if (target?.type==='item') {
+    target.dirty = false
+    target.goalChanged = false
+  }
   if (dialog.open) dialog.close()
   save()
   draw(focus, recent)
@@ -209,6 +212,14 @@ function confirmChange(heading, message, action, confirm) {
     <button class="primary" data-do="${action}">${confirm}</button></div></div>`)
 }
 
+function savePickerFilters(state) {
+  const {type,seat} = target
+  const previous = shopFor(match,type,seat).order
+  if (previous !== state?.order && (isGoal(previous) || isGoal(state?.order))) target.goalChanged = true
+  rememberShop(match,type,seat,state)
+  save()
+}
+
 function filterResults(persist = true) {
   const box = dialog.querySelector('#options')
   const query = dialog.querySelector('#query').value
@@ -216,8 +227,7 @@ function filterResults(persist = true) {
   const shop = readShop(dialog)
   if (persist && (target.type==='item' || target.type==='crest')) {
     if (target.type==='item') shop.tier=filter
-    rememberShop(match,target.type,target.seat,{...shop,query})
-    save()
+    savePickerFilters({...shop,query})
   }
   box.innerHTML = results(db, match, target, query, filter,shop)
   if (target.fast) {
@@ -247,10 +257,11 @@ function showPicker() {
 // Persist every tap, even if the device locks before the picker closes.
 // Refresh the underlying scoreboard and simulation only when leaving the shop.
 dialog.addEventListener('close', ()=>{
-  if (dialog.open || !target?.session) return
-  const {dirty, seat, session} = target
+  if (dialog.open || target?.type!=='item') return
+  const {dirty, seat, session, goalChanged} = target
   target = null
-  if (dirty) draw(focusAfterClose, session[seat]?.at(-1)?.recent)
+  if (dirty) draw(focusAfterClose, session?.[seat]?.at(-1)?.recent)
+  else if (goalChanged) refreshSuggestions(null,true)
   focusAfterClose = null
 })
 
@@ -264,10 +275,10 @@ function syncQuick(focus, clearQuery = false) {
   undo.title = undoTitle || 'Undo'
   dialog.querySelector('[data-quick-mode]').disabled = slot < 0
   const query = dialog.querySelector('#query')
-  if (clearQuery && query.value) {
-    query.value=''
-    filterResults(false)
-  } else syncTiles(dialog.querySelector('#options'),db,match.players[seat],slot)
+  const reset = clearQuery && query.value
+  if (reset) query.value=''
+  if (reset || isGoal(shopFor(match,'item',seat).order)) filterResults(false)
+  else syncTiles(dialog.querySelector('#options'),db,match.players[seat],slot)
   if (focus) dialog.querySelector(focus)?.focus({preventScroll:true})
 }
 
@@ -315,7 +326,7 @@ function quickAction(data) {
     if (!undoEdit(match,target)) return
   } else {
     if (data.value == null || !quickEdit(db,match,target,data.value,equip)) return
-    if (data.value) delete shopFor(match,'item',target.seat).query
+    if (data.value) clearShopQuery(match,'item',target.seat)
   }
   if (target.single && data.value != null) {
     const {seat,session} = target
@@ -394,7 +405,7 @@ function assign(id) {
   }
   const p = owner(match, seat)
   if (type === 'item' || type === 'crest') {
-    if (id) delete shopFor(match,type,seat).query
+    if (id) clearShopQuery(match,type,seat)
     return update('', focusAfterClose, equip(p, slot ?? type, id))
   }
   if (type === 'ban') match.bans[seat] = id
@@ -422,6 +433,7 @@ function help() {
     <p>In Ranked, choose Dawn or Dusk and enter two bans per team in any order. Tap your team pick number or drag between teammates to record a swap. On a keyboard, focus a hero slot and press left or right. Dawn picks first. Both players in a pair can pick in either order. Standard and Other allow mirror picks and have no bans.</p>
     <h3>In game</h3><p>Drag a portrait up or down to change lanes, or use the arrow keys. A ? means the app suggested that lane. Fights and the item picker use it immediately. Drop a portrait on its lane label to confirm it, or use Confirm lanes for both teams. Tap a player’s item row and then a purchase to return to the board. For several purchases, tap Items on either team or open a slot. Each purchase fills the next empty slot. Switch players by portrait. Undo reverses that player’s last change. To replace or remove an item, tap its slot first. Each tap saves immediately.</p>
     <p>Hero fit puts items that suit the hero’s scaling and role first. Use Filters to change the order, class or stat for this hero and game mode. Choose Clear filters to restore Hero fit and Tier 3. Open Details to compare stats and abilities or assemble a recipe. Tap a suggested item to see its effect and add it to your build.</p>
+    <p>Choose a goal in Sort items or Sort suggestions to rank both lists. Overpower enemy estimates damage over the fight. Burst damage covers the opening three seconds. Sustain estimates your own health recovery per second. Survive burst measures effective health against the enemy damage mix. Each estimate includes what you give up by replacing an item. Use Simulate builds to test complete builds in combat.</p>
     <h3>Fight estimate</h3><p>Tap fighters to include them. Drag a hero to an enemy to focus them, or to a teammate for healing or shielding when available. Repeat to clear. Solid lines show your choices. Dashed lines show simulated targets. Green includes automatic protection. Open Simulation gaps under the diagram to check assumptions for this board. Simulated wins include the advantage at the time limit. A real match also depends on players, objectives and terrain.</p>
     <h3>Heroes</h3><p>Browse any hero to try gear without changing the match. Compatible test items stay equipped when you switch heroes. Select a player to edit their match build instead.</p>
     <p>BAT means Basic Attack Timer. Your attack speed affects how often most heroes attack. See Movement &amp; Blink for jump stats and ability distances. Set the hero level to estimate base stats. Each item shows the change from the current build, including any stats lost in a swap. Percent stats show changes in percentage points. Change an ability’s rank to see its ratios. Open Patch history for the original changes.</p>
@@ -429,7 +441,7 @@ function help() {
     <p>Estimates include gear and supported effects from draft choices. Open Stacks &amp; active effects to record temporary bonuses and stacks. Descriptions can include effects the estimates leave out.</p>
     <h3>Why these picks?</h3><p>Suggestions start with your role. Your hero sets the build type. Enemy healing, armor and other threats raise matching counters. Ally abilities and purchases affect which gaps to fill. No other player’s role is assumed.</p>
     <p>In Ranked, tap a ban slot for suggestions. <a href="https://pred.gg/heroes" target="_blank" rel="noopener noreferrer">Pred.gg</a> supplies win rates across all roles and ranks. We give smaller samples less weight. These averages influence draft recommendations only. Fight estimates use your match settings.</p>
-    <p>With six items, a suggested swap names the slot to replace. It adds a counter or replaces unfinished gear while preserving other counters. “Compare only” shows alternatives when keeping your build makes sense. The weights reflect matchup priorities. Check lost passives and the full price before buying.</p>
+    <p>With six items, a suggested swap names the slot to replace. Best match looks for new counters or upgrades to unfinished gear. Goals require an estimated gain of at least 1% or 1 HP/s. Swaps that leave a threat uncovered or sacrifice evolved gear or Overlord stacks stay under “Compare only”. Check lost passives and the full price before buying.</p>
     <h3>Patch audit</h3><p><a href="./patches.html">Browse the archive</a> to review source numbers and conflicting values. Community figures are labeled in each hero’s patch history.</p>
     <h3>Match data</h3><p>This browser saves your match locally and keeps the address up to date. Share includes the full scoreboard and saved shop searches. Some images load from external sites. Use Reset to start over.</p>
     <p>Unofficial fan project. Predecessor and game art belong to their respective owners. No affiliation with Omeda Studios.</p>
@@ -516,6 +528,21 @@ document.querySelector('#reset').onclick = () => {
   if (match) confirmChange('Reset match?', 'Clear both teams, all bans and equipment. Keep your role, mode and shop filters.', 'reset', 'Reset match')
 }
 
+// Sorting changes only the item recommendations. Keep the fight and any
+// expanded panels in place, even when the edited slot belongs to a test hero.
+function refreshSuggestions(focus, fromPicker=false) {
+  const filters=app.querySelector('.advice-filters')
+  if (!filters) return
+  const open=filters.open
+  filters.closest('.suggest').outerHTML=itemPicks(db,match)
+  if (!fromPicker) app.querySelector('.advice-filters').open=open
+  if (focus) app.querySelector(focus)?.focus({preventScroll:true})
+}
+
+function refreshGoal() {
+  if (isGoal(shopFor(match,'suggested',adviceSeat(match)).order)) refreshSuggestions()
+}
+
 // Keep the rest of the scoreboard, scroll position and reports in place
 // during rapid target changes. Preferences appear before the worker replies.
 function refreshBoard(focus) {
@@ -528,6 +555,7 @@ function refreshBoard(focus) {
   if (focus) panel.querySelector(focus)?.focus({preventScroll:true})
   save()
   refreshFight(db,match,true)
+  refreshGoal()
 }
 
 // Keep feedback above the board so it never covers another target.
@@ -630,6 +658,7 @@ app.addEventListener('change', event => {
       changeFight(db,match,node)
       save()
     }
+    if (['seconds','minute','peak','ally','enemy'].includes(node.dataset.fight)) refreshGoal()
     return
   }
   if(node.dataset.scoreRole!=null) {
@@ -638,7 +667,8 @@ app.addEventListener('change', event => {
   }
   if (event.target.dataset.shop) {
     rememberShop(match,'suggested',adviceSeat(match),readShop(app))
-    return refreshBuild(`[data-shop="${event.target.dataset.shop}"]`)
+    save()
+    return refreshSuggestions(`[data-shop="${event.target.dataset.shop}"]`)
   }
   const field = event.target
   const {rank,scenario,condition,opponent,peak} = field.dataset
@@ -724,7 +754,8 @@ app.addEventListener('click', event => {
   if (data.clearShop) {
     rememberShop(match,'suggested',adviceSeat(match))
     delete match.showAll
-    return refreshBuild('[data-shop="order"]')
+    save()
+    return refreshSuggestions('[data-shop="order"]')
   }
   if (data.view) {
     if (match.view === data.view) return
@@ -825,8 +856,7 @@ dialog.addEventListener('click', event => {
   const data = button.dataset
   if (data.do) return action(data.do)
   if (data.clearShop) {
-    rememberShop(match,target.type,target.seat)
-    save()
+    savePickerFilters()
     showPicker()
     return dialog.querySelector('[data-clear-shop]').focus({preventScroll:true})
   }
@@ -841,7 +871,7 @@ dialog.addEventListener('click', event => {
     const plan = assembly(db,p,data.assemble,target.slot)
     if (!plan) return
     const recent = equip(p,plan.slot,data.assemble,plan.consumed)
-    if(target.type!=='suggested') delete shopFor(match,'item',target.seat).query
+    if(target.type!=='suggested') clearShopQuery(match,'item',target.seat)
     return showPurchase(recent,plan.slot)
   }
   if (data.buy != null && target?.type==='suggested') {

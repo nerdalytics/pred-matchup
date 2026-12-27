@@ -1,0 +1,167 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { suggestItems } from '../advice.js'
+import { buildContext } from '../build-context.js'
+import { goalLabels, itemGoal } from '../item-goals.js'
+import { newMatch, player } from '../match.js'
+import { db } from '../qa/fight-fixture.js'
+import { decodeMatch, encodeMatch } from '../share.js'
+import { rememberShop, shopFor, shopFilters, sortedPicks } from '../shop.js'
+
+function matchup() {
+  const m = newMatch()
+  m.view = 'In game'
+  m.role = 'Offlane'
+  m.players = [
+    'murdock',
+    'feng-mao',
+    'gideon',
+    'faith',
+    'kira',
+    'akeron',
+    'bayle',
+    'argus',
+    'adele',
+    'legion',
+  ].map(player)
+  m.players[5].role = 'Offlane'
+  m.players[0].items = [
+    'tainted-rounds',
+    'demon-edge',
+    'sky-splitter',
+    'demolisher',
+    'equinox',
+    'heretics-blade',
+  ]
+  m.players[0].crest = 'liberator'
+  return m
+}
+const delta = (goal, id, slot = 1) => goal.evaluate(slot, db.items.get(id))
+test('Murdock ranks actual swaps against Akeron without promoting lower damage for team utility', () => {
+  const m = matchup()
+  const original = structuredClone(m)
+  const best = suggestItems(db, m)
+  const goal = itemGoal(db, m, 0, 'overpower')
+  const picks = suggestItems(db, m, 0, 'overpower')
+  assert.equal(goal.context, '20s vs Akeron')
+  for (const id of ['elafrost', 'enras-blessing', 'xenia', 'vanguardian', 'lifecore', 'dawnstar']) {
+    assert.ok(delta(goal, id).gain < 0, id)
+    const card = picks.find((p) => p.entry.id === id)
+    assert.ok(!card.swaps.find((o) => o.slot === 1).recommend, id)
+  }
+  assert.ok(delta(itemGoal(db, m, 0, 'defend'), 'elafrost').gain > 0)
+  const swaps = picks.filter((p) => p.swap)
+  assert.ok(swaps.length)
+  for (const [i, pick] of swaps.entries()) {
+    assert.equal(pick.swap, pick.swaps[0])
+    assert.deepEqual(pick.goal, goal.evaluate(pick.swap.slot, pick.entry))
+    assert.ok(pick.goal.gain >= 1)
+    assert.deepEqual(pick.swap.lost, [])
+    if (i) assert.ok(swaps[i - 1].goal.gain >= pick.goal.gain)
+  }
+  assert.notDeepEqual(
+    swaps.map((p) => p.entry.id),
+    best.map((p) => p.entry.id),
+  )
+  assert.deepEqual(suggestItems(db, m), best)
+  assert.deepEqual(m, original)
+  m.players[5].items[0] = 'salvation'
+  const shielded = suggestItems(db, m, 0, 'overpower')
+  assert.ok(shielded.every((p) => p.swap?.old.id !== 'demon-edge'))
+  assert.ok(shielded.some((p) => p.swaps.some((s) => s.lost.includes('anti-shield'))))
+})
+
+test('goals value damage, personal recovery and burst resistance separately for each hero', () => {
+  const m = matchup()
+  m.players[0] = player('murdock')
+  m.players[0].level = 18
+  const sustain = itemGoal(db, m, 0, 'sustain')
+  assert.ok(delta(sustain, 'terminus').gain > delta(sustain, 'lifecore').gain)
+  assert.match(delta(sustain, 'terminus').label, /HP\/s/)
+  const damage = itemGoal(db, m, 0, 'overpower')
+  assert.ok(delta(damage, 'imperator').gain > delta(damage, 'stonewall').gain)
+  const survival = itemGoal(db, m, 0, 'defend')
+  assert.ok(delta(survival, 'stonewall').gain > delta(survival, 'imperator').gain)
+  assert.match(delta(survival, 'equinox').label, /durability/)
+  const burst = itemGoal(db, m, 0, 'burst')
+  assert.match(burst.context, /3s vs Akeron/)
+  m.fight.seconds = 60
+  assert.equal(itemGoal(db, m, 0, 'burst'), burst)
+  assert.notEqual(itemGoal(db, m, 0, 'overpower'), damage)
+  m.players[2].level = 18
+  const mage = suggestItems(db, m, 2, 'burst')
+  assert.ok(mage[0].goal.gain > 0)
+  assert.match(mage[0].goal.context, /Argus/)
+  assert.ok(
+    mage.find((p) => p.entry.id === 'megacosm').goal.gain >
+      mage.find((p) => p.entry.id === 'terminus').goal.gain,
+  )
+  assert.deepEqual(sortedPicks(db, mage, { order: 'burst' }), mage)
+})
+
+test('lane, focus, selected seats, peak, opponent gear and health change the scoring snapshot', () => {
+  const m = matchup()
+  const current = () => itemGoal(db, m, 0, 'overpower')
+  const before = current()
+  assert.equal(current(), before)
+  const cached = delta(before, 'imperator')
+  m.players[0].items[5] = ''
+  assert.notEqual(current(), before)
+  const unarmored = delta(current(), 'the-perforator', 3)
+  m.players[5].items[0] = 'stonewall'
+  assert.notEqual(delta(current(), 'the-perforator', 3).gain, unarmored.gain)
+  m.players[5].items[0] = ''
+  m.players[0].items[5] = 'heretics-blade'
+  assert.deepEqual(delta(current(), 'imperator'), cached)
+  assert.match(itemGoal(db, m, 5, 'burst').context, /Murdock/)
+  m.fight.group = { seats: [0, 5, 6], plans: { 0: { target: 6 } } }
+  assert.match(current().context, /Bayle/)
+  m.fight.group = undefined
+  m.fight.enemy = 7
+  assert.match(current().context, /Argus/)
+  m.fight.enemy = -1
+  m.players[0].opponent = 'adele'
+  assert.match(current().context, /Adele/)
+  m.fight.peak = true
+  assert.match(current().context, /Lv 18/)
+  m.fight.peak = false
+  m.view = 'Draft'
+  m.players[0].opponent = 'max'
+  m.players[5].role = ''
+  assert.match(current().context, /5 enemies.*Lv 18/)
+  const trial = buildContext(db, m, 'trial')
+  assert.doesNotMatch(itemGoal(db, trial.match, 0, 'defend').context, /Lv 18/)
+})
+
+test('goals remain finite across the roster and work with empty opponent seats', () => {
+  const m = newMatch()
+  assert.equal(itemGoal(db, m, 0, 'burst'), null)
+  assert.equal(itemGoal(db, m, 0, 'high'), null)
+  for (const id of db.heroes.keys()) {
+    m.players[0] = player(id)
+    for (const order of Object.keys(goalLabels)) {
+      const goal = itemGoal(db, m, 0, order)
+      assert.ok(Number.isFinite(delta(goal, 'sky-splitter').gain), id)
+      assert.match(goal.context, /mixed damage|no armor/)
+    }
+  }
+})
+
+test('a shared goal follows the hero and mode, preserving other filters and ordinary sorts', async () => {
+  const m = matchup()
+  rememberShop(m, 'item', 0, { order: 'az', tier: 'Tier 2', bonus: 'physicalPower' })
+  rememberShop(m, 'suggested', 0, { order: 'burst', kind: 'Core' })
+  assert.equal(shopFor(m, 'item').order, 'burst')
+  rememberShop(m, 'item', 0, { ...shopFor(m, 'item'), order: 'sustain' })
+  assert.equal(shopFor(m, 'suggested').order, 'sustain')
+  assert.equal(shopFor(m, 'suggested').kind, 'Core')
+  assert.equal(shopFor(m, 'item', 5).order, undefined)
+  assert.equal(shopFor({ ...m, mode: 'Standard' }, 'suggested').order, undefined)
+  const other = await decodeMatch(db, await encodeMatch(m))
+  assert.equal(shopFor(other, 'item').order, 'sustain')
+  assert.equal(shopFor(other, 'suggested').order, 'sustain')
+  rememberShop(other, 'suggested', 0)
+  assert.deepEqual(shopFor(other, 'item'), { order: 'az', tier: 'Tier 2', bonus: 'physicalPower' })
+  assert.doesNotMatch(shopFilters(db, 'crest'), /Overpower enemy/)
+  assert.doesNotMatch(shopFilters(db, 'item', {}, false), /Overpower enemy/)
+})

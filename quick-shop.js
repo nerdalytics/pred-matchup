@@ -2,6 +2,7 @@ import { icon } from './icons.js'
 import { lanes, laneSeats } from './lanes.js'
 import { conflicts } from './match.js'
 import { who } from './profile.js'
+import { goalDelta } from './shop.js'
 import { art, esc, selected } from './ui.js'
 
 export function nextEmpty(items, after = -1) {
@@ -105,8 +106,9 @@ export function quickHeader(db, m, target) {
   </div>`
 }
 
-export function quickTile(entry) {
-  return `<button data-value="${entry.id}" title="${esc(entry.name)}">${art(entry)}<span>${esc(entry.name)}</span></button>`
+export function quickTile(entry, goal) {
+  const description = goal ? ` aria-description="${esc(goal.label)}"` : ''
+  return `<button data-value="${entry.id}" title="${esc(entry.name)}"${description}>${art(entry)}${goalDelta(goal,true)}<span>${esc(entry.name)}</span></button>`
 }
 
 // Keep tiles in place as the next slot changes. Only conflict and ownership

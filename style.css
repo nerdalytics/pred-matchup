@@ -25,8 +25,9 @@
   --blue: #62ddff;
   --red: #ff827b;
   --display: Barlow, "Arial Narrow", sans-serif;
-  --pad: clamp(.85rem, 3vw, 2rem);
-  --gap: clamp(.7rem, 1.5vw, 1.2rem);
+  --pad: clamp(.85rem, 3svmin, 2rem);
+  --gap: clamp(.7rem, 1.5svmin, 1.2rem);
+  --safe-x: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   --tap: 44px;
   font: 100%/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
   color: #f3f6fc;
@@ -79,7 +80,7 @@ a { color: var(--gold); text-underline-offset: .2em }
 svg,img,[data-icon] { display: block; flex: none }
 [hidden] { display: none }
 .wrap {
-  width: min(100% - 2 * max(var(--pad), env(safe-area-inset-left), env(safe-area-inset-right)), 68rem);
+  width: min(100% - 2 * max(var(--pad), var(--safe-x)), 68rem);
   margin-inline: auto;
 }
 .row, .mast, .toolbar, nav, .bans, h1, h2, .actions, .mode, .cost, .item-meta {
@@ -95,7 +96,7 @@ h1,h2,.hero-name,.vs {
   font-weight: 700;
   letter-spacing: .025em;
 }
-h2 { font-size: clamp(1.1rem, 5.2vw, 1.65rem) }
+h2 { font-size: clamp(1.1rem, 5.2svmin, 1.65rem) }
 small,.roles h2 {
   font: 700 .7rem/1.25 system-ui, sans-serif;
   letter-spacing: .1em;
@@ -103,32 +104,47 @@ small,.roles h2 {
   color: var(--muted);
 }
 header { background: #070d16e8; border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top, 0) }
-.mast { min-height: clamp(3.9rem, 7vw, 4.7rem); gap: clamp(.15rem, 1.1vw, 1rem) }
-h1 { margin-right: auto; font-size: clamp(1.15rem, 5.7vw, 1.9rem); gap: clamp(.45rem, 1.5vw, .8rem) }
-h1 img { width: clamp(1.85rem, 5vw, 2.45rem); height: auto }
+.app-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: clamp(.75rem, 2svmin, 1.75rem);
+}
+.app-bar > * { flex: 1 1 max-content; min-width: 0 }
+.mast {
+  min-height: clamp(var(--tap), 8svh, clamp(3.9rem, 7vw, 4.7rem));
+  gap: clamp(.15rem, 1.1svmin, 1rem);
+  flex-wrap: wrap;
+}
+h1 {
+  margin-right: auto;
+  font-size: clamp(1rem, 6.6svmin - .3rem, 1.9rem);
+  gap: clamp(.15rem, 4svmin - .65rem, .8rem);
+}
+h1 img { width: clamp(1.35rem, 9svmin - .4rem, 2.45rem); height: auto }
 h1 em { font-style: normal; color: var(--gold) }
 .quiet { color: #c3ceda; min-width: var(--tap) }
 .quiet:hover, .link:hover { color: white }
-#reset { padding-inline: .25rem; font-size: .85rem }
-#reset svg { width: 17px }
+#reset { font-size: .85rem }
+#share { flex: none; margin-inline-start: auto; color: var(--gold); font-size: .84rem }
+#share, #reset { gap: clamp(0px, 10svmin - 2rem, .35rem) }
+#share svg, #reset svg { width: clamp(0px, 35svmin - 7.25rem, 18px) }
 .toolbar {
   justify-content: space-between;
-  margin-top: clamp(.55rem, 2vw, 1.4rem);
-  border-bottom: 1px solid var(--line);
   gap: .3rem;
   flex-wrap: wrap;
 }
-nav { gap: clamp(.1rem, 10vw - 2.25rem, 1.8rem); max-width: 100% }
-nav button svg { width: clamp(0rem, 32vw - 6.7rem, 1.32rem) }
+nav { gap: clamp(.1rem, 10svmin - 2.25rem, 1.8rem); max-width: 100% }
+nav button svg { width: clamp(0rem, 32svmin - 6.7rem, 1.32rem) }
 nav button {
   position: relative;
   color: #b6c1d0;
-  font: 700 clamp(1.01rem, 4.5vw, 1.4rem)/1.1 var(--display);
+  font: 700 clamp(1.01rem, 4.5svmin, 1.4rem)/1.1 var(--display);
   text-transform: uppercase;
   letter-spacing: .04em;
-  height: clamp(3.4rem, 6vw, 4rem);
-  padding-inline: clamp(.1rem, 4vw - .85rem, .85rem);
-  gap: clamp(.22rem, 1.5vw, .45rem);
+  height: clamp(var(--tap), 7svh, clamp(3.4rem, 6vw, 4rem));
+  padding-inline: clamp(.1rem, 4svmin - .85rem, .85rem);
+  gap: clamp(.22rem, 1.5svmin, .45rem);
   border-radius: 0;
 }
 nav button[aria-pressed=true] {
@@ -142,10 +158,10 @@ nav button[aria-pressed=true] {
   border: 1px solid #ffffff36;
   border-radius: .55rem;
   margin-left: auto;
-  margin-block: .25rem;
+  margin-block: clamp(.125rem, 1svh - .125rem, .25rem);
 }
-.mode svg { position: absolute; pointer-events: none; right: clamp(.25rem, 1.2vw, .6rem); color: var(--muted) }
-.mode .pick-field { padding-inline: clamp(.42rem, 2vw, 1rem) clamp(1.4rem, 6vw, 1.8rem); font-weight: 600; font-size: clamp(.77rem, 3.5vw, .85rem); border-radius: inherit }
+.mode svg { position: absolute; pointer-events: none; right: clamp(.25rem, 1.2svmin, .6rem); color: var(--muted) }
+.mode .pick-field { padding-inline: clamp(.42rem, 2svmin, 1rem) clamp(1.4rem, 6svmin, 1.8rem); font-weight: 600; font-size: clamp(.77rem, 3.5svmin, .85rem); border-radius: inherit }
 .roles {
   display: flex;
   flex-wrap: wrap;
@@ -197,7 +213,7 @@ nav button[aria-pressed=true] {
   box-shadow: 0 .4rem 1.8rem #0208132e;
 }
 .team .row { min-height: 44px; margin-bottom: clamp(.5rem, 1vw, .9rem); gap: clamp(.25rem, 1.2vw, .45rem) }
-.team h2,.equipment h2 { color: var(--team); font-size: clamp(1rem, 5.2vw - .08rem, 1.45rem); gap: clamp(.25rem, 1.2vw, .45rem) }
+.team h2,.equipment h2 { color: var(--team); font-size: clamp(1rem, 5.2svmin - .08rem, 1.45rem); gap: clamp(.25rem, 1.2vw, .45rem) }
 .count { font-variant-numeric: tabular-nums; color: #bec9d5; font-size: clamp(.7rem, 3.2vw, .8rem) }
 .team h2 svg { width: clamp(1rem, 4.8vw, 1.32rem) }
 .bans { margin-left:auto; gap: clamp(.1rem, 3vw - .5rem, .25rem) }
@@ -353,14 +369,14 @@ footer a:hover { color: var(--gold) }
 /* In-game editing */
 .equipment { margin-top: var(--gap) }
 .inventory { display: flex; flex-wrap: wrap; gap: var(--gap); align-items: center; margin-top: .5rem }
-.specials, .gear { flex: 1 1 21rem; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .55rem }
-.gear { grid-template-columns: repeat(6, minmax(0,1fr)); gap: clamp(.18rem, .75vw, .65rem) }
+.specials, .gear { flex: 1 1 18rem; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .55rem }
+.gear { grid-template-columns: repeat(6, minmax(0,1fr)); gap: clamp(.18rem, .75svmin, .65rem) }
 .gear button { width: 100%; aspect-ratio: 1; border-radius: .5rem; position: relative; color: var(--muted); background: #0a111d99 }
-.special { padding: clamp(.32rem, 1.3vw, .55rem); font-size: clamp(.75rem, 3.2vw, .84rem); justify-content: start; gap: clamp(.25rem, 1.35vw, .55rem); background: #0a111da1; overflow-wrap: anywhere }
-.special svg:first-child { width: clamp(1.25rem, 6vw, 1.65rem); color: var(--gold) }
+.special { padding: clamp(.32rem, 1.3svmin, .55rem); font-size: clamp(.75rem, 3.2svmin, .84rem); justify-content: start; gap: clamp(.25rem, 1.35svmin, .55rem); background: #0a111da1; overflow-wrap: anywhere }
+.special svg:first-child { width: clamp(1.25rem, 6svmin, 1.65rem); color: var(--gold) }
 .special svg:last-child { flex-shrink: 1; min-width: 0; margin-left:auto; color:var(--muted) }
 .special small { white-space: nowrap; display:block; font-size:.62rem; margin-bottom: .18rem }
-.special .art { width: clamp(1.7rem, 6vw, 2.8rem); aspect-ratio: 1; border-radius: .35rem }
+.special .art { width: clamp(1.7rem, 6svmin, 2.8rem); aspect-ratio: 1; border-radius: .35rem }
 .art.eternal { border-radius: 50% }
 .art.eternal img { object-position: 2.45% 50% }
 .special:hover, .gear button:hover, .role-options button:hover, .item-card:hover, .hero-card:hover { border-color: var(--gold) }
@@ -370,7 +386,8 @@ footer a:hover { color: var(--gold) }
 dialog {
   margin: auto;
   width: min(94vw, 29rem);
-  max-width: none;
+  max-width: calc(100vw - 2 * var(--safe-x));
+  inset-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px);
   padding: 0;
   color: inherit;
   background: #101b2a;
@@ -388,6 +405,16 @@ dialog.wide[open] {
   height: min(90dvh, 47rem);
   overflow: auto;
 }
+/* Short screens can put the controls beside the results. On tall screens
+   keep them above the list and reserve space for at least one result. */
+dialog.wide[open]:has(> .picker-controls) {
+  display: grid;
+  --slots: calc(6 * var(--tap) + .3rem);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(var(--slots), 57dvh)), 1fr));
+  grid-template-rows: auto;
+  grid-auto-rows: minmax(8rem, 1fr);
+}
+.picker-controls { overflow-y: auto; overscroll-behavior: contain }
 .dialog-head {
   background: #101b2a;
   position: sticky;
@@ -398,6 +425,13 @@ dialog.wide[open] {
   justify-content: space-between;
 }
 .dialog-head h2 { font-size: 1.35rem }
+.picker-controls .dialog-head {
+  flex-wrap: nowrap;
+  padding: clamp(.3rem, 1.8svmin, .65rem);
+  gap: .45rem;
+}
+.picker-controls .dialog-head h2 { overflow-wrap: anywhere; text-wrap: balance }
+.picker-controls .dialog-head .link { flex: none; margin: 0 }
 .current, .list button { display: flex; align-items: center; text-align: left; gap: .8rem; font-size: .95rem }
 .current { padding: .8rem 1rem; background: #ffce7210 }
 .current .art, .list .art { width: 3rem; aspect-ratio: 1; border-radius: .5rem }
@@ -419,7 +453,11 @@ dialog.wide[open] {
 .search input { flex: 1; color: white; height: 44px; outline: none }
 .search:focus-within { border-color: var(--gold) }
 .chips { display: flex; gap: .25rem; overflow-x: auto; padding-block: .35rem; scrollbar-width: thin }
-.chips button { padding: .25rem clamp(.35rem, 1.45vw, .75rem); color: var(--muted); font-size: clamp(.75rem, 3.1vw, .85rem); flex: none }
+.filters .chips:not(.tiers) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.65rem), 1fr));
+}
+.chips button { padding: .25rem clamp(.35rem, 1.45svmin, .75rem); color: var(--muted); font-size: clamp(.75rem, 3.1svmin, .85rem); flex: none }
 .chips button[aria-pressed=true] { background: #ffc96a14; color: var(--gold) }
 #options {
   overflow-y: auto;
@@ -430,8 +468,9 @@ dialog.wide[open] {
   flex: 1 0 9rem;
   scrollbar-color: #ffffff3d transparent;
 }
+.picker-controls + #options { min-height: 0 }
 #options p { grid-column: 1 / -1; color: var(--muted) }
-.tiles { display: grid; grid-auto-rows: max-content; grid-template-columns: repeat(auto-fill, minmax(min(100%, 4.65rem), 1fr)); gap: 1rem .6rem }
+.tiles { display: grid; grid-auto-rows: max-content; grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(3.2rem, 16svh, 4.65rem)), 1fr)); gap: 1rem .6rem }
 .tiles button { flex-direction: column; font-size: .8rem; line-height: 1.2; justify-content: start; text-align: center; position: relative }
 .tiles .art { width: 100%; aspect-ratio: 1; border-radius: .6rem; border: 1px solid transparent }
 .tiles button:hover .art { border-color: var(--gold) }
@@ -544,7 +583,7 @@ tr.changed th { color: var(--gold) }
 .gain { color: #7de6bd }
 .loss { color: #ff9890 }
 .estimate, .removal { display: block; font-size: .77rem; color: #bbc8d8; font-weight: 400 }
-dialog > .estimate { padding: .65rem 1rem }
+.picker-controls > .estimate { padding: .65rem 1rem }
 .list button, dialog.wide .current { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: .4rem clamp(.45rem, 1.8vw, .8rem); overflow-wrap: anywhere }
 .list .art, dialog.wide .current .art { width: clamp(2.2rem, 11vw, 3rem) }
 .changes, .removal, .list .estimate { grid-column: 1/-1 }
@@ -659,7 +698,7 @@ main > .loadout { padding:.65rem clamp(.8rem,2vw,1.3rem); background:linear-grad
 .shop-filters + .chips { padding-top:0 }
 dialog.wide:has(.shop-filters) .current { max-height: min(27dvh,12rem); overflow-y:auto; flex:none }
 dialog.wide:has(.shop-filters) .filters { padding-top:.35rem }
-dialog.wide:has(.shop-filters) > .estimate { padding-block:.35rem }
+dialog.wide:has(.shop-filters) .picker-controls > .estimate { padding-block:.35rem }
 .opponents { margin-top:1rem; padding:.8rem; border:1px solid #ffaba540; background:linear-gradient(140deg,#301e2b8a,#0a121f); border-radius:.7rem }
 .opponents h3 { font-size:.94rem; color:#ffaa9c }
 .opponents .row { justify-content:space-between }
@@ -749,13 +788,6 @@ dialog.wide:has(.shop-filters) > .estimate { padding-block:.35rem }
 
 .role-control { display:flex; justify-content:space-between; align-items:center; gap:.6rem; color:var(--muted); font-size:.88rem; margin:.4rem 0 }
 .role-control .pick-field { min-width:min(8rem,50%); background:#080f1c; border:1px solid var(--line); padding-inline:.65rem; color:var(--gold) }
-.mast #share { flex:none; margin-inline-start:auto; color:var(--gold) }
 #share-link { width:100%; padding:.75rem; border:1px solid var(--line); background:var(--bg); border-radius:.5rem }
 .share-action { display:flex; align-items:center; flex-wrap:wrap; gap:.55rem; margin-top:.8rem }
 .share-action button { flex:1 1 8rem }
-#share { font-size:.84rem; gap:.3rem }
-#share svg, #reset svg { width:clamp(0px,35vw - 7.25rem,18px) }
-.mast :is(#share,#reset) { gap:clamp(0px,10vw - 2rem,.35rem); padding-inline:0 }
-.mast h1 { font-size:clamp(1rem,6.6vw - .3rem,1.9rem); gap:clamp(.15rem,4vw - .65rem,.8rem) }
-.mast h1 img { width:clamp(1.35rem,9vw - .4rem,2.45rem) }
-.mast { flex-wrap:wrap }

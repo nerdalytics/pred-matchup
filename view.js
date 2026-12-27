@@ -24,14 +24,12 @@ import {profile, changes, inventory, levelSelect, recentChanges, who, estimate} 
 
 const roleButton = (role, current) => `<button data-role="${role}" ${selected(role === current)}>${icon(role, 26)}<span>${role}</span></button>`
 
-function toolbar(m) {
-  return `<div class="toolbar">
-    <nav aria-label="Sections">${['Draft', 'In game', 'Heroes'].map(v =>
+export function toolbar(m) {
+  return `<nav aria-label="Sections">${['Draft', 'In game', 'Heroes'].map(v =>
       `<button data-view="${v}" ${selected(m.view === v)}>${icon(v === 'Heroes' ? 'user' : v, 21)}${v}</button>`).join('')}</nav>
     <label class="mode">
       ${choiceButton('Game mode','id="mode"',names(modes),m.mode)}
-    </label>
-  </div>`
+    </label>`
 }
 
 function team(db, m, side) {
@@ -126,12 +124,11 @@ function itemPicks(db, m) {
 }
 
 export function render(db, m, recent) {
-  if (m.view === 'Heroes') return toolbar(m) + profile(db, m, recent)
+  if (m.view === 'Heroes') return profile(db, m, recent)
   const draft = m.view === 'Draft'
   const ranked = draft && m.mode === 'Ranked'
   const mine = db.heroes.get(m.players[0].hero)
-  return toolbar(m) +
-    (draft ? `<section class="roles" aria-label="Your role"><h2>Your role</h2>
+  return (draft ? `<section class="roles" aria-label="Your role"><h2>Your role</h2>
       <div class="role-options">${roles.map(role => roleButton(role, m.role)).join('')}</div></section>` : '') +
     (ranked ? rankedOrder(m) : '') +
     (draft ? `<div class="teams ${ranked ? 'ranked' : ''}">${team(db, m, 0)}${ranked?'':'<span class="vs" aria-hidden="true">VS</span>'}${team(db, m, 1)}</div>` : scoreboard(db,m)) +
@@ -198,14 +195,16 @@ export function picker(db, m, target) {
   const chips = menu.length ? `<div class="chips ${type==='item'?'tiers':''}">${menu.map(f => `<button data-filter="${f}" ${selected(f === active)}>${f}</button>`).join('')}</div>` : ''
   if (fast) {
     const filtered = shop.bonus || shop.build || (shop.order && shop.order!=='fit')
-    return `${quickHeader(db,m,target)}
-      <div class="quick-filters">
-        <div class="quick-tools">${search}
-          <button data-quick-filter aria-label="Filters" aria-expanded="${!!target.filters}" aria-controls="quick-filters" class="${filtered?'filtered':''}">${icon('filters',16)} Filters</button>
-          <button data-quick-mode ${slot<0?'disabled':''}>Details</button>
+    return `<div class="picker-controls">
+        ${quickHeader(db,m,target)}
+        <div class="quick-filters">
+          <div class="quick-tools">${search}
+            <button data-quick-filter aria-label="Filters" aria-expanded="${!!target.filters}" aria-controls="quick-filters" class="${filtered?'filtered':''}">${icon('filters',16)} Filters</button>
+            <button data-quick-mode ${slot<0?'disabled':''}>Details</button>
+          </div>
+          <div id="quick-filters" ${target.filters?'':'hidden'}>${shopFilters(db,type,shop)}</div>
+          ${chips}
         </div>
-        <div id="quick-filters" ${target.filters?'':'hidden'}>${shopFilters(db,type,shop)}</div>
-        ${chips}
       </div>
       <div id="options" class="quick-grid"></div>`
   }
@@ -213,7 +212,7 @@ export function picker(db, m, target) {
       <button class="link" data-quick-mode>${icon('grid',17)}Quick</button>
       <h2 id="dialog-title">${esc(prefix + label)}</h2>
       <button class="quiet" data-do="close" aria-label="Close">${icon('close')}</button></div>` : dialogHead(prefix + label)
-  return heading +
+  return '<div class="picker-controls">' + heading +
     (gear ? estimate(db, p) : '') +
     (current ? `<div class="current">${art(current, type)}<span><strong>${esc(current.name)}</strong>
       <span class="reason">${esc(current.hint)}</span></span>
@@ -222,7 +221,7 @@ export function picker(db, m, target) {
     `<div class="filters">${search}
     ${gear ? shopFilters(db,type,shop) : ''}
     ${chips}
-    </div><div id="options" class="${isHero ? 'tiles' : 'list'}"></div>`
+    </div></div><div id="options" class="${isHero ? 'tiles' : 'list'}"></div>`
 }
 
 export function results(db, m, target, query, filter, shop = {}) {

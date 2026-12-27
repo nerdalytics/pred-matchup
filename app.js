@@ -18,7 +18,7 @@ import {nextEmpty,quickStatus,quickEdit,syncTiles,teamSeat,undoEdit} from './qui
 import {against} from './targets.js'
 import {changeChoice,prune} from './loadout.js'
 import {catalog, newMatch, restore, roles, mirrors, player, owner, selectedSeat, conflicts} from './match.js'
-import {render, picker, results, dialogHead, details} from './view.js'
+import {render, toolbar, picker, results, dialogHead, details} from './view.js'
 import {abilityChanges} from './ability-view.js'
 import {showHistory} from './history.js'
 import {preview,replaced} from './stats.js'
@@ -26,6 +26,7 @@ import {readShop,rememberShop,shopFor} from './shop.js'
 import {icon} from './icons.js'
 
 const app = document.querySelector('#app')
+const main = app.querySelector('main')
 const dialog = document.querySelector('#dialog')
 const status = document.querySelector('#status')
 const storageKey = 'pred-matchup-v1'
@@ -85,7 +86,8 @@ function draw(focus, recent) {
     const node=app.querySelector(selector)
     return node?.hasAttribute('data-reopen') || node?.querySelector('details[open]')
   })
-  app.innerHTML = render(db, match, recent)
+  app.querySelector('.toolbar').innerHTML = toolbar(match)
+  main.innerHTML = render(db, match, recent)
   for(const selector of reports) app.querySelector(selector)?.setAttribute('data-reopen','')
   refreshFight(db,match)
   const member = app.querySelector('[data-member][aria-pressed=true]')
@@ -810,5 +812,5 @@ async function start() {
 
 start().catch(error => {
   console.error(error)
-  app.innerHTML = '<p>Couldn’t load the match data. Check your connection and <a href="./">try again</a>.</p>'
+  main.innerHTML = '<p>Couldn’t load the match data. Check your connection and <a href="./">try again</a>.</p>'
 })

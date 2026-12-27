@@ -1,15 +1,19 @@
+/* Let width buy room for gear beside each hero. Base the scale on the
+   shorter side so rotating a phone never inflates the controls. */
 .scoreboard {
   display:grid;
-  grid-template-columns: minmax(0,1fr) clamp(2.7rem,12.9vw,5.75rem) minmax(0,1fr);
-  row-gap:clamp(.24rem,.8vw,.58rem);
-  margin-top:.4rem;
-  --gutter:clamp(.2rem,1vw,.65rem);
-  --portrait:clamp(2.75rem,8vw,3.55rem);
-  --unit:clamp(.9rem,5vw,1.42rem);
+  grid-template-columns: minmax(0,1fr) clamp(2.75rem,12.9svmin,5.75rem) minmax(0,1fr);
+  row-gap:clamp(.125rem,.68svmin,.58rem);
+  margin-top:clamp(.2rem,1svh,.4rem);
+  --gutter:clamp(.18rem,1svmin,.65rem);
+  --portrait:clamp(2.75rem,8svmin,3.55rem);
+  --unit:clamp(1rem,4.6svmin,1.42rem);
 }
 .lane-heading { display:flex; align-items:center; justify-content:space-between; gap:.2rem }
-.lane-heading h2 { font-size:clamp(1rem,4.2vw,1.32rem); color:var(--team) }
-.lane-heading .open-shop { gap:.28rem; padding-inline:clamp(.3rem,1.3vw,.66rem); font-size:clamp(.73rem,3.3vw,.86rem) }
+.lane-heading:first-child { padding-right:.3rem }
+.scan-trigger + .lane-heading { padding-left:.3rem }
+.lane-heading h2 { font-size:clamp(1rem,4.2svmin,1.32rem); color:var(--team) }
+.lane-heading .open-shop { gap:.28rem; padding-inline:clamp(.3rem,1.3svmin,.66rem); font-size:clamp(.73rem,3.3svmin,.86rem) }
 .lane-label {
   display:flex;
   align-items:center;
@@ -17,7 +21,7 @@
   flex-direction:column;
   gap:.25rem;
   color:#c9d6e5;
-  font:700 clamp(.69rem,3.1vw,.9rem)/1.1 var(--display);
+  font:700 clamp(.69rem,3.1svmin,.9rem)/1.1 var(--display);
 }
 .lane-label svg { color:var(--gold); filter:drop-shadow(0 .12rem .25rem #020813) }
 .lane-player {
@@ -25,7 +29,7 @@
   border:1px solid var(--low);
   border-radius:.72rem;
   padding-inline:var(--gutter);
-  padding-block:calc(var(--gutter) / 2);
+  padding-block:clamp(0px,1svh - .2rem,var(--gutter) / 2);
   display:flex;
   align-items:center;
   flex-wrap:wrap;
@@ -34,11 +38,11 @@
 }
 .lane-player:has([aria-pressed=true]) { border-color:var(--gold);box-shadow:0 0 0 1px #ffcd7a40 }
 .lane-person {
-  flex:1 1 9rem;
+  flex:1 1 7.5rem;
   justify-content:start;
-  gap:clamp(.32rem,1.2vw,.65rem);
+  gap:clamp(.32rem,1.2svmin,.65rem);
   text-align:left;
-  min-height:calc(var(--portrait) + .25rem);
+  min-height:max(var(--tap),var(--portrait));
   touch-action:pan-y;
 }
 .lane-player,.scoreboard.swapping {
@@ -73,7 +77,7 @@
 .lane-copy { min-width:0 }
 .lane-copy strong {
   display:block;
-  font:700 clamp(.9rem,3.9vw,1.13rem)/1.04 var(--display);
+  font:700 clamp(.9rem,3.9svmin,1.13rem)/1.04 var(--display);
   overflow-wrap:anywhere;
   text-wrap:balance;
 }
@@ -84,21 +88,21 @@
 .lane-meta .guessed { color:var(--team); font-size:.8rem }
 .lane-role { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
 .lane-items {
-  flex: 2 1 12rem;
+  flex: 2 1 7rem;
   display:grid;
   grid-template-columns:repeat(6,minmax(0,1fr));
   justify-items:center;
-  gap:clamp(.08rem,.4vw,.26rem);
+  gap:clamp(.08rem,.4svmin,.26rem);
   padding-block:.25rem;
   color:var(--team);
 }
 .lane-items > span {
-  width:min(100%,2.75rem);
+  width:min(100%,8svmin,2.75rem);
   aspect-ratio:1;
   display:grid;
   place-items:center;
   box-shadow:inset 0 0 0 1px #ffffff18;
-  border-radius:clamp(.19rem,.8vw,.5rem);
+  border-radius:clamp(.19rem,.8svmin,.5rem);
   background:#060f1c;
 }
 .lane-items .art { background:radial-gradient(ellipse at center,#25405a,#111d2c 80%);font-size:.7rem }

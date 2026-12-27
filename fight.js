@@ -1,3 +1,7 @@
+import { canStart } from './hero-events.js'
+import { supportFence, supportMove, supportReturn } from './hero-support.js'
+import { itemJump, itemMovement, itemRebirth } from './fight-items.js'
+import { blessingMove, blessingDash } from './fight-blessings.js'
 import { gunRange } from './attack-chains.js'
 import { canChain, trackControl } from './cc.js'
 import {
@@ -89,6 +93,7 @@ function combatant(profile, index, side, settings, plan = {}) {
 
 function attackRange(a, t) {
   if (a.hallowed > 0) return a.p.augment === 'hallowed-reverberation' ? 1000 : 850
+  if (a.lashUntil > t) return 1100
   return gunRange(a, t)
 }
 
@@ -142,16 +147,18 @@ function move(a, b, t, terrain) {
   if (a.rootUntil > t || a.airborne > t || a.curse) return
   const engage = a.settings.blink === 'engage' || (a.settings.blink === 'auto' && a.melee)
   const phase = a.p.hero === 'phase'
-  const canBlink = phase ? a.mana >= 40 && !(a.phaseBlinkReady > t) : !a.blinked
+  const canBlink = phase ? a.mana >= 40 && !(a.phaseBlinkReady > t) : !a.blinked && !(a.warpLock > t)
   if (canBlink && a.settings.blink !== 'off' && !a.debuff.ground && a.silenceUntil <= t) {
     const threshold = a.settings.blink === 'engage' ? step * a.stats.movementSpeed : engageDistance(a, t)
     if (engage && gap(a, b) > threshold) {
       travel(a, b, 700)
       if (phase) phaseBlink(a, t)
+      blessingDash(a, t)
       a.blinked = true
     } else if (!engage && a.hp < a.max * 0.3) {
       travel(a, b, -700)
       if (phase) phaseBlink(a, t)
+      blessingDash(a, t)
       a.blinked = true
       a.hidden = t + 0.5
       return
@@ -170,6 +177,10 @@ function move(a, b, t, terrain) {
     return
   }
   let pace = step * a.stats.movementSpeed * (a.braveryUntil > t ? 1.4 : 1) * (a.waltzUntil > t ? 1.35 : 1)
+  pace *= itemMovement(a, t) * supportMove(a, t) * (1 + (a.strideUntil > t ? a.stride : 0))
+  pace *= 1 + (a.buff.crestMove ?? 0) + (a.bootsUntil > t ? 0.1 * (a.bootsUntil - t) : 0)
+  pace *= blessingMove(a, t)
+  if (a.berserkUntil > t) pace *= 1.04 + 0.005 * (a.p.level - 1)
   if (a.surgeUntil > t) pace *= 1 + 0.1 * (a.surgeUntil - t)
   if (a.restoreUntil > t) pace *= 1 + 0.1 * (a.restoreUntil - t)
   if (a.soulstorm) pace *= 0.6
@@ -178,7 +189,8 @@ function move(a, b, t, terrain) {
   if (a.hoverUntil > t) pace *= a.hoverSpeed ?? 1
   if (a.rage >= 50) pace *= 1.08
   if (a.flux || a.lanceSlow) pace *= fluxMovement(a, t)
-  if (a.slowUntil > t && !(a.immuneUntil > t))
+  if (a.p.minors.includes('broken-wings')) pace = step * a.base.movementSpeed
+  if (!a.buff.slowImmune && a.slowUntil > t && !(a.immuneUntil > t))
     pace *= 1 - a.slow * (a.slowDuration ? (a.slowUntil - t) / a.slowDuration : 1)
   if (a.swarm?.until > t) return moveSwarm(a, b, t, pace)
   const range = gunRange(a, t)
@@ -188,11 +200,17 @@ function move(a, b, t, terrain) {
 
 function canCast(a, spell, b, t, distance, team) {
   if (
-    (a.cd[spell.slot] ?? 0) > t ||
+    ((a.cd[spell.slot] ?? 0) > t && !(spell.slot === 'ultimate' && a.reloadUntil > t)) ||
     ((a.debuff.ground || a.rootUntil > t) && spell.type === 'MOBILITY') ||
     !canChain(spell, b, t)
   )
     return false
+  if (!canStart(a, spell, t)) return false
+  if (a.p.hero === 'greystone' && spell.slot === 'ultimate' && a.hp > a.max * 0.35) return false
+  if (a.p.hero === 'muriel' && spell.slot === 'ultimate' && !team.some((x) => x !== a && x.hp)) return false
+  if (a.p.hero === 'zinx' && spell.slot === 'ultimate')
+    return a.mana >= spell.cost && team.some((x) => x.hp > 0 && x.hp < x.max * 0.4)
+  if (a.p.hero === 'feng-mao' && spell.slot === 'ultimate' && a.shatterUntil > t) return distance <= 550
   if (a.p.hero === 'eden' && spell.slot === 'ultimate') {
     if (a.heat < 300) return false
   } else if (a.mana < spell.cost && a.stats.mana) return false
@@ -207,6 +225,7 @@ function canCast(a, spell, b, t, distance, team) {
   if (a.p.hero === 'skylar' && spell.slot === 'secondary') return distance <= a.range + 100
   if (a.p.hero === 'murdock' && spell.slot === 'secondary') return distance <= gunRange(a, t)
   if (a.p.hero === 'howitzer' && spell.slot === 'primary') return distance <= 2000
+  if (a.p.hero === 'sevarog' && spell.slot === 'ultimate') return distance <= 425 && b.hp > 0
   if (a.p.hero === 'narbash') {
     if (spell.slot === 'primary')
       return team.some((ally) => ally.hp > 0 && ally.hp < ally.max && gap(a, ally) <= 1000)
@@ -243,6 +262,15 @@ function canCast(a, spell, b, t, distance, team) {
   if (a.p.hero === 'kira' && spell.slot === 'primary') return b.hp > 0 && vengeance(a, b, t) > 0
   if (a.p.hero === 'yurei' && spell.slot === 'alternative') return distance <= 1580 && b.hp > 0
   if (a.p.hero === 'murdock' && spell.slot === 'alternative') return distance <= buckshotRange && b.hp > 0
+  const aug = a.p.augment
+  if (spell.slot === 'primary' && aug === 'wild-growth') return distance <= 1.3 * Math.max(a.range, 1200)
+  if (spell.slot === 'ultimate' && aug === 'colossal-crash') return distance <= 605
+  if (spell.slot === 'alternative' && aug === 'lunge-crunch') return distance <= 1035
+  if (
+    (spell.slot === 'alternative' && aug === 'infinite-impact') ||
+    (spell.slot === 'ultimate' && aug === 'infinite-obliteration')
+  )
+    return true
   return distance <= (spell.type === 'MOBILITY' ? 900 : a.melee ? 550 : Math.max(a.range, 1200)) && b.hp > 0
 }
 
@@ -263,7 +291,7 @@ function act(a, team, enemies, t, rng, fight) {
   if (!a.hp || a.hidden > t || a.buff.stasis) return
   const b = closest(a, enemies, t, team)
   if (!b) return
-  if (a.p.crest && a.crestReady <= t && gap(a, b) <= 1500) crest(a, b, t, team)
+  if (a.p.crest && a.crestReady <= t) crest(a, b, t, team, enemies)
   if (!a.hp || !b.hp || a.buff.stasis) return
   if (!(a.restrainUntil > t) && (a.ccUntil > t || a.silenceUntil > t || a.rootUntil > t)) {
     const release = a.spells.find(
@@ -277,6 +305,8 @@ function act(a, team, enemies, t, rng, fight) {
   }
   if (a.ccUntil > t) return
   move(a, b, t, fight.terrain)
+  supportFence(a, t)
+  if (a.channelUntil > t) return
   if (a.hidden > t || a.airborne > t) return
   const distance = gap(a, b)
   pulses(a, b, t, distance)
@@ -310,6 +340,7 @@ export function shoot(a, b, t, rng, accuracy, enemies) {
   if (a.next > t || outOfReach(a, b, t)) return
   const interval = attackInterval(a, t)
   const dodging = b.settings.jumps && !(b.ccUntil > t || b.rootUntil > t)
+  if (dodging) itemJump(b, t)
   // Preserve fractional shot times for a 10 Hz beam on an 8 Hz simulation.
   // Lost contact, stuns and casts never bank extra shots.
   if (a.next <= t - step) a.next = interval < step ? t : t - step
@@ -396,8 +427,18 @@ export function skirmish(profiles, settings, seed, group, { split = false, rever
         }
         readyAt(entrant, t, rng)
       }
+      entrant.allies = teams[entrant.side]
+      entrant.foes = teams[1 - entrant.side]
+      entrant.terrain = settings.terrain
+      entrant.rng = rng
+      entrant.minute = settings.minute
       teams[entrant.side].push(entrant)
       actors.push(entrant)
+    }
+    for (const actor of actors) {
+      actor.now = t
+      if (actor.revivalAt) supportReturn(actor, t)
+      if (actor.reviveAt) itemRebirth(actor, t)
     }
     for (const actor of actors)
       if (actor.p.hero === 'narbash')
@@ -412,7 +453,7 @@ export function skirmish(profiles, settings, seed, group, { split = false, rever
     }
     for (const actor of actors) act(actor, teams[actor.side], teams[1 - actor.side], t, rng, settings)
     for (const actor of actors) if (actor.hp > 0) trackControl(actor, t, step)
-    if (teams.some((team) => team.every((a) => a.hp <= 0))) break
+    if (teams.some((team) => team.every((a) => a.hp <= 0 && !a.reviveAt && !a.revivalAt))) break
   }
   const [ours, theirs] = teams.map(summary)
   const outcome = Math.sign(ours.alive - theirs.alive || ours.health - theirs.health)

@@ -1,9 +1,54 @@
-// One call per landed basic or damaging ability per target. Item damage
-// travels through the normal mitigation and healing path without retriggering.
-export const triggeredItems = ['mutilator', 'infernum']
+import {
+  basicSlots,
+  bonusHealth,
+  bonusPower,
+  has,
+  levelScale,
+  magic,
+  near,
+  physical,
+  refund,
+  shield,
+  slow,
+  stack,
+  tracked,
+} from './item-helpers.js'
+import { gap } from './position.js'
 
-export function triggerItems(a, b, t, source, hit, burn, onHit = 1) {
+export function triggerItems(
+  a,
+  b,
+  t,
+  source,
+  hit,
+  burn,
+  onHit = 1,
+  crit = false,
+  effects = {},
+  enemies = a.foes ?? [b],
+  slot,
+) {
   if (!b.hp || b.buff.stasis) return
+  const scale = (a.itemFactor ?? 1) * onHit
+  const strike = (value, kind = 'physical', target = b) => hit(a, target, value * scale, kind, t)
+  const area = (origin, radius) => near(origin, enemies.length ? enemies : [b], radius)
+  const heal = (amount) => effects.heal?.(a, amount, t)
+  if (source === 'basic') basicEffects(a, b, t, onHit, crit, strike, area, heal)
+  else spellTriggers(a, b, t, slot, strike, area, burn)
+  if (!b.hp) return
+  if (has(a, 'vyzar-carapace') && !(a.smashReady > t)) {
+    a.scorn ??= new Map()
+    const n = (a.scorn.get(b) ?? 0) + 1
+    a.scorn.set(b, n)
+    if (n >= 3) {
+      a.scorn.clear()
+      a.smashReady = t + 15
+      strike(levelScale(a, 60, 170))
+      shield(a, 50 + 0.1 * a.max, t + 3)
+      tracked(a, 'Vyzar Carapace triggered Shell Smash')
+    }
+  }
+  if (!b.hp) return
   if (a.p.items.includes('mutilator')) {
     const raw = b.max * 0.01 * (source === 'basic' ? 1 : 3.5)
     hit(a, b, raw * a.itemFactor * onHit, 'physical', t)
@@ -21,9 +66,233 @@ export function triggerItems(a, b, t, source, hit, burn, onHit = 1) {
   }
   b.kindling.clear()
   b.cinderUntil = t + 2
-  const power = a.stats.physicalPower * (1 + (a.buff.power ?? 0) + (a.linkPower ?? 0))
-  const bonusPower = Math.max(0, power - a.base.physicalPower)
   const bonusArmor = Math.max(0, b.stats.physicalArmor - b.base.physicalArmor)
-  const raw = b.max * ((4 + 0.015 * bonusPower) / 100) * (1 + 0.008 * bonusArmor)
+  const raw = b.max * ((4 + 0.015 * bonusPower(a)) / 100) * (1 + 0.008 * bonusArmor)
   burn(b, a, 'cinder', raw * a.itemFactor, t, 2, 'physical')
+}
+export { itemCoverage } from './item-coverage.js'
+export {
+  itemAid,
+  itemCast,
+  itemControl,
+  itemDamage,
+  itemJump,
+  itemRebirth,
+  itemTakedown,
+  itemTick,
+} from './item-events.js'
+export {
+  canWard,
+  itemArmor,
+  itemCrit,
+  itemHealing,
+  itemImpact,
+  itemMovement,
+  itemSpeed,
+  itemWard,
+} from './item-stats-combat.js'
+
+// Damage-only riders are safe to copy. Secondary projectiles cannot
+// recursively fire other projectiles or spend a charged strike twice.
+function repeatableHits(a, b, t, strike) {
+  if (has(a, 'prophecy')) strike(20 + 0.15 * magic(a), 'magical')
+  if (has(a, 'composite-bow')) strike(15)
+  if (a.marshalAura || has(a, 'marshal')) strike(10 + a.p.level, 'magical')
+  if (has(a, 'heretics-blade')) {
+    const disabled = b.slowUntil > t || b.ccUntil > t || b.rootUntil > t
+    strike((20 + a.p.level) * (disabled ? 1.5 : 1))
+    if (a.coldSteelUntil > t) slow(b, t, a.melee ? 0.25 : 0.125, 1.25)
+  }
+  if (has(a, 'tainted-rounds'))
+    strike((0.1 * bonusPower(a) + 0.2 * (a.stats.critChance ?? 0)) * (2 - b.hp / b.max), 'magical')
+  if (has(a, 'rapture') && gap(a, b) <= 475) strike(20 + 0.025 * bonusHealth(a) + 0.15 * bonusPower(a))
+}
+
+function secondaryHits(a, b, t, strike, ratio) {
+  if (!b.hp) return
+  const rider = (amount, kind) => strike(amount * ratio, kind, b)
+  repeatableHits(a, b, t, rider)
+  if (has(a, 'mutilator')) rider(0.01 * b.max)
+  if (has(a, 'sky-splitter')) rider(Math.max(12, b.hp * (a.melee ? 0.05 : 0.035)))
+  if (has(a, 'resolution')) rider(0.025 * (a.stats.mana ?? 0))
+}
+
+function basicEffects(a, b, t, onHit, crit, strike, area, heal) {
+  const ad = physical(a)
+  const ap = magic(a)
+  if (a.duplicates > 0) a.duplicates--
+  if (has(a, 'gaia-greaves')) {
+    const charges = a.tremor ?? a.p.conditions?.tremor ?? 0
+    if (charges) {
+      strike(((40 + 0.6 * a.base.physicalPower + 0.04 * bonusHealth(a)) * charges) / 100)
+      a.tremor = 0
+      tracked(a, 'Gaia Greaves spent Tremor charges')
+    }
+  }
+  if (has(a, 'rapid-rapier') || has(a, 'omen') || has(a, 'lightning-hawk') || has(a, 'storm-breaker')) {
+    a.momentum ??= a.p.conditions?.momentum ?? 0
+    if (a.momentum === 100) {
+      a.momentum = 0
+      tracked(a, 'Momentum empowered a basic attack')
+      if (has(a, 'rapid-rapier')) strike(30)
+      if (has(a, 'omen')) {
+        strike(30 + 0.2 * bonusPower(a))
+        refund(a, t, 0.2)
+      }
+      if (has(a, 'lightning-hawk')) {
+        strike(40 + 0.2 * bonusPower(a), 'magical')
+        slow(b, t, 0.2, 0.75)
+      }
+      if (has(a, 'storm-breaker')) {
+        const targets = area(b, 700)
+          .filter((c) => c !== b)
+          .sort((x, y) => gap(x, b) - gap(y, b))
+        for (const c of [b, ...targets.slice(0, 6)]) {
+          strike(70 + 0.2 * ad, 'magical', c)
+          secondaryHits(a, c, t, strike, 1)
+        }
+      }
+    }
+    a.momentum = Math.min(100, (a.momentum ?? 0) + 12 * onHit)
+  }
+  if (has(a, 'ashbringer')) {
+    refund(a, t, 0.08 * onHit * (crit ? 1.5 : 1))
+    tracked(a, 'Ashbringer refunded cooldowns')
+  }
+  if (has(a, 'kingsbane')) {
+    const n = a.regicideUntil > t ? Math.min(80, a.regicide + 4) : 25
+    a.regicide = n
+    a.regicideUntil = t + 2.5
+    strike(n)
+  }
+  repeatableHits(a, b, t, strike)
+  if (has(a, 'dawnstar')) stack(b, 'debilitated', t, 5, 3, a.melee ? 2 : 1)
+  if (has(a, 'deathstalker')) stack(b, 'virulent', t, 4, 3)
+  if (has(a, 'bandits-toll')) {
+    const cooldowns = basicSlots.filter((slot) => a.cd[slot] > t).length
+    strike(15 + 0.04 * ad * cooldowns, 'true')
+  }
+  if (has(a, 'cursed-scroll')) {
+    const pain = 20 + 0.02 * a.max
+    strike(pain)
+    a.hp -= Math.min(Math.max(0, a.hp - a.max * 0.35), pain * onHit)
+  }
+  if (has(a, 'claw-of-hermes') && b.stats.mana) {
+    const drain = Math.min(b.mana, b.stats.mana * (b.melee ? 0.025 : 0.04) * (a.melee ? 1 : 0.5) * onHit)
+    b.mana -= drain
+    if (onHit > 0) strike((0.75 * drain) / onHit, 'true')
+  }
+  if (has(a, 'ruination') && b.stats.mana && !(a.bleedReady > t)) {
+    a.bleedReady = t + 15
+    b.spiritBleed = { source: a, rate: ((30 + 0.08 * b.stats.mana) * onHit) / 4, until: t + 4 }
+  }
+  if (has(a, 'solstice')) {
+    const stacks = a.pendulum ?? 0
+    a.pendulum = 0
+    heal(1.35 * strike((10 + ad * 0.0035 * stacks) * (stacks === 100 ? 2 : 1)))
+  }
+  if (a.razuul === 4) {
+    a.razuul = 0
+    heal(0.5 * strike(a.max * 0.0375, 'magical'))
+  }
+  if (has(a, 'orion')) {
+    a.interstellar ??= new Map()
+    const previous = a.interstellar.get(b)
+    const count = previous?.until > t ? previous.count : 0
+    a.interstellar.set(b, { until: t + 3.5, count: Math.min(8, count + onHit) })
+  }
+  if (a.bladeUntil > t) {
+    a.bladeReady = t + 1.5
+    a.bladeUntil = 0
+    if (has(a, 'augmentation')) strike(0.9 * a.base.physicalPower)
+    if (has(a, 'crescelia')) strike(50 + 0.2 * ap, 'magical')
+    if (has(a, 'spell-slasher')) strike(45)
+    if (has(a, 'oathkeeper')) strike(65 + 0.35 * ap, 'magical')
+    if (has(a, 'solaris'))
+      heal(0.5 * strike((45 + 0.35 * bonusPower(a)) * (crit ? (has(a, 'imperator') ? 1.8 : 1.5) : 1)))
+    if (has(a, 'elafrost')) {
+      for (const c of area(b, 350)) {
+        strike(50 + 0.02 * bonusHealth(a), 'magical', c)
+        slow(c, t, 0.35, 1.5)
+      }
+    }
+    tracked(a, 'Cast empowered a basic attack')
+  }
+  if (a.blitzUntil > t) {
+    a.blitzReady = t + 8
+    a.blitzUntil = 0
+    strike(50 + 0.35 * bonusPower(a))
+    slow(b, t, 0.55, 1)
+  }
+  if (has(a, 'overlord')) strike(a.max * 0.01)
+  const cleave =
+    (has(a, 'mindrazor') ? 0.4 * ad : 0) +
+    (has(a, 'barbaric-cleaver') ? 0.25 * ad : 0) +
+    (has(a, 'overlord') ? 0.3 * ad + 0.025 * a.max : 0)
+  if (cleave)
+    for (const c of area(b, 350)) {
+      if (c === b) continue
+      strike(cleave * (1 - gap(b, c) / 700), 'physical', c)
+      tracked(a, 'Cleave hit a nearby hero')
+    }
+  if (has(a, 'spectra') || has(a, 'shadebinder')) {
+    a.prisma = (a.prismaUntil > t ? a.prisma : 0) + onHit
+    a.prismaUntil = t + 3
+    if (a.prisma >= 3) {
+      a.prisma = 0
+      // The threshold already accounts for reduced on-hit effects.
+      if (has(a, 'spectra'))
+        strike(((60 + 3 * a.p.level) * (1 + 0.75 * (1 - b.hp / b.max))) / onHit, 'magical')
+      if (has(a, 'shadebinder'))
+        for (const c of area(b, 350))
+          strike((25 + 0.25 * ap + (a.stats.abilityHaste ?? 0)) / onHit, 'magical', c)
+      tracked(a, 'Three on-hit charges released')
+    }
+  }
+  if (has(a, 'scattershot') && !(a.scatterReady > t)) {
+    const nearby = area(b, 700)
+      .filter((c) => c !== b)
+      .sort((x, y) => gap(x, b) - gap(y, b))
+      .slice(0, 2)
+    if (nearby.length) {
+      a.scatterReady = t + 0.65
+      for (const c of nearby) {
+        strike(0.4 * ad * (crit ? (has(a, 'imperator') ? 1.8 : 1.5) : 1), 'physical', c)
+        secondaryHits(a, c, t, strike, 0.5)
+      }
+    }
+  }
+}
+
+function spellTriggers(a, b, t, slot, strike, area, burn) {
+  const ap = magic(a)
+  if (b.spiritBleed?.source === a) b.spiritBleed.until = t + 4
+  if (has(a, 'combustion') && !(a.pyroReady > t)) {
+    a.pyroReady = t + 15
+    for (const other of area(b, 350)) strike(50 + 0.18 * ap, 'magical', other)
+    tracked(a, 'Combustion triggered Pyro')
+  }
+  if (has(a, 'noxia') && !(a.darkReady > t)) {
+    a.eyes ??= new Map()
+    const mark = a.eyes.get(b)
+    if (mark?.until > t && mark.slot !== slot) {
+      a.darkReady = t + 8
+      a.eyes.clear()
+      strike(0.06 * b.max, 'magical')
+      tracked(a, 'Noxia detonated a mark')
+    } else a.eyes.set(b, { slot, until: t + 3 })
+  }
+  if (has(a, 'voidbinder'))
+    burn(b, a, 'voidfire', (30 + 0.06 * ap) * (2 - b.hp / b.max) * (a.itemFactor ?? 1), t, 3, 'magical')
+  if (has(a, 'stigmata')) {
+    b.hexfire ??= new Map()
+    const previous = b.hexfire.get(a)
+    b.hexfire.set(a, { next: previous?.next ?? t + 0.75, until: t + 3 })
+  }
+  if (has(a, 'dreambinder')) slow(b, t, 0.3, 1)
+  if (has(a, 'the-perforator')) slow(b, t, 0.1, 1)
+  if (has(a, 'tainted-scepter') && a.malice > 0) {
+    strike((1.5 + 0.01 * ap) * a.malice, 'magical')
+    a.malice = 0
+  }
 }

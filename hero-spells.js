@@ -1,0 +1,686 @@
+import { hitValue } from './fight-profile.js'
+import { active, control, field, log, refund, schedule, slow, speed, value } from './hero-timing.js'
+import { gap, travel } from './position.js'
+
+// Entered conditional modifiers already affect the profile's rows.
+const dynamic = (a, id) => a.p.augment === id && !a.p.conditions[`augment-${a.p.hero}-${id}-active`]
+const closest = (a, targets) =>
+  targets.reduce((best, x) => (!best || gap(a, x) < gap(a, best) ? x : best), null)
+
+// Handlers replace the generic cast only for the slots they model. Shared
+// damage, per-target effects, armor, ward checks and healing stay in context.
+function adele({ a, b, t, slot, r, area, roll, strike, lock, repeat, rows, effects, allies }) {
+  if (slot === 'primary') {
+    for (const x of area(a, 550))
+      if (roll()) {
+        lock(x, t)
+        strike(x, t)
+        strike(x, t)
+        strike(x, t, rows[1])
+      }
+  } else if (slot === 'ultimate') {
+    const center = { x: a.x, y: a.y }
+    const positions = new Map()
+    const observe = (x, time) => {
+      if (effects.blocked(x, time)) return
+      slow(x, time, 0.3 + 0.05 * r, 0.125)
+      const last = positions.get(x)
+      const distance = last ? last.remaining + gap(last, x) : 0
+      positions.set(x, { x: x.x, y: x.y, remaining: distance % 35 })
+      if (distance >= 35) strike(x, time, rows[0], 0, Math.floor(distance / 35) * (1 + 3 * r), 'true')
+    }
+    for (const x of area(center, 550)) {
+      lock(x, t)
+      strike(x, t)
+      observe(x, t)
+    }
+    repeat(64, 0.125, (time) => {
+      for (const x of positions.keys()) if (!active(x, time) || gap(center, x) > 550) positions.delete(x)
+      for (const x of area(center, 550, time)) observe(x, time)
+    })
+  } else if (slot === 'alternative') {
+    if (roll() && !effects.blocked(b, t)) {
+      lock(b, t)
+      strike(b, t)
+      if (a.p.augment === 'seeds-of-dominion') refund(a, slot, t, 0.1)
+      travel(a, b, gap(a, b))
+    }
+  } else if (slot === 'secondary') {
+    a.vineUntil = t + 4.5
+    a.vineDefense = 0.175 + 0.025 * r
+    const tether = (origin, count, factor) => {
+      const vines = new Set(area(origin, 800))
+      repeat(count, 0.5, (time) => {
+        if (!origin.hp) return false
+        for (const x of vines) {
+          if (!active(x, time) || gap(origin, x) > 1000) {
+            vines.delete(x)
+            continue
+          }
+          if (strike(x, time, rows[0], factor)) log(a, 'Vine held through a pulse')
+        }
+      })
+    }
+    tether(a, 9, 1)
+    if (a.p.augment === 'court-of-roses') {
+      const ally = closest(
+        a,
+        allies.filter((x) => x !== a && x.hp),
+      )
+      if (ally) {
+        ally.vineDefense = 0.2
+        ally.vineUntil = t + 5
+        tether(ally, 10, 0.75)
+        log(a, 'Court of Roses protected the nearest ally')
+      }
+    }
+  } else return false
+  return true
+}
+
+function akeron({ a, b, t, r, rows, slot, roll, area, repeat, strike, effects }) {
+  if (slot === 'primary') {
+    const count = Math.floor(rows[1].value) + 1
+    let hits = 0
+    repeat(count, 0.15, (time) => {
+      if (!active(b, time)) return false
+      if (roll() && strike(b, time, rows[0], Math.max(0.2, 1 - 0.2 * hits))) {
+        slow(b, time, 0.07 * Math.min(5, ++hits), 1)
+        if (hits === 5) log(a, 'Fireballs reached maximum slow')
+      }
+    })
+  } else if (slot === 'alternative') {
+    if (roll())
+      for (const x of area(b, 320)) {
+        if (strike(x, t, rows[0], gap(a, x) < 300 ? 1.35 : 1))
+          effects.heal(a, rows[1].value * (x.hp ? 1 : 3), t, a)
+      }
+  } else if (slot === 'ultimate') {
+    slow(a, t, 0.35, 3)
+    const bitten = new Set()
+    repeat(
+      12,
+      0.25,
+      (time) => {
+        for (const x of area(a, 550, time)) {
+          // The pinned perk describes a 275% increase, applied to the
+          // ordinary tick before mitigation. The push replaces the bite.
+          if (a.p.augment === 'roar-of-torment') {
+            if (strike(x, time, rows[0], 3.75) && !(x.immuneUntil > time)) travel(x, a, -90)
+            continue
+          }
+          if (bitten.has(x) || !strike(x, time) || !x.hp) continue
+          if (!(x.immuneUntil > time)) travel(x, a, 90)
+          if (gap(a, x) > 120) continue
+          bitten.add(x)
+          const damage = strike(x, time, rows[1])
+          const recovery = (a.max - a.hp) * (0.015 + 0.01 * r) + (0.3 + 0.1 * r) * damage
+          log(a, 'Pull reached a bite')
+          // The exported percentages for the optional execute power terms
+          // have no verified input units. Use only the base 10% threshold.
+          const execute = x.hp > 0 && x.hp < x.max * 0.1
+          if (execute) strike(x, time, rows[1], 0, x.hp, 'true')
+          if (execute && !x.hp) {
+            a.max += 75 + 25 * r
+            log(a, 'Consume execution increased maximum health')
+            effects.heal(a, 2.5 * recovery, time, a)
+          } else effects.heal(a, recovery, time, a)
+        }
+      },
+      true,
+    )
+  } else return false
+  return true
+}
+
+function argus({ a, b, r, s, slot, area, roll, strike, repeat, rows, effects }) {
+  if (slot === 'primary') return false
+  if (slot === 'secondary') {
+    const center = { x: b.x, y: b.y }
+    repeat(4, 0.5, (time, i) => {
+      for (const x of area(center, 400, time)) {
+        if (strike(x, time)) slow(x, time, 0.2 + 0.05 * r, 1)
+        if (i === 4 && !(x.immuneUntil > time) && !effects.blocked(x, time)) travel(x, center, gap(x, center))
+      }
+    })
+  } else if (slot === 'alternative') {
+    // Max rank runs until cancellation or mana exhaustion. Schedule at
+    // most the longest selectable fight (60 seconds), four shots per second.
+    repeat(
+      r === 5 ? 240 : 14,
+      0.25,
+      (time, i) => {
+        if (!active(b, time) || gap(a, b) > a.range || (i > 1 && a.mana < s.cost)) {
+          a.channelUntil = time
+          return false
+        }
+        if (i > 1) a.mana -= s.cost
+        if (roll()) strike(b, time)
+      },
+      true,
+    )
+  } else
+    repeat(
+      2 + r,
+      0.65,
+      (time) => {
+        if (roll() && strike(b, time, rows[0], 1 + 1.5 * (1 - b.hp / b.max)))
+          slow(b, time, 0.6, a.p.augment === 'infinite-obliteration' ? 1.5 : 1)
+      },
+      true,
+    )
+  return true
+}
+
+function bayle({ a, b, t, slot, r, roll, strike, repeat, rows, effects, area }) {
+  if (slot === 'primary') {
+    let landed = 0
+    repeat(
+      3,
+      0.35,
+      (time, i) => {
+        if (roll() && strike(b, time)) landed++
+        else return
+        if (i === 3) control(a, b, time, 'stun', 1, effects.immobilize)
+        if (landed === 3) {
+          log(a, 'Third slash opened a bleed')
+          effects.burn(b, a, 'bayle', 6 * hitValue(rows[1], a, b), time, 3, 'physical')
+        }
+      },
+      true,
+    )
+  } else if (slot === 'secondary') {
+    a.howl = { until: t + 5, loss: 0, ratio: 0.05 + 0.05 * r, power: rows[1].value, vamp: 6 + 2 * r }
+    for (const x of area(a, 550)) if (roll() && strike(x, t)) slow(x, t, 0.4, 1.5)
+  } else if (slot === 'ultimate') {
+    if (roll())
+      repeat(
+        8,
+        0.125,
+        (time, i) => {
+          strike(b, time)
+          if (i === 8) for (const x of area(b, 350, time)) strike(x, time, rows[1])
+        },
+        true,
+      )
+  } else return false
+  return true
+}
+
+function boris({ a, b, t, r, slot, roll, rows, area, strike, repeat, lock, effects }) {
+  if (slot === 'primary') {
+    a.scent = b
+    a.scentUntil = t + 8
+    speed(a, t, rows[0].value / 100, 8)
+  } else if (slot === 'alternative') {
+    travel(a, b, 900)
+    for (let i = 0; i < 2; i++) {
+      const apex = dynamic(a, 'apex-hunter') && b.hp < b.max * 0.2
+      if (roll() && strike(b, t, rows[0], apex ? 1.7 : 1)) effects.onHit(a, b, t, 1)
+    }
+  } else if (slot === 'secondary') {
+    a.barrierUntil = t + 2.5
+    a.barrierDefense = 0.17 + 0.03 * r
+    repeat(1, 2.5, (time) => {
+      for (const x of area(a, 550, time))
+        if (roll()) {
+          lock(x, time, {
+            ...a.spells.find((s) => s.slot === 'secondary'),
+            control: { kind: 'fear', duration: [1.4] },
+          })
+          strike(x, time)
+        }
+    })
+  } else if (roll()) {
+    travel(a, b, gap(a, b))
+    for (const x of area(b, 350))
+      if (strike(x, t, rows[0], 1, Math.max(0, x.max - x.base.health) * (0.15 + 0.15 * r)))
+        slow(x, t, 0.75, 1.25)
+  }
+  return true
+}
+
+function countess({ a, b, t, slot, rows, roll, strike, lock, repeat, effects, area }) {
+  if (slot === 'ultimate') {
+    if (roll() && !effects.blocked(b, t)) {
+      const enhanced = a.hemorrhage?.get(b) > t
+      lock(b, t)
+      repeat(
+        1,
+        0.75,
+        (time) => {
+          // The scaling row already includes 5% of target max health.
+          const lost = strike(b, time, rows[0], enhanced ? 1.5 : 1)
+          if (lost && b.hp && !(a.hemorrhage?.get(b) > time)) {
+            a.hemorrhage ??= new Map()
+            a.hemorrhage.set(b, time + 4)
+            effects.burn(b, a, 'haemorrhage', hitValue(a.passive, a, b), time, 4, 'true')
+          }
+          if (lost && enhanced) {
+            effects.heal(a, lost, time, a)
+            log(a, 'Feast consumed Haemorrhage bonus')
+          }
+        },
+        true,
+      )
+    }
+  } else if (slot === 'primary') {
+    const shadow = { x: a.x, y: a.y }
+    travel(a, b, gap(a, b))
+    for (const x of area(a, 350)) if (roll() && strike(x, t)) slow(x, t, 0.35, 1.5)
+    // Choose the return as an escape. The 35% threshold is a tactical
+    // preference, not an activation condition imposed by Shadow Slip.
+    repeat(27, 0.125, (time) => {
+      if (time >= t + 3.5) return false
+      if (
+        a.hp > a.max * 0.35 ||
+        !active(a, time) ||
+        a.castReady > time ||
+        a.channelUntil > time ||
+        a.ccUntil > time ||
+        a.silenceUntil > time ||
+        a.rootUntil > time ||
+        a.airborne > time ||
+        a.debuff.ground ||
+        !gap(a, shadow)
+      )
+        return
+      const departure = { x: a.x, y: a.y }
+      travel(a, shadow, gap(a, shadow))
+      log(a, 'Shadow Slip returned to the starting position')
+      if (a.p.augment === 'shadow-echo') {
+        for (const x of area(departure, 350, time))
+          if (strike(x, time)) log(a, 'Shadow Echo hit at the departure point')
+      }
+      return false
+    })
+  } else if (slot === 'alternative') {
+    const targets = area(a, 550)
+    const isolated = dynamic(a, 'sanguine-slash') && targets.length === 1
+    for (const x of targets)
+      if (roll() && strike(x, t, rows[0], isolated ? 1.2 : 1))
+        effects.heal(a, 5.5 * rows[1].value * (isolated ? 1.5 : 1), t, a)
+  } else return false
+  return true
+}
+
+function crunch({ a, b, t, s, slot, roll, strike, lock, effects }) {
+  const skill = slot === 'ultimate' ? a.lastCombo : s
+  if (!skill) return true
+  if (slot === 'ultimate') log(a, 'Re-Crunch repeated an ability')
+  else a.lastCombo = s
+  const enhanced = a.turbo === 2 && a.turboUntil > t
+  a.turbo = enhanced ? 0 : (a.turboUntil > t ? a.turbo : 0) + 1
+  a.turboUntil = t + 10
+  a.punch = true
+  if (!roll() || effects.blocked(b, t)) return true
+  if (skill.slot === 'alternative') {
+    travel(a, b, 900 * (a.p.augment === 'lunge-crunch' ? 1.15 : 1))
+    lock(b, t, skill)
+    if (enhanced) travel(b, a, -300)
+  }
+  if (skill.slot === 'secondary') {
+    slow(b, t, 0.5, 1)
+    if (enhanced) control(a, b, t, 'stun', 1, effects.immobilize)
+  }
+  const falcon = enhanced && skill.slot === 'secondary' && a.p.augment === 'falcon-crunch'
+  if (falcon && a.airborne > t && a.cd.secondary > t) a.cd.secondary += (a.cd.secondary - t) * 0.25
+  strike(b, t, enhanced && skill.slot === 'primary' ? field(a, 'Empowered') : skill.rows[0], falcon ? 1.2 : 1)
+  if (enhanced) log(a, 'Turbo empowered a cast')
+  return true
+}
+
+function drongo({ a, b, t, r, slot, roll, strike, repeat, effects, area, lock, allies }) {
+  if (slot === 'secondary') {
+    a.radsUntil = t + 4
+    a.hasteUntil = t + 4
+    a.haste = 17.5 + 2.5 * r
+  } else if (slot === 'primary') {
+    const center = { x: b.x, y: b.y }
+    for (const x of area(center, 350))
+      if (roll()) {
+        lock(x, t)
+        strike(x, t)
+      }
+    const therapy = field(a, 'Full cloud healing')
+    repeat(10, 0.3, (time) => {
+      if (therapy)
+        for (const x of allies)
+          if (x.hp && gap(x, center) <= 350) effects.heal(x, hitValue(therapy, a, x) / 10, time, a)
+      for (const x of area(center, 350, time))
+        if (!effects.blocked(x, time))
+          effects.burn(x, a, 'drongo', hitValue(a.passive, a, x), time, 3, 'physical')
+    })
+  } else if (slot === 'alternative') {
+    const pass = (time) => {
+      if (!active(b, time) || !roll() || !strike(b, time)) return false
+      slow(b, time, 0.325 + 0.025 * r, 1.5)
+      return true
+    }
+    pass(t)
+    repeat(1, 0.6, (time) => {
+      if (pass(time)) log(a, 'Boomerang hit on return')
+    })
+  } else return false
+  return true
+}
+
+function faith({ a, b, t, slot, r, rows, area, allies, roll, strike, lock, repeat, effects, recipient }) {
+  if (slot === 'secondary') {
+    if (recipient)
+      repeat(
+        7,
+        0.2,
+        (time, i) => {
+          if (!recipient.hp) return false
+          effects.heal(recipient, rows[0].value / 7, time, a)
+          if (i === 7) {
+            effects.heal(recipient, rows[1].value, time, a)
+            speed(a, time, 0.4, 1.5)
+            speed(recipient, time, 0.4, 1.5)
+            log(a, 'Heal channel completed')
+          }
+        },
+        true,
+      )
+  } else if (slot === 'ultimate') {
+    speed(a, t, 0.12 + 0.08 * r, 5.5)
+    for (const x of area(a, 550))
+      if (roll()) {
+        lock(x, t)
+        strike(x, t)
+      }
+    for (const ally of allies) if (gap(a, ally) <= 1000) effects.heal(ally, rows[1].value, t, a)
+    repeat(11, 0.5, (time) => {
+      for (const ally of allies) if (gap(a, ally) <= 1000) effects.heal(ally, rows[2].value / 11, time, a)
+    })
+  } else if (slot === 'alternative') {
+    const center = { x: b.x, y: b.y }
+    const weaken = (x, time, first = false) => {
+      slow(x, time, 0.325 + 0.025 * r, first ? 1.5 : 1)
+      x.tomeUntil = time + (first ? 1.75 : 1)
+      x.tome = 0.05 + 0.01 * r
+    }
+    const expand = (start) => {
+      schedule(
+        a,
+        start + 0.5,
+        (time, i) => {
+          for (const x of area(center, 70 * i, time)) if (strike(x, time, rows[1])) weaken(x, time)
+        },
+        5,
+        0.5,
+      )
+    }
+    const impact = roll()
+    if (impact && strike(b, t)) weaken(b, t, true)
+    if (impact || a.p.augment !== 'book-buddy') expand(t)
+    else {
+      // Approximate a miss one detection radius beyond the aim point.
+      // Book speed is unpublished, so use Faith's unbuffed movement speed.
+      travel(center, a, -300)
+      const lifetime = [6, 7, 8, 10, 15][r - 1]
+      let target
+      let deadline
+      repeat((lifetime + 2.5) * 8, 0.125, (time) => {
+        if (!deadline && time >= t + lifetime) return false
+        if (!target || !active(target, time)) target = closest(center, area(center, 300, time))
+        if (target) {
+          deadline ??= time + 2.5
+          travel(center, target, 0.125 * a.base.movementSpeed)
+        }
+        if ((target && !gap(center, target)) || time >= deadline) {
+          // A missed cast has no impact hit. Start exactly one field.
+          expand(time)
+          log(a, 'Book Buddy expanded a missed Sacred Tome')
+          return false
+        }
+      })
+    }
+  } else return false
+  return true
+}
+
+function feng({ a, b, t, slot, area, roll, strike, effects, rows }) {
+  if (slot === 'primary') a.fengWard = t + 1.5
+  else if (slot === 'secondary') {
+    const targets = area(a, 550)
+    for (const x of targets)
+      for (let i = 0; i < 2; i++)
+        if (
+          roll() &&
+          strike(x, t, rows[0], 1, targets.length === 1 ? value(a, x, 'Extra when isolated') : 0)
+        ) {
+          slow(x, t, 0.4, 1)
+          if (targets.length === 1) log(a, 'Isolated glaive hit')
+        }
+  } else if (slot === 'ultimate') {
+    for (const x of area(b, 300))
+      if (roll() && !effects.blocked(x, t)) {
+        if (x.hp <= value(a, x, 'Execute threshold')) {
+          strike(x, t, rows[0], 0, x.hp, 'true')
+          if (!x.hp) {
+            if (a.p.augment === 'ichorous-glaive') effects.heal(a, value(a, a, 'Execution heal'), t, a)
+            a.shatterUntil = t + 14
+            a.cd.ultimate = t
+            log(a, 'Execution unlocked Earth Shatter')
+          }
+        } else strike(x, t)
+      }
+  } else return false
+  return true
+}
+
+function gadget({ a, b, slot, repeat, roll, strike, rows, area }) {
+  if (slot === 'primary') {
+    if (roll()) {
+      const mine = { target: b }
+      a.mine = mine
+      repeat(1, 2.5, (time) => {
+        if (a.mine === mine) a.mine = null
+        for (const x of area(b, 350 * (a.p.augment === 'blast-zone' ? 1.35 : 1), time)) {
+          if (strike(x, time, mine.boosted ? field(a, 'Empowered mine') : rows[0]) && mine.boosted)
+            log(a, 'Basic empowered Sticky Mine')
+        }
+      })
+    }
+  } else if (slot === 'ultimate' || slot === 'alternative') {
+    const dome = slot === 'ultimate'
+    const center = { x: b.x, y: b.y }
+    const n = dome ? 10 : 5
+    repeat(n, 0.5, (time, i) => {
+      if (!dome) {
+        // Estimate the droid's unreported pursuit speed from Gadget's
+        // base movement. Reacquire on each pulse after a dash or death.
+        const target = closest(center, area(center, a.range, time))
+        if (target)
+          travel(center, target, 0.5 * a.base.movementSpeed * (a.p.augment === 'auto-lock-amp' ? 1.2 : 1))
+      }
+      for (const x of area(center, dome ? 350 + 21 * i : 300, time))
+        if (strike(x, time, rows[0], 1 / n)) {
+          slow(x, time, dome ? 0.5 : 0.3, dome ? 0.5 : 1)
+          if (dome) {
+            x.tesla = Math.min(10, (x.teslaUntil > time ? x.tesla : 0) + 1)
+            x.teslaUntil = time + 3
+            if (x.tesla > 1) log(a, 'Tesla Dome stacked armor shred')
+          }
+        }
+    })
+  } else return false
+  return true
+}
+
+function gideon({ a, b, t, r, slot, area, roll, strike, rows, effects }) {
+  if (slot === 'ultimate') {
+    const center = { x: a.x, y: a.y }
+    if (a.p.augment === 'abyssal-mantle') effects.protect(a, value(a, a, 'Cast shield'), t + 4, a, t)
+    a.channelUntil = t + 2.75
+    schedule(
+      a,
+      t + 0.25,
+      (time) => {
+        for (const x of area(center, 700, time))
+          if (strike(x, time, rows[0], 1 / 14) && !(x.immuneUntil > time)) {
+            travel(x, center, 70)
+            log(a, 'Black Hole pulled a hero')
+          }
+      },
+      14,
+      0.25,
+      t + 2.75,
+    )
+  } else if (slot === 'secondary') {
+    travel(a, b, 725 + 75 * r)
+    a.portalMana = rows[0].value
+    a.portalUntil = t + 8
+  } else {
+    const bonus = a.portalUntil > t ? a.portalMana : 0
+    const comet = slot === 'alternative'
+    if (comet) refund(a, slot, t, 1 - 1 / (1 + ((a.stats.mana ?? 0) + bonus) / 10000))
+    if (roll())
+      for (const x of area(b, 350)) {
+        const centerBonus = !comet && x === b ? value(a, x, 'Center hit bonus') : 0
+        if (strike(x, t, rows[0], 1, centerBonus + bonus * (comet ? 0.02 : 0.05)) && comet)
+          slow(x, t, 0.4, 1.5)
+      }
+  }
+  return true
+}
+
+function greystone({ a, b, t, r, slot, rows, area, repeat, strike, effects, roll }) {
+  if (slot === 'primary') {
+    repeat(8, 0.5, (time) => {
+      const targets = area(a, 550, time)
+      const nearest = dynamic(a, 'close-cut') ? closest(a, targets) : null
+      for (const x of targets)
+        if (strike(x, time, rows[0], (x === nearest ? 1.2 : 1) / 8)) {
+          x.whirl = Math.min(4, (x.whirlUntil > time ? x.whirl : 0) + 1)
+          x.whirlUntil = time + 4
+          x.whirlShred = x.whirl * (0.03 + 0.01 * r)
+        }
+    })
+  } else if (slot === 'secondary') a.flameSword = { row: rows[0], until: t + 5 }
+  else if (slot === 'alternative') {
+    travel(a, b, gap(a, b))
+    let landed = false
+    for (const x of area(a, 350)) if (roll() && strike(x, t)) landed = true
+    if (landed) {
+      refund(a, slot, t, 0.3)
+      speed(a, t, 0.25, 2.5)
+    }
+  } else if (slot === 'ultimate') {
+    const missing = 1 - a.hp / a.max
+    const amount = (0.12 + 0.02 * r) * a.max * (1 + 1.5 * missing)
+    a.stoneUntil = t + 2.5
+    a.hidden = a.stoneUntil
+    repeat(1, 2.5, (time) => {
+      effects.heal(a, amount, time, a)
+      for (const x of area(a, 550 * (a.p.augment === 'imperial-soul' ? 1.2 : 1), time)) strike(x, time)
+      log(a, 'Stone form restored health')
+    })
+  } else return false
+  return true
+}
+
+function iggy({ a, b, t, r, slot, area, repeat, roll, strike, rows }) {
+  const fire = (x, time, row, factor = 1, extra = 0) => {
+    if (!strike(x, time, row, factor, extra)) return
+    if (slot === 'alternative' && row === rows[0] && a.p.augment === 'hold-this')
+      a.molotovBonus = (a.molotovBonus ?? 0) + 5
+    const oil = a.slick?.get(x)
+    if (oil?.until > time) {
+      // Refresh the end time without postponing the next tick every
+      // time a turret or Molotov connects. Track each target separately.
+      a.ignitions ??= new Map()
+      const old = a.ignitions.get(x)
+      if (old) {
+        old.until = time + 3
+        old.stacks = oil.stacks
+      } else {
+        const ignition = { until: time + 3, stacks: oil.stacks }
+        a.ignitions.set(x, ignition)
+        const tick = (now) => {
+          if (now <= ignition.until && x.hp) strike(x, now, a.passive, ignition.stacks)
+          if (now + 1 <= ignition.until && x.hp) schedule(a, now + 1, tick)
+          else a.ignitions.delete(x)
+        }
+        schedule(a, time + 1, tick)
+      }
+      log(a, 'Fire ignited Slick')
+    }
+    if (a.oil?.until > time && gap(a.oil, x) <= 350 && !a.oil.burning) {
+      const pool = a.oil
+      pool.burning = true
+      pool.until = time + 5
+      schedule(
+        a,
+        time + 0.5,
+        (now) => {
+          for (const y of area(pool, 350, now)) strike(y, now, pool.row)
+        },
+        10,
+        0.5,
+      )
+      log(a, 'Oil pool ignited')
+    }
+  }
+  if (slot === 'primary') {
+    const turret = { x: a.x, y: a.y }
+    a.turrets ??= []
+    a.turrets.push(turret)
+    if (a.turrets.length > (a.p.augment === 'turret-maniac' ? 4 : 3)) a.turrets.shift()
+    // A 1 s base cadence is an estimate. All simulated targets are
+    // heroes, so firing grants the listed 40% attack speed bonus.
+    const shoot = (time) => {
+      if (!a.turrets.includes(turret)) return
+      const choices = area(turret, 1500, time)
+      const target = choices.includes(a.redirect) ? a.redirect : choices.includes(b) ? b : choices[0]
+      if (target) fire(target, time, rows[0])
+      turret.next += target || a.infernoUntil > time ? 1 / 1.4 : 1
+      schedule(a, turret.next, shoot)
+    }
+    turret.next = t + 1
+    schedule(a, turret.next, shoot)
+  } else if (slot === 'secondary') {
+    if (roll() && strike(b, t)) slow(b, t, 0.25 + 0.05 * r, 5)
+    a.oil = { x: b.x, y: b.y, row: rows[1], until: t + 5 }
+  } else if (slot === 'alternative') {
+    const center = { x: b.x, y: b.y }
+    if (roll()) fire(b, t, rows[0], 1, a.molotovBonus ?? 0)
+    repeat(5, 0.5, (time) => {
+      for (const x of area(center, 350, time)) fire(x, time, rows[1], 0.2)
+    })
+  } else {
+    a.infernoUntil = t + 3
+    speed(a, t, 0.15 + 0.05 * r, 3)
+    repeat(
+      6,
+      0.5,
+      (time, i) => {
+        for (const x of area(a, 550, time)) {
+          fire(x, time, rows[1], 1 / 6)
+          if (i === 6) fire(x, time, rows[0], 1, value(a, x, 'Final blast bonus'))
+        }
+      },
+      true,
+    )
+  }
+  return true
+}
+
+export const abilities = {
+  adele,
+  akeron,
+  argus,
+  bayle,
+  boris,
+  countess,
+  crunch,
+  drongo,
+  faith,
+  'feng-mao': feng,
+  gadget,
+  gideon,
+  greystone,
+  'iggy-scorch': iggy,
+}

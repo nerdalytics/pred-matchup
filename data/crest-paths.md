@@ -31,42 +31,12 @@ The [Pred.gg community export for 1.19.1](https://github.com/kingoofoooo/predece
 
 ## Simulated activations
 
-The [crest model](../crest-combat.js) includes selected effects from 28 final crests. [Tests](../test/crest-combat.test.js) cover activation conditions and exact values. Cooldowns use the [1.19.1 export](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json), including the current forms of [Exodus](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17.2) and [Gravitum](https://www.predecessorgame.com/en-US/news/patch-notes/V1-13-patchnotes). The table lists pre-mitigation amounts.
+The [simulation](../crest-combat.js) includes combat effects for the 16 starter and middle crests and all 32 final choices in the [1.19.1 export](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json). The [coverage list](../crest-coverage.js) records the effects and remaining gaps per ID. [Activation tests](../test/crest-combat.test.js) check the thresholds and [interaction tests](../test/crest-interactions.test.js) check follow-up events.
 
-The model uses a fixed activation strategy. Unless specified, an available crest fires on the first eligible combat turn. Health thresholds below are simulation choices. Disables and damage debuffs can trigger cleanses on the wearer. A team effect assumes allies are in range. Damage focuses on the current opponent. Projectile and enhanced-hit effects assume contact on activation. Crest movement, terrain collisions, kills, permanent rewards and follow-up recasts are outside these estimates.
-
-| Crest | Modeled effect and limits |
-| --- | --- |
-| Pacifier | 30 + 25% bonus physical power as physical damage. Wait up to 3 seconds for a target below 20% health to deal 2.5× damage. The empowered hit resolves immediately. |
-| Liberator | Cleanse when impaired or at 50% health. Shield for 80 + 100% bonus physical power for 2.5 seconds. |
-| Eviscerator | For 6 seconds, gain 20% attack speed and 8% omnivamp. Each basic hit adds 10% total physical power, modeled as physical damage. |
-| Exodus | Assume the grenade hits terrain. Deal 90 + 80% bonus physical power as magic damage, stun for 0.1 seconds and increase the caster's follow-up damage by 20% for 1 second. |
-| Nex | Deal 100% bonus physical power as physical damage. Stored damage from Sow is omitted. |
-| Ortus | Increase physical power by 10% for 7 seconds. |
-| Witchstalker | Cleanse when impaired or at 50% health. Immediately hit for 4% of target maximum health as true damage and heal for the same amount, doubled on a cleanse. |
-| Abyssal Dart | Both hits land together. The mark deals 10 true damage and the arrival deals 80 + 20% bonus physical power as physical damage. |
-| Brutallax | When impaired, cleanse and gain 100 tenacity for 4 seconds. Basic hits do not extend the duration in this model. |
-| Iceskorn Talons | Grant 12% physical power to the team for 3 seconds. No repeat applications from staying on the ice. |
-| Judgement | At 80% health, deal 70 + 40% total physical power as magic damage. Heal for 30% bonus physical power + 8% missing health from one hero. Cooldown interpolates from 24 to 10 seconds over levels 1–18. |
-| Gravitum | Deal 80 + 20% bonus physical power as true damage. Ground for 2 seconds. |
-| Epoch | Enter stasis for 2.5 seconds at 25% health. |
-| Soulbearer | At 80% health, gain a shield of 80 + 30% magical power + 5% maximum mana and 20% magical lifesteal for 8 seconds. |
-| Time-Flux Band | Reset basic ability cooldowns after 4 seconds. Mana recovery is omitted. |
-| Voidgazer | Deal 100 + 35% magical power as magic damage and increase the caster's follow-up damage by 15% for 3 seconds. |
-| Obelisk | Immediately apply the enhanced hit for 50 + 15% magical power as magic damage. Soul stacks are omitted. |
-| Tempest | One pulse per second for 7 seconds, each dealing 15 + 15% magical power as magic damage, with 35% healing from damage dealt. Extra bolts are omitted. |
-| Winter's Fury | Deal 100 + 20% magical power as magic damage and increase magic damage taken by 10% for 3 seconds. The zone hits immediately. |
-| Nyr Warboots | At 80% health, restore 3% maximum health per second for 5 seconds. |
-| Razorback | Gain 20% of both armors and reflect 15% of incoming pre-mitigation damage for 5 seconds. |
-| Saphir's Mantle | Deal 60 + 1.25% bonus health as true damage. Temporary growth is omitted. |
-| Gamma Gloop | Deal 80 + 3% bonus health as magic damage and ground for 1.5 seconds. The impact occurs immediately. |
-| Reclamation | Cleanse the team when the wearer is impaired. |
-| Silentium | Silence for 0.75 seconds and deal 50 + 20% magical power + 20% bonus physical power as magic damage. |
-| Tranquility | At 80% health, heal the team for 150 + 70% magical power and reduce damage taken by 10% for 2 seconds. |
-| Pygmy Dust | Use the enemy version to reduce the target's damage by 30% for 3.5 seconds. |
-| Sanctification | At 80% health, shield the team for 150 + 8% of the wearer's maximum health for 3 seconds. Model 50 tenacity over this window. |
-
-Typhoon's stacking attack speed and dash, Leafsong's speed and slow immunity, Rift Walkers' pull and Florescence's jump pad are outside the active model. The same applies to vision and gold effects. The normal stat builder still applies the listed stats of these crests.
+- [Combat events](../crest-events.js) restore health or mana from the corresponding basic hits, spells or damage. Warrior and Champion refresh healing equal to 8% physical power over ten seconds. Titan and Goliath use 1% maximum health over ten seconds. The two support paths assume three charges at entry and one new charge every 30 seconds. Gold, vision, unit kills and automatic evolution stay outside combat.
+- Available crests activate on the first eligible turn. Low-health thresholds, aiming and waiting for an execute are simulation policies. Pacifier, Witchstalker and Obelisk consume their buff on a qualifying attack or damage event. Temporary deaths during revival grant no crest reward. The model starts Ortus and Obelisk without prior rewards and uses five seconds for Ortus assists.
+- The model uses a 1,000-unit radius for nearby allies, 400 units for dashes, 350 for Exodus blast and knockback, 550 for Judgement, Nex and Saphir, 700 for Talons, and 900 for Tempest and Winter’s Fury. These are geometry estimates. Rift Walkers uses the [625-unit pull](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17.2). Abyssal Dart uses [2,350 range and 5,250 projectile speed](https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-6-patchnotes). The simulation skips terrain and projectile blockers.
+- Team crests check proximity. Sanctification grants tenacity while its shield holds. Expanding or persistent fields sample the positions of living heroes. Florescence estimates a retreat when low-health heroes touch the pad. Pygmy Dust currently targets enemies only.
 
 ### Resolving scaling and data differences
 

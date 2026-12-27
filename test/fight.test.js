@@ -61,7 +61,7 @@ function offlaneMatch() {
   return m
 }
 
-test('the 18:38 offlane replay favors Yurei in the duel and gives both teams a chance in the 5v5', () => {
+test('the 18:38 offlane replay favors Yurei in the duel and gives both teams a chance in the 5v5', (t) => {
   const m = offlaneMatch()
   const result = simulate(db, m)
   const { team, duel, trials } = result
@@ -79,6 +79,21 @@ test('the 18:38 offlane replay favors Yurei in the duel and gives both teams a c
   assert.match(card.players, /Soulstorm completed/)
   assert.match(card.team, /Murdock.*1v1.*Yurei/)
   assert.match(card.summary, /Nearby targets.*Split targets/)
+  const group = normalizeGroup({ seats: m.players.map((_, i) => i), edit: 5, plans: {} })
+  const full = simulate(db, { ...m, fight: { ...m.fight, group } }).duel
+  const yurei = full.fighters.find((f) => f.seat === 5)
+  assert.equal(full.points, team.points)
+  assert.ok(yurei.disabled > duel.fighters[1].disabled)
+  assert.ok(yurei.interactions['Soulstorm completed'] < events['Soulstorm completed'])
+  for (const [mode, score, actor] of [
+    ['1v1', duel, duel.fighters[1]],
+    ['5v5', full, yurei],
+  ]) {
+    const casts = Math.round(trials * actor.interactions['Soulstorm completed'])
+    t.diagnostic(
+      `18:38 ${mode} · Murdock side ${score.points}/${trials} points · Yurei completed ${casts} Soulstorms and averaged ${actor.disabled.toFixed(2)}s disabled`,
+    )
+  }
   const flipped = simulate(db, { ...m, players: [...m.players.slice(5), ...m.players.slice(0, 5)] })
   for (const key of ['team', 'duel']) {
     assert.equal(result[key].points + flipped[key].points, trials)
@@ -842,7 +857,11 @@ test('a separate aid preference affects only the selected fight and uses mean am
   assert.ok(giver.aid[0].healing > 0)
   assert.equal(giver.aid[1].healing, 0)
   const shield = 150 + 0.08 * profileFor(db, m.players[1]).stats.health
-  for (const link of giver.aid) assert.ok(Math.abs(link.shielding - shield) < 1e-8)
+  for (const link of giver.aid) {
+    // Sanctification only reaches allies within the radius in each trial.
+    const reached = (link.shielding * 8) / shield
+    assert.ok(reached > 0 && reached <= 8 && Math.abs(reached - Math.round(reached)) < 1e-8)
+  }
   assert.ok(selected.fighters.every((f) => f.seat === 1 || f.aid.length === 0))
   delete plans[1].aid
   const auto = simulate(db, m, 8)

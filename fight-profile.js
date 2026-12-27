@@ -1,4 +1,5 @@
 import { applyObjectives, hasPrimal } from './objectives.js'
+import { blessingPower } from './fight-blessings.js'
 import { buildStats } from './stats.js'
 import { calculate, cooldownTiming, specialEffects } from './scaling.js'
 import { roles } from './match.js'
@@ -124,7 +125,10 @@ function ability(p, slot, source, rows, build) {
     (at(change?.cooldownBase ?? source.cooldown, rank) + (change?.cooldownFlat ?? 0)) *
     (change?.cooldownMultiplier ?? 1)
   const cooldown = cooldownTiming(build.total, slot, start).value
-  const cost = at(source.cost, rank)
+  const cost = Math.max(
+    0,
+    at(source.cost, rank) - (p.augment === 'bringer-of-mercy' && slot === 'alternative' ? 10 : 0),
+  )
   const spell = variants(
     p,
     slot,
@@ -132,6 +136,9 @@ function ability(p, slot, source, rows, build) {
   )
   const control = p.augment === 'tyrant-of-thorns' && slot === 'primary' ? undefined : source.control
   const active =
+    (slot === 'primary' && ['boris', 'feng-mao', 'kallari'].includes(p.hero)) ||
+    (slot === 'secondary' && ['gideon', 'kira', 'wraith', 'twinblast', 'dekker'].includes(p.hero)) ||
+    (slot === 'ultimate' && ['zinx', 'mourn', 'revenant', 'yin', 'wraith', 'grux'].includes(p.hero)) ||
     control ||
     source.stun ||
     spell.some(
@@ -144,7 +151,8 @@ function ability(p, slot, source, rows, build) {
     (p.hero === 'aurora' && slot === 'primary') ||
     (['phase', 'grim-exe'].includes(p.hero) && slot === 'alternative')
   if (!rank || !active || (cooldown < 1 && p.hero !== 'eden')) return null
-  const sustain = spell.some((r) => r.kind === 'heal' || r.kind === 'shield')
+  const sustain =
+    (p.hero === 'zinx' && slot === 'ultimate') || spell.some((r) => r.kind === 'heal' || r.kind === 'shield')
   const healOnly = sustain && !spell.some((r) => ['physical', 'true', 'magical'].includes(r.kind))
   return {
     slot,
@@ -174,13 +182,22 @@ export function profileFor(db, player, objectives, seat, minute = 0) {
   if (p.hero === 'eden' && !melee && p.ranks.secondary) stats.physicalPower += 5 + 7 * (p.ranks.secondary - 1)
   const rows = calculate(db, { ...p, targetMax: 0 }, build)
   // Share Hyperflux before spending the next 2.5 seconds channeling Lance.
-  const order = p.hero === 'phase' ? ['alternative', 'ultimate', 'primary', 'secondary'] : rotation
+  const order =
+    p.hero === 'phase'
+      ? ['alternative', 'ultimate', 'primary', 'secondary']
+      : ['ikra', 'iggy-scorch', 'revenant', 'lt-belica', 'drongo', 'sparrow'].includes(p.hero)
+        ? ['secondary', 'primary', 'alternative', 'ultimate']
+        : ['gadget', 'argus'].includes(p.hero)
+          ? ['primary', 'secondary', 'ultimate', 'alternative']
+          : rotation
   const spells = order.map((slot) => ability(p, slot, db.combat[p.hero][slot], rows, build)).filter(Boolean)
   const basics = rows.filter((r) => r.slot === 'basic')
   const passive = rows.find((r) => r.slot === 'passive')
   const extra = specialEffects(build).reduce((sum, r) => sum + (r.amount ?? 0), 0)
   return {
     p,
+    formulas: rows,
+    finishedItems: p.items.filter((id) => db.items?.get(id)?.tier === 'complete').length,
     primal: !!objectives && hasPrimal(objectives, seat),
     build,
     base: build.base,
@@ -229,11 +246,21 @@ export function hitValue(row, a, b) {
         break
       case 'power':
       case 'bonusPower':
-        val = term.input + a.stats.physicalPower * ((a.buff.power ?? 0) + (a.linkPower ?? 0))
-        val += (a.mosh ?? 0) + (a.anthem ?? 0)
+        val =
+          term.input +
+          blessingPower(a, 'physical') +
+          a.stats.physicalPower * ((a.buff.power ?? 0) + (a.linkPower ?? 0))
+        val += a.heroPower ?? 0
+        val += (a.ortusPower ?? 0) + (a.itemPower ?? 0) + (a.mosh ?? 0) + (a.anthem ?? 0)
         break
       case 'magicalPower':
-        val = term.input + (a.stats.magicalPower ?? 0) * (a.linkPower ?? 0)
+        val =
+          term.input +
+          (a.heroMagic ?? 0) +
+          (a.obeliskPower ?? 0) +
+          (a.itemMagic ?? 0) +
+          blessingPower(a, 'magical') +
+          (a.stats.magicalPower ?? 0) * (a.linkPower ?? 0)
         break
       case 'bonusAttackSpeed':
         val = term.input + (a.flux?.speed ?? 0)

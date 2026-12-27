@@ -1,0 +1,114 @@
+// Scope summaries, not kit-completeness scores. Keep IDs aligned with
+// data/heroes.json. Timing, movement and targeting assumptions are documented
+// in data/hero-interactions.md.
+const partial = (note) => ({ status: 'partial', note })
+
+export const heroCoverage = {
+  adele: partial('Iron Rose tracks nearby tethers and pulses. Imperial Lash uses a single dash target.'),
+  akeron: partial('Consume uses the base execute threshold. Hunger and terrain dives are omitted.'),
+  argus: partial('Particle Shredder spends mana per shot. Beam and projectile aim use hit rolls.'),
+  aurora: partial('Hoarfrost and Cryoseism check nearby enemies. Ice bridges have no terrain collision.'),
+  bayle: partial('Cursed Edge bleeds after three hits. Kingslayer uses one target and a nearby slam.'),
+  boris: partial('Chrono Swipe applies on-hit effects twice. Roar uses a timed area check.'),
+  countess: partial(
+    'Feast heals on bleeding targets. Its magical power unit is unverified. Shadow Slip returns at low health.',
+  ),
+  crunch: partial('Re-Crunch repeats a cast with Turbo tracking. Punches use one selected target.'),
+  dekker: partial('Stasis Bomb control depends on range. Rocket Boots and vertical travel are omitted.'),
+  drongo: partial('Old Rusty can detonate Rad Rounds. Its return path uses the same target.'),
+  eden: partial('Stance changes the attack and spell formulas. Aerial strikes use a flat battlefield.'),
+  faith: partial('Kindred Light channels into one ally. Book Buddy chases misses without wall bounces.'),
+  'feng-mao': partial(
+    'Hamstring checks isolation. Earth Shatter checks the execute threshold in an estimated area.',
+  ),
+  gadget: partial(
+    'FDA grows during combat. Tesla Dome shreds armor. Droid speed and area sizes are estimates.',
+  ),
+  gideon: partial(
+    'Black Hole pulls over time. Torn Space moves the caster without planning allied portal routes.',
+  ),
+  greystone: partial(
+    'Make Way stacks armor shred. Stone Forged Soul uses a timed recovery and nearby impact.',
+  ),
+  'grim-exe': partial(
+    'Pulsefire counts hits and Energy Shield can block a spell. Tracking shots ignore terrain.',
+  ),
+  grux: partial('Double Pain applies on-hit effects twice. Pulls and charges omit wall collisions.'),
+  howitzer: partial(
+    'Grenades and missile volleys check nearby targets. Flight and bomb placement are approximate.',
+  ),
+  'iggy-scorch': partial(
+    'Fire ignites Slick and oil pools. Turret cadence is estimated and turrets cannot be attacked.',
+  ),
+  ikra: partial('Eternal choice affects Hydroclasm and Narcosis. Bubble geometry is approximate.'),
+  kaelen: partial('Razorstorm uses spin damage and Frostfall uses landing damage. Flight height is omitted.'),
+  kallari: partial(
+    'Dagger, dash and slash use target damage formulas. Extra jumps and map vision are omitted.',
+  ),
+  khaimera: partial('Rage, Unleash and Invigorate interact during combat. Leap paths ignore terrain.'),
+  kira: partial('Mercy adds Vengeance for Dusk to consume. Aiming during Purge is approximate.'),
+  kwang: partial(
+    'Blade attacks and shielding use ability formulas. Blade placement and teleport paths are simplified.',
+  ),
+  legion: partial('Basic shots use physical penetration. Mine scatter and grenade paths are approximate.'),
+  'lt-belica': partial(
+    'Seismic Assault controls targets and Neural Disruptor silences. Drone placement is simplified.',
+  ),
+  maco: partial(
+    'Maco Gift can heal an ally or damage an enemy. Mach Speed and roll displacement are omitted.',
+  ),
+  morigesh: partial(
+    'Pestilence and Mark affect subsequent attacks and Curse. Swarm paths ignore map obstacles.',
+  ),
+  mourn: partial(
+    'Contagion applies seven ticks. Extract cleaves in an estimated arc. Fog of war is omitted.',
+  ),
+  murdock: partial(
+    'Shots Fired, Buckshot range and Hot Pursuit resets interact. Sniper aim is probabilistic.',
+  ),
+  muriel: partial('Alacrity and Reversal can shield allies. Flight and impact geometry are approximate.'),
+  neon: partial(
+    'Orb, dash follow-up and bomb damage use ability formulas. Orb trajectories are approximate.',
+  ),
+  narbash: partial(
+    'Songs and drums affect nearby heroes. Thunk travels before impact. Pickup range is estimated.',
+  ),
+  phase: partial(
+    'Link shares support effects. Lance slows build toward a root. Pull paths ignore obstacles.',
+  ),
+  rampage: partial('Boulder control and Behemoth regeneration affect fights. Jungle geography is omitted.'),
+  renna: partial('Stupor can mesmerize and Soulfire uses wave damage. Hover height is omitted.'),
+  revenant: partial('Scar directs missiles and can root its target. Realm isolation is omitted.'),
+  riktor: partial('Shock Therapy breaks shields and silences. Hook paths omit minion and terrain collision.'),
+  scarlett: partial(
+    'Dash shielding and Swan Song restraint use ability values. Edge hits depend on estimated position.',
+  ),
+  serath: partial('Strikes and Heresy use damage formulas. Ascend has no vertical collision model.'),
+  sevarog: partial(
+    'Siphon steals max health. Colossal Blow uses an estimated knockback distance and recorded Souls.',
+  ),
+  shinbi: partial('Circle Rhythm shields twice. All-Kill tracks marked heroes. Wolf paths are approximate.'),
+  skylar: partial(
+    'Hypercharge tracks repeated hits and kills can explode. Air combat uses horizontal distance.',
+  ),
+  sparrow: partial('Repeated shots build Relentless damage. Volley geometry is approximate.'),
+  steel: partial('Punch alternates heavy and light hits. Charge and slam paths ignore vertical terrain.'),
+  terra: partial('Unstoppable Force cleanses and changes defenses. Tower suppression is outside the fight.'),
+  'the-fey': partial('Fly Trap uses a delayed pull. Takedown plants are omitted.'),
+  twinblast: partial(
+    'Vaporize applies on-hit effects and Rocket Dash repositions. Ventilate spread is estimated.',
+  ),
+  valmont: partial('Exsanguinate uses swarm damage and healing. Lilith has no line-of-sight checks.'),
+  wraith: partial('Peekaboo marks a target for Knock, Knock. Sonar vision and terrain are omitted.'),
+  wukong: partial(
+    'Body stance has attack and staff formulas. Aerial paths and clone positioning are simplified.',
+  ),
+  yin: partial('Rising Storm tracks repeated hits. Reflection is limited to ranged basics.'),
+  yurei: partial(
+    'Soul Rip, exposed souls and Severance resets interact. Dash paths use estimated positions.',
+  ),
+  zarus: partial('Barricade guards against damage. Coliseum boundaries use simplified geometry.'),
+  zinx: partial(
+    'Ricochet bounces and Infuse scales with missing health. The extra Infuse charge is omitted.',
+  ),
+}

@@ -45,14 +45,14 @@ function tear(a, target, t) {
 
 // Assume a spirit inside the same area takes its host's post-armor damage.
 // Only its remaining HP transfers, without another armor or proc pass.
-function share(a, target, damage, t, healthLoss) {
+function share(a, target, damage, t, healthLoss, heal) {
   const spirit = a.spirits?.get(target)
   if (!spirit || spirit.until <= t || !target.hp) return
   const lost = Math.min(damage, spirit.hp)
   spirit.hp -= lost
   const transfer = healthLoss(target, lost)
   a.damage += transfer
-  if (transfer) contribution(a, target, t)
+  if (transfer) contribution(a, target, t, heal)
   if (spirit.hp > 0) return
   a.spirits.delete(target)
   if (a.p.augment === 'ephemeral-surge') {
@@ -87,7 +87,7 @@ export function yureiCast(a, b, spell, t, rng, accuracy, enemies, effects) {
     let dealt = 0
     for (let i = 0; i < count && target.hp; i++) {
       const damage = hit(a, target, hitValue(row, a, target) * portion, row.kind, time, slot)
-      if (damage) share(a, target, damage, time, healthLoss)
+      if (damage) share(a, target, damage, time, healthLoss, heal)
       dealt += damage
     }
     if (dealt && !struck.has(target)) {

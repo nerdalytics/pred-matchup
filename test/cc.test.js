@@ -98,7 +98,13 @@ test('landed Mesmerize uses the listed duration, including partial ticks and the
       const a = actor(hero, { ranks: { [slot]: index + 1 } })
       const b = actor('murdock')
       fire(a, b, slot)
-      for (let t = 0; t < 2; t += tick) trackControl(b, t, tick)
+      const delay = hero === 'renna' ? 1.5 : 0
+      if (delay) {
+        upkeep(a, delay - tick, tick)
+        assert.equal(b.ccUntil, 0)
+        upkeep(a, delay, tick)
+      }
+      for (let t = delay; t < delay + 2; t += tick) trackControl(b, t, tick)
       close(b.disabled, duration)
       close(b.longestCC, duration)
     }
@@ -115,11 +121,13 @@ test('Tyrant of Thorns removes only Royal Flourish control and a missed Stupor n
   assert.equal(b.rootUntil, 0.75)
   const c = actor('renna')
   cast(c, b, spell(c, 'secondary'), 0, () => 1, 0.5, [c], 0, [b])
+  upkeep(c, 1.5, tick)
   assert.equal(b.ccUntil, 0)
   b.stats.tenacity = 100
-  fire(c, b, 'secondary')
-  close(b.ccUntil, 0.7)
-  cleanse(b, 0.125)
+  fire(c, b, 'secondary', 2)
+  upkeep(c, 3.5, tick)
+  close(b.ccUntil, 3.5 + 0.7)
+  cleanse(b, 3.625)
   assert.equal(b.ccUntil, 0)
 })
 

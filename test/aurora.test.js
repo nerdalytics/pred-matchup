@@ -77,7 +77,7 @@ function fire(a, b, slot, t, enemies = [b], rng = () => 0) {
 const close = (n, expected) => assert.ok(Math.abs(n - expected) < 1e-8, `${n} vs ${expected}`)
 
 test('Shatter counts once with both damage types, then four hits start an area storm without self-refreshing', () => {
-  const a = fighter(0, { items: ['golems-gift'], augment: 'frozen-fury' })
+  const a = fighter(0, { items: ['golems-gift'], conditions: { golem: 5 }, augment: 'frozen-fury' })
   const b = fighter(100)
   const near = fighter(500)
   const far = fighter(600)

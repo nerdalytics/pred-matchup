@@ -1,20 +1,35 @@
+import { supportRevive } from './hero-support.js'
+import { itemDefeat } from './item-events.js'
+import { heroTakedown } from './hero-events.js'
+import { itemTakedown } from './fight-items.js'
+import { blessingTakedown } from './fight-blessings.js'
 import { hitValue } from './fight-profile.js'
 import { gap } from './position.js'
 
 // Grant a reset once per defeat. The five-second damage-assist window is a
 // simulation assumption. Do not copy previous kills from the scoreboard.
-export function contribution(a, b, t) {
+export function contribution(a, b, t, heal) {
+  // Spirit transfer, reflection and delayed damage also reach this path.
+  // Neural Regenesis prevents the takedown. Rebirth revives after it.
+  if (!b.hp) {
+    if (b.takedownAt === t || supportRevive(b, t)) return
+    b.takedownAt = t
+    itemDefeat(b, t)
+  }
   if (!b.hp && a.p.hero === 'skylar') {
     a.explosions ??= []
     a.explosions.push({ at: t + 0.75, x: b.x, y: b.y })
   }
-  if (a.p.hero === 'murdock' || a.p.hero === 'skylar' || a.p.augment === 'ritual-of-death') {
+  if (a.p.hero) {
     b.contributors ??= new Map()
     b.contributors.set(a, t)
   }
   if (b.hp || !b.contributors) return
   for (const [source, last] of b.contributors) {
     if (!source.hp || t - last > 5) continue
+    heroTakedown(source, b, t)
+    itemTakedown(source, b, t, source === a)
+    blessingTakedown(source, source === a, t, heal)
     const { cd, p } = source
     if (p.hero === 'murdock' && cd.secondary > t) {
       cd.secondary = t

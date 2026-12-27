@@ -60,7 +60,7 @@ function planPanel(db, m, group) {
     <div class="plan-controls">
       <div><small>Fighter</small>${choiceButton('Edit fighter', 'data-plan="edit"', entries(chosen), edit)}</div>
       <div><small>Target</small>${choiceButton('Priority target', 'data-plan="target"', { auto: 'Automatic', ...entries(others) }, target)}</div>
-      ${canDirectAid(m.players[edit]) && allies.length ? `<div><small>Heal / shield</small>${choiceButton('Priority teammate', 'data-plan="aid"', { auto: 'Automatic', ...entries(allies) }, aid)}</div>` : ''}
+      ${canDirectAid(m.players[edit]) && allies.length ? `<div><small>${m.players[edit].augment==='wardens-leash'?'Rescue':'Heal / shield'}</small>${choiceButton('Priority teammate', 'data-plan="aid"', { auto: 'Automatic', ...entries(allies) }, aid)}</div>` : ''}
       <div><small>Playstyle</small>${choiceButton('Fighting style', 'data-plan="style"', styles, style)}</div>
     </div>
     <p>${style === 'protect' ? 'Protect the weakest ally. Prioritize healing and control when someone is hurt.' : style === 'pressure' ? 'Focus on vulnerable enemies. Use offensive skills first.' : `${esc(follows || 'Unknown role')} · Supports and natural healers protect allies. Other heroes attack nearby threats.`}</p>

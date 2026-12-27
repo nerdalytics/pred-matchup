@@ -84,6 +84,9 @@ export function controls(db,p) {
   if (p.items.includes('forticus')) count('forticus','Forticus stacks')
   if (p.items.includes('citadel')) count('citadel','Enemies in Citadel range',5)
   if (p.items.includes('crystalline-cuirass')) count('cuirass','Cuirass stacks',5)
+  if (p.items.includes('gaia-greaves')) count('tremor','Starting Tremor charges',100)
+  if (p.items.some(id=>['rapid-rapier','omen','lightning-hawk','storm-breaker'].includes(id)))
+    count('momentum','Starting Momentum charges',100)
   if (p.crest==='saphirs-mantle') {
     toggle('saphir','Saphir’s Mantle active')
     count('saphirHealth','Permanent HP from mantle')

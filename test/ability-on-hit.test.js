@@ -128,3 +128,19 @@ test('Kira keeps shooting and casting Mercy if nobody is in Purge range', () => 
   assert.deepEqual(run(true, 2), run(false, 2))
   assert.ok(run(true, 1).shots < run(false, 1).shots)
 })
+
+test('Alternate Reality boosts Knock, Knock! exactly once, including Mystic Marksman', () => {
+  for (const id of ['alternator', 'alternata']) {
+    for (const augment of ['', 'mystic-marksman']) {
+      const a = fighter(0, 0, 'wraith', { items: [id], augment })
+      const b = target()
+      const shot = spell(a, 'alternative').rows[0]
+      assert.equal(shot.kind, augment ? 'magical' : 'physical')
+      close(shot.factor, 1.15)
+      close(spell(a, 'primary').rows[0].factor, 1)
+      fire(a, b, 'alternative', 0)
+      close(a.damage, shot.raw * 1.15)
+      assert.equal(a.shots, 0)
+    }
+  }
+})

@@ -31,7 +31,11 @@ test('default bindings follow the slot across every hero, including multi-form k
 
 test('Blink uses the same input for Phase and Tele-Blink', () => {
   const phase = controlsSheet(db, player('phase'), 'ps')
-  assert.match(phase, /Essence Catalyst.*data-binding="blink">Triangle/)
+  assert.match(phase, /Essence Catalyst.*data-binding="blink"><svg/)
+  for (const name of ['Triangle', 'Square', 'Circle', 'Cross']) {
+    assert.ok(phase.includes(`role="img" aria-label="${name}"`))
+    assert.ok(!phase.includes(`>${name}<`))
+  }
   const p = player('murdock')
   p.items[0] = 'warp-stream'
   assert.match(controlsSheet(db, p, 'pc'), /Tele-Blink.*data-binding="blink">4/)

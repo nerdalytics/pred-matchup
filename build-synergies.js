@@ -1,7 +1,7 @@
 import { isCandidate } from './advice.js'
 import { profileFor } from './fight-profile.js'
 import { thresholdShield } from './item-events.js'
-import { itemFit } from './item-fit.js'
+import { alternateFit, itemFit } from './item-fit.js'
 import { stats } from './stats.js'
 
 // Only these on-hit effects are copied by secondaryHits in fight-items.js.
@@ -30,6 +30,23 @@ const sources = {
 // Look up the actual trained spell, including rank, haste and augment changes.
 // The simulation handles misses, charge consumption and internal cooldowns.
 function castPairs(db, profile, attack, add) {
+  const alternate = alternateFit(db, profile.p, 'alternator')
+  if (alternate?.magical && !profile.melee) {
+    add(
+      'alternator',
+      'soulbinder',
+      2.2 * alternate.priority,
+      `${alternate.reason} Soulbinder adds magical power and increases ability damage at 1,450 range or more.`,
+    )
+  }
+  if (alternate?.kind === 'physical') {
+    add(
+      'alternator',
+      'the-perforator',
+      1.65 * alternate.priority,
+      `${alternate.reason} The Perforator lets the hit ignore 30% of physical armor.`,
+    )
+  }
   const fast = profile.spells.filter((s) => s.slot !== 'ultimate').sort((a, b) => a.cooldown - b.cooldown)[0]
   if (!fast) return
   const spell = db.abilities[profile.p.hero][fast.slot].name

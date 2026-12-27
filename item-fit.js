@@ -1,3 +1,6 @@
+import { profileFor } from './fight-profile.js'
+import { player } from './match.js'
+
 // Search priority, not a damage estimate. A rough full item's worth of each
 // stat lets us compare e.g. a health ratio with a power ratio in different units.
 const amounts = {
@@ -52,6 +55,41 @@ function affinities(kit, tags) {
   return weights
 }
 
+// Use a single-item reference at full training so the shop stays stable.
+// The ordinary stat weights already credit the power on the item. Only the
+// multiplier's extra damage counts here, once for the strongest damage row.
+export function alternateFit(db, p, id) {
+  const rule = db.modifiers?.[id]?.find((r) => r.scope === 'alternative' && r.multiplier > 1)
+  const name = db.abilities?.[p.hero]?.alternative?.name
+  if (!rule || !name || !db.combat?.[p.hero] || !db.heroStats?.[p.hero] || p.ranks?.alternative === 0) return
+  // Keep the selected form and any damage conversion (e.g. Mystic Marksman).
+  const reference = {
+    ...player(p.hero),
+    level: 18,
+    items: [id],
+    augment: p.augment,
+    conditions: { melee: p.conditions?.melee },
+  }
+  const spell = profileFor(db, reference).spells.find((s) => s.slot === 'alternative')
+  if (!spell?.cooldown) return
+  let best
+  for (const row of spell.rows) {
+    if (!['physical', 'magical'].includes(row.kind) || row.partial) continue
+    const bonus = row.value - row.raw
+    if (!(bonus > (best?.bonus ?? 0))) continue
+    const scales = (...fields) => row.terms.some((t) => fields.includes(t.field) && t.rate > 0)
+    const physical = scales('power', 'bonusPower')
+    const magical = scales('magicalPower')
+    // Roughly 40 extra damage every six seconds earns full priority. Pure
+    // magic spells can still benefit but won't use the item's physical stats.
+    const priority = Math.min(1, (bonus * 6) / (40 * spell.cooldown)) * (physical ? 1 : 0.4)
+    const percent = Math.round((rule.multiplier - 1) * 100)
+    const reason = `${db.items.get(id).name} adds ${percent}% damage to ${name}${name.endsWith('!') ? '' : '.'}`
+    best = { bonus, priority, reason, magical, kind: row.kind }
+  }
+  return best
+}
+
 // Build once for the edited player. Leave every item selectable and keep its
 // position stable across purchases, levels, enemy picks and target changes.
 export function itemFit(db, player) {
@@ -101,6 +139,8 @@ export function itemFit(db, player) {
     if (spellBuild && !caster && entry.builds.includes('mage')) score += 3
     if (support && entry.tags.includes('peel')) score += 1
     if (attacks && entry.tags.includes('onHit')) score += 1
+    const alternate = alternateFit(db, player, entry.id)
+    if (alternate) score += (tags.has('poke') ? 4.5 : 2) * alternate.priority
     for (const [stat, value] of Object.entries(db.itemStats?.[entry.id] ?? {})) {
       if (weights[stat]) score += weights[stat] * Math.min(1.25, value / amounts[stat])
     }

@@ -16,6 +16,7 @@ export function showPlan(db, m, seat, dialog, open, head, apply, setGoal) {
   let goal = isGoal(order) ? order : 'fit'
   let worker,
     plan,
+    preview,
     context,
     body,
     fresh = false,
@@ -33,7 +34,7 @@ export function showPlan(db, m, seat, dialog, open, head, apply, setGoal) {
     // A worker can finish while the choice sheet is still open. Keep its
     // originating button connected so the pending choice can still fire.
     const field = body.querySelector('[data-plan-profile]')
-    body.innerHTML = previewPlan(db, context, plan, original, fresh, goal)
+    body.innerHTML = previewPlan(db, context, plan, original, fresh, goal, preview)
     if (field) body.querySelector('[data-plan-profile]').replaceWith(field)
   }
   const failed = () => {
@@ -50,6 +51,7 @@ export function showPlan(db, m, seat, dialog, open, head, apply, setGoal) {
   function start() {
     stop()
     plan = null
+    preview = null
     context = planningContext(db, m, seat)
     const p = context.match.players[context.seat]
     if (fresh) {
@@ -86,6 +88,7 @@ export function showPlan(db, m, seat, dialog, open, head, apply, setGoal) {
         db,
         ...context,
         goal,
+        reference: fresh && original.items.every(Boolean) ? original : null,
         keep: !fresh && !replan && original.planned ? original : null,
       })
     } catch {
@@ -112,6 +115,13 @@ export function showPlan(db, m, seat, dialog, open, head, apply, setGoal) {
       const button = event.target.closest('button')
       if (!button || !plan) return
       const { planAction, apply: mode } = button.dataset
+      if (plan.search && (button.dataset.preview != null || planAction === 'best')) {
+        const row = plan.search.comparisons[Number(button.dataset.preview)]
+        preview = row?.recommended ? null : row
+        paint()
+        body.querySelector('.plan-showing').focus()
+        return
+      }
       if (planAction === 'replan') {
         replan = true
         return start()
@@ -122,6 +132,7 @@ export function showPlan(db, m, seat, dialog, open, head, apply, setGoal) {
       }
       if (planAction === 'search' && worker) {
         button.disabled = true
+        button.textContent = 'Testing builds…'
         for (const action of body.querySelectorAll('[data-apply]')) action.disabled = true
         body.querySelector('[data-plan-progress]').innerHTML =
           '<progress aria-label="Comparing builds" max="100" value="0"></progress><button data-plan-action="stop">Stop</button>'
@@ -132,7 +143,7 @@ export function showPlan(db, m, seat, dialog, open, head, apply, setGoal) {
         stop()
         paint()
         body.querySelector('[data-plan-action="search"]').remove()
-        body.querySelector('[data-plan-progress]').textContent = 'Stopped. Showing the first build.'
+        body.querySelector('[data-plan-progress]').textContent = 'Stopped. Showing the starting plan.'
         return
       }
       if (!mode || fresh) return
@@ -142,7 +153,8 @@ export function showPlan(db, m, seat, dialog, open, head, apply, setGoal) {
         next = { ...original }
         delete next.planned
       } else if (mode === 'clear') next = recorded(db, original)
-      else if (Object.hasOwn(scopes, mode)) next = fillBuild(db, original, plan.player, scopes[mode])
+      else if (Object.hasOwn(scopes, mode))
+        next = fillBuild(db, original, preview?.player ?? plan.player, scopes[mode])
       if (!next) return
       finish()
       apply(next, mode)

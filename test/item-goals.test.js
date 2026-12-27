@@ -191,3 +191,16 @@ test('a shared goal follows the hero and mode, preserving other filters and ordi
   assert.doesNotMatch(shopFilters(db, 'crest'), /Overpower enemy/)
   assert.doesNotMatch(shopFilters(db, 'item', {}, false), /Overpower enemy/)
 })
+
+test('Sustain counts Solarblade recovery, including more charges from shorter basic cooldowns', () => {
+  const match = newMatch()
+  const p = { ...player('kira'), level: 18 }
+  match.players[0] = p
+  const recovery = itemGoal(db, match, 0, 'sustain')
+  const gear = (...items) => recovery.value({ ...p, items })
+  assert.equal(gear('ashbringer'), gear())
+  assert.ok(gear('solaris') > gear())
+  assert.ok(gear('solaris', 'ashbringer') > gear('solaris'))
+  const basicOnly = { ...p, ranks: { primary: 0, secondary: 0, alternative: 0, ultimate: 0 } }
+  assert.equal(recovery.value({ ...basicOnly, items: ['solaris'] }), recovery.value(basicOnly))
+})

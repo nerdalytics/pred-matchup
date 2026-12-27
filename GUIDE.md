@@ -81,7 +81,7 @@ Select **Heroes** to view a player’s build or **Browse heroes** to experiment 
 
 Tap **Controls** beside **Plan build** in Draft, In game or Heroes to see the selected hero’s [default buttons](data/abilities.md#reading-the-slots). For Greystone, **Secondary** is Sacred Oath (L2) and **Alternate** is Assault The Gates (R1). Press L1 and R1 together for his ultimate.
 
-The guide starts on PlayStation. Choose **Xbox** or **Keyboard** in Controls or above the ability list to update button labels throughout the match. Shared links include the layout and resetting the match keeps it.
+The guide starts on PlayStation. Look for the face button symbols beside Blink, Crest, Modifier and Jump. Choose **Xbox** or **Keyboard** in Controls or above the ability list to update button labels throughout the match. Shared links include the layout and resetting the match keeps it.
 
 **Ability target** starts with the opponent who has the highest calculated max HP. Choose a specific opponent, test custom HP or compare everyone on the opposing side at level 18. Open **Highest opposing stats** to see who leads each stat. Under **Stacks & active effects**, record earned stats and temporary bonuses for the selected hero. See [target calculations](data/targets.md) for formulas and limits.
 
@@ -99,7 +99,7 @@ Estimates combine [base stats](data/hero-stats.md), [gear](data/item-stats.md), 
 
 Open **Plan build** and choose a **Build profile**. The [quick plan](item-impact.js) considers the hero’s scaling, role and gear across item classes. The profile also sets the item goal for this hero and game mode. Recorded purchases stay in place.
 
-Tap [**Simulate builds**](docs/builds.md#comparing-builds) to test complete item combinations in level 18 fights. Open **Item combos tested** to see how pairs such as Ashbringer and Solaris work together. The planner favors builds that won more 5v5 fights in fresh trials. These results cannot predict who will win the whole match.
+Changing your profile gives you a **Quick plan**. Tap [**Find best build**](docs/builds.md#comparing-builds) to test level 18 combinations in simulated fights. **Compare builds** shows the finalists, including compatible Pred.gg three-item cores. Tap one to see its six items and draft choices, then apply it or go **Back to best**. If you already entered six items, **Compare from scratch** includes them as a reference and leaves your scoreboard untouched.
 
 [Strategy](data/strategy.json) supplies role shortlists, starting weights and requirements for conditional items. The [ranking logic](advice.js) uses the known heroes and equipment on each side. Each player contributes at most once to each signal. For example, enemy healing raises anti-heal items, an ally who already provides anti-heal reduces their priority, and confirmed physical armor raises percentage penetration for physical attackers.
 

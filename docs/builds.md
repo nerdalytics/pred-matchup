@@ -31,29 +31,41 @@ The [swap rules](../advice.js) require a gain of at least 1% in damage or durabi
 
 These are quick estimates. They hold target health fixed, use the strongest damage row per trained skill and assume uninterrupted attacks. They include selected on-hit effects, critical hits and armor, but omit misses, mana limits, crowd control, combo timing and many conditional effects.
 
-Sustain measures potential recovery before the full-health cap. For example, Marrow converts some extra damage into healing, and that fraction grows as the attacker loses health. The estimate uses the entered health percentage, assumes modeled sources of Blight stay active and excludes healing given to teammates. Use **Simulate builds** for a fight comparison. The [goal tests](../test/item-goals.test.js) include Murdock against Akeron.
+Sustain measures potential recovery before the full-health cap. For example, Marrow converts some extra damage into healing, and that fraction grows as the attacker loses health. The estimate uses the entered health percentage, assumes modeled sources of Blight stay active and excludes healing given to teammates. Use **Find best build** for a fight comparison. The [goal tests](../test/item-goals.test.js) include Murdock against Akeron.
+
+The quick estimate includes [Solarblade damage and recovery](../fight-items.js), expected crit damage on Mercy and Purge, and an approximation of Ashbringer’s cooldown refunds. It assumes a steady stream of basic attacks and uses damaging casts to estimate how many Solaris charges can be spent. It does not schedule each hit. The [fight model](../data/fight-items.md#ashbringer-and-solaris) checks actual hits, misses, cooldowns and whether a charge is ready.
 
 ## Comparing builds
 
-**Simulate builds** tests complete level 18 builds in a [browser worker](../build-worker.js). Tap **Stop** to return to the quick plan. Keep an eye on **5v5 wins**. The left count belongs to your starting plan. The right count belongs to the proposal after testing. Each win is a simulated team fight, including a lead at the time limit. A full match also depends on farming, objectives, rotations and decisions outside the fight.
+Changing your profile gives you a **Quick plan** immediately. **Find best build** runs simulated level 18 fights in a [browser worker](../build-worker.js). Tap **Stop** to return to the starting plan. Under **5v5 wins**, the first count belongs to your starting plan and the second to the recommendation. If nothing beat your plan, the numbers stay the same. A change to a crest or a draft choice can win even when all six items stay the same.
+
+Open **Compare builds** to see the finalists. Tap one to inspect its items, crest, Eternal, blessings, augment and interactions. The apply buttons use the build you are viewing. **Back to best** restores the recommendation. To compare six purchases you’ve already entered against alternatives, choose **Compare from scratch** and run the search. This preview keeps your current gear in the comparison and leaves the match unchanged.
 
 ### Which combinations get tested?
 
-The [search](../build-search.js) starts with the quick plan. It considers purchases from different classes, checks [interaction rules](../build-synergies.js) against the hero’s kit and tries up to six item pairs. For example, [Ashbringer refunds cooldowns](../data/fight-items.md#ashbringer-and-solaris), helping Kira cast Mercy again and prime Solaris. The search can try both items together even if neither would earn a slot on its own. If Ashbringer is already recorded, one open slot is enough to test Solaris.
+The [search](../build-search.js) considers items from different classes and checks [interactions](../build-synergies.js) against the hero’s kit. For example, Ashbringer can help Kira cast Mercy sooner and trigger Solaris again. The search can try both items together even if neither would earn a slot on its own. If Ashbringer is already recorded, one open slot is enough to test Solaris.
 
-- The [combination search](../build-combinations.js) checks which slots can be changed together. It preserves recorded gear, rejects conflicts and tries different supporting items. It can combine two pairs on a promising build.
+- For up to six pairs, the [combination search](../build-combinations.js) tries rebuilding the remaining slots around the pair and fitting it into the original plan. It can combine two pairs on a promising build. Recorded purchases stay in place.
 - Other challengers include single swaps, crest and draft variations, and purchases that respond to projected opponent gear. With known opponents, two more builds use estimates for a short attack rotation and a longer exchange.
-- **Item combos tested** shows the best opening record among complete builds containing each pair. A single build can contain several pairs. The record cannot tell you how many wins the pair caused. **In plan** marks the pairs in the final proposal.
-- The item set count ignores purchase order. The total build count also includes variations in the crest, Eternal, blessings and augment. A draft change alone can win the comparison.
+- [Alternator](https://pred.gg/items/alternator) increases alternate ability damage by 15%. For Wraith, that applies to Knock, Knock! with either damage type. Physical penetration helps the physical shot. Mystic Marksman converts the shot to magical damage. Peekaboo!’s mark remains a separate effect. The [item ranking](../item-fit.js) estimates the extra damage per cooldown and skips non-damaging skills.
+- The item set count ignores purchase order. The build count includes variations in the crest, Eternal, blessings and augment. A single build can contain several pairs. Its record cannot tell you how many wins one pair caused.
+
+### Community comparisons
+
+The [patch 1.19 snapshot](../community-cores.js) comes from Pred.gg’s default hero pages, including [Kira](https://pred.gg/heroes/kira) and [Wraith](https://pred.gg/heroes/wraith). It covers 57 heroes. The [importer](../scripts/build-cores.mjs) selects the most played three-item core displayed for each hero. It also keeps the highest win rate among displayed cores with at least 50 matches if it beats the most played core. The sample threshold limits small-sample outliers. The site’s visible filters and form values disagree, so we make no claim about role or queue.
+
+The planner keeps compatible purchases and fills open slots around those three items. The displayed Pred.gg rate belongs to the three-item core. The simulated wins belong to our completed build. Community figures never increase a build’s score. A popular build and an unusual combination have to win the same fights.
+
+At patch review, run `node scripts/build-cores.mjs` to refresh the snapshot or pass a folder of saved public hero pages named by hero ID with a `.html` extension. The importer checks the patch family against [the archive](../data/archive.json) and writes only after the entire roster parses. Run `node --test test/community-cores.test.js` to check the data. Browsers load the bundled snapshot without sending match details to Pred.gg.
 
 ### How the planner decides
 
 Every build faces the same opposing lineups and seeds in each round. The planner fills missing gear and draft choices for other heroes. [Unknown heroes](../fight-profile.js) are sampled for each pair of trials. Reversing which team gets the first random draws reduces side bias.
 
-1. Test each candidate in four opening trials per matchup. Use the strongest distinct item sets for another round of combinations. For an explicit profile with a positive starting estimate, finalists must retain at least 80% of that estimate. This is a planning preference, separate from the fight score.
-2. Repeat the original build and up to three challengers in 16 fresh trials per matchup. Reserve space for a new item pair if an eligible build introduces one. Rank by 5v5 wins, then draws.
+1. Test each candidate in four opening trials per matchup. Use the strongest distinct item sets for another round of combinations. For an explicit profile with a positive starting estimate, a recommendation must retain at least 80% of that estimate. Builds below this threshold can still appear in the comparison.
+2. Run 16 fresh trials per matchup for the starting build, up to three leading challengers, a changed item set when available, a representative for each tested pair, compatible community builds and any six-item reference. Identical builds share a result. Rank by 5v5 wins, then draws.
 3. On a tie, weight the 5v5 score three times as much as the selected fight. A change must improve that average by more than one point and improve a majority of trial pairs without reducing the 5v5 score. If the selected hero is outside the chosen fight, use an automatic duel.
 
-The [fight score](../fight.js) gives half its weight to the result and the rest to surviving heroes and remaining health. A complete tie scores 50 out of 100. Scores and win counts describe these simulations. They are not calibrated match win probabilities.
+The [fight score](../fight.js) gives half its weight to the result and the rest to surviving heroes and remaining health. A complete tie scores 50 out of 100. Leads at the time limit count as wins. These results describe a small sample of team fights. They cannot establish a full-match win probability or the best possible build.
 
 The search covers a limited set of combinations. Missing gear, [partial effects](../data/combat.md) and player decisions can change the outcome. The same inputs and software version use fixed seeds. Run the [regression tests](../test/build-search.test.js) with `node --test test/build-search.test.js test/build-synergies.test.js test/ability-on-hit.test.js`.

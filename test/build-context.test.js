@@ -216,37 +216,76 @@ test('preview distinguishes recorded gear, cost of open slots, simulation scores
   const outstanding = plan.player.items.slice(1).reduce((sum, id) => sum + db.items.get(id).cost, 0)
   assert.ok(preview.includes(`${outstanding.toLocaleString('en')} gold`))
   assert.match(preview, /Stat changes/)
-  assert.match(preview, /Simulate builds/)
+  assert.match(preview, /Quick plan/)
+  assert.match(preview, /No simulation yet/)
+  assert.match(preview, /Find best build/)
   for (const scope of ['draft', 'items', 'all']) assert.ok(preview.includes(`data-apply="${scope}"`))
   const planned = fillBuild(db, m.players[0], proposal())
   assert.match(planButton(db, planned), /Review plan/)
   assert.match(planButton(db, m.players[0]), /Plan build/)
   assert.equal(planButton(db, player()), '')
+  assert.match(previewPlan(db, context, plan, planned), /Current plan/)
+  const recordedGear = structuredClone(context)
+  recordedGear.match.players[0].items = proposal().items
+  const fixed = previewPlan(db, recordedGear, plan, recordedGear.match.players[0])
+  assert.match(fixed, /Six items fixed/)
+  assert.match(fixed, /only open draft and crest choices/)
+  assert.equal(fixed.match(/Compare from scratch/g).length, 1)
+  assert.ok(fixed.indexOf('Compare from scratch') < fixed.indexOf('class="plan-items"'))
+  const before = { team: 45, focus: 55, wins: 5, draws: 1 }
+  const after = { team: 51, focus: 60, wins: 7, draws: 0 }
+  const quick = {
+    ...before,
+    initial: true,
+    eligible: true,
+    player: { ...proposal(), items: proposal().items.with(1, 'mutilator'), crest: 'pacifier' },
+    reasons: {},
+    synergies: [],
+    pairs: [],
+  }
+  const best = {
+    ...after,
+    recommended: true,
+    eligible: true,
+    player: plan.player,
+    reasons: plan.reasons,
+    synergies: ['Cool down <skills>'],
+    pairs: [],
+  }
+  const other = {
+    ...before,
+    eligible: false,
+    wins: 9,
+    draws: 0,
+    player: { ...proposal(), items: proposal().items.with(1, 'ashbringer').with(2, 'imperator') },
+    community: {
+      items: ['solaris', 'ashbringer', 'imperator'],
+      popular: true,
+      highest: true,
+      matches: 686,
+      winRate: 54.4,
+      patch: '1.19',
+      url: 'https://pred.gg/heroes/wraith',
+    },
+    reasons: { 1: 'Alternative <reason>' },
+    synergies: ['Works together'],
+    pairs: [{ items: ['solaris', 'ashbringer'], reason: 'Extra <hits>' }],
+  }
   plan.search = {
     tested: 8,
     itemSets: 5,
     goalFloor: 0.8,
     trials: 12,
-    before: { team: 45, focus: 55, wins: 5, draws: 1 },
-    after: { team: 51, focus: 60, wins: 7, draws: 0 },
-    pairTests: [
-      {
-        items: ['solaris', 'ashbringer'],
-        reason: 'Extra <hits>',
-        wins: 3,
-        draws: 1,
-        trials: 4,
-        selected: false,
-      },
-    ],
+    before,
+    after,
+    comparisons: [best, quick, other],
     focusSeats: [0, 5],
     sampled: 9,
     filled: 9,
     changed: true,
-    original: { ...proposal(), items: proposal().items.with(1, 'mutilator'), crest: 'pacifier' },
+    original: quick.player,
   }
   plan.goal = 'overpower'
-  plan.synergies = ['Cool down <skills>']
   const reviewed = previewPlan(db, context, plan, planned)
   assert.match(reviewed, /Build profile/)
   assert.match(reviewed, /value="overpower"/)
@@ -255,13 +294,15 @@ test('preview distinguishes recorded gear, cost of open slots, simulation scores
   assert.match(reviewed, /5v5 draws/)
   assert.match(reviewed, /5 item sets tested/)
   assert.match(reviewed, /80%/)
-  assert.doesNotMatch(reviewed, /Same items/)
-  plan.search.original.items = plan.player.items.slice()
-  assert.match(previewPlan(db, context, plan, planned), /Same items. The crest changed/)
+  assert.match(reviewed, /Compare builds · 3/)
+  assert.match(reviewed, /Compare builds · 3 .*Pred.gg core/)
+  assert.doesNotMatch(reviewed, /recorded matches/)
+  assert.match(reviewed, /Swap #2 · Change crest/)
   assert.match(reviewed, /Solaris \+ Ashbringer/)
-  assert.match(reviewed, /3\/4 wins/)
-  assert.match(reviewed, /Extra &lt;hits&gt;/)
-  assert.match(reviewed, /Revised build/)
+  assert.match(reviewed, /9\/12 wins/)
+  assert.match(reviewed, /A build with 9\/12 wins fell below the Overpower enemy target/)
+  assert.match(reviewed, /Below profile target/)
+  assert.match(reviewed, /Recommended build/)
   assert.match(reviewed, /Was Mutilator/)
   assert.match(reviewed, /Was Pacifier/)
   assert.doesNotMatch(reviewed, /Was Stonewall/)
@@ -269,8 +310,42 @@ test('preview distinguishes recorded gear, cost of open slots, simulation scores
   assert.match(reviewed, /data-apply="record"/)
   assert.match(reviewed, /data-apply="clear"/)
   assert.match(reviewed, /Evolve toward/)
-  assert.doesNotMatch(reviewed, /Simulate builds/)
-  const fresh = previewPlan(db, context, plan, planned, true)
+  assert.doesNotMatch(reviewed, /Find best build|Back to best/)
+  const alternative = previewPlan(db, context, plan, planned, false, plan.goal, other)
+  assert.match(alternative, /Most played · Highest win rate among the cores shown/)
+  assert.match(alternative, /Preview · Build 3/)
+  assert.match(alternative, /Back to best/)
+  assert.match(alternative, /Alternative &lt;reason&gt;/)
+  assert.match(alternative, /Extra &lt;hits&gt;/)
+  assert.match(alternative, /5\/12 → 7\/12/)
+  assert.match(alternative, /2 · Ashbringer/)
+  assert.match(
+    alternative,
+    /Solaris \+ Ashbringer \+ Imperator had a 54\.4% win rate in 686 recorded matches/,
+  )
+  assert.match(alternative, /1\.19 · default hero builds/)
+  assert.match(alternative, /href="https:\/\/pred\.gg\/heroes\/wraith"/)
+  assert.match(alternative, /Update plan/)
+  assert.doesNotMatch(alternative, /Cool down &lt;skills&gt;|data-apply="record"/)
+  other.reference = true
+  const fresh = previewPlan(db, context, plan, planned, true, plan.goal, other)
   assert.match(fresh, /Preview only/)
+  assert.match(fresh, /Preview · Current gear/)
   assert.doesNotMatch(fresh, /data-apply=/)
+  quick.player = { ...proposal(), crest: 'pacifier' }
+  assert.match(previewPlan(db, context, plan, planned), /<strong role="status">Change crest</)
+  quick.player = { ...proposal(), augment: '' }
+  assert.match(previewPlan(db, context, plan, planned), /<strong role="status">Change draft</)
+  plan.search.comparisons = [{ ...best, initial: true }]
+  plan.search.changed = false
+  plan.search.before = after
+  const unchanged = previewPlan(db, context, plan, planned)
+  assert.match(unchanged, /No better build found/)
+  assert.doesNotMatch(unchanged, /Compare builds|Back to best|data-preview=/)
+  plan.search.comparisons.push(other)
+  assert.match(previewPlan(db, context, plan, planned), /No better build met the profile target/)
+  plan.search.comparisons[0] = { ...other, initial: true, recommended: true, eligible: true }
+  const current = previewPlan(db, context, plan, planned, true)
+  assert.match(current, /Recommended build · Current gear.*Pred.gg core/)
+  assert.match(current, /Back to current build/)
 })

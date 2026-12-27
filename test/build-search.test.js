@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { planBuild } from '../build-plan.js'
-import { buildChallenges, searchBuild } from '../build-search.js'
+import { buildChallenges, communityPlans, searchBuild } from '../build-search.js'
 import { extendPairs, pairOptions } from '../build-combinations.js'
 import { goalLabels, itemGoal } from '../item-goals.js'
 import { isCandidate } from '../advice.js'
@@ -45,8 +45,19 @@ test('the search compares legal builds in matched fights without overwriting pur
     assert.ok(result.reasons[slot])
   }
   assert.ok(s.itemSets > 8 && s.itemSets <= s.tested)
-  assert.ok(s.tested > 18 && s.tested <= 39)
+  assert.ok(s.tested > 18 && s.tested <= 41)
   assert.equal(s.trials, 16)
+  assert.equal(s.comparisons.filter((r) => r.recommended).length, 1)
+  assert.deepEqual(s.comparisons.find((r) => r.recommended).player, p)
+  assert.deepEqual(s.comparisons.find((r) => r.initial).player, plan.player)
+  assert.ok(s.comparisons.some((r) => r.player.items.some((id) => !plan.player.items.includes(id))))
+  for (const row of s.comparisons) {
+    assert.equal(row.player.items[2], 'sky-splitter')
+    assert.equal(row.player.minors[0], 'bulk')
+    assert.equal(row.player.crest, 'marksman-crest')
+    assert.ok(row.wins + row.draws <= s.trials)
+    if (row.eligible) assert.ok(row.wins <= s.after.wins)
+  }
   assert.ok(s.after.wins >= s.before.wins)
   for (const stage of [s.before, s.after]) {
     assert.ok(stage.wins + stage.draws <= s.trials)
@@ -78,7 +89,8 @@ test('custom fights and both scores use the edited side, even if everyone alread
   assert.deepEqual(enemy.search.focusSeats, m.fight.group.seats)
   assert.deepEqual(enemy.player, m.players[6])
   assert.equal(enemy.search.itemSets, 1)
-  assert.deepEqual(enemy.search.pairTests, [])
+  assert.equal(enemy.search.comparisons.length, 1)
+  assert.deepEqual(enemy.search.comparisons[0].pairs, [])
   assert.equal(
     enemy.search.before.wins + ally.search.before.wins + ally.search.before.draws,
     enemy.search.trials,
@@ -179,16 +191,61 @@ test('profiles can produce distinct plans, preserve purchases and keep the selec
   const plan = plans.find((p) => p.goal === 'overpower')
   const result = searchBuild(db, m, 0, plan)
   const { search, player: best } = result
-  const pair = search.pairTests.find(
-    (row) => row.items.includes('ashbringer') && row.items.includes('solaris'),
-  )
+  const pairs = search.comparisons.flatMap((row) => row.pairs)
+  const pair = pairs.find((row) => row.items.includes('ashbringer') && row.items.includes('solaris'))
   assert.match(pair.reason, /Mercy/)
-  assert.equal(pair.selected, best.items.includes('solaris'))
-  assert.ok(pair.wins + pair.draws <= pair.trials)
+  const core = search.comparisons.find((row) => row.community)
+  assert.deepEqual(core.community.items, ['solaris', 'ashbringer', 'imperator'])
+  assert.equal(core.community.url, 'https://pred.gg/heroes/kira')
+  for (const id of core.community.items) assert.ok(core.player.items.includes(id))
+  assert.equal(core.player.items[3], 'ashbringer')
+  assert.ok(core.wins + core.draws <= search.trials)
+  for (const { items } of pairOptions(db, p, plan, undefined, m, 0).pairs)
+    assert.ok(
+      search.comparisons.some((row) => items.every((id) => row.player.items.includes(id))),
+      items.join(' + '),
+    )
   assert.equal(best.items[3], 'ashbringer')
   assert.equal(search.goalFloor, 0.8)
   const meter = itemGoal(db, { ...m, fight: { ...m.fight, peak: true } }, 0, 'overpower')
   assert.ok(meter.value(best) >= meter.value(plan.player) * search.goalFloor)
   assert.ok(search.after.wins >= search.before.wins)
   assert.deepEqual(m, original)
+})
+
+test('a community core never replaces a recorded item or forces a conflicting purchase', () => {
+  const match = newMatch()
+  const p = player('kira')
+  match.players[0] = p
+  const run = () => communityPlans(db, match, 0, planBuild(db, match, 0, 'fit'))
+  p.hero = 'rampage'
+  p.items[0] = 'cursed-ring'
+  assert.deepEqual(run(), [])
+  p.hero = 'kira'
+  p.items = ['demolisher', 'sky-splitter', 'terminus', 'equinox', '', '']
+  assert.deepEqual(run(), [])
+  p.items[2] = 'solaris'
+  const [core] = run()
+  assert.deepEqual(core.player.items.slice(0, 4), p.items.slice(0, 4))
+  assert.deepEqual(core.player.items.slice(4), ['ashbringer', 'imperator'])
+})
+
+test('from scratch gives the entered six items the same fresh fights, even on an empty roster', () => {
+  const m = newMatch()
+  m.players[0] = player('kira')
+  m.fight.seconds = 5
+  const plan = planBuild(db, m, 0, 'fit')
+  const original = {
+    ...player('kira'),
+    items: ['solaris', 'ashbringer', 'imperator', 'demolisher', 'terminus', 'mesmer'],
+  }
+  const before = structuredClone([m, original])
+  const { search } = searchBuild(db, m, 0, plan, undefined, original)
+  const ref = search.comparisons.find((row) => row.reference)
+  assert.deepEqual(ref.player.items, original.items)
+  assert.equal(progress(db, ref.player), 4)
+  assert.equal(search.sampled, 9)
+  assert.equal(search.comparisons.filter((row) => row.reference).length, 1)
+  assert.ok(ref.wins + ref.draws <= search.trials)
+  assert.deepEqual([m, original], before)
 })

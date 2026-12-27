@@ -97,3 +97,7 @@ dialog:has(> .controls-sheet) .dialog-head { padding-block:clamp(.15rem,4dvh - .
   margin-inline-end:.34rem;
 }
 .metric kbd { float:left }
+.ps-face { width:1.24em; height:1.24em; vertical-align:middle; flex:none }
+[data-ps-keys]:not([hidden]) { display:flex; flex-wrap:wrap; gap:.3em .85em; margin-bottom:.4em }
+[data-ps-keys] span { display:inline-flex; gap:.28em; align-items:center }
+[data-ps-keys] svg { color:var(--gold) }

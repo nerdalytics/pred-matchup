@@ -509,7 +509,7 @@ test('default controls match Greystone’s skills and keep the selected layout o
     const controls=await panel.locator(rows).evaluateAll(nodes=>Object.fromEntries(nodes.map(el=>{
       const slot=el.dataset.ability||el.dataset.controlRow
       const key=el.querySelector('kbd')
-      return [slot,{text:el.textContent,binding:key?.dataset.binding,key:key?.textContent??null,shown:!!key?.offsetWidth}]
+      return [slot,{text:el.textContent,binding:key?.dataset.binding,key:key?.querySelector('svg')?.getAttribute('aria-label')??key?.textContent??null,shown:!!key?.offsetWidth}]
     })))
     for (const [slot,row] of Object.entries(expected)) {
       if (panel===kit && slot==='blink') continue
@@ -519,6 +519,10 @@ test('default controls match Greystone’s skills and keep the selected layout o
         assert.equal(controls[slot].binding,slot)
         assert.ok(controls[slot].shown,slot)
       }
+    }
+    if(panel===sheet){
+      const buttons=await panel.locator('.ps-face:visible').evaluateAll(nodes=>nodes.map(el=>el.getAttribute('aria-label')))
+      assert.deepEqual(buttons,layout==='ps'?['Triangle','Square','Circle','Cross']:[])
     }
     assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth))
   }
@@ -536,6 +540,9 @@ test('default controls match Greystone’s skills and keep the selected layout o
   }
   await page.setViewportSize({width:353,height:768})
   await check(sheet,'pc')
+  await sheet.locator('[data-layout=ps]').tap()
+  await check(sheet,'ps')
+  await sheet.locator('[data-layout=pc]').tap()
   await page.locator('#dialog [data-do=close]').tap()
   await check(kit,'pc')
   await kit.locator('[data-layout=xbox]').tap()
@@ -1840,10 +1847,11 @@ test('selected hero plans stay separate from confirmed gear and other players',a
   assert.equal(await page.locator('.plan-choice').count(),5)
   assert.match(await page.locator('.plan-item').nth(1).innerText(),/Stonewall\s*Recorded/)
   await check('expanded')
+  assert.match(await overview.innerText(),/Quick plan.*No simulation yet/)
   const profile=role('Build profile')
   assert.equal(await profile.getAttribute('value'),'fit')
   const before=await page.locator('.plan-item b').allTextContents()
-  await role('Simulate builds').tap()
+  await role('Find best build').tap()
   await profile.tap()
   const choices=page.locator('dialog.choice-sheet[open]')
   assert.deepEqual(await choices.locator('[data-option]').allTextContents(),
@@ -1856,15 +1864,31 @@ test('selected hero plans stay separate from confirmed gear and other players',a
   assert.equal(await page.locator('.plan-scores, [data-plan-progress] progress').count(),0)
   assert.match(await page.locator('.plan-item').nth(1).innerText(),/Stonewall\s*Recorded/)
   await check('overpower')
-  await role('Simulate builds').tap()
+  await role('Find best build').tap()
   await page.locator('.plan-scores').waitFor({timeout:60000})
   await check('scored')
-  assert.match(await page.locator('.plan-scores').innerText(),/5v5 score/)
-  assert.match(await page.locator('.plan-wins b').innerText(),/^\d+\/\d+ → \d+\/\d+$/)
-  await page.locator('.plan-combos summary').tap()
-  assert.match(await page.locator('.plan-combos article').first().innerText(),/\d+\/\d+ wins/)
-  await check('combos')
+  assert.match(await page.locator('.plan-showing').innerText(),/Recommended build/)
+  const outcome=await page.locator('.plan-wins b').innerText()
+  assert.match(outcome,/^\d+\/\d+ → \d+\/\d+$/)
+  const best=await page.locator('.plan-item b').allTextContents()
+  const compare=page.locator('.plan-compare summary')
+  await compare.tap()
+  const alternative=page.locator('[data-preview][aria-pressed=false]').first()
+  assert.equal(await page.locator('[data-preview][aria-pressed=true]').count(),1)
+  assert.match(await alternative.innerText(),/\d+\/\d+ wins/)
+  const id=await alternative.getAttribute('data-preview')
+  const altItems=await alternative.getAttribute('aria-description')
+  await check('comparisons')
+  await alternative.tap()
+  assert.match(await page.locator('.plan-showing').innerText(),/Preview/)
+  assert.equal(await page.locator('.plan-wins b').innerText(),outcome)
+  assert.equal((await page.locator('.plan-item > div > b').allTextContents()).map(s=>s.split(' · ')[1]).join(', '),altItems)
   assert.match(await page.locator('.plan-item').nth(1).innerText(),/Stonewall\s*Recorded/)
+  await check('preview')
+  await role('Back to best').tap()
+  assert.deepEqual(await page.locator('.plan-item b').allTextContents(),best)
+  await compare.tap()
+  await page.locator(`[data-preview="${id}"]`).tap()
   const preview=await page.locator('.plan-item b').allTextContents()
   await role('Fill gaps').tap()
   await page.locator('.equipment [data-planned]').first().waitFor()

@@ -7,7 +7,7 @@ import {
 } from './fight-blessings.js'
 import { xyrisFactor } from './kills.js'
 import { basicHit, drainRatio, hitValue, hitsPerCast, profileFor } from './fight-profile.js'
-import { basicItemBonus, repeatableHits } from './fight-items.js'
+import { basicItemBonus, repeatableHits, solarDamage, solarCooldown, ashRefund } from './fight-items.js'
 import { itemArmor, itemHealing, itemImpact } from './item-stats-combat.js'
 import { thresholdShield } from './item-events.js'
 import { scoreboardMatch } from './lanes.js'
@@ -107,7 +107,12 @@ function rotation(source, target, seconds, targetHp, recovery = false) {
     if (slot === 'ultimate' && has('overseer')) drain += 0.25
     healing += amount * drain
   }
-  let casts = 0
+  // Estimate continuous basic attacks between casts. Each Ashbringer hit
+  // removes a fraction of *remaining* time, not of the original cooldown.
+  // With k refunds per second (weighted by size), dR/dt = -1 - kR.
+  const refunds = has('ashbringer') ? ashRefund(chance) * (stats.attackRate ?? 0) : 0
+  let casts = 0,
+    mercyHits = 0
   for (const spell of a.spells) {
     const { slot, cooldown } = spell
     // Do not count two mutually exclusive forms of the same skill.
@@ -122,9 +127,18 @@ function rotation(source, target, seconds, targetHp, recovery = false) {
       }
     }
     if (!best) continue
-    const count = cooldown >= 1 ? Math.max(1, seconds / cooldown) : 1
+    const mercy = p.hero === 'kira' && slot === 'alternative'
+    const initial = mercy && refunds ? cooldown * (1 - ashRefund(chance)) : cooldown
+    const interval = refunds && slot !== 'ultimate' ? Math.log1p(refunds * initial) / refunds : cooldown
+    const count = cooldown >= 1 ? Math.max(1, seconds / interval) : 1
+    if (mercy) mercyHits += count
     casts += count
-    const crit = override ? 1 + chance * (has('imperator') ? 0.45 : 0.15) : 1
+    const bullet = mercy || (p.hero === 'kira' && slot === 'ultimate')
+    const crit = bullet
+      ? 1 + chance * (has('imperator') ? 0.8 : 0.5)
+      : override
+        ? 1 + chance * (has('imperator') ? 0.45 : 0.15)
+        : 1
     hit(best * crit, kind, slot, count)
     hit(a.extra, 'magical', 'effect', count)
     if (has('mutilator')) hit(b.max * 0.035 * a.itemFactor, 'physical', 'effect', count)
@@ -151,6 +165,13 @@ function rotation(source, target, seconds, targetHp, recovery = false) {
   repeatableHits(a, b, 0, (amount, type = 'physical') => hit(amount * a.itemFactor, type, 'effect', shots))
   if (has('mutilator')) hit(b.max * 0.01 * a.itemFactor, 'physical', 'effect', shots)
   if (has('overlord')) hit(a.max * 0.01 * a.itemFactor, 'physical', 'effect', shots)
+  if (has('solaris')) {
+    // At most one charge per cast. Mercy can consume its own charge.
+    const charges = Math.min(casts, shots + mercyHits, Math.ceil(seconds / solarCooldown))
+    const before = damage
+    hit(solarDamage(a, chance) * a.itemFactor, 'physical', 'effect', charges)
+    healing += 0.5 * (damage - before)
+  }
   const pain = has('cursed-scroll') ? 20 + 0.02 * a.max : 0
   if (pain) hit(pain * a.itemFactor, 'physical', 'effect', shots)
   const strain = Math.min(Math.max(0, a.hp - a.max * 0.35), pain * shots)

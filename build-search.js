@@ -1,7 +1,8 @@
 import { effectiveArmor } from './targets.js'
 import { calculate } from './scaling.js'
 import { buildStats } from './stats.js'
-import { suggestItems } from './advice.js'
+import { cores, patch } from './community-cores.js'
+import { isCandidate, suggestItems } from './advice.js'
 import { extendPairs, interactions, pairOptions } from './build-combinations.js'
 import { itemGoal } from './item-goals.js'
 import { buildAlternatives, planBuild } from './build-plan.js'
@@ -192,10 +193,10 @@ function rotation(db, p, opponents, trade) {
   for (const target of opponents) {
     const slots = {}
     for (const row of rows) {
-      if (!['physical', 'magical', 'true'].includes(row.kind) || !(row.raw > 0)) continue
+      if (!['physical', 'magical', 'true'].includes(row.kind) || !(row.value > 0)) continue
       const armor = Math.max(0, effectiveArmor(p, build, row.kind, row.slot, target))
       const hits = row.slot === 'basic' ? (trade ? 4 : 1) * attackRate * crit : 1
-      slots[row.slot] = Math.max(slots[row.slot] ?? 0, (hits * row.raw * 100) / (100 + armor))
+      slots[row.slot] = Math.max(slots[row.slot] ?? 0, (hits * row.value * 100) / (100 + armor))
     }
     damage += Object.values(slots).reduce((a, b) => a + b, 0)
   }
@@ -240,7 +241,7 @@ export function buildChallenges(db, projected, seat, plan) {
 
 // Treat two purchase orders of the same completed build as one experiment.
 function signature({ player: p }) {
-  return JSON.stringify([p.crest, p.eternal, p.minors, p.augment, p.items.toSorted()])
+  return JSON.stringify([p.crest, p.eternal, p.minors, p.augment, p.items.toSorted(), p.conditions])
 }
 
 function rank(a, b) {
@@ -271,15 +272,57 @@ function goalValue(db, match, seat, goal) {
   }
 }
 
-function pairResults(pairs, rows, winner) {
-  return pairs.map(({ items, reason }) => {
-    const contains = (p) => items.every((id) => p.items.includes(id))
-    const { wins, draws } = rows.find((row) => contains(row.plan.player))
-    return { items, reason, wins, draws, trials: screening, selected: contains(winner.player) }
-  })
+// These are challengers, with no popularity or win-rate bonus. Fill the
+// unreported purchases with the selected profile, never a union of slot stats.
+export function communityPlans(db, match, seat, plan) {
+  const saved = match.players[seat]
+  const plans = []
+  const observed = cores[saved.hero] ?? []
+  for (const core of observed) {
+    const player = { ...plan.player, items: saved.items.slice() }
+    for (const id of core.items) {
+      if (player.items.includes(id)) continue
+      const slot = player.items.indexOf('')
+      if (slot < 0 || !isCandidate(db, player, db.items.get(id))) break
+      player.items[slot] = id
+    }
+    if (!core.items.every((id) => player.items.includes(id))) continue
+    const built = planBuild(db, replace(match, seat, player), seat, plan.goal)
+    if (built.player.items.every(Boolean))
+      plans.push({
+        ...plan,
+        player: built.player,
+        community: {
+          ...core,
+          patch,
+          url: `https://pred.gg/heroes/${saved.hero}`,
+          popular: core === observed[0],
+          highest: core === observed.at(-1) && core.matches >= 50,
+        },
+      })
+  }
+  return plans
 }
 
-export function searchBuild(db, input, seat, plan, onProgress = () => {}) {
+const contains = (row, pair) => pair.items.every((id) => row.plan.player.items.includes(id))
+
+// An interaction that lost the short screen still gets a full comparison.
+// One complete build can represent more than one pair.
+function shortlist(rows, initial, pairs, benchmarks, eligible) {
+  const contenders = rows.filter((row) => row !== initial && eligible(row))
+  const finalists = new Set([initial, ...contenders.slice(0, 3)])
+  const different = (row) => row.plan.player.items.some((id) => !initial.plan.player.items.includes(id))
+  const swap = contenders.find(different) ?? rows.find(different)
+  if (swap) finalists.add(swap)
+  for (const pair of pairs) {
+    const matches = rows.filter((row) => contains(row, pair))
+    finalists.add(matches.find(eligible) ?? matches[0])
+  }
+  for (const row of benchmarks) finalists.add(row)
+  return [...finalists]
+}
+
+export function searchBuild(db, input, seat, plan, onProgress = () => {}, reference) {
   const match = scoreboardMatch(db, { ...input, fight: { ...input.fight, peak: true } })
   const focus = focusGroup(match, seat)
   const saved = match.players[seat]
@@ -295,7 +338,7 @@ export function searchBuild(db, input, seat, plan, onProgress = () => {}) {
     const key = signature(candidate)
     if (!results.has(key)) results.set(key, compare(db, match, seat, focus, scouts, candidate))
   }
-  const { pairs, candidates } = pairOptions(db, saved, plan, value)
+  const { pairs, candidates } = pairOptions(db, saved, plan, value, projected, seat)
   const options = [
     plan,
     ...candidates,
@@ -330,48 +373,69 @@ export function searchBuild(db, input, seat, plan, onProgress = () => {}) {
     onProgress(55 + i * 5)
   }
 
+  // Compare entered gear from scratch without disturbing the current match.
+  // Never bring it into a search that must keep individual recorded picks.
+  const benchmarks = new Map()
+  for (const candidate of communityPlans(db, projected, seat, plan)) {
+    probe(candidate)
+    benchmarks.set(results.get(signature(candidate)), { community: candidate.community })
+  }
+  if (reference?.hero === saved.hero && reference.items.every(Boolean) && !saved.items.some(Boolean)) {
+    const current = planBuild(db, replace(match, seat, { ...reference, role: saved.role }), seat, plan.goal)
+    probe(current)
+    const row = results.get(signature(current))
+    benchmarks.set(row, { ...benchmarks.get(row), reference: true })
+  }
   const rows = ranked()
-  const contenders = rows.filter((row) => row.plan !== plan && eligible(row))
-  const finalists = contenders.slice(0, 3)
-  // Three draft tweaks on the same gear can otherwise crowd every actual
-  // item combination out of the fresh trials.
-  const introducesPair = ({ plan: candidate }) =>
-    pairs.some(
-      ({ items }) =>
-        items.some((id) => !plan.player.items.includes(id)) &&
-        items.every((id) => candidate.player.items.includes(id)),
-    )
-  if (!finalists.some(introducesPair)) {
-    const combo = contenders.find(introducesPair)
-    if (combo) finalists[2] = combo
-  }
+  const finalists = shortlist(rows, results.get(signature(plan)), pairs, benchmarks.keys(), eligible)
   const fresh = trials(97739, validation)
-  const baseline = compare(db, match, seat, focus, fresh, plan)
-  let winner = baseline
-  onProgress(78)
-  for (const [i, contestant] of finalists.entries()) {
-    const current = compare(db, match, seat, focus, fresh, contestant.plan)
-    if (rank(current, winner) < 0 && improves(current, baseline)) winner = current
-    onProgress(84 + 6 * i)
-  }
+  const compared = finalists.map((row, i) => {
+    const current = compare(db, match, seat, focus, fresh, row.plan)
+    onProgress(70 + Math.round((25 * (i + 1)) / finalists.length))
+    return { ...current, ...benchmarks.get(row), eligible: eligible(row) }
+  })
+  const baseline = compared[0]
+  compared.sort(rank)
+  const winner = compared.find((row) => row.eligible && improves(row, baseline)) ?? baseline
   const scores = ({ team, focus, wins, draws }) => ({ team, focus, wins, draws })
   const sampled = match.players.filter((p) => !p.hero).length
   const filled = match.players.filter(
     (p, i) =>
       i !== seat && (!p.crest || !p.eternal || !p.augment || p.minors.includes('') || p.items.includes('')),
   ).length
-  const reasons = winner === baseline ? plan.reasons : explain(db, match, seat, winner.plan)
-  const synergies = interactions(db, winner.plan.player)
+  const comparisons = compared.map((row) => {
+    const { player } = row.plan
+    const reasons = { ...row.plan.reasons }
+    if (row !== baseline) {
+      // Only the recommendation needs the expensive slot-by-slot analysis.
+      // Avoid stale explanations on previews that replaced a synergy partner.
+      if (row === winner) Object.assign(reasons, explain(db, match, seat, row.plan))
+      else for (const [i, id] of player.items.entries()) reasons[i] = db.items.get(id)?.hint
+    }
+    return {
+      player,
+      reasons,
+      synergies: interactions(db, player),
+      ...scores(row),
+      eligible: row.eligible,
+      initial: row === baseline,
+      recommended: row === winner,
+      reference: !!row.reference,
+      community: row.community,
+      pairs: pairs.filter((pair) => contains(row, pair)).map(({ items, reason }) => ({ items, reason })),
+    }
+  })
+  const recommended = comparisons.find((row) => row.recommended)
   onProgress(100)
   return {
     ...winner.plan,
-    reasons,
-    synergies,
+    reasons: recommended.reasons,
+    synergies: recommended.synergies,
     search: {
       tested: results.size,
       itemSets: new Set(rows.map(({ plan }) => plan.player.items.toSorted().join(','))).size,
       goalFloor: minimum > 0 ? goalFloor : undefined,
-      pairTests: pairResults(pairs, rows, winner.plan),
+      comparisons,
       trials: validation,
       changed: winner !== baseline,
       original: winner === baseline ? undefined : plan.player,

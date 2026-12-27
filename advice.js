@@ -1,6 +1,7 @@
 import {blocked, conflicts} from './match.js'
 import {scoreboardMatch} from './lanes.js'
 import {canProtectAlly, itemImpact} from './item-impact.js'
+import {alternateFit} from './item-fit.js'
 import {itemGoal} from './item-goals.js'
 import {killBonuses} from './kills.js'
 import {draftTurn} from './ranked.js'
@@ -189,6 +190,11 @@ function evaluateItems(db, team, slot = -1) {
     const answers = []
     function add(key, weight, reason, kind = 'Counter') {
       answers.push({key, weight:weight*relevance, reason, kind})
+    }
+    const alternate = alternateFit(db,me,entry.id)
+    if (alternate) {
+      const weight = me.role === 'Support' ? 0.6 : hero.tags.includes('poke') ? 2 : 1
+      add('alternative', weight*alternate.priority, alternate.reason, 'Synergy')
     }
     for (const [threat, response, weight, action] of reactions) {
       if (!has(response)) continue

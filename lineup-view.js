@@ -1,5 +1,6 @@
 import { canDirectAid } from './combat-effects.js'
 import { choiceButton } from './choices.js'
+import { scoreboardMatch } from './lanes.js'
 import { allied, canDelay, normalizeGroup, seats, styles } from './lineup.js'
 import { duelSeats, fightRanks } from './fight-profile.js'
 import { art, esc, selected } from './ui.js'
@@ -20,18 +21,24 @@ export function sidesOf(m) {
 }
 
 export function matchupNames(db, m) {
-  return sidesOf(m).map((side, i) =>
+  return sidesOf(scoreboardMatch(db, m)).map((side, i) =>
     side.length === 1 ? nameAt(db, m, side[0]) : i ? `${side.length} enemies` : `${side.length} allies`,
   )
+}
+
+function roleLabel(m, i) {
+  if (i === 0) return m.role
+  const player = m.players[i]
+  return player.suggestedLane ? `${player.role} ?` : player.role
 }
 
 function face(db, m, group, i) {
   const hero = db.heroes.get(m.players[i].hero)
   const name = nameAt(db, m, i)
-  const role = i === 0 ? m.role : m.players[i].role
+  const role = roleLabel(m, i)
   const on = group.seats.includes(i)
   const at = on && group.plans[i]?.at
-  const caption = at ? `+${at}s` : hero ? role || 'Role open' : role || 'Sample'
+  const caption = at ? `${role ? `${role} · ` : ''}+${at}s` : role || (hero ? 'Role open' : 'Sample')
   const assist = canDirectAid(m.players[i])
   const automatic = m.players[i].augment === 'court-of-roses'
   const plan = group.plans[i]
@@ -53,7 +60,7 @@ function planPanel(db, m, group) {
   const allies = chosen.filter((i) => i !== edit && allied(i, edit))
   const aid = allies.includes(plan.aid) ? plan.aid : 'auto'
   const target = others.includes(plan.target) ? plan.target : 'auto'
-  const follows = edit === 0 ? m.role : m.players[edit].role
+  const follows = roleLabel(m, edit)
   const style = plan.style ?? 'auto'
   const wait = canDelay(group, edit)
   return `<details class="rules plans">
@@ -76,10 +83,12 @@ export function lineupSize(m) {
   return `${ours.length} vs ${theirs.length}`
 }
 
-export function boardContents(db, m) {
+export function boardContents(db, input) {
+  const m = scoreboardMatch(db, input)
   const group = groupOf(m)
+  const order = m.laneOrder ?? seats
   const stack = (start) =>
-    `<div class="fighter-stack">${seats
+    `<div class="fighter-stack">${order
       .slice(start, start + 5)
       .map((i) => face(db, m, group, i))
       .join('')}</div>`
@@ -115,13 +124,13 @@ export function lineup(db, m) {
 
 // All three lanes share the five scoreboard rows. The narrow outer lanes
 // keep heal and shield arrows clear of opposing attacks, even on a phone.
-function arrow(from, to, preferred) {
+function arrow(from, to, preferred, order) {
   const aid = allied(from, to)
   const side = from < 5 ? 1 : -1
   const x = aid ? (side === 1 ? 30 : 0) : side === 1 ? 0 : 100
   const end = aid ? x : 100 - x
-  const row = (i) => (i % 5) * 100 + 50
-  const offset = aid ? Math.sign(to - from) * (preferred ? -12 : 12) : -side * (preferred ? 24 : 8)
+  const row = (i) => (order.indexOf(i) % 5) * 100 + 50
+  const offset = aid ? Math.sign(row(to) - row(from)) * (preferred ? -12 : 12) : -side * (preferred ? 24 : 8)
   const a = row(from) + offset
   const b = row(to) + offset
   const bend = a === b ? -side * 11 : 0
@@ -138,12 +147,12 @@ function arrow(from, to, preferred) {
   </g>`
 }
 
-function lanes(fighters, preferred) {
+function lanes(fighters, preferred, order = seats) {
   const content = { cross: '', left: '', right: '' }
   for (const { seat, target, aid } of fighters) {
-    if (target >= 0) content.cross += arrow(seat, target, preferred)
+    if (target >= 0) content.cross += arrow(seat, target, preferred, order)
     for (const recipient of aid)
-      content[seat < 5 ? 'left' : 'right'] += arrow(seat, recipient.seat, preferred)
+      content[seat < 5 ? 'left' : 'right'] += arrow(seat, recipient.seat, preferred, order)
   }
   return Object.entries(content)
     .map(([lane, lines]) =>
@@ -163,11 +172,12 @@ function preferredLines(m, group) {
       return { seat, target, aid }
     }),
     true,
+    m.laneOrder,
   )
 }
 
-export function targetLines(fighters) {
-  return fighters ? lanes(fighters, false) : ''
+export function targetLines(fighters, order) {
+  return fighters ? lanes(fighters, false, order) : ''
 }
 
 const frequency = (rate) => {

@@ -1,4 +1,5 @@
 import {scoreboard} from './scoreboard.js'
+import {scoreboardMatch} from './lanes.js'
 import {crestResults,crestSearch} from './crests.js'
 import {draftCounters, heroPicks, rankedSuggestions} from './counter-picks.js'
 import {faction} from './ranked.js'
@@ -75,13 +76,15 @@ function equipment(db, m, recent) {
   const n = m.active
   const p = m.players[n]
   const hero = db.heroes.get(p.hero)
+  const automatic = p.suggestedLane ? `Auto · ${p.role}` : hero ? 'Auto' : 'Unknown'
+  const selectedRole = n===0 ? m.role : p.suggestedLane ? '' : p.role
   return `<section class="equipment ${n < 5 ? 'allies' : 'enemy'}">
     <div class="row">
       <h2>${esc(hero ? `${hero.name} · ${who(n)}` : who(n))}</h2>
       ${control(hero ? 'Change hero' : 'Add hero', 'editHero')}
     </div>
     <div class="role-control"><span>Scoreboard role</span>
-      ${choiceButton('Scoreboard role','data-score-role',n===0?names(roles):{'':'Unknown',...names(roles)},n===0?m.role:p.role)}
+      ${choiceButton('Scoreboard role','data-score-role',n===0?names(roles):{'':automatic,...names(roles)},selectedRole)}
     </div>
     ${inventory(db, p)}
     ${loadout(db,p,n)}
@@ -126,18 +129,19 @@ function itemPicks(db, m) {
 export function render(db, m, recent) {
   if (m.view === 'Heroes') return profile(db, m, recent)
   const draft = m.view === 'Draft'
+  const board = scoreboardMatch(db,m)
   const ranked = draft && m.mode === 'Ranked'
   const mine = db.heroes.get(m.players[0].hero)
   return (draft ? `<section class="roles" aria-label="Your role"><h2>Your role</h2>
       <div class="role-options">${roles.map(role => roleButton(role, m.role)).join('')}</div></section>` : '') +
     (ranked ? rankedOrder(m) : '') +
-    (draft ? `<div class="teams ${ranked ? 'ranked' : ''}">${team(db, m, 0)}${ranked?'':'<span class="vs" aria-hidden="true">VS</span>'}${team(db, m, 1)}</div>` : scoreboard(db,m)) +
-    (ranked ? '' : fightPanel(db,m)) +
+    (draft ? `<div class="teams ${ranked ? 'ranked' : ''}">${team(db, m, 0)}${ranked?'':'<span class="vs" aria-hidden="true">VS</span>'}${team(db, m, 1)}</div>` : scoreboard(db,board)) +
+    (ranked ? '' : fightPanel(db,board)) +
     (draft ? draftCounters(db,m) : '') +
-    (draft ? loadout(db,m.players[m.draftSeat],m.draftSeat,true) : equipment(db, m, recent)) +
-    (ranked ? fightPanel(db,m) : '') +
+    (draft ? loadout(db,m.players[m.draftSeat],m.draftSeat,true) : equipment(db, board, recent)) +
+    (ranked ? fightPanel(db,board) : '') +
     (draft && !ranked && !mine ? heroPicks(db, m) : '') +
-    (!draft || mine || m.players.some(p => p.hero || p.crest || p.eternal || p.items.some(Boolean)) ? itemPicks(db, m) : '')
+    (!draft || mine || m.players.some(p => p.hero || p.crest || p.eternal || p.items.some(Boolean)) ? itemPicks(db, board) : '')
 }
 
 export function dialogHead(text) {
@@ -224,8 +228,9 @@ export function picker(db, m, target) {
     </div></div><div id="options" class="${isHero ? 'tiles' : 'list'}"></div>`
 }
 
-export function results(db, m, target, query, filter, shop = {}) {
+export function results(db, match, target, query, filter, shop = {}) {
   const {type, seat, slot} = target
+  const m = type==='item' ? scoreboardMatch(db, match) : match
   const hero = type === 'hero' || type === 'ban' || type === 'browse'
   const entries = hero ? db.heroes : type === 'eternal' ? db.eternals : db.items
   const terms = query.toLowerCase().split(/\s+/).map(searchText).filter(Boolean)

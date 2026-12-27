@@ -1546,3 +1546,76 @@ test('the source gaps link opens the filtered catalogue without starting a match
   assert.equal(await page.locator('[data-view="Draft"]').getAttribute('aria-pressed'),'true')
   assert.deepEqual(errors,[])
 })
+
+test('Bayle’s scoreboard lane follows him into the editor and fight, including both ends of each arrow',async t=>{
+  const {laneMatch}=await import('./lane-match.js')
+  const {encodeMatch}=await import('../share.js')
+  const m=laneMatch()
+  m.fight.expanded=true
+  m.fight.group={seats:m.players.map((_,i)=>i),edit:1,plans:{1:{target:5},4:{aid:1}}}
+  const browser=await driver.launch()
+  t.after(()=>browser.close())
+  const errors=[]
+  const page=await fixturePage(browser,errors,{hasTouch:true,isMobile:true,viewport:{width:390,height:844}})
+  await page.goto(`${base}?m=${await encodeMatch(m)}`)
+  const role=page.locator('[data-score-role]')
+  const person=id=>page.locator(`.lane-person[data-seat="${id}"]`)
+  const face=id=>person(id).locator('.lane-face')
+  const board=page.locator('.lineup-board')
+  const verify=async allies=>{
+    const order=[allies,[6,5,7,9,8]]
+    const lanes=['Offlane','Jungle','Midlane','Support','Carry']
+    await board.waitFor()
+    for(const [side,seats] of order.entries()){
+      const players=page.locator(`.lane-player[data-side="${side}"] .lane-person`)
+      assert.deepEqual(await players.evaluateAll(nodes=>nodes.map(el=>Number(el.dataset.seat))),seats)
+      const fighters=board.locator('.fighter-stack').nth(side).locator('[data-fighter]')
+      assert.deepEqual(await fighters.evaluateAll(nodes=>nodes.map(el=>Number(el.dataset.fighter))),seats)
+      const names=await fighters.allInnerTexts()
+      for(const [i,text] of names.entries()){
+        assert.ok(text.includes(lanes[i]),text)
+        assert.doesNotMatch(text,/Role open|Unknown/i)
+      }
+    }
+    // A correct seat ID on a path still allows its tip to point at the wrong row.
+    for(const [from,to,kind] of [[1,5,'from-ally'],[4,1,'aid']]){
+      const arrow=board.locator(`path.preferred.${kind}[data-from="${from}"][data-to="${to}"]`)
+      const anchored=await arrow.evaluate(path=>{
+        const within=(seat,distance)=>{
+          const card=document.querySelector(`[data-fighter="${seat}"]`).getBoundingClientRect()
+          const {y}=path.getPointAtLength(distance).matrixTransform(path.getScreenCTM())
+          return y>=card.top && y<=card.bottom
+        }
+        return within(path.dataset.from,0) && within(path.dataset.to,path.getTotalLength())
+      })
+      assert.ok(anchored,`Arrow ${from} → ${to} missed its fighters`)
+    }
+  }
+  assert.match(await role.innerText(),/Jungle/)
+  await verify([0,1,2,4,3])
+  await page.evaluate(()=>document.fonts.ready)
+  await page.locator('.scoreboard').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+  if(engine==='chromium'){
+    const swipe=await touchSwipe(page)
+    await swipe(await midpoint(face(4)),await midpoint(face(1)))
+  }else await face(4).dragTo(face(1))
+  await verify([0,4,2,1,3])
+  assert.equal(await role.getAttribute('value'),'Jungle')
+  await page.reload()
+  await verify([0,4,2,1,3])
+  assert.equal(await role.getAttribute('value'),'Jungle')
+  await person(1).tap()
+  assert.equal(await role.getAttribute('value'),'Support')
+  // The center label can confirm a suggestion without moving a teammate.
+  const carry=page.locator('.lane-label[data-lane="Carry"]')
+  await page.locator('.scoreboard').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+  assert.equal(await person(3).locator('.guessed').count(),1)
+  if(engine==='chromium'){
+    const swipe=await touchSwipe(page)
+    await swipe(await midpoint(face(3)),await midpoint(carry))
+  }else await face(3).dragTo(carry)
+  assert.equal(await role.getAttribute('value'),'Carry')
+  assert.equal(await person(3).locator('.guessed').count(),0)
+  assert.equal(await person(6).locator('.guessed').count(),1)
+  assert.deepEqual(errors,[])
+})

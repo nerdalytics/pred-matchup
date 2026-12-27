@@ -3,6 +3,7 @@ import { blessingPower } from './fight-blessings.js'
 import { buildStats } from './stats.js'
 import { calculate, cooldownTiming, specialEffects } from './scaling.js'
 import { roles } from './match.js'
+import { scoreboardMatch } from './lanes.js'
 
 // A predictable leveling policy for an unreported skill order, never written
 // back to the scoreboard. Entered ranks override the default rotation.
@@ -29,21 +30,28 @@ const leveling = [
 const rotation = ['primary', 'alternative', 'secondary', 'ultimate']
 const at = (values, n) => values[Math.min(values.length, n) - 1] ?? 0
 
-export function duelSeats(match) {
+export function duelSeats(input, db) {
+  const match = scoreboardMatch(db, input)
   const { ally, enemy } = match.fight
   const side = match.players
   const first = (start, role) =>
     side.findIndex(
       (p, i) => i >= start && i < start + 5 && p.hero && (!role || (i === 0 ? match.role : p.role) === role),
     )
-  const left =
-    ally >= 0 ? ally : match.active < 5 && side[match.active].hero ? match.active : Math.max(0, first(0))
+  const selected = side[match.active]?.hero ? match.active : -1
+  // In game either column can start a lane comparison. Explicit pairings
+  // and a Draft selection keep their original meaning.
+  if (match.laneOrder && ally < 0 && enemy < 0 && selected >= 5) {
+    const opposite = first(0, side[selected].role)
+    if (opposite >= 0) return [opposite, selected]
+  }
+  const left = ally >= 0 ? ally : selected >= 0 && selected < 5 ? selected : Math.max(0, first(0))
   const lane = left === 0 ? match.role : side[left].role
   const right =
     enemy >= 5
       ? enemy
-      : match.active >= 5 && side[match.active].hero
-        ? match.active
+      : selected >= 5
+        ? selected
         : Math.max(5, first(5, lane) >= 5 ? first(5, lane) : first(5))
   return [left, right]
 }
@@ -54,7 +62,8 @@ export function assumedLevel(match) {
 }
 
 // Assign unreported slots for this trial only. A recorded role always wins.
-export function sampleTeams(db, match, rng) {
+export function sampleTeams(db, input, rng) {
+  const match = scoreboardMatch(db, input)
   const taken = new Set([...match.bans, ...match.players.map((p) => p.hero)].filter(Boolean))
   const all = [...db.heroes.values()].filter((h) => !taken.has(h.id))
   const level = assumedLevel(match)

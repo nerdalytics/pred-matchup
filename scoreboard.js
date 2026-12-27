@@ -8,7 +8,7 @@ function participant(db, m, seat, lane) {
   const hero = db.heroes.get(p.hero)
   const name = hero?.name ?? who(seat)
   const role = seat ? p.role : m.role
-  const confirmed = lane === role
+  const confirmed = !p.suggestedLane && lane === role
   const items = p.items.map((id) => db.items.get(id))
   const count = items.filter(Boolean).length
   const label = [who(seat), hero?.name, `${count} item${count === 1 ? '' : 's'}`].filter(Boolean).join(' · ')
@@ -41,7 +41,10 @@ export function scoreboard(db, m) {
   const left = laneSeats(m, 0, db)
   const right = laneSeats(m, 1, db)
   const suggested = [left, right].some((team) =>
-    team.some((seat, i) => seat && m.players[seat].hero && m.players[seat].role !== lanes[i]),
+    team.some(
+      (seat, i) =>
+        seat && m.players[seat].hero && (m.players[seat].suggestedLane || m.players[seat].role !== lanes[i]),
+    ),
   )
   const heading = (side) => `<div class="lane-heading ${side ? 'enemy' : 'allies'}">
     <h2>${side ? 'Enemy' : 'Allies'}</h2>
@@ -57,5 +60,5 @@ export function scoreboard(db, m) {
       )
       .join('')}
   </section>
-  <div class="lane-help">Drag portraits to swap lanes. Tap an item row to add one item.${suggested ? ' <b>?</b> marks a suggestion. <button data-confirm-lanes>Confirm lanes</button>' : ''}</div>`
+  <div class="lane-help">Drag portraits to swap lanes. Tap an item row to add one item.${suggested ? ' Fights use suggested lanes (<b>?</b>) too. <button data-confirm-lanes>Confirm lanes</button>' : ''}</div>`
 }

@@ -47,7 +47,7 @@ export function bindPickDrag(root, swap, move) {
         : hit
     const target =
       dest &&
-      dest !== source &&
+      (dest !== source || (lane && hit.matches('.lane-label'))) &&
       dest.parentElement === row &&
       (!lane || dest.dataset.side === source.dataset.side)
         ? dest

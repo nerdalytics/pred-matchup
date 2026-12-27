@@ -1,5 +1,7 @@
 import { art, esc } from './ui.js'
 import { icon } from './icons.js'
+import { choiceButton } from './choices.js'
+import { goalLabels } from './item-goals.js'
 import { choices } from './loadout.js'
 import { buildKeys, draftKeys, itemKeys, pickValue } from './planned.js'
 import { buildStats, format, stats } from './stats.js'
@@ -25,18 +27,61 @@ const labels = {
   crest: 'Crest',
 }
 
-function scorePanel(db, match, seat, result) {
+function synergyPanel(reasons) {
+  if (!reasons?.length) return ''
+  const [lead, ...others] = reasons
+  return `<div class="plan-synergies">
+    <small>Item synergy</small>
+    <p>${esc(lead)}</p>
+    ${others.length ? `<details><summary>More interactions · ${others.length}</summary>${others.map((text) => `<p>${esc(text)}</p>`).join('')}</details>` : ''}
+  </div>`
+}
+
+function pairTests(db, rows) {
+  if (!rows?.length) return ''
+  return `<details class="plan-combos">
+    <summary>Item combos tested · ${rows.length}</summary>
+    <p>Each pair shows the best record of a full build containing it in the same initial 5v5 trials. Wins include leads at the time limit. Finalists ran again in fresh trials.</p>
+    ${rows
+      .map(({ items, reason, wins, draws, trials, selected }) => {
+        const pair = items.map((id) => esc(db.items.get(id).name)).join(' + ')
+        return `<article>
+        <b>${pair}</b>
+        <span>${wins}/${trials} wins${draws ? ` · ${draws} drawn` : ''}${selected ? ' · In plan' : ''}</span>
+        <p>${esc(reason)}</p>
+      </article>`
+      })
+      .join('')}
+  </details>`
+}
+
+function scorePanel(db, match, seat, plan) {
+  const result = plan.search
   if (!result) return ''
-  const { tested, trials, before, after, focusSeats, filled, changed } = result
+  const { tested, itemSets, trials, before, after, focusSeats, filled, changed, original } = result
+  const sameItems =
+    changed && original && original.items.toSorted().join() === plan.player.items.toSorted().join()
   const score = (n) => Number(n.toFixed(1))
   const line = (key, label) =>
     `<div><span>${label}</span><b>${score(before[key])} → ${score(after[key])}</b></div>`
   const group = focusSeats.map((i) => esc(db.heroes.get(match.players[i].hero)?.name ?? 'Sample')).join(' · ')
+  const focus = match.fight.group?.seats.includes(seat) ? 'Selected fight' : 'Duel'
   return `<section class="plan-scores" role="status">
-    <strong>${changed ? 'Revised build' : 'Kept first build'} · ${tested} builds tested</strong>
-    ${line('team', '5v5 score')}${line('focus', match.fight.group?.seats.includes(seat) ? 'Selected fight' : 'Duel')}
-    <small>Level 18 · Score out of 100</small>
-    <p class="tip">${group}. Scores reflect fight results, survivors and health. We checked finalists in ${trials} fresh trials per fight. ${filled} other players needed projected gear or choices. ${result.sampled} heroes were sampled. These scores aren’t win probabilities.</p>
+    <strong>${changed ? 'Revised build' : 'Kept first build'} · ${itemSets} item ${itemSets === 1 ? 'set' : 'sets'} tested</strong>
+    ${sameItems ? `<p>Same items. ${original.crest === plan.player.crest ? 'Only draft choices changed.' : 'The crest changed.'}</p>` : ''}
+    <div class="plan-wins"><span>5v5 wins</span><b>${before.wins}/${trials} → ${after.wins}/${trials}</b></div>
+    ${before.draws || after.draws ? line('draws', '5v5 draws') : ''}
+    ${changed && before.wins === after.wins ? `<p>Wins tied. ${after.draws > before.draws ? 'Fewer losses decided the result.' : 'The revised build scored higher.'}</p>` : ''}
+    <small>Level 18 · ${tested} builds simulated</small>
+    <p class="tip">Wins include leads at the time limit. A fight win doesn’t guarantee a match win.</p>
+    <details>
+      <summary>5v5 score &amp; ${focus.toLowerCase()}</summary>
+      ${line('team', '5v5 score')}${line('focus', focus)}
+      <p>${group}. We rank builds by 5v5 wins, then draws and fight scores. Scores combine results, survivors and health on a scale of 0–100.</p>
+      ${result.goalFloor ? `<p>Finalists must keep at least ${Math.round(result.goalFloor * 100)}% of the starting build’s estimated profile value.</p>` : ''}
+      <p>The finalists faced ${trials} fresh trials per fight. We projected gear or choices for ${filled} other players and sampled ${result.sampled} missing heroes.</p>
+    </details>
+    ${pairTests(db, result.pairTests)}
   </section>`
 }
 
@@ -67,7 +112,7 @@ function choiceNames(db, p) {
   }
 }
 
-export function previewPlan(db, context, plan, original, fresh = false) {
+export function previewPlan(db, context, plan, original, fresh = false, goal = plan.goal) {
   const { match, seat } = context
   const saved = match.players[seat]
   const p = plan.player
@@ -113,14 +158,19 @@ export function previewPlan(db, context, plan, original, fresh = false) {
   }
   return `<div class="plan-content">
     <div class="plan-top">
-      <small>${fresh ? 'Preview only' : openKeys.length ? 'Open slots' : 'Build complete'}</small>
-      <b class="cost">${icon('coin', 15)}${cost.toLocaleString('en')} gold</b>
+      <small>Build profile</small>
+      <span class="plan-cost"><small>${fresh ? 'Preview only' : openKeys.length ? 'Open slots' : 'Build complete'}</small>
+        <b class="cost">${icon('coin', 15)}${cost.toLocaleString('en')} gold</b></span>
+    </div>
+    <div class="plan-config">
+      ${choiceButton('Build profile', 'data-plan-profile', { fit: 'Hero fit', ...goalLabels }, goal)}
       ${canTest ? `<button class="simulate-plan" data-plan-action="search">${icon('In game', 16)}Simulate builds</button>` : ''}
     </div>
-    ${scorePanel(db, match, seat, plan.search)}
+    ${scorePanel(db, match, seat, plan)}
     <div role="status" data-plan-progress></div>
-    <p class="tip">${fresh ? 'Compare a fresh build without changing this hero.' : openKeys.length ? 'Recorded picks stay in place. Gold shows full item prices before recipe credit.' : 'All picks are recorded. Compare a fresh build or choose a swap in the item list.'}
-      ${canTest ? 'Simulation compares level 18 builds using your fight settings and fills missing gear on both teams.' : ''}</p>
+    <p class="tip">${fresh ? 'Preview only. Your build stays unchanged.' : openKeys.length ? 'Recorded picks stay in place. Prices exclude recipe credit.' : 'All picks are recorded. Compare a fresh build or choose a swap in the item list.'}
+      ${canTest ? 'Your profile guides the starting build and the combos tested in level 18 fights.' : ''}</p>
+    ${synergyPanel(plan.synergies)}
     <div class="plan-items">${list}</div>
     ${display('crest', names.crest)}
     ${status ? `<p class="next-crest">Evolve toward <b>${esc(db.items.get(status.id)?.name)}</b><span class="tip">${esc(status.reason)}</span></p>` : ''}

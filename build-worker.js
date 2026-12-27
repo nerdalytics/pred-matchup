@@ -11,7 +11,7 @@ self.onmessage = async ({ data }) => {
     const input = data.keep
       ? { ...match, players: match.players.with(seat, { ...data.keep, role: match.players[seat].role }) }
       : match
-    plan = planBuild(db, input, seat)
+    plan = planBuild(db, input, seat, data.goal)
     self.postMessage({ plan })
     return
   }

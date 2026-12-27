@@ -21,6 +21,15 @@ Sources include the [1.19.1 export](https://github.com/kingoofoooo/predecessor-p
 
 On-hit damage can cross several systems. Prophecy includes temporary magical power from heroes, crests, items and blessings. Scattershot copies selected on-hit damage at half strength onto the two closest secondary enemies. Storm Breaker chains to up to seven heroes including the original target. The two effects copy only the [listed damage rules](../fight-items.js) for Prophecy, Composite Bow, Marshal, Heretic’s Blade, Tainted Rounds, Rapture, Mutilator, Sky Splitter and Resolution. They cannot fire another projectile chain, consume a charge twice or reproduce every hero passive.
 
+## Ashbringer and Solaris
+
+[Mercy](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L19582-L19595) can crit and apply on-hit effects. In the [fight model](../combat-effects.js), a successful Mercy can spend the Solarblade charge it just primed. The model uses one crit roll for the shot and its item effects. The export does not specify whether those rolls are independent or exactly when the charge becomes available.
+
+- [Ashbringer](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L40474-L40479) refunds 8% of the remaining cooldown of each basic ability on a hit against a hero, or 12% on a crit. The first eligible hit of a cast gets the refund, scaled by the ability’s on-hit effectiveness. Further hits from that cast cannot claim it again, even on another target.
+- [Solaris](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L53651-L53656) primes one hit for four seconds. The hit adds 45 plus 35% of bonus physical power before crits and mitigation. It heals for half the damage dealt. The simulated 1.5-second cooldown starts when the charge is spent.
+
+The [controlled fight test](../test/ability-on-hit.test.js) holds stats constant and switches each passive on and off. This isolates the extra Mercy casts, damage and healing from changes in attack speed or haste.
+
 ## Inputs and approximations
 
 The **Terrain** choice applies to the whole encounter. Spirit of Amir uses magic lifesteal in Jungle and magical power elsewhere, regardless of role. **Evasive jumps** lets Gaussian Greaves release a landing wave. The simulator resolves it on the next tick after the dodge or at the end of a jump-pad lift. The wave uses [1.19 damage and slow values](https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19). It does not model height or projectile trajectories.

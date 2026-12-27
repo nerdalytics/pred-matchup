@@ -29,15 +29,14 @@ const handlers = { ...abilities, ...combos, ...rotations, ...support.supportCast
 export { timedChoice } from './fight-scope.js'
 
 const itemEffects = { hit, heal, protect, burn }
+const repeatedHit = { ...itemEffects, repeatOnHit: true }
 const heroEffects = { ...itemEffects, immobilize, onHit: extraOnHit }
-function extraOnHit(a, b, t, factor = 1) {
+function extraOnHit(a, b, t, factor = 1, crit = false, effects = itemEffects) {
   if (!b.hp) return
-  let raw = a.buff.onHit ?? 0
-  if (item(a, 'resolution')) raw += 0.025 * (a.stats.mana ?? 0) * a.itemFactor
-  if (item(a, 'sky-splitter')) raw += Math.max(12, b.hp * (a.melee ? 0.05 : 0.035)) * a.itemFactor
+  const raw = (a.buff.onHit ?? 0) + gear.basicItemBonus(a, b)
   const damage = hit(a, b, raw * factor, 'physical', t)
-  onBasic(a, b, t, damage, false, factor)
-  triggerItems(a, b, t, 'basic', hit, burn, factor, false, itemEffects, a.foes ?? [b])
+  onBasic(a, b, t, damage, crit, factor)
+  triggerItems(a, b, t, 'basic', hit, burn, factor, crit, effects, a.foes ?? [b])
   // Use one unmodified basic as the basis for percentage on-hit effects.
   // The skill has already dealt its own damage.
   blessings.blessingBasic(a, b, t, basicHit(a, b), factor, a.rng, hit, heal)
@@ -341,8 +340,8 @@ export function basic(a, b, t, random, enemies = []) {
   blessings.blessingBasic(a, b, t, raw, onHit, random, hit, heal)
   if (triple) {
     a.burstUntil = 0
-    extraOnHit(a, b, t, 0.6)
-    extraOnHit(a, b, t, 0.6)
+    extraOnHit(a, b, t, 0.6, crit, repeatedHit)
+    extraOnHit(a, b, t, 0.6, crit, repeatedHit)
     log(a, 'Triple burst applied on-hits')
   }
   hero.heroBasic(a, b, t, crit, damage, heroEffects, enemies)
@@ -534,6 +533,9 @@ function ricochet(a, b, spell, t, enemies, effects) {
 function castEffects(minute) {
   const hide = new Map()
   let first = true
+  // Keep the first on-hit separate from the first spell hit. One cast
+  // can land on several heroes or keep firing after another cast starts.
+  let riders = itemEffects
   let targets
   // Resolve Energy Shield at first hostile contact. Reuse that decision
   // for marks, control, follow-up hits and delayed phases on the same target.
@@ -552,7 +554,10 @@ function castEffects(minute) {
   return {
     protect,
     burn,
-    onHit: extraOnHit,
+    onHit(a, b, t, factor, crit) {
+      extraOnHit(a, b, t, factor, crit, riders)
+      riders = repeatedHit
+    },
     effect: hit,
     blocked,
     hit(a, b, raw, kind, t, slot) {

@@ -49,7 +49,9 @@ export const heroCoverage = {
     'Dagger, dash and slash use target damage formulas. Extra jumps and map vision are omitted.',
   ),
   khaimera: partial('Rage, Unleash and Invigorate interact during combat. Leap paths ignore terrain.'),
-  kira: partial('Mercy adds Vengeance for Dusk to consume. Aiming during Purge is approximate.'),
+  kira: partial(
+    'Mercy applies Vengeance and on-hit effects. Purge uses an estimated 800-unit radius. Kira holds her position during the channel and cannot dash in the model.',
+  ),
   kwang: partial(
     'Blade attacks and shielding use ability formulas. Blade placement and teleport paths are simplified.',
   ),

@@ -431,7 +431,7 @@ function help() {
     <p>Pick a hero and open Controls next to Plan build. Choose PlayStation, Xbox or Keyboard to see the default buttons for that hero. The same buttons appear beside ability ranks and item comparisons. The game’s cast setting controls how an ability fires.</p>
     <h3>Build plans</h3>
     <p>Select any hero and tap Plan build. Proposals use that hero’s team, opponents, lane and scaling. Fill gaps keeps recorded choices. Dashed borders mark proposed gear. It affects fights. Tap a proposed item to replace or record it. Review plan lets you clear suggestions or mark them all as recorded.</p>
-    <p>Simulate builds tests a limited set of level 18 combinations. The scores compare survival, health and fight results. Missing gear and heroes are projected. Check Simulation gaps for assumptions. Use the ? in the header to hide or show tips.</p>
+    <p>Choose a Build profile to guide the starting plan and the combinations tested. The profile also sets your item goal for this hero and game mode. Simulate builds compares level 18 combinations against the same opponents. It ranks builds by 5v5 wins, then draws and fight scores. Missing heroes and gear are projected. Check Simulation gaps for assumptions. Use the ? in the header to hide or show tips.</p>
     <h3>Draft</h3><p>Choose your role, then tap a suggestion to pick it. Use the + slots to add heroes in any order. Tap a portrait to change or remove it. Select an Eternal, one minor blessing from each group and one hero augment. Tap the count under any hero to finish their draft choices. Unknown choices can stay blank.</p>
     <p>In Ranked, choose Dawn or Dusk and enter two bans per team in any order. Tap your team pick number or drag between teammates to record a swap. On a keyboard, focus a hero slot and press left or right. Dawn picks first. Both players in a pair can pick in either order. Standard and Other allow mirror picks and have no bans.</p>
     <h3>In game</h3><p>Drag a portrait up or down to change lanes, or use the arrow keys. A ? means the app suggested that lane. Fights and the item picker use it immediately. Drop a portrait on its lane label to confirm it, or use Confirm lanes for both teams. Tap a player’s item row and then a purchase to return to the board. For several purchases, tap Items on either team or open a slot. Each purchase fills the next empty slot. Switch players by portrait. Undo reverses that player’s last change. To replace or remove an item, tap its slot first. Each tap saves immediately.</p>
@@ -469,6 +469,10 @@ function planForSelection(){
       set(previous)
       refreshBuild(focus)
     })
+  },goal=>{
+    rememberShop(match,'item',seat,{...shopFor(match,'item',seat),order:goal})
+    save()
+    refreshSuggestions()
   })
 }
 

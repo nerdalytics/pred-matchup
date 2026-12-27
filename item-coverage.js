@@ -147,7 +147,7 @@ export const itemCoverage = {
     'aegis-of-agawar': 'Armor rises at low health. Bonus health grants power.',
     alternata: 'Alternate damage and refund of other basic cooldowns.',
     'amulet-of-chaos': 'Takedowns refund basic cooldowns and missing mana.',
-    ashbringer: 'Basic and critical hits refund non-ultimate cooldowns.',
+    ashbringer: 'Basic hits and the first on-hit per cast refund non-ultimate cooldowns. Crits refund more.',
     'astral-catalyst': 'Shield damage and ultimate refund on kills or assists.',
     augmentation: 'Cast primes the next basic attack using base power.',
     'azure-core': 'Recorded mana stacks and low-health shield.',
@@ -206,7 +206,8 @@ export const itemCoverage = {
     salvation: 'Low health grants a shield and temporary omnivamp.',
     'serrated-blade': 'Physical damage reduces healing.',
     'sky-splitter': 'Current health damage accounts for ranged penalty and minimum.',
-    solaris: 'Cast primes a critical-capable hit and recovery.',
+    solaris:
+      'Casting primes Solarblade. The model shares the triggering hit’s crit roll for damage and healing.',
     'spear-of-desolation': 'Ultimate haste and post-cast damage window.',
     spectra: 'Third-hit damage scales with level and missing health.',
     'spectral-schematics': 'Immobilization adds current-health damage.',

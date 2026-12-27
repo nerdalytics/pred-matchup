@@ -1,7 +1,7 @@
 import { creditAid } from './aid.js'
 import { cleanse } from './cc.js'
 import { rally, transfer } from './hero-events.js'
-import { control, field, log, schedule, slow, speed, value } from './hero-timing.js'
+import { active, control, field, log, schedule, slow, speed, value } from './hero-timing.js'
 import { gap, travel } from './position.js'
 
 const point = (x) => ({ x: x.x, y: x.y })
@@ -198,12 +198,20 @@ function kallari({ a, b, t, slot, roll, strike, rows }) {
   }
   return true
 }
+// Use the same estimated radius for the decision to channel and each pulse.
+const purgeRadius = 800
+export function purgeInRange(a, t) {
+  return a.foes.some((x) => active(x, t) && gap(a, x) <= purgeRadius)
+}
+
 function kira({ a, b, t, slot, rows, roll, strike, area, effects, repeat, rng }) {
   function bullet(x, time, factor) {
     const chance = (a.stats.critChance ?? 0) + (a.stackUntil > time ? a.plasma * 4 : 0)
     const critical = chance > 0 && rng() * 100 < chance
     const multiplier = critical ? (a.p.items.includes('imperator') ? 1.8 : 1.5) : 1
-    return strike(x, time, rows[0], multiplier * factor)
+    const damage = strike(x, time, rows[0], multiplier * factor)
+    if (damage && slot === 'alternative') effects.onHit(a, x, time, 1, critical)
+    return damage
   }
   if (slot === 'secondary') {
     a.glide = Math.min(5, (a.kiraUntil > t ? a.glide : 0) + 1)
@@ -214,14 +222,14 @@ function kira({ a, b, t, slot, rows, roll, strike, area, effects, repeat, rng })
     }
     travel(a, b, Math.min(rows[0].value, Math.max(0, gap(a, b) - a.range)))
   } else if (slot === 'alternative') {
-    if (roll() && bullet(b, t, 1)) effects.onHit(a, b, t)
+    if (roll()) bullet(b, t, 1)
   } else if (slot === 'ultimate') {
     slow(a, t, 0.3, 2.5)
     repeat(
       10,
       0.25,
       (time) => {
-        for (const x of area(a, 800, time)) if (roll() && bullet(x, time, 0.1)) x.blight = time + 2
+        for (const x of area(a, purgeRadius, time)) if (roll() && bullet(x, time, 0.1)) x.blight = time + 2
       },
       true,
     )

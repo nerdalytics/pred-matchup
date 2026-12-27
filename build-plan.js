@@ -1,4 +1,6 @@
 import { canProtectAlly, isCandidate, suggestItems } from './advice.js'
+import { interactions } from './build-combinations.js'
+import { goalLabels } from './item-goals.js'
 import { scoreboardMatch } from './lanes.js'
 import { pickValue } from './planned.js'
 import { xyrisFactor } from './kills.js'
@@ -440,7 +442,7 @@ function fillMinors(db, context, proposal) {
 
 // Re-score after every purchase. Items already in the match, including
 // components and evolved items, remain in their exact slots.
-export function planBuild(db, match, seat) {
+export function planBuild(db, match, seat, goal) {
   const player = structuredClone(match.players[seat])
   const plan = { player, reasons: {} }
   if (!db.heroes.has(player?.hero)) return plan
@@ -454,14 +456,22 @@ export function planBuild(db, match, seat) {
     const path = db.crestPaths.find((b) => b.start === player.crest || b.middle === player.crest)
     if (path) plan.futureCrest = crests(db, kit, path)[0]
   }
-  const working = { ...match, players: match.players.with(seat, player) }
+  // A plan compares completed builds. Use the same level as the fight search
+  // even when a profile is selected before the first level-up.
+  if (goal !== undefined) plan.goal = Object.hasOwn(goalLabels, goal) ? goal : 'fit'
+  const working = {
+    ...match,
+    fight: { ...match.fight, peak: true },
+    players: match.players.with(seat, player),
+  }
   for (const [slot, id] of player.items.entries()) {
     if (id) continue
-    const next = suggestItems(db, working, seat)[0]
+    const next = suggestItems(db, working, seat, plan.goal)[0]
     if (!next) break
     player.items[slot] = next.entry.id
-    plan.reasons[slot] = next.reason
+    plan.reasons[slot] = next.goal ? `${next.goal.label} · ${next.goal.context}` : next.reason
   }
+  if (plan.goal) plan.synergies = interactions(db, player)
   return plan
 }
 

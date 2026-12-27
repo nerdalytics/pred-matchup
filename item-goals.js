@@ -262,7 +262,7 @@ export function itemGoal(db, input, seat, order) {
     memo.set(id, result)
     return result
   }
-  const result = { context, evaluate }
+  const result = { context, evaluate, value }
   if (recent.size >= 8) recent.delete(recent.keys().next().value)
   recent.set(key, result)
   return result

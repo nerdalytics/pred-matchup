@@ -12,7 +12,9 @@ The [quick planner](../build-plan.js) chooses an augment, an Eternal, its two bl
 
 ## Sort items by goal
 
-Select a hero, open **Sort items** or **Sort suggestions** and choose a goal. The shop compares each item with the gear in the selected slot. With all six slots full, suggestions check each eligible slot and name the item to sell. Changing the goal leaves your purchases, plan and fight settings intact.
+Open **Plan build → Build profile**. Keep **Hero fit** for the usual matchup recommendations or choose a specific goal. Changing the profile stops an active search and rebuilds the preview around recorded purchases. Apply it when you want to update the scoreboard.
+
+The profile follows the selected hero and game mode. The same goals are available in **Sort items** and **Sort suggestions**. The shop compares each item with the gear in the selected slot. With all six slots full, suggestions check each eligible slot and name the item to sell. Sorting an item list never changes equipped gear.
 
 | Goal | What the change measures |
 | --- | --- |
@@ -23,7 +25,7 @@ Select a hero, open **Sort items** or **Sort suggestions** and choose a goal. Th
 
 For example, a swap that loses damage can still improve durability. Check the opponent and time above the list. A positive damage change of 10% means the estimated rotation deals 10% more damage against that target. It says nothing about your odds of winning.
 
-The [comparison](../item-goals.js) uses a preferred attack target, then a selected duel opponent, a named ability target or the opposing hero in the same lane. Otherwise it averages the known opponents. With no opponents entered it uses the target health setting and zero armor for attacks, or an even physical and magical damage mix for defense. Draft uses level 18. In game and in the test build, the entered levels apply unless you choose the level 18 comparison.
+The [comparison](../item-goals.js) uses a preferred attack target, then a selected duel opponent, a named ability target or the opposing hero in the same lane. Otherwise it averages the known opponents. With no opponents entered it uses the target health setting and zero armor for attacks, or an even physical and magical damage mix for defense. Build profiles and Draft use level 18. The in-game and test-build shops use the entered levels unless you choose the level 18 comparison.
 
 The [swap rules](../advice.js) require a gain of at least 1% in damage or durability, or 1 HP/s for Sustain. Losing a unique counter, an evolved item or a stacked Overlord keeps a swap in **Compare only**. Switch to **Hero fit** in the shop or **Best match** in suggestions to leave goal sorting.
 
@@ -33,18 +35,25 @@ Sustain measures potential recovery before the full-health cap. For example, Mar
 
 ## Comparing builds
 
-**Simulate builds** runs a [bounded search](../build-search.js) in a [browser worker](../build-worker.js). **Stop** keeps the quick plan. The preview shows stat changes at the entered level. Combat comparisons project both teams to **level 18** using the fight settings.
+**Simulate builds** tests complete level 18 builds in a [browser worker](../build-worker.js). Tap **Stop** to return to the quick plan. Keep an eye on **5v5 wins**. The left count belongs to your starting plan. The right count belongs to the proposal after testing. Each win is a simulated team fight, including a lead at the time limit. A full match also depends on farming, objectives, rotations and decisions outside the fight.
 
-The search fills missing gear and draft choices for other heroes. Known heroes keep the same projected builds across candidates. [Unknown heroes](../fight-profile.js) are sampled in pairs of trials. Each candidate faces the same rosters and random seeds. Trial pairs reverse which team gets the first random draws.
+### Which combinations get tested?
 
-With at least two open purchases, the search also tries coordinated changes. One plan responds to the other heroes’ projected gear. When opponents are known, two more plans estimate a spell rotation against their armor, using one or four seconds of basic attacks. The longer exchange also rewards effective health under equal physical and magical pressure. These estimates use the highest damage row per skill to avoid double counting. They generate candidates only. The fight simulator decides which to keep.
+The [search](../build-search.js) starts with the quick plan. It considers purchases from different classes, checks [interaction rules](../build-synergies.js) against the hero’s kit and tries up to six item pairs. For example, [Ashbringer refunds cooldowns](../data/fight-items.md#ashbringer-and-solaris), helping Kira cast Mercy again and prime Solaris. The search can try both items together even if neither would earn a slot on its own. If Ashbringer is already recorded, one open slot is enough to test Solaris.
 
-Read the scores from left to right, from the quick plan to the retained build. Higher favors the selected hero’s team. With explanations on, **Was** identifies the earlier pick in each slot that changed. Each [fight](../fight.js) awards up to 50 points for the outcome, 25 for the difference in survival rates and 25 for the difference in remaining health fractions. A tie with equal survival and health fractions scores 50. **Scores measure simulated combat performance. They cannot predict a match win rate.**
+- The [combination search](../build-combinations.js) checks which slots can be changed together. It preserves recorded gear, rejects conflicts and tries different supporting items. It can combine two pairs on a promising build.
+- Other challengers include single swaps, crest and draft variations, and purchases that respond to projected opponent gear. With known opponents, two more builds use estimates for a short attack rotation and a longer exchange.
+- **Item combos tested** shows the best opening record among complete builds containing each pair. A single build can contain several pairs. The record cannot tell you how many wins the pair caused. **In plan** marks the pairs in the final proposal.
+- The item set count ignores purchase order. The total build count also includes variations in the crest, Eternal, blessings and augment. A draft change alone can win the comparison.
 
-The 5v5 and selected fight count equally. If the selected hero is outside the custom fight, the search uses an automatic duel.
+### How the planner decides
 
-## Reproducing a result
+Every build faces the same opposing lineups and seeds in each round. The planner fills missing gear and draft choices for other heroes. [Unknown heroes](../fight-profile.js) are sampled for each pair of trials. Reversing which team gets the first random draws reduces side bias.
 
-The search screens up to 18 builds in four trials per matchup, then retests the quick plan and up to two challengers in 12 fresh trials per matchup. A challenger must gain more than one point on average, lose at most three points in either matchup and improve on at least four of six trial pairs.
+1. Test each candidate in four opening trials per matchup. Use the strongest distinct item sets for another round of combinations. For an explicit profile with a positive starting estimate, finalists must retain at least 80% of that estimate. This is a planning preference, separate from the fight score.
+2. Repeat the original build and up to three challengers in 16 fresh trials per matchup. Reserve space for a new item pair if an eligible build introduces one. Rank by 5v5 wins, then draws.
+3. On a tie, weight the 5v5 score three times as much as the selected fight. A change must improve that average by more than one point and improve a majority of trial pairs without reducing the 5v5 score. If the selected hero is outside the chosen fight, use an automatic duel.
 
-These comparisons cover a limited set of combinations. Unreported gear, [partially modeled effects](../data/combat.md) and player decisions can change the outcome. The same match and software version use fixed seeds. Run the [regression tests](../test/build-search.test.js) with `node --test test/build-search.test.js`.
+The [fight score](../fight.js) gives half its weight to the result and the rest to surviving heroes and remaining health. A complete tie scores 50 out of 100. Scores and win counts describe these simulations. They are not calibrated match win probabilities.
+
+The search covers a limited set of combinations. Missing gear, [partial effects](../data/combat.md) and player decisions can change the outcome. The same inputs and software version use fixed seeds. Run the [regression tests](../test/build-search.test.js) with `node --test test/build-search.test.js test/build-synergies.test.js test/ability-on-hit.test.js`.

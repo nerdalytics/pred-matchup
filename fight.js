@@ -28,7 +28,7 @@ import { buckshotRange, formation, gap, openingTargets, travel } from './positio
 // Eighth-second ticks allow a separate chance to hit for every Eden round.
 // The seed makes sharing and comparing small changes reproducible.
 const step = 1 / 8
-function sequence(seed) {
+export function sequence(seed) {
   let n = seed
   return () => {
     n = (Math.imul(n, 1664525) + 1013904223) >>> 0

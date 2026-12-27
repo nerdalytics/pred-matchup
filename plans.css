@@ -1,0 +1,96 @@
+/* The header toggle is a personal reading preference, independent of picks. */
+#explain {border:1px solid transparent; border-radius:50%}
+#explain[aria-pressed=true] {color:var(--gold); background:#ffd08015; border-color:#ffd08055}
+#explain[aria-pressed=false] {color:var(--muted)}
+#help {margin:0; color:#bac6d6; font-weight:500; font-size:inherit}
+.equipment .build-level {display:flex; align-items:center; gap:.45rem; flex-wrap:wrap; margin-block:.45rem}
+.equipment .build-level .level {flex:1 1 6rem; padding-inline:.5rem}
+.equipment .build-level .role-control {margin:0; flex:2 1 10rem; font-size:.8rem; gap:.35rem}
+.build-level .role-control .pick-field {flex:1; padding-inline:.4rem; font-size:.84rem; min-width:0}
+.build-level .role-control .pick-field span {white-space:normal; overflow-wrap:anywhere}
+.build-tools,.plan-manage,.plan-actions,.plan-top {display:flex; align-items:center; flex-wrap:wrap; gap:.5rem}
+.build-tools {justify-content:space-between; margin-block-start:.6rem}
+.plan-trigger,.simulate-plan {
+  gap:.35rem; padding-inline:.75rem; background:#ffd08013; color:var(--gold);
+  border:1px solid #ffd08065; font-size:.84rem;
+}
+.plan-trigger:hover,.simulate-plan:hover {background:#ffd08025}
+main > .plan-trigger,.profile > .plan-trigger {margin-top:var(--gap)}
+.profile-advice > summary,.plan-stats > summary,.advice-filters > summary {
+  cursor:pointer; padding-block:.7rem; color:var(--gold); font-weight:650; font-size:.88rem;
+}
+.advice-filters > summary svg {display:inline; vertical-align:middle; margin-inline-end:.18rem}
+.profile-advice .suggest {margin-top:.4rem}
+.planned-note,.plan-loading {font-size:.8rem; color:var(--gold); padding-block-start:.6rem}
+.planned-note {text-align:center}
+[data-planned]:is(.special,[data-choice]) {outline:1.5px dashed var(--gold); outline-offset:-2px}
+:is(.gear,.quick-slots) [data-planned]::after,.art.proposal::after {
+  content:""; position:absolute; inset:0; z-index:1; pointer-events:none; border-radius:inherit;
+  border:1.5px dashed var(--gold); box-shadow:inset 0 0 0 1px #080f18c9;
+}
+.quick-current [data-confirm-item] {color:var(--gold); padding-inline:.3rem}
+#dialog:has(> .plan-sheet) {
+  height:auto; max-height:calc(97dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  border-color:#576573; width:min(96vw,42rem);
+}
+#dialog:has(> .plan-sheet) .dialog-head {flex:none; padding:.4rem .8rem; flex-wrap:nowrap}
+#dialog:has(> .plan-sheet) .dialog-head h2 {font-size:clamp(1.05rem,5vmin,1.42rem)}
+.plan-sheet {
+  --space:clamp(.65rem,3vmin,1.15rem); display:flex; flex-direction:column; min-height:0;
+  background:linear-gradient(153deg,#172e42 0%,#101b2a 45%); font-variant-numeric:tabular-nums;
+}
+.plan-loading {padding:2rem; margin:0; text-align:center}
+.plan-content {overflow-y:auto; overscroll-behavior:contain; padding:.6rem var(--space); overflow-wrap:anywhere}
+.plan-top {gap:.4rem; justify-content:space-between}
+.plan-top .cost {margin-right:auto; font-size:.83rem}
+.plan-top small,.plan-choice small {font-size:.63rem; color:var(--blue)}
+.plan-content .tip,.plan-content .fixed {
+  display:block; line-height:1.38; color:#becddd; font-size:.79rem; margin-top:.15rem;
+}
+.plan-content .fixed {font-size:.71rem; color:#87eaca}
+.plan-content p.tip {margin:.5rem 0}
+.plan-items,.plan-choices {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));
+  gap:.38rem; margin:.6rem 0;
+}
+.plan-item,.plan-choice {display:flex; gap:.55rem; font-size:.87rem; align-items:center; min-width:0}
+.plan-item {padding:.52rem; background:#08142199; border-radius:.6rem}
+.plan-item .art,.plan-choice .art {width:clamp(2rem,10svmin,2.65rem); aspect-ratio:1; border-radius:.36rem}
+.plan-choice {align-items:start; padding-block:.45rem; border-top:1px solid var(--line)}
+.plan-choice small {display:block; margin-bottom:.12rem}
+.plan-choice > svg {color:var(--gold)}
+.next-crest {font-size:.85rem; color:var(--gold)}
+.plan-scores {border-left:3px solid #8cdfc1; padding:.6rem; margin-top:.55rem; background:#091321; font-size:.83rem}
+.plan-stats div,.plan-scores div,[data-plan-progress]:has(progress) {
+  display:flex; align-items:center; gap:.45rem; justify-content:space-between; padding-block:.16rem; flex-wrap:wrap;
+}
+.plan-stats div {font-size:.82rem}
+.plan-scores small {font-size:.65rem; color:var(--blue)}
+[data-plan-progress] {color:var(--gold); font-size:.86rem}
+[data-plan-progress] progress {accent-color:var(--gold); flex:1; height:.5rem}
+.plan-actions {
+  flex:none; padding:.55rem var(--space); background:#0c1622; border-top:1px solid var(--line);
+  display:grid; grid-auto-flow:column; grid-auto-columns:1fr;
+}
+.plan-sheet .plan-actions button {font-size:.83rem; padding:.4rem .24rem; width:auto; line-height:1.2}
+.plan-manage button {margin:0; color:var(--gold); font-size:.8rem}
+.plan-manage {justify-content:space-between}
+/* Preserve losses, estimates, input labels, Undo and simulation limitations. */
+body.compact :is(span.tip,p.tip,.swap-tip,.draft-effect,.draft-hint,.hero-card .reason,.item-card .reason,
+  .suggest .note:not([data-keep]),.aim-guide p,.plans > p,.loadout summary .reason,
+  .profile .context p,.skill .reason,.recent,.picker-controls > .estimate,.sample-note) {display:none}
+.compact .lane-help:not(:has(button)) {margin:0}
+.compact .draft-fields {gap:.3rem .6rem; margin-block:.3rem}
+.compact .draft-fields .draft-eternal:not(:has(button)) {display:none}
+.compact .items {grid-template-columns:repeat(auto-fit,minmax(min(100%,8.6rem),1fr)); gap:.37rem}
+.compact .items .item-card {display:flex; flex-direction:column; gap:.25rem; padding:.45rem; align-items:center; text-align:center}
+.compact .item-card .art {width:2.6rem}
+.compact .items .item-text {font-size:.81rem; max-width:100%; overflow-wrap:anywhere}
+.compact .item-card .item-meta {gap:.25rem; justify-content:center; flex-wrap:wrap}
+.compact .item-meta small,.compact .item-meta .cost {font-size:.65rem}
+.compact .plan-items {grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}
+.compact .plan-item {font-size:.76rem; gap:.35rem; padding:.35rem}
+.compact .plan-item .art {width:1.85rem}
+.compact .plan-choices {grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))}
+.compact .plan-choice {font-size:.8rem}
+.compact .equipment {margin-top:.5rem}

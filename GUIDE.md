@@ -25,6 +25,8 @@ Scan again during the match to review just the changes. A crest upgrade or item 
 
 Select any player to update their draft choices, crest and up to six items. Tap a blessing or augment to select it. Tap it again to clear it. Changing an Eternal clears incompatible blessings.
 
+Tap **Plan build** for the selected hero on either team. **Fill gaps** suggests a complete build and keeps the choices you entered. Dashed borders mark suggestions that count in fight estimates. Tap a suggested item to replace or record it. Open **Review plan** to clear the rest. The **?** button hides explanations during play and restores them afterwards.
+
 Open **Crest** to see a [quest and its upgrades](data/crest-paths.md). Select the stage you see on the scoreboard. For example, Marksman evolves into Sharpshooter. After completing that quest, choose Pacifier, Liberator, Eviscerator or Exodus.
 
 Filter items by **Ability haste** for shorter cooldowns across your kit or **Ultimate haste** for an extra bonus to the ultimate. Some items grant both. Under **Stats & abilities**, the ultimate shows [how the two ratings add up](data/modifiers.md#ultimate-cooldowns) beside its cooldown.
@@ -89,11 +91,13 @@ Estimates combine [base stats](data/hero-stats.md), [gear](data/item-stats.md), 
 
 ## Recommendations
 
-[Strategy](data/strategy.json) supplies role shortlists, common builds and requirements for conditional items. The [ranking logic](advice.js) uses the known heroes and equipment on each side. Each player contributes at most once to each signal. For example, enemy healing raises anti-heal items, an ally who already provides anti-heal reduces their priority, and confirmed physical armor raises percentage penetration for physical attackers.
+**Plan build** ranks each purchase again after filling a slot. The [stat comparison](item-impact.js) looks across item classes and accounts for the hero’s scaling, role and current gear. Use [**Simulate builds**](docs/builds.md) to compare a shortlist in level 18 fights. The two scores measure performance in the simulation. Neither is a win probability.
+
+[Strategy](data/strategy.json) supplies role shortlists, starting weights and requirements for conditional items. The [ranking logic](advice.js) uses the known heroes and equipment on each side. Each player contributes at most once to each signal. For example, enemy healing raises anti-heal items, an ally who already provides anti-heal reduces their priority, and confirmed physical armor raises percentage penetration for physical attackers.
 
 With all six slots filled, the site compares [one swap at a time](data/swaps.md). Each suggestion names the outgoing slot and item. Tap to see the gain, the passive you give up and comparisons for other eligible slots. **Keep your build** means no swap passed the recommendation rules. **Compare only** lets you explore an alternative without recommending a sale.
 
-The weights are editorial. They do not measure win rates, model gold income or predict lane assignments. A build category is an approximation, especially for hybrid heroes. Suggestions are alternatives, not a purchase sequence. Tap a recommendation to check how its passive triggers.
+The weights are editorial. They do not measure win rates, model gold income or predict lane assignments. A build category is an approximation, especially for hybrid heroes. The item cards below the editor are separate alternatives for your next purchase. Tap a recommendation to check how its passive triggers.
 
 ## Data
 

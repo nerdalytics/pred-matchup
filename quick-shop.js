@@ -29,7 +29,7 @@ export function quickEdit(db, match, target, id, equip) {
   if (id !== '' && (!entry || entry.tier === 'crest' || conflicts(db, p, entry, slot))) return false
   session[seat] ??= []
   const history = session[seat]
-  const previous = { items: p.items, conditions: p.conditions, slot }
+  const previous = { items: p.items, conditions: p.conditions, planned:p.planned, slot }
   const recent = equip(p, slot, id)
   history.push({ previous, recent })
   target.slot = id ? nextEmpty(p.items, slot) : slot
@@ -41,6 +41,7 @@ export function undoEdit(match, target) {
   if (!change) return false
   const { items, conditions, slot } = change.previous
   Object.assign(match.players[target.seat], { items, conditions })
+  if(change.previous.planned) match.players[target.seat].planned=change.previous.planned
   target.slot = slot
   return true
 }
@@ -57,7 +58,7 @@ export function quickStatus(db, m, target) {
     .map((id, i) => {
       const entry = db.items.get(id)
       const label = `Slot ${i + 1} · ${entry?.name ?? 'Empty'}`
-      return `<button data-quick-slot="${i}" ${selected(i === slot)} aria-label="${esc(label)}" title="${esc(label)}">
+      return `<button data-quick-slot="${i}" ${p.planned?.[i]?'data-planned aria-description="Proposed"':''} ${selected(i === slot)} aria-label="${esc(label)}" title="${esc(label)}">
       ${entry ? art(entry) : icon('plus', 18)}</button>`
     })
     .join('')
@@ -69,7 +70,7 @@ export function quickStatus(db, m, target) {
         : action
   const undoTitle = undo ? `Undo · ${undo.label}` : ''
   const inventory = `<div class="quick-slots" role="group" aria-label="Inventory">${slots}</div>
-    ${current ? `<div class="quick-current"><span>Replace ${esc(current.name)}</span><button class="remove" data-value="">Remove</button></div>` : ''}`
+    ${current ? `<div class="quick-current"><span>${p.planned?.[slot]?'Proposed':'Replace'} ${esc(current.name)}</span>${p.planned?.[slot]?'<button data-confirm-item>Record</button>':''}<button class="remove" data-value="">Remove</button></div>` : ''}`
   return { message, undoTitle, inventory }
 }
 

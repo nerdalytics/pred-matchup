@@ -1,3 +1,4 @@
+import {planButton} from './build-view.js'
 import {choiceButton,numbers} from './choices.js'
 import {attackTiming,movementPanel} from './movement.js'
 import {against,targetPanel} from './targets.js'
@@ -17,7 +18,7 @@ export function levelSelect(p) {
 }
 
 export function inventory(db, p, showEternal = true) {
-  const special = (type, entry) => `<button data-slot="${type}" class="special">
+  const special = (type, entry) => `<button data-slot="${type}" class="special" ${p.planned?.[type]?'data-planned aria-description="Proposed"':''}>
       ${entry ? art(entry, type) : icon(type === 'crest' ? 'crest' : 'crystal', 26)}
       <span><small>${type}</small>${esc(entry?.name || 'Choose')}</span>${icon('down', 15)}
     </button>`
@@ -26,7 +27,7 @@ export function inventory(db, p, showEternal = true) {
       <div class="gear">${p.items.map((id, i) => {
         const item = db.items.get(id)
         const label = `Item ${i + 1}${item ? ` · ${item.name}` : ''}`
-        return `<button data-slot="${i}" title="${esc(label)}" aria-label="${esc(label)}">${item ? art(item) : icon('plus')}</button>`
+        return `<button data-slot="${i}" ${p.planned?.[i]?'data-planned aria-description="Proposed"':''} title="${esc(label)}" aria-label="${esc(label)}">${item ? art(item) : icon('plus')}</button>`
       }).join('')}</div>
     </div>`
 }
@@ -72,7 +73,7 @@ function statTable(db, p, recent) {
   </section>`
 }
 
-export function profile(db, m, recent) {
+export function profile(db, m, recent, advice='') {
   const seat = selectedSeat(m)
   const p = against(db,m,seat)
   const hero = db.heroes.get(p.hero)
@@ -91,7 +92,9 @@ export function profile(db, m, recent) {
       ${trial && (p.crest || p.items.some(Boolean)) ? '<button data-do="clearTrial" class="link">Clear items</button>' : ''}</div>
     ${inventory(db, p, false)}
     ${recentChanges(recent)}
+    ${planButton(db,p)}
     ${loadout(db,p,seat)}
+    ${advice?`<details class="profile-advice" data-effect="advice"><summary>Item suggestions</summary>${advice}</details>`:''}
     ${targetPanel(db,p)}
     ${scaleSummary(db, p)}
     ${conditions(db,p)}

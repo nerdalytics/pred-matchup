@@ -1,3 +1,4 @@
+import {syncPlanned} from './planned.js'
 import {pickOrder} from './ranked.js'
 import {normalizeGroup} from './lineup.js'
 import {objectiveSettings} from './objectives.js'
@@ -51,7 +52,7 @@ export function fightSettings(input) {
 
 export function newMatch() {
   return {
-    mode: 'Ranked', shops: {}, firstPick:'', pickOrder:pickOrder(), fight: fightSettings(), role: 'Carry', view: 'Draft', active: 0,
+    mode: 'Ranked', explain:true, shops: {}, firstPick:'', pickOrder:pickOrder(), fight: fightSettings(), role: 'Carry', view: 'Draft', active: 0,
     trial: player('murdock'), trying: false, draftSeat: 0,
     players: Array.from({length: 10}, () => player()),
     bans: ['', '', '', '']
@@ -88,6 +89,7 @@ export function restore(db, data) {
   const m = newMatch()
   if (!data || typeof data !== 'object') return m
   m.fight=fightSettings(data.fight)
+  m.explain=data.explain!==false
   if (typeof data.showAll==='boolean') m.showAll=data.showAll
   if (['us','them'].includes(data.firstPick)) m.firstPick=data.firstPick
   m.pickOrder = pickOrder(data.pickOrder)
@@ -124,6 +126,7 @@ export function restore(db, data) {
       const item = db.items.get(raw.items?.[j])
       if (item && item.tier !== 'crest' && !conflicts(db, p, item)) p.items[j] = item.id
     }
+    syncPlanned(p,raw.planned)
     prune(db,p,raw.conditions)
   }
   if (m.mode === 'Ranked') {

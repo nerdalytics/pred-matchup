@@ -1,3 +1,4 @@
+import {fightRanks} from './skill-order.js'
 import {keycap} from './controls.js'
 import {abilities,format} from './stats.js'
 import {esc,title} from './ui.js'
@@ -68,13 +69,14 @@ export function movementChanges(db,p,next,old,id) {
 }
 
 export function travelRows(db,p) {
+  const ranks = fightRanks(p)
   return (db.mobility?.[p.hero] ?? []).filter(r=>!r.augment || r.augment===p.augment).map(row=>{
     if (row.stack && (p.conditions[row.stack] ?? 0)<row.minStacks) {
       return {...row,value:'Locked',unit:'',note:`+${display(row)} at ${row.minStacks} ${row.stackLabel}. ${row.note}`}
     }
     const values=String(row.value).split('/')
     if (!row.slot || values.length<2 || !values.every(v=>/^\d+(\.\d+)?$/.test(v))) return row
-    const rank = Math.min(values.length,p.ranks[row.slot] ?? 1)
+    const rank = Math.min(values.length,ranks[row.slot] ?? 1)
     return {...row,value:Number(values[rank-1]),note:`Rank ${rank} · ${row.value} ${row.unit}. ${row.note??''}`}
   })
 }

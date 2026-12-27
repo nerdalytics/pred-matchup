@@ -40,6 +40,7 @@ export function fighter(index, x, hero, options = {}) {
     hp: profile.stats.health,
     max: profile.stats.health,
     mana: profile.stats.mana,
+    heat: 0,
     cd: {},
     ccUntil: 0,
     silenceUntil: 0,

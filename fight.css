@@ -29,6 +29,7 @@
 .sim-track { display:block; height:.4rem; overflow:hidden; background:#ff8c83; border-radius:1rem; margin-block:.25rem }
 .sim-track > span { display:block; height:100%; background:#63d5fc; border-right:2px solid #131f33 }
 .sample-note,.fight p,.fight .rules a { font-size:.79rem; color:#bfccde; line-height:1.5 }
+.sample-note.low-confidence { color:var(--gold); font-weight:650 }
 .fight p { margin:.5rem 0 }
 .fight-body { border-top:1px solid var(--line); margin-block:.3rem .6rem; padding-top:.7rem }
 .fight-body .rules { margin-block:.3rem; padding:0 }

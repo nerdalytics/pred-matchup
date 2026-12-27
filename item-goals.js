@@ -10,7 +10,7 @@ import { basicHit, drainRatio, hitValue, hitsPerCast, profileFor } from './fight
 import { basicItemBonus, repeatableHits, solarDamage, solarCooldown, ashRefund } from './fight-items.js'
 import { itemArmor, itemHealing, itemImpact } from './item-stats-combat.js'
 import { thresholdShield } from './item-events.js'
-import { scoreboardMatch } from './lanes.js'
+import { combatMatch, scoreboardMatch } from './lanes.js'
 import { prune } from './loadout.js'
 import { replaced } from './stats.js'
 import { effectiveArmor } from './targets.js'
@@ -209,13 +209,13 @@ function neutralTarget(p) {
 const cache = new WeakMap()
 export function itemGoal(db, input, seat, order) {
   if (!Object.hasOwn(goalLabels, order)) return null
-  const match = scoreboardMatch(db, input)
+  const match = combatMatch(db, input)
   const { fight, players } = match
   const p = players[seat]
   if (!db.combat?.[p?.hero] || !db.scaling?.[p.hero] || !db.heroStats?.[p.hero]) return null
-  const peak = (match.view === 'Draft' && players[0] !== match.trial) || fight.peak
+  const peak = (match.view === 'Draft' && input.players[0] !== input.trial) || fight.peak
   const seconds = order === 'burst' || order === 'defend' ? 3 : fight.seconds
-  const foes = opponents(db, match, seat)
+  const foes = opponents(db, scoreboardMatch(db, input), seat)
   const key = JSON.stringify([
     order,
     seat,

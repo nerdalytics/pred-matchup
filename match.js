@@ -1,5 +1,6 @@
 import {defaultLayout, isLayout} from './controls.js'
 import {syncPlanned} from './planned.js'
+import {potionChoices} from './potions.js'
 import {pickOrder} from './ranked.js'
 import {normalizeGroup} from './lineup.js'
 import {objectiveSettings} from './objectives.js'
@@ -17,7 +18,7 @@ export function catalog(heroes, items, eternals, strategy, heroStats = {}, itemS
 }
 
 export function player(hero = '') {
-  return {hero, role:'', level: 1, ranks: {}, hp: 100, targetHp: 100, targetMax: 2000, opponent:'max', peak:false, eternal: '', minors:['',''], augment:'', conditions:{}, crest: '', items: Array(6).fill('')}
+  return {hero, role:'', level: 1, ranks: {}, hp: 100, targetHp: 100, targetMax: 2000, opponent:'max', peak:false, eternal: '', minors:['',''], augment:'', conditions:{}, crest: '', potion:'refillable', items: Array(6).fill('')}
 }
 
 export function owner(m, seat) {
@@ -107,6 +108,7 @@ export function restore(db, data) {
     const raw = i === 'trial' ? data.trial : data.players?.[i]
     if (!raw) continue
     if (roles.includes(raw.role)) p.role=raw.role
+    if (typeof raw.potion==='string' && Object.hasOwn(potionChoices,raw.potion)) p.potion=raw.potion
     if (db.heroes.has(raw.hero) && (i === 'trial' || !blocked(m, raw.hero, i))) p.hero = raw.hero
     if (Number.isInteger(raw.level) && raw.level >= 1 && raw.level <= maxLevel) p.level = raw.level
     for (const key of ['hp','targetHp','targetMax']) {

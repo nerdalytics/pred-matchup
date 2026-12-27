@@ -19,7 +19,7 @@ export const heroCoverage = {
   crunch: partial('Re-Crunch repeats a cast with Turbo tracking. Punches use one selected target.'),
   dekker: partial('Stasis Bomb control depends on range. Rocket Boots and vertical travel are omitted.'),
   drongo: partial('Old Rusty can detonate Rad Rounds. Its return path uses the same target.'),
-  eden: partial('Stance changes the attack and spell formulas. Aerial strikes use a flat battlefield.'),
+  eden: partial('Limit Break needs 300 Heat from level 1. Heat gain and decay are estimates. Stance stays fixed and the battlefield is flat.'),
   faith: partial('Kindred Light channels into one ally. Book Buddy chases misses without wall bounces.'),
   'feng-mao': partial(
     'Hamstring checks isolation. Earth Shatter checks the execute threshold in an estimated area.',
@@ -108,7 +108,9 @@ export const heroCoverage = {
     'Vaporize applies on-hit effects and Rocket Dash repositions. Ventilate spread and basic attack growth are estimates.',
   ),
   valmont: partial('Exsanguinate uses swarm damage and healing. Lilith has no line-of-sight checks.'),
-  wraith: partial('Peekaboo marks a target for Knock, Knock. Sonar vision and terrain are omitted.'),
+  wraith: partial(
+    'Wraith can weave basic attacks between snipes. The model assumes one detonation per mark and estimates grenade reach and projectile width. Sonar vision and terrain are omitted.',
+  ),
   wukong: partial(
     'Body stance has attack and staff formulas. Aerial paths and clone positioning are simplified.',
   ),

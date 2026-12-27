@@ -51,6 +51,12 @@ With [Adele’s Court of Roses](data/hero-interactions.md#adele-and-court-of-ros
 - In **5v5 fight estimate → Simulation gaps · 5v5**, expand a player to check their hero, gear, crest and choices. Both teams are listed, even for a smaller selected fight.
 - Open [**? → Simulation coverage**](https://nerdalytics.github.io/pred-matchup/#coverage) for [all reviews](data/combat.md#coverage). Search by name or effect. Under **Filter by type or status**, choose [**Source gaps**](https://nerdalytics.github.io/pred-matchup/#coverage/source) for uncertain data, **Partial** for approximations or **Omitted** for missing rules. These flags describe known limitations. They cannot rule out other missing interactions.
 
+**Low confidence** means at least one hero was sampled. With only Wraith entered, each 5v5 draws four teammates and five opponents. The selected fight counts its own missing heroes. Enter both lane opponents for a direct duel.
+
+Open **Heroes → Abilities → Auto order** to check [skill priorities by role](data/skill-orders.md). Choose a rank to lock it or **Auto** to release it. For midlane Wraith, Knock, Knock! starts at level 1. At level 2 he can [mark a target and fire twice](data/wraith.md), weaving in basic attacks when he has time and range.
+
+On the **In game** scoreboard, tap a hero and choose **Potion** next to their role. Outside Jungle the default is two Refillable charges. Select [Divine](data/potions.md) for the 250 gold upgrade, or change the charges left. Junglers have Hunt.
+
 An empty board starts even. Once you enter heroes, the [fight model](data/combat.md) samples the remaining lineup and simulates 120 fights for each comparison. Empty equipment slots stay empty. A lead at the time limit counts toward the result. A sweep shows the actual score, such as 120/120. **Average combat results** shows how targeting affects the score. Compare the trials that favor nearby targets with those where attackers choose individual targets for the first three seconds. A team can lead the 5v5 and lose a lane duel. Neither score predicts who will destroy the enemy core.
 
 ## Save or share a match

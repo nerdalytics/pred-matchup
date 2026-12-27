@@ -1,6 +1,6 @@
 import { lineup, matchupNames, sidesOf, targetLines, fighterReport } from './lineup-view.js'
 import { objectivePanel } from './objectives.js'
-import { scoreboardMatch } from './lanes.js'
+import { combatMatch, scoreboardMatch } from './lanes.js'
 import { choiceButton } from './choices.js'
 import { icon } from './icons.js'
 import { esc } from './ui.js'
@@ -40,7 +40,7 @@ export function fightPanel(db, m) {
     <summary>
       <span class="fight-title">${icon('In game', 17)} 5v5 fight estimate <b data-duration>${f.seconds}s</b>${icon('down', 16)}</span>
       <span data-team-odds aria-live="polite">Calculating…</span>
-      <span class="sample-note" data-completeness>${known}/10 heroes entered</span>
+      <span class="sample-note" data-completeness aria-live="polite">${known}/10 heroes entered</span>
     </summary>
     <div class="fight-body">
       ${slider('Fight duration', 'seconds', f.seconds, 5, 60, 's')}
@@ -63,7 +63,7 @@ export function fightPanel(db, m) {
         <p>Each percentage is a share of simulated fight points. A sweep shows the count, such as 120/120. At the time limit, the side with more survivors wins. If both sides have the same number left, we compare their remaining health as a fraction of maximum. Ties split the point. The simulation cannot predict who will destroy the enemy core.</p>
         <p>All ten start together in the 5v5. Half the trials favor nearby, wounded opponents. In the other half, attackers pick individual targets for the first three seconds. The selected fight uses your lineup, arrival times, targets and playstyles. Your orders take priority.</p>
         <p>Drag between heroes to give an order. Both join the selected fight. Solid gold marks a preferred opponent. Dashed blue and red show who each fighter attacked most. Solid green marks a preferred teammate. Dashed green shows healing, shields, barriers, rescues or revivals delivered in at least one fight. Court of Roses protects the nearest eligible ally automatically. Tap a solid line to clear it. Use the center gap to scroll.</p>
-        <p>Open slots sample available heroes by role. Missing equipment stays empty. Unset ranks follow a sample leveling order. Aim applies to basic attacks and damaging casts. Jumps lower incoming basic hit chance by 10 points.</p>
+        <p>Low confidence means at least one hero was sampled by role. An empty equipment slot adds no stats. Manual ranks take priority over the Pred.gg leveling order shown under Heroes. Outside Jungle, heroes start with two Refillable charges unless you change them. Aim applies to basic attacks and damaging casts. Jumps lower incoming basic hit chance by 10 points.</p>
         <p>Fighters start at varying distances on a flat map. Choose Jungle to use the jungle bonus from Spirit of Amir. Automatic Blink closes distance for melee and saves ranged heroes below 30% health. Cliff cover breaks contact once for 1.25s. Jump pads give one retreat below 40% health. Ranged attacks can still connect during the lift.</p>
         <p>Some passives, multi-hit abilities, movement, crowd control and item effects are incomplete. Eden stays in the selected stance. Wukong stays in Body stance. Estimates exclude player skill, lane pressure and real terrain.</p>
         <a href="https://github.com/nerdalytics/pred-matchup/blob/main/data/combat.md" target="_blank" rel="noopener">Model, sources and limitations ↗</a>
@@ -148,24 +148,35 @@ export function hasDuel(m) {
 
 export function fightResults(db, input, result) {
   const m = scoreboardMatch(db, input)
-  const picked = m.players.filter((p) => p.hero).length
+  const sampled = m.players.filter((p) => !p.hero).length
+  const allies = m.players.slice(0, 5).filter((p) => !p.hero).length
+  const enemies = sampled - allies
+  const selected = sidesOf(m).flat()
+  const missing = selected.filter((i) => !m.players[i].hero).length
   const names = matchupNames(db, m)
   const baseline = !result
   const duel = result && hasDuel(m)
   const note = baseline
     ? 'Even starting point · No fight data yet'
-    : `${picked}/10 heroes · ${result.trials} simulations · Fight only`
+    : sampled
+      ? `Low confidence · ${sampled} ${sampled === 1 ? 'hero' : 'heroes'} sampled`
+      : `10 heroes entered · ${result.trials} simulated fights`
   return {
     lines: targetLines(result?.duel.fighters, m.laneOrder),
-    players: fighterReport(db, m, result?.duel.fighters),
+    players: fighterReport(db, combatMatch(db, m), result?.duel.fighters),
     team:
       odds('Your team', 'Enemy team', result?.team, result?.trials) +
       (duel ? odds(...names, result.duel, result.trials, true) : ''),
-    duel: odds(...names, result?.duel, result?.trials),
+    duel:
+      odds(...names, result?.duel, result?.trials) +
+      (result && missing
+        ? `<span class="sample-note low-confidence">Low confidence · ${missing} of ${selected.length} sampled</span>`
+        : ''),
     note,
+    lowConfidence: !baseline && !!sampled,
     summary: baseline
       ? '<p>Pick a hero, select fighters or adjust fight conditions to start simulating.</p>'
-      : `<p>${picked < 10 ? `${10 - picked} open ${picked === 9 ? 'slot' : 'slots'} sampled for 5v5, normally at level ${assumedLevel(m)}. ` : ''}${m.fight.peak ? 'Level 18 comparison. ' : ''}Empty equipment slots add no stats. Results include leads at the time limit.</p>
+      : `<p>${sampled ? `Each of the ${result.trials} simulated 5v5 fights draws ${allies} ${allies === 1 ? 'ally' : 'allies'} and ${enemies} ${enemies === 1 ? 'enemy' : 'enemies'} by role, normally at level ${assumedLevel(m)}. ` : ''}${m.fight.peak ? 'Level 18 comparison. ' : ''}Empty equipment slots add no stats. Results include leads at the time limit.</p>
       <details class="rules"><summary>Average combat results</summary>
         <div class="tactic-sides">${report('Full 5v5', result.team)}${report('Selected fight', result.duel)}</div>
       </details>`,

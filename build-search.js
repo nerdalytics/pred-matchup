@@ -8,7 +8,7 @@ import { itemGoal } from './item-goals.js'
 import { buildAlternatives, planBuild } from './build-plan.js'
 import { duelSeats, fightRanks, profileFor, sampleTeams } from './fight-profile.js'
 import { sequence, skirmish } from './fight.js'
-import { scoreboardMatch } from './lanes.js'
+import { combatMatch, scoreboardMatch } from './lanes.js'
 
 // Fixed work per search. A worker can be terminated at any time without
 // touching the user's match. Every variant sees exactly the same opposition.
@@ -323,8 +323,8 @@ function shortlist(rows, initial, pairs, benchmarks, eligible) {
 }
 
 export function searchBuild(db, input, seat, plan, onProgress = () => {}, reference) {
-  const match = scoreboardMatch(db, { ...input, fight: { ...input.fight, peak: true } })
-  const focus = focusGroup(match, seat)
+  const match = combatMatch(db, { ...input, fight: { ...input.fight, peak: true } })
+  const focus = focusGroup(scoreboardMatch(db, input), seat)
   const saved = match.players[seat]
   onProgress(0)
   const { projected, trials } = opponents(db, match, seat, plan.player)

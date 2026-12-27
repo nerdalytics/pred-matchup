@@ -6,7 +6,7 @@
 
 The [pinned 1.19.1 export](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json) supplies ability descriptions, including recasts and multi-hit interactions. [Patch evidence](evidence.json), [ability formulas](scaling.json), [rank costs and cooldowns](combat.json) and [control rules](cc.md) supply local values. See [scaling assumptions](scaling.md) for missing units and unresolved coefficients.
 
-- [Fight profiles](../fight-profile.js) use entered levels, ranks and build conditions. Unspecified ranks follow an assumed leveling order. Conditional values and previous stacks require evidence from the build. The simulation does not reconstruct the earlier match.
+- [Fight profiles](../fight-profile.js) use entered levels, ranks and build conditions. Unspecified ranks follow a [hero and role order](skill-orders.md). Conditional values and previous stacks require evidence from the build. The simulation does not reconstruct the earlier match.
 - [The fight loop](../fight.js) resolves actions every 0.125 seconds. [The timer queue](../hero-timing.js) keeps nominal deadlines for pulses and channel checks. Two events closer together than a step can resolve together. [Combat effects](../combat-effects.js) handle armor, shielding and healing. A multi-hit cast can damage the same target several times while sharing a spell ward decision and item triggers.
 - [Hero events](../hero-events.js) track per-target marks, empowered basics and takedown benefits. [Spell handlers](../hero-spells.js), [combos](../hero-combos.js), [support mechanics](../hero-support.js) and [rotations](../hero-rotations.js) extend individual slots. Other slots can use the shared damage and control rules. Some kits have dedicated files such as [Yurei](../yurei.js) and [Phase](../phase.js).
 - Positions and targets are estimated on a plane. Exact aim, height, collision, vision and terrain paths remain unknown. Area sizes and projectile timing without published values are model assumptions. A chosen target can escape a zone or die before a delayed hit lands. [Blessings](fight-blessings.md) can modify attack timing, armor, healing and damage during the same encounter.
@@ -30,7 +30,7 @@ The [pinned 1.19.1 export](https://github.com/kingoofoooo/predecessor-patch-data
 
 ### Adele and Court of Roses
 
-Select **Court of Roses** and include a teammate. Adele must learn **Iron Rose** (Secondary). [Automatic ranks](../fight-profile.js) unlock it at level 3. If she learned it first, set Secondary to rank 1. The [fight loop](../fight.js) waits until her enemy target is within 800 units before casting.
+Select **Court of Roses** and include a teammate. Adele must learn **Iron Rose** (Secondary). The [Support order](skill-orders.md) unlocks it at level 3. If she learned it first, set Secondary to rank 1. The [fight loop](../fight.js) waits until her enemy target is within 800 units before casting.
 
 On each cast, [Iron Rose](../hero-spells.js) automatically protects the nearest eligible teammate for 5s. A preferred ally cannot override this choice. The barrier [reduces physical and magical damage](../combat-effects.js) by 20%. True damage bypasses it. It grants no shield HP. Vines around that teammate deal 75% of normal damage. The [source notes](augments.md#sources-and-discrepancies) explain why the model leaves the distance between Adele and the teammate uncapped.
 
@@ -67,7 +67,7 @@ The [green arrows](../lineup-view.js) show who received support. Each recipientâ
 | Sevarog | Siphon transfers maximum health temporarily. Leaving the chain area triggers damage and a stun. | The chain checks a 400-unit radius. |
 | Shinbi | The ultimate requires eight Track stacks. Each marked hero receives its own pack of wolves. | The pack lands at quarter-second intervals. |
 | Steel | An undamaged interval restores a broken shield. Shield Slam checks several targets. | Colossal Crash adds 10% to the assumed 400-unit radius. |
-| Wukong | Five damaging hits can spawn a Body clone. Masterful Mimicry raises the cap. | Clones mirror basic attacks. They cannot choose targets or die independently. |
+| Wukong | From level 1, five damaging hits can spawn a Body clone. Masterful Mimicry raises the cap. | Clones mirror basic attacks. They cannot choose targets or die independently. [Cap breakpoints](skill-orders.md) are estimates. |
 
 ## Augments and equipment
 

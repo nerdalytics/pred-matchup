@@ -1,3 +1,4 @@
+import {fightRanks} from './skill-order.js'
 import {armorEstimate} from './targets.js'
 import {abilities, buildStats, replaced} from './stats.js'
 
@@ -75,14 +76,14 @@ function baseCooldown(db, hero, slot, rank, time, change) {
 
 // A formula describes one event. Separate hits, damage types, buffs and heals
 // must not inherit each other's multipliers. Uncertain bases stay unknown.
-export function calculate(db, p, build = buildStats(db,p)) {
+export function calculate(db, p, build = buildStats(db,p), ranks = fightRanks(p)) {
   const hero = db.scaling[p.hero]
   if (!hero) return []
   const {base, total, effects} = build
   const values = inputs(p, build)
   const rows = []
   for (const slot of Object.keys(abilities)) {
-    const rank = Math.min(p.ranks[slot] ?? 1, maxRank(db,p.hero,slot))
+    const rank = Math.min(ranks[slot] ?? 1, maxRank(db,p.hero,slot))
     const changes = effects.filter(r=>r.scope===slot)
     const extras = changes.filter(r=>r.extra).map(r=>({...r.extra,augment:r.name}))
     const conversion = changes.find(r=>r.kind)
@@ -90,7 +91,7 @@ export function calculate(db, p, build = buildStats(db,p)) {
       const row = conversion && ['physical','magical'].includes(original.kind) ?
         {...original,kind:conversion.kind,also:[...(original.also??[]),conversion.url]} : original
       const index = row.levels ? row.levels.filter(level => level <= p.level).length :
-        row.rankSlot ? p.ranks[row.rankSlot] ?? 1 : rank
+        row.rankSlot ? ranks[row.rankSlot] ?? 1 : rank
       const start = row.base === 'basePower' ? base.physicalPower :
         row.base == null ? null : at(row.base, index) + (p.level - 1) * (row.perLevel ?? 0)
       const terms = Object.entries(row.terms).map(([field, ratios]) => {

@@ -27,7 +27,7 @@ test('each victim of three kunai gets one level-based reduction before armor and
 })
 
 test('small Energy Lance pulses use up one reduction across the channel, including partial absorption', () => {
-  const a = fighter(0, 0, 'phase', { level: 6, eternal: 'knell' })
+  const a = fighter(0, 0, 'phase', { level: 6, ranks: { secondary: 1 }, eternal: 'knell' })
   const b = protectedHero()
   fire(a, b, 'secondary', 0)
   advance(a, 0, 0.5)

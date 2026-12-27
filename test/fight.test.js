@@ -213,7 +213,9 @@ test('trial picks respect bans, existing heroes, roles and reported levels witho
     assert.ok(picks.slice(1, 5).some((p) => p.role === 'Support'))
     assert.equal(picks[0].level, 10)
     assert.equal(picks[9].level, 4)
-    assert.deepEqual(picks[3], m.players[3])
+    assert.ok(db.heroes.get('grux').roles.includes(picks[3].role))
+    assert.deepEqual(picks[3], { ...m.players[3], role: picks[3].role, suggestedLane: true })
+    for (const start of [0, 5]) assert.equal(new Set(picks.slice(start, start + 5).map((p) => p.role)).size, 5)
     assert.deepEqual(picks[5], m.players[5])
   }
   assert.deepEqual(m, copy)
@@ -246,11 +248,15 @@ test('empty, partial and full matches give repeatable team and duel estimates wi
         items: ['sky-splitter', 'imperator', 'dust-devil', 'tainted-rounds', 'vanquisher', 'demolisher'],
         crest: 'eviscerator',
       })
-    if (count === 10)
-      assert.deepEqual(
-        sampleTeams(db, m, () => 0),
-        m.players,
-      )
+    if (count === 10) {
+      const picks = sampleTeams(db, m, () => 0)
+      for (const [i, p] of picks.entries()) {
+        assert.ok(p.role)
+        const { suggestedLane, ...original } = p
+        assert.equal(!!suggestedLane, i !== 0)
+        assert.deepEqual({ ...original, role: '' }, m.players[i])
+      }
+    }
     const snapshot = structuredClone(m)
     const result = simulate(db, m, 4)
     assert.equal(result.trials, 4)
@@ -396,7 +402,7 @@ const strike = (a, b, t) => basic(a, b, t, () => 0.999)
 const fire = (a, b, slot, t = 0, minute = 0) => cast(a, b, spell(a, slot), t, () => 0, 1, [a], minute)
 
 test('Dusk needs live Vengeance on its target and deals the base once plus damage for each stack', () => {
-  const kira = actor('kira', { level: 1 })
+  const kira = actor('kira', { level: 1, ranks: { primary: 1 } })
   const marked = actor('steel')
   const other = actor('steel')
   marked.stats.physicalArmor = other.stats.physicalArmor = 0
@@ -537,9 +543,9 @@ test('Wraith detonates a mark once and Vesh burn increases with match minute', (
     const b = actor('steel')
     fire(a, b, 'primary', 0, minute)
     const burn = b.burns.find((r) => r.key === 'vesh').dps
-    assert.equal(a.marked, b)
+    assert.equal(a.nanites.get(b), 3.5)
     fire(a, b, 'alternative', delay, minute)
-    if (delay < 3) assert.equal(a.marked, null)
+    if (delay < 3.5) assert.equal(a.nanites.has(b), false)
     return { burn, damage: a.damage }
   }
   const before = shoot(0, 1)

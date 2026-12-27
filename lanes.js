@@ -85,3 +85,13 @@ export function placeInLane(m, seat, role, db) {
   }
   return changed
 }
+
+// Combat needs a concrete role for skill orders and potions even during
+// Draft. Share the scoreboard's suggested lanes without recording them or
+// changing Draft's duel selection / seat order. Vacancies are sampled later.
+export function combatMatch(db, m) {
+  if (m.view === 'In game') return scoreboardMatch(db, m)
+  if (m.players.every((p, i) => !p.hero || (i === 0 ? p.role === m.role : p.role))) return m
+  const { players } = scoreboardMatch(db, { ...m, view: 'In game' })
+  return { ...m, players }
+}

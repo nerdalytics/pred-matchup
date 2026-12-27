@@ -266,7 +266,7 @@ test('Shinbi must earn Track and spends it on all marked enemies only', () => {
   close(far.hp, far.max)
   close(a.track, 0)
 })
-test('Body stance spawns clones after five hits, respecting the rank cap', () => {
+test('Body stance spawns clones after five hits, respecting the innate level cap', () => {
   const a = fighter(0, 0, 'wukong'),
     b = dummy()
   for (let i = 0; i < 4; i++) swing(a, b, i)
@@ -274,7 +274,18 @@ test('Body stance spawns clones after five hits, respecting the rank cap', () =>
   swing(a, b, 4)
   assert.equal(a.clones, 1)
   for (let i = 5; i < 30; i++) swing(a, b, i)
-  assert.equal(a.clones, 4)
+  assert.equal(a.clones, 5)
+  for (const [level, cap] of [
+    [1, 2],
+    [6, 3],
+    [11, 4],
+    [16, 5],
+  ]) {
+    const w = fighter(0, 0, 'wukong', { level })
+    const target = dummy()
+    for (let i = 0; i < 30; i++) swing(w, target, i)
+    assert.equal(w.clones, cap)
+  }
 })
 test('Rebirth never releases missed channel ticks at resurrection', () => {
   for (const id of ['gideon', 'kira']) {

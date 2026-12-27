@@ -9,7 +9,7 @@ export const blessingCoverage = {
   aion: partial('Mana regeneration stacks on cast. Gold is outside the fight.'),
   philosopher: outside('Gold income only.'),
   sacrifice: partial('Mana over time. Later hits refresh the recovery window.'),
-  'bottomless-vial': stats('Magical power from entered river buff kills. Potions are outside the fight.'),
+  'bottomless-vial': stats('River buff kills add magical power. Set remaining potion charges separately.'),
   'arcane-resonance': partial('Mana regeneration speeds basic cooldowns. No gold income.'),
   perfection: modeled('Basic cooldown progress tracks the health threshold.'),
   'runic-focus': partial(

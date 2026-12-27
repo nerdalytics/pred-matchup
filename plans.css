@@ -128,7 +128,7 @@
 /* Preserve losses, estimates, input labels, Undo and simulation limitations. */
 body.compact :is(span.tip,p.tip,.swap-tip,.draft-effect,.draft-hint,.hero-card .reason,.item-card .reason,
   .suggest .note:not([data-keep]),.aim-guide p,.plans > p,.loadout summary .reason,
-  .profile .context p,.skill .reason,.recent,.picker-controls > .estimate,.sample-note) {display:none}
+  .profile .context p,.skill .reason,.recent,.picker-controls > .estimate) {display:none}
 .compact .lane-help:not(:has(button)) {margin:0}
 .compact .draft-fields {gap:.3rem .6rem; margin-block:.3rem}
 .compact .draft-fields .draft-eternal:not(:has(button)) {display:none}

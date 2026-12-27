@@ -9,7 +9,7 @@ Choose your role and tap any suggested hero to pick them. You can enter the hero
 1. Choose **Dawn** (blue) or **Dusk** (orange). Enter each team's two confirmed bans in any order.
 2. Tap **1–5** above your team to set your position. The [pick order](data/ranked.md) shows your overall number and highlights the current turn. For example, fifth on Dawn is pick #9. Fifth on Dusk is pick #10.
 3. After a successful swap vote, drag a number or portrait onto another player on the same team. You can also focus a hero slot and press the left or right arrow key. Positions change immediately. The hero, build and fight targets stay with the player.
-4. Tap your **+** for a shortlist, or pick directly from the cards under the teams. Suggestions exclude bans and taken heroes. They consider every revealed enemy without assigning them a lane. Once you know the roles, select each player under **In game** and enter their role.
+4. Tap your **+** for a shortlist, or pick directly from the cards under the teams. Suggestions exclude bans and taken heroes. They consider every revealed enemy without assigning them a lane. When you know the roles, switch to **In game** and drag any misplaced heroes to their lanes.
 
 Open a ban slot to see heroes who win often and get picked when available. Tap **Adjusted win rate** to check the source. The date shows when we fetched the rates. [Pred.gg](https://pred.gg/heroes) combines all ranks and roles for the patches shown. Smaller samples have less influence. The [ranking rules](data/ranked.md#ranked-win-rates) affect draft suggestions only. Your fight estimate still uses your match settings.
 
@@ -17,7 +17,7 @@ Open a ban slot to see heroes who win often and get picked when available. Tap *
 
 Open **Draft choices** after each pick. Choose one [Eternal and two minor blessings](data/blessings.md) and one [hero augment](data/augments.md). The count under the portrait changes to **Ready** after all four choices. Leave unknown choices blank and tap the count to return later.
 
-Switch to **In game**. Each row pairs the two players in one role. Drag a portrait to another lane on the same team or focus a hero and press ↑ or ↓. Players keep their items, levels and fight settings. A question mark marks a suggested lane. Use **Confirm lanes** to accept the shown positions or set a player’s **Scoreboard role** individually. You can play any hero in any lane.
+Switch to **In game**. Each row pairs the two players in one role. Drag a portrait to another lane on the same team or focus a hero and press ↑ or ↓. Players keep their items, levels and fight settings. The editor, item picker and fight simulation use the displayed lanes immediately. **?** and **Auto** mark suggestions that can change with new information. A swap confirms both heroes. Drop a portrait on its current lane label to confirm just that hero, or tap **Confirm lanes** for both teams. Set **Scoreboard role** to **Auto** to release an assignment. You can play any hero in any lane.
 
 For a [local scoreboard scan](data/scan.md), close tooltips in the game and tap **Scan** between the teams. Take a straight-on photo of both teams or choose an image. Check **You** and the lanes. Tap any incorrect value to skip it or a yellow suggestion to include it. **Update** applies all checked changes together. Use **Undo** to roll back that scan.
 
@@ -35,7 +35,7 @@ Open **Unit kills** for each player. Enter actual kills, not the scoreboard CS. 
 
 **5v5 fight estimate** in Draft or In game shows the full team fight. When both heroes in a selected duel are known, the collapsed card also shows their 1v1. Open the card to set a duration from 5 to 60 seconds. The default is 20. The full team comparison always starts everyone together.
 
-1. Under **Selected fight**, tap players on either side to include or remove them. **Picked heroes** starts with the heroes you know. **All ten** fills both sides. **Auto 1v1** resets your custom plans.
+1. Under **Selected fight**, tap players on either side to include or remove them. **Picked heroes** starts with the heroes you know. **All ten** fills both sides. **Auto 1v1** resets your custom plans. In game, selecting a hero on either side pairs them with their opposite number in the same lane when both heroes are known.
 2. Drag a hero onto an enemy to focus them. Drag a healer or shielder onto a teammate to prioritize that ally. Both preferences can be active at once. Drag to a different hero to switch, repeat the same drag to clear, or release in the gap to cancel. A picked hero joins the fight when included in a drag.
 3. **Solid** arrows show your choices. **Dashed** arrows show simulated results. Attack arrows cross the middle. Green arrows along the outside show healing, shields, damage reduction, rescues and revivals. Open **Ability combos, survival & crowd control** for amounts per teammate and the share of selected fights in which a combo triggered. Choose **All ten** to check team interactions. You can scroll through the gap between teams.
 4. **Arrivals, targets & playstyle** offers the same assignments without dragging. To model a gank, add the jungler and set **Join fight after** to 6 seconds. Choose **Protect** to defend a teammate or **Pressure** to attack vulnerable opponents. Any hero can play Support. Wraith, Gadget and Gideon also appear under Support as flexible picks.

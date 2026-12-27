@@ -33,12 +33,22 @@ export function bindPickDrag(root, swap, move) {
     if (!drag.active) {
       if (Math.hypot(dx, dy) < 9) return
       suppressClick = true
-      if (!lane && Math.abs(dx) < 9) return
+      if (drag.tapOnly || (!lane && Math.abs(dx) < 9)) return
       drag.active = true
       row.classList.add('swapping')
       source.classList.add('swap-origin')
     }
-    const hit = doc.elementFromPoint(event.clientX, event.clientY)?.closest(lane ? '[data-lane]' : card)
+    const under = doc.elementFromPoint(event.clientX, event.clientY)
+    let hit = under?.closest(lane ? '[data-lane]' : card)
+    // Keep an already highlighted lane through the small gap between rows.
+    // Leaving the column, entering a different row or cancelling still clears it.
+    if (lane && under === row && drag.target) {
+      const { left, right, top, bottom } = drag.target.getBoundingClientRect()
+      const gap = Number.parseFloat(doc.defaultView.getComputedStyle(row).rowGap)
+      const { clientX, clientY } = event
+      if (clientX >= left && clientX <= right && clientY >= top - gap && clientY <= bottom + gap)
+        hit = drag.target
+    }
     // The central lane label accepts a drop from either side. An opposing
     // portrait never changes a role on our side.
     const dest =
@@ -47,7 +57,7 @@ export function bindPickDrag(root, swap, move) {
         : hit
     const target =
       dest &&
-      dest !== source &&
+      (dest !== source || (lane && hit.matches('.lane-label'))) &&
       dest.parentElement === row &&
       (!lane || dest.dataset.side === source.dataset.side)
         ? dest
@@ -69,8 +79,12 @@ export function bindPickDrag(root, swap, move) {
     const source = button?.closest(card)
     if (!source) return
     const lane = source.dataset.lane
-    if (lane && !event.target.closest('[data-drag-face]')) return
+    // A name tap needs the same pointerup fallback as a portrait tap after
+    // a swipe. Leave the name scrollable and never start a lane drag there.
+    const tapOnly = lane && !event.target.closest('[data-drag-face]')
+    if (tapOnly && event.pointerType !== 'touch') return
     drag = {
+      tapOnly,
       lane,
       button,
       source,

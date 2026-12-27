@@ -1,4 +1,5 @@
 import { fightResults, hasDuel } from './fight-view.js'
+import { scoreboardMatch } from './lanes.js'
 
 let worker,
   latest,
@@ -61,9 +62,10 @@ function launch() {
 }
 
 let timer
-export function refreshFight(db, match, boardEdit = false) {
+export function refreshFight(db, input, boardEdit = false) {
   const panel = document.querySelector('.fight')
   if (!panel) return
+  const match = scoreboardMatch(db, input)
   panel.toggleAttribute('data-duel-preview', hasDuel(match))
   const { players, role, bans, active, fight } = match
   // Switching the plan editor alone never changes a trial.

@@ -7,6 +7,7 @@ const recorded = (m, seat) => (seat === 0 ? m.role : m.players[seat].role)
 // duplicates. The first seat keeps that row and the others stay visible.
 export function laneSeats(m, side, db) {
   if (side !== 0 && side !== 1) return []
+  if (m.laneOrder) return m.laneOrder.slice(side * 5, side * 5 + 5)
   const seats = lanes.map((_, i) => side * 5 + i)
   const rows = lanes.map((role) => seats.find((seat) => recorded(m, seat) === role))
   const open = seats.filter((seat) => !rows.includes(seat))
@@ -37,6 +38,22 @@ export function laneSeats(m, side, db) {
   }
   fill(0, 0)
   return best
+}
+
+// Resolve once for a read-only view or a batch of trials. Keep seat IDs stable
+// for builds, objectives and orders. Only the original match is saved or scanned.
+export function scoreboardMatch(db, m) {
+  if (m.view !== 'In game' || m.laneOrder) return m
+  const laneOrder = [...laneSeats(m, 0, db), ...laneSeats(m, 1, db)]
+  const players = m.players.slice()
+  for (const [index, seat] of laneOrder.entries()) {
+    const p = players[seat]
+    const role = lanes[index % lanes.length]
+    if (!p.hero) continue
+    if (seat === 0) players[seat] = { ...p, role: m.role }
+    else if (p.role !== role) players[seat] = { ...p, role, suggestedLane: true }
+  }
+  return { ...m, players, laneOrder }
 }
 
 // Only roles move. A drop onto another hero swaps the two displayed lanes,

@@ -1,5 +1,6 @@
 import { lineup, matchupNames, sidesOf, targetLines, fighterReport } from './lineup-view.js'
 import { objectivePanel } from './objectives.js'
+import { scoreboardMatch } from './lanes.js'
 import { choiceButton } from './choices.js'
 import { icon } from './icons.js'
 import { esc } from './ui.js'
@@ -145,7 +146,8 @@ export function hasDuel(m) {
   return sidesOf(m).every((side) => side.length === 1 && m.players[side[0]].hero)
 }
 
-export function fightResults(db, m, result) {
+export function fightResults(db, input, result) {
+  const m = scoreboardMatch(db, input)
   const picked = m.players.filter((p) => p.hero).length
   const names = matchupNames(db, m)
   const baseline = !result
@@ -154,7 +156,7 @@ export function fightResults(db, m, result) {
     ? 'Even starting point · No fight data yet'
     : `${picked}/10 heroes · ${result.trials} simulations · Fight only`
   return {
-    lines: targetLines(result?.duel.fighters),
+    lines: targetLines(result?.duel.fighters, m.laneOrder),
     players: fighterReport(db, m, result?.duel.fighters),
     team:
       odds('Your team', 'Enemy team', result?.team, result?.trials) +

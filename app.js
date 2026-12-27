@@ -386,7 +386,7 @@ function help() {
     <button class="secondary" data-do="coverage">Simulation coverage</button>
     <h3>Draft</h3><p>Choose your role, then tap a suggestion to pick it. Use the + slots to add heroes in any order. Tap a portrait to change or remove it. Select an Eternal, one minor blessing from each group and one hero augment. Tap the count under any hero to finish their draft choices. Unknown choices can stay blank.</p>
     <p>In Ranked, choose Dawn or Dusk and enter two bans per team in any order. Tap your team pick number or drag between teammates to record a swap. On a keyboard, focus a hero slot and press left or right. Dawn picks first. Both players in a pair can pick in either order. Standard and Other allow mirror picks and have no bans.</p>
-    <h3>In game</h3><p>Drag a portrait up or down to change lanes, or use the arrow keys. A question mark shows a suggested role. Choose Scoreboard role to confirm it. Tap a player’s item row and then a purchase to return to the board. For several purchases, tap Items on either team or open a slot. Each purchase fills the next empty slot. Switch players by portrait. Undo reverses that player’s last change. To replace or remove an item, tap its slot first. Each tap saves immediately.</p>
+    <h3>In game</h3><p>Drag a portrait up or down to change lanes, or use the arrow keys. A ? means the app suggested that lane. Fights and the item picker use it immediately. Drop a portrait on its lane label to confirm it, or use Confirm lanes for both teams. Tap a player’s item row and then a purchase to return to the board. For several purchases, tap Items on either team or open a slot. Each purchase fills the next empty slot. Switch players by portrait. Undo reverses that player’s last change. To replace or remove an item, tap its slot first. Each tap saves immediately.</p>
     <p>Hero fit puts items that suit the hero’s scaling and role first. Use Filters to change the order, class or stat for this hero and game mode. Choose Clear filters to restore Hero fit and Tier 3. Open Details to compare stats and abilities or assemble a recipe. Tap a suggested item to see its effect and add it to your build.</p>
     <h3>Fight estimate</h3><p>Tap fighters to include them. Drag a hero to an enemy to focus them, or to a teammate for healing or shielding when available. Repeat to clear. Solid lines show your choices. Dashed lines show simulated targets. Green includes automatic protection. Open Simulation gaps under the diagram to check assumptions for this board. Simulated wins include the advantage at the time limit. A real match also depends on players, objectives and terrain.</p>
     <h3>Heroes</h3><p>Browse any hero to try gear without changing the match. Compatible test items stay equipped when you switch heroes. Select a player to edit their match build instead.</p>
@@ -504,7 +504,7 @@ app.addEventListener('keydown',event=>{
 })
 
 bindAim(app, (from,to)=>{
-  const change=assignLink(match,duelSeats(match),from,to,canDirectAid(match.players[from]))
+  const change=assignLink(match,duelSeats(match,db),from,to,canDirectAid(match.players[from]))
   if(!change)return
   refreshBoard()
   const verb=change.key==='aid'?'Help':'Focus'
@@ -551,7 +551,7 @@ app.addEventListener('toggle',event=>{
 app.addEventListener('change', event => {
   const node=event.target
   if(node.dataset.plan) {
-    if(changeGroup(match,duelSeats(match),node.dataset.plan,node.value)) return refreshBoard(`[data-plan="${node.dataset.plan}"]`)
+    if(changeGroup(match,duelSeats(match,db),node.dataset.plan,node.value)) return refreshBoard(`[data-plan="${node.dataset.plan}"]`)
     return
   }
   if(node.dataset.objective) {
@@ -647,7 +647,7 @@ app.addEventListener('click', event => {
   if (data.do) return action(data.do)
   if (data.fighter!=null || data.groupPreset) {
     const toggle=data.fighter!=null
-    if(!changeGroup(match,duelSeats(match),toggle?'toggle':'preset',data.fighter??data.groupPreset))return notify('Keep one fighter per side. Add another first.')
+    if(!changeGroup(match,duelSeats(match,db),toggle?'toggle':'preset',data.fighter??data.groupPreset))return notify('Keep one fighter per side. Add another first.')
     return refreshBoard(toggle?`[data-fighter="${data.fighter}"]`:`[data-group-preset="${data.groupPreset}"]`)
   }
   if (data.clearShop) {
@@ -675,7 +675,9 @@ app.addEventListener('click', event => {
   if (data.role) {
     const role = roles.find(option => option === data.role)
     if (!role) return
-    match.role = role
+    // Changing your draft role must not create two confirmed occupants.
+    if (match.players.slice(1,5).some(p=>p.role===role)) placeInLane(match,0,role,db)
+    else match.role = role
     return update('', `[data-role="${role}"]`)
   }
   if (data.pick) return chooseHero(0, data.pick)

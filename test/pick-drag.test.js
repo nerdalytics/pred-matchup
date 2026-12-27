@@ -36,6 +36,7 @@ function fixture() {
       },
     }
     card.art = { closest: () => button }
+    card.name = { closest: (selector) => (selector === '[data-drag-face]' ? null : button) }
     return card
   })
   const ownerDocument = {
@@ -43,7 +44,11 @@ function fixture() {
     defaultView: { addEventListener: on },
     elementFromPoint: (x) => cards[Math.floor(x / 60)],
   }
-  const root = { addEventListener: on, contains: (node) => cards.some((c) => c.art === node), ownerDocument }
+  const root = {
+    addEventListener: on,
+    contains: (node) => cards.some((c) => c.art === node || c.name === node),
+    ownerDocument,
+  }
   bindPickDrag(root, (from, to) => swaps.push([from, to]))
   function send(type, x = 30, props = {}) {
     const event = {
@@ -136,6 +141,26 @@ test('tiny movements leave a single tap, scroll gestures never activate a button
   send('pointerup')
   assert.ok(!send('click', 30, { detail: 1 }).stopped)
   assert.ok(!send('selectstart', 30, { target: {} }).prevented)
+  assert.deepEqual(taps, [3])
+  assert.deepEqual(swaps, [])
+  clean()
+})
+
+test('touching a lane name activates it once even without a browser click, and still allows scrolling', () => {
+  const { send, cards, swaps, taps, clean } = fixture()
+  cards[0].dataset.lane = 'Offlane'
+  const touch = { pointerType: 'touch', target: cards[0].name }
+  send('pointerdown', 30, touch)
+  send('pointerup', 30, touch)
+  assert.deepEqual(taps, [3])
+  assert.ok(send('click', 30, { detail: 1 }).stopped)
+  send('pointerdown', 30, touch)
+  send('pointermove', 30, { ...touch, clientY: 120 })
+  assert.equal(cards[0].parentElement.classList.size, 0)
+  send('pointerup', 30, { ...touch, clientY: 120 })
+  send('pointerdown', 30, touch)
+  send('pointercancel', 30, touch)
+  send('pointerup', 30, touch)
   assert.deepEqual(taps, [3])
   assert.deepEqual(swaps, [])
   clean()

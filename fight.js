@@ -1,4 +1,5 @@
 import { addAid } from './aid.js'
+import { scoreboardMatch } from './lanes.js'
 import { vineRadius } from './hero-spells.js'
 import { canStart } from './hero-events.js'
 import { supportFence, supportMove, supportReturn } from './hero-support.js'
@@ -556,7 +557,8 @@ function aggregate(results) {
 // result in the worker, scoped to this catalogue and number of trials.
 export function createSimulator(db, trials = 120) {
   let previous, baseline
-  return (match) => {
+  return (input) => {
+    const match = scoreboardMatch(db, input)
     const { players, role, bans, fight } = match
     const key = JSON.stringify([players, role, bans, { ...fight, group: undefined, expanded: false }])
     const result = runTrials(db, match, trials, previous === key ? baseline : undefined)
@@ -567,7 +569,7 @@ export function createSimulator(db, trials = 120) {
 }
 
 export function simulate(db, match, trials = 120) {
-  return runTrials(db, match, trials)
+  return runTrials(db, scoreboardMatch(db, match), trials)
 }
 
 function runTrials(db, match, trials, baseline) {

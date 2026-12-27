@@ -7,6 +7,7 @@ import { fightResults } from '../fight-view.js'
 import { assumedLevel, basicHit, duelSeats, hitValue, profileFor, sampleTeams } from '../fight-profile.js'
 import { canDelay, changeGroup, normalizeGroup, seats } from '../lineup.js'
 import { catalog, fightSettings, newMatch, player } from '../match.js'
+import { openingTargets } from '../position.js'
 import { decodeMatch, encodeMatch } from '../share.js'
 
 const data = (name) => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url)))
@@ -71,8 +72,11 @@ test('the 18:38 offlane replay favors Yurei in the duel and gives both teams a c
   assert.equal(nearby.trials, trials / 2)
   assert.equal(split.trials, trials / 2)
   assert.equal(nearby.points + split.points, team.points)
-  assert.notEqual(nearby.points, split.points)
   const card = fightResults(db, m, result)
+  const events = duel.fighters[1].interactions
+  assert.ok(events['Severance reset on Soul Rip'] > 0 && events['Severance reset on Soul Rip'] <= 1)
+  assert.match(card.players, /Severance reset on Soul Rip · \d+%/)
+  assert.match(card.players, /Soulstorm completed/)
   assert.match(card.team, /Murdock.*1v1.*Yurei/)
   assert.match(card.summary, /Nearby targets.*Split targets/)
   const flipped = simulate(db, { ...m, players: [...m.players.slice(5), ...m.players.slice(0, 5)] })
@@ -82,6 +86,24 @@ test('the 18:38 offlane replay favors Yurei in the duel and gives both teams a c
   }
 })
 
+test('split openings choose independent opponents without overriding a protector or focus order', () => {
+  const players = [0, 1, 2, 3, 5, 6].map((index) => ({ index, side: Number(index >= 5), style: 'auto' }))
+  players[2].support = true
+  players[3].focus = 5
+  const rolls = [0.1, 0.9, 0.3, 0.65]
+  assert.equal(
+    openingTargets(players, () => rolls.shift()),
+    true,
+  )
+  // The target plans must differ even when both sets of fights produce the same score.
+  assert.deepEqual(
+    players.map((p) => p.opening),
+    [5, 6, undefined, undefined, 1, 2],
+  )
+  assert.equal(players[3].focus, 5)
+  assert.equal(rolls.length, 0)
+})
+
 test('paired openings give identical teams equal points', () => {
   const m = offlaneMatch()
   m.players.splice(5, 5, ...m.players.slice(0, 5))
@@ -89,6 +111,25 @@ test('paired openings give identical teams equal points', () => {
   const { team, duel } = simulate(db, m, 12)
   assert.equal(team.win, 50)
   assert.equal(duel.win, 50)
+})
+
+test('all ten heroes can trigger linked effects in the replay and ordered attacks keep the 5v5 baseline', () => {
+  const m = offlaneMatch()
+  const run = createSimulator(db, 24)
+  const seats = m.players.map((_, i) => i)
+  m.fight.group = normalizeGroup({ seats, plans: {} })
+  const automatic = run(m)
+  assert.equal(automatic.duel.points, automatic.team.points)
+  for (const fighter of automatic.duel.fighters) {
+    const rates = Object.values(fighter.interactions ?? {})
+    assert.ok(rates.length, m.players[fighter.seat].hero)
+    for (const rate of rates) assert.ok(rate > 0 && rate <= 1 && Number.isInteger(rate * 24))
+  }
+  m.fight.group = normalizeGroup({ seats, plans: { 5: { target: 0 } } })
+  const ordered = run(m)
+  assert.deepEqual(ordered.team, automatic.team)
+  assert.equal(ordered.duel.fighters[5].target, 0)
+  assert.match(fightResults(db, m, ordered).players, /Hyperflux shared through Link/)
 })
 
 test('a late gank leaves the opening duel untouched and explicit orders cannot split automatically', () => {

@@ -145,8 +145,11 @@ test('CC counters cover conditional threats without giving every hit an extra lo
     assert.equal(b.rootUntil, undefined)
   }
   const target = actor('murdock')
-  fire(actor('narbash'), target, 'ultimate')
-  assert.equal(target.ccUntil, 1)
+  const drummer = actor('narbash')
+  fire(drummer, target, 'ultimate')
+  assert.equal(target.ccUntil, 0)
+  for (let t = tick; t <= 3; t += tick) upkeep(drummer, t, tick)
+  assert.equal(target.ccUntil, 4)
 })
 
 test('timed traps consume resources on cast and only disable on impact', () => {

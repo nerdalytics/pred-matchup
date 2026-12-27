@@ -2133,26 +2133,30 @@
         "label": "Missing mana restored (%)",
         "kind": "buff",
         "base": [
+          15,
           20,
           25,
           30,
-          35,
-          40
+          35
         ],
         "terms": {},
-        "source": "https://predecessor.wiki.gg/wiki/Module%3AHeroes/data",
-        "note": "Percentage of missing mana recovered on a successful block."
+        "source": "https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json",
+        "note": "Percentage of missing mana recovered on a successful block. Ability 73166 in the export lists 5 points less than the wiki."
       }
     ],
     "basic": [
       {
         "label": "Basic hit",
-        "kind": "physical",
+        "kind": "magical",
         "base": "basePower",
         "terms": {
           "bonusPower": 67.5
         },
-        "source": "https://crimsonlegion.app/knowledge/heroes/grim-exe"
+        "source": "https://crimsonlegion.app/knowledge/heroes/grim-exe",
+        "note": "Pulsefire converts basic attack damage to magical.",
+        "also": [
+          "https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json"
+        ]
       }
     ]
   },
@@ -3693,7 +3697,7 @@
         "label": "Pestilence per stack per 0.5s",
         "kind": "magical",
         "source": "1.12.6",
-        "note": "One stack for one tick. Up to three stacks.",
+        "note": "One stack for one tick. Up to four stacks.",
         "rateScaling": {
           "field": "magicalPower",
           "per": 75,
@@ -5377,6 +5381,24 @@
   "skylar": {
     "primary": [
       {
+        "label": "Attachment",
+        "kind": "physical",
+        "base": [
+          25,
+          35,
+          45,
+          55,
+          65
+        ],
+        "terms": {
+          "power": 20
+        },
+        "source": "1.19",
+        "also": [
+          "https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json"
+        ]
+      },
+      {
         "label": "Explosion",
         "kind": "physical",
         "base": [
@@ -5420,15 +5442,38 @@
           "bonusAttackSpeed": 10,
           "magicalPower": 4
         },
-        "note": "Before ramping damage. Base from 1.19. Magical power ratio from 1.6.",
-        "source": "1.16.4",
+        "note": "Each Hypercharge hit before ramping. The 1.19.1 export separates this from the normal on-hit bonus.",
+        "source": "1.12.4",
+        "base": [
+          1,
+          2.5,
+          4,
+          5.5,
+          7
+        ],
+        "also": [
+          "1.16.4",
+          "https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json"
+        ]
+      },
+      {
+        "label": "Starfire on-hit",
+        "kind": "physical",
         "base": [
           5,
           9,
           13,
           17,
           21
-        ]
+        ],
+        "terms": {
+          "power": 10
+        },
+        "source": "1.19",
+        "also": [
+          "https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json"
+        ],
+        "note": "Bonus on ordinary basic attacks while Hypercharge is learned."
       }
     ],
     "ultimate": [

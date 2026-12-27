@@ -1,9 +1,17 @@
+import { blockSpell, contribution, inverter, pierce, pulsefire } from './attack-chains.js'
+import { auroraBasic, auroraCast, auroraTick } from './aurora.js'
 import { applyControl, cleanse, immobilized, thresholdCleanse } from './cc.js'
 import { crestAction } from './crest-combat.js'
 import { triggeredItems, triggerItems } from './fight-items.js'
 import { basicHit, hitValue } from './fight-profile.js'
+import { howitzerBasic, howitzerCast, howitzerUpkeep } from './howitzer.js'
+import { khaimeraBasic, khaimeraCast, khaimeraUpkeep, unleashing } from './khaimera.js'
 import { xyrisFactor } from './kills.js'
+import { curseTarget, dagger, morigeshCast, morigeshTick } from './morigesh.js'
+import { narbashCast } from './narbash.js'
+import { phaseCast, phaseReady, phaseUpkeep } from './phase.js'
 import { buckshotRange, gap } from './position.js'
+import { dissonance, missile, skylarCast, starfire } from './skylar.js'
 import { effectiveArmor } from './targets.js'
 import { bounce, hallowedSpeed, yureiCast } from './yurei.js'
 
@@ -44,6 +52,17 @@ const timed = new Set([
   'soul-weaver',
   'hallowed-reverberation',
   'ephemeral-surge',
+  'psychic-support',
+  'kindred-surge',
+  'feral-ambush',
+  'lane-lurker',
+  'ritual-of-death',
+  'war-anthem',
+  'blast-off',
+  'combat-thrusters',
+  'justices-reach',
+  'reboot-exe',
+  'assault-mk-ii',
 ])
 
 export const timedChoice = (id) => timed.has(id)
@@ -125,6 +144,8 @@ export function vengeance(a, b, t) {
 function multiplier(a, b, t, kind, slot) {
   if (kind === 'true') return 1
   let factor = (1 - (a.debuff.weaken ?? 0)) * (1 - (b.buff.reduction ?? 0))
+  if (b.swarm?.until > t) factor *= 1 - b.swarm.reduction
+  if (a.phaseBlinkBuff > t) factor *= 1.15
   if (b.soulstorm?.until > t) factor *= 1 - b.soulstorm.reduction
   if (b.debuff.owner === a) factor *= 1 + (b.debuff.expose ?? 0)
   if (kind === 'magical') factor *= 1 + (b.debuff.magicExpose ?? 0)
@@ -145,25 +166,37 @@ function multiplier(a, b, t, kind, slot) {
 
 function mitigation(a, b, kind, slot, t) {
   if (kind === 'true' || (a.p.hero === 'murdock' && slot === 'ultimate')) return 1
-  let armor = b.stats[`${kind}Armor`] * (1 + (b.buff.armor ?? 0))
+  let armor = (b.stats[`${kind}Armor`] + (b.mosh ?? 0)) * (1 + (b.buff.armor ?? 0))
+  if (b.tearUntil > t && !a.p.conditions['augment-narbash-percussive-tear']) armor *= 1 - 0.025 * b.tearStacks
+  if (b.chilledUntil > t && !a.p.conditions['augment-aurora-hypothermia-active']) armor *= 0.85
   if (b.undyingUntil > t && !b.p.conditions.undying) armor *= 1.25
   if (b.terraUntil > t && !b.p.conditions.unyielding) armor += b.terraArmor
   if (b.rustUntil > t && !a.p.conditions.rust) armor *= 1 - b.rust
   if (kind === 'physical') {
+    if (a.beam?.until > t && slot === 'basic') armor -= Math.max(0, armor - b.base.physicalArmor) * 0.25
     if (b.buckshotUntil > t) armor *= 0.85
     if (b.breach > t && !a.p.conditions.breach) armor *= 0.65
     if (b.lens > t && !a.p.conditions['augment-eden-focal-lens-active']) armor *= 0.75
     if (b.corrodeUntil > t && !a.p.conditions.corrode) armor *= 1 - 0.045 * b.corrode
   } else if (b.magnifyUntil > t && !a.p.conditions.magnify) armor *= 1 - 0.06 * b.magnify
+  if (kind === 'magical' && b.shredUntil > t && !a.p.conditions['augment-morigesh-spirit-shred'])
+    armor *= 1 - 0.035 * b.shredStacks
   const net = effectiveArmor(a.p, a.build, kind, slot, { [`${kind}Armor`]: armor })
   return 100 / (100 + Math.max(0, net))
 }
 
-function hit(a, b, raw, kind, t, slot = 'effect') {
+function hit(a, b, raw, kind, t, slot = 'effect', hide) {
   if (!raw || b.hp <= 0 || b.buff.stasis) return 0
   if (minor(b, 'brace') && b.braceUntil == null) b.braceUntil = t + 2.5
   let power = raw * multiplier(a, b, t, kind, slot)
-  if (slot !== 'effect' && minor(b, 'thick-hide')) power = Math.max(0, power - 5 - b.p.level)
+  if (slot !== 'effect' && minor(b, 'thick-hide')) {
+    // Blessing 23182 applies once per ability against each target. Carry
+    // unused reduction into the next hit, before armor and shields.
+    const remaining = hide?.get(b) ?? 5 + b.p.level
+    const blocked = Math.min(power, remaining)
+    hide?.set(b, remaining - blocked)
+    power -= blocked
+  }
   const lost = healthLoss(b, power * mitigation(a, b, kind, slot, t))
   a.damage += lost
   if (a.p.hero === 'kira' && a.p.ranks.primary && lost && slot !== 'effect' && slot !== 'primary') {
@@ -176,12 +209,15 @@ function hit(a, b, raw, kind, t, slot = 'effect') {
     b.blazeUntil = t + 4
   }
   thresholdCleanse(b, t)
-  if (b.buff.reflect && a.hp > 0)
-    healthLoss(a, power * b.buff.reflect * mitigation(b, a, 'magical', 'effect', t))
+  if (b.buff.reflect && a.hp > 0) {
+    const reflected = healthLoss(a, power * b.buff.reflect * mitigation(b, a, 'magical', 'effect', t))
+    if (reflected) contribution(b, a, t)
+  }
   if (b.hp > 0 && item(a, 'vanquisher') && fraction(b) < 0.05) {
     a.damage += b.hp
     b.hp = 0
   }
+  if (lost || !b.hp) contribution(a, b, t)
   const marrow = eternal(a, 'marrow')
     ? (0.06 + 0.01 * Math.floor((a.p.level - 1) / 5)) * (1 + 1.5 * (1 - fraction(a)))
     : 0
@@ -229,12 +265,12 @@ function proc(a, b, t) {
   }
 }
 
-function onBasic(a, b, t, damage, crit) {
+function onBasic(a, b, t, damage, crit, onHit) {
   if (eternal(a, 'vermis')) {
     a.combo = a.combo.filter((r) => r.time >= t - 2.5 && r.target === b)
     a.combo.push({ time: t, target: b })
     if (a.combo.length >= 3) {
-      hit(a, b, 25 + 7 * a.p.level, 'physical', t)
+      hit(a, b, (25 + 7 * a.p.level) * onHit, 'physical', t)
       a.procs++
       a.combo = []
     }
@@ -252,7 +288,7 @@ function onBasic(a, b, t, damage, crit) {
   }
   if (minor(a, 'iron-will')) heal(a, damage * (crit ? 0.06 : 0.03), t)
   if (minor(a, 'mechadrive') && a.cd.secondary > t) {
-    a.cd.secondary -= 0.1 * (a.cd.secondary - t)
+    a.cd.secondary -= 0.1 * onHit * (a.cd.secondary - t)
     a.refunds++
   }
   if (item(a, 'tainted-rounds')) b.blight = t + 3
@@ -282,22 +318,39 @@ function burn(target, owner, key, total, t, duration, kind, limit = 1) {
 
 export function basic(a, b, t, random, enemies = []) {
   a.shots++
+  const beam = a.beam?.until > t
   const crit =
-    random() * 100 < Math.min(100, (a.stats.critChance ?? 0) + (a.stackUntil > t ? a.plasma * 4 : 0))
-  let raw = basicHit(a, b) * (crit ? (item(a, 'imperator') ? 1.8 : 1.5) : 1)
+    !beam && random() * 100 < Math.min(100, (a.stats.critChance ?? 0) + (a.stackUntil > t ? a.plasma * 4 : 0))
+  const unleashed = unleashing(a, t)
+  const onHit = unleashed ? 0.65 : beam ? 0.14 : 1
+  const base = unleashed ? hitValue(a.unleash.row, a, b) : basicHit(a, b)
+  const critFactor = crit ? (item(a, 'imperator') ? 1.8 : 1.5) : 1
+  let raw = base * critFactor
+  if (a.p.hero === 'skylar') raw = starfire(a, b, t, raw)
+  if (a.p.hero === 'grim-exe') raw = inverter(a, b, t, raw, critFactor, enemies, hit)
   const empowered = a.hallowed > 0
   if (empowered) {
     a.hallowed--
     raw += hitValue(a.passive, a, b)
   }
   const bounceDamage = raw
-  if (a.p.hero === 'murdock' && a.shots % 6 === 0) raw += hitValue(a.passive, a, b)
-  if (a.buff.onHit) raw += a.buff.onHit
-  if (item(a, 'resolution')) raw += 0.025 * (a.stats.mana ?? 0) * a.itemFactor
-  if (item(a, 'sky-splitter')) raw += Math.max(12, b.hp * (a.melee ? 0.05 : 0.035)) * a.itemFactor
-  const damage = hit(a, b, raw, 'physical', t, 'basic')
-  onBasic(a, b, t, damage, crit)
-  triggerItems(a, b, t, 'basic', hit, burn)
+  if (a.p.hero === 'murdock' && a.shots % 6 === 0) {
+    raw += hitValue(a.passive, a, b)
+    a.interactions?.add('Shots Fired charged hit')
+    if (a.p.augment === 'justices-reach') pierce(a, b, t, raw, enemies, hit)
+  }
+  if (a.buff.onHit) raw += a.buff.onHit * onHit
+  if (item(a, 'resolution')) raw += 0.025 * (a.stats.mana ?? 0) * a.itemFactor * onHit
+  if (item(a, 'sky-splitter')) raw += Math.max(12, b.hp * (a.melee ? 0.05 : 0.035)) * a.itemFactor * onHit
+  const damage = hit(a, b, raw, a.p.hero === 'grim-exe' ? 'magical' : 'physical', t, 'basic')
+  if (a.p.hero === 'grim-exe' && damage) pulsefire(a, b, t, hit)
+  if (a.p.hero === 'skylar' && damage) missile(a, b, t, hit)
+  if (a.p.hero === 'aurora') auroraBasic(a, b, t, damage, enemies, hit)
+  if (a.p.hero === 'howitzer') howitzerBasic(a, b, t, enemies, hit)
+  if (a.p.hero === 'morigesh' && damage) dagger(a, b, t)
+  onBasic(a, b, t, damage, crit, onHit)
+  triggerItems(a, b, t, 'basic', hit, burn, onHit)
+  if (a.p.hero === 'khaimera') khaimeraBasic(a, b, t, enemies, bounceDamage, hit)
   if (empowered) bounce(a, b, bounceDamage, t, enemies, hit)
 }
 
@@ -352,7 +405,8 @@ function resetSkills(a, t) {
   a.resets++
 }
 
-export function upkeep(a, t, dt) {
+export function upkeep(a, t, dt, enemies = []) {
+  if (a.explosions?.length) dissonance(a, t, enemies, hit)
   if (a.heat && a.decayAt <= t) a.heat = Math.max(0, a.heat - dt * 30)
   if (a.buffs.length) {
     a.buff = {}
@@ -391,6 +445,13 @@ export function upkeep(a, t, dt) {
       return false
     })
   }
+  if (a.p.hero === 'khaimera') khaimeraUpkeep(a, t, dt, heal)
+  if (a.curse || a.swarm || a.pestilence) morigeshTick(a, t, hit)
+  if (a.phaseLink || a.flux || a.catalyst || a.lance) phaseUpkeep(a, t, dt, heal)
+  if (a.drums && !a.drums(t)) a.drums = null
+  if (a.frost || a.iceEvents || a.ring) auroraTick(a, t, dt, hit)
+  if (a.p.hero === 'howitzer') howitzerUpkeep(a, t)
+  a.grenade?.(t)
   if (a.soulstorm) {
     if (!a.hp || a.buff.stasis || a.ccUntil > t || a.silenceUntil > t) a.soulstorm = null
     else {
@@ -430,7 +491,8 @@ function hitsPerCast(a, spell, row) {
 export function canDirectAid(p, slot) {
   if (p.hero === 'maco') return slot !== 'secondary'
   return (
-    ['muriel', 'faith', 'zinx'].includes(p.hero) || (p.hero === 'dekker' && p.augment === 'polarity-strike')
+    ['muriel', 'faith', 'zinx', 'phase'].includes(p.hero) ||
+    (p.hero === 'dekker' && p.augment === 'polarity-strike')
   )
 }
 
@@ -474,7 +536,7 @@ function aid(a, recipient, row, value, t) {
 
 // Ricochet finds the next closest live hero from the last impact. All
 // bounces share the first hit roll and resolve within that simulation tick.
-function ricochet(a, b, spell, t, minute, enemies) {
+function ricochet(a, b, spell, t, enemies, effects) {
   const maxRange = a.p.augment === 'disc-of-demise' ? 650 * 1.25 : 650
   const bounce = { ...spell, stun: spell.stun / 2 }
   const seen = new Set([b])
@@ -492,17 +554,53 @@ function ricochet(a, b, spell, t, minute, enemies) {
     }
     if (!next) return
     seen.add(next)
-    resolveSpell(a, next, bounce, t, minute, { landed: true })
+    resolveSpell(a, next, bounce, t, { landed: true }, effects)
     last = next
   }
 }
 
-const yureiEffects = { hit, healthLoss, heal, spellEffects }
+// Delayed impacts keep their cast's own budget even if the same spell
+// is already casting again. Basics and item procs still use hit directly.
+function castEffects(minute) {
+  const hide = new Map()
+  // Resolve Energy Shield at first hostile contact. Reuse that decision
+  // for marks, control, follow-up hits and delayed phases on the same target.
+  let contacts
+  const blocked = (target, time) => {
+    if (target.p.hero !== 'grim-exe') return false
+    contacts ??= new Map()
+    if (!contacts.has(target)) contacts.set(target, blockSpell(target, time, heal))
+    return contacts.get(target)
+  }
+  return {
+    blocked,
+    hit(a, b, raw, kind, t, slot) {
+      if (slot && blocked(b, t)) return 0
+      const damage = hit(a, b, raw, kind, t, slot, hide)
+      // Vesh scales with each actual ability hit, even on a channel.
+      // Item triggers still run once per spell and target.
+      if (damage && slot && slot !== 'effect' && slot !== 'basic' && eternal(a, 'vesh'))
+        burn(b, a, 'vesh', damage * (0.07 + 0.0035 * minute), t, 3, 'true', Infinity)
+      return damage
+    },
+    healthLoss,
+    heal,
+    spellEffects,
+    immobilize,
+  }
+}
 
 export function cast(a, b, spell, t, rng, accuracy, allies, minute, enemies) {
   const { slot, cost, cooldown } = spell
+  if (a.p.hero === 'morigesh' && slot === 'ultimate') {
+    b = curseTarget(a)
+    if (!b) return
+  }
+  const phase = a.p.hero === 'phase'
+  if (phase && slot === 'alternative' && !phaseReady(a, spell, b, t, allies)) return
   const dusk = a.p.hero === 'kira' && slot === 'primary'
   if (dusk && !vengeance(a, b, t)) return
+  const effects = castEffects(minute)
   const waltz = a.p.augment === 'kinetic-waltz' && a.melee && slot === 'primary'
   a.cd[slot] = t + cooldown * (waltz ? 0.7 : 1)
   a.casts++
@@ -517,10 +615,34 @@ export function cast(a, b, spell, t, rng, accuracy, allies, minute, enemies) {
     slot === 'primary' &&
     (a.support || recipient !== a) &&
     recipient.hp < recipient.max
+  if (a.p.hero === 'grim-exe' && slot === 'alternative') {
+    a.energyShield = { until: t + 1.5, rows: spell.rows }
+    return
+  }
   // Count only primary attempts, excluding healing gems and secondary bounces.
-  if (a.targets && !spell.healOnly && !healingGem && spell.control?.kind !== 'cleanse') a.targets[b.index]++
-  if (a.p.hero === 'yurei')
-    return yureiCast(a, b, spell, t, rng, accuracy, enemies ?? [b], minute, yureiEffects)
+  const friendly =
+    (phase && (slot === 'alternative' || slot === 'ultimate')) ||
+    (a.p.hero === 'skylar' && (slot === 'alternative' || slot === 'secondary')) ||
+    (a.p.hero === 'murdock' && slot === 'secondary') ||
+    (a.p.hero === 'narbash' && slot === 'primary') ||
+    (a.p.hero === 'khaimera' && slot === 'primary')
+  if (a.targets && !friendly && !spell.healOnly && !healingGem && spell.control?.kind !== 'cleanse')
+    a.targets[b.index]++
+  if (a.p.hero === 'narbash' && slot !== 'alternative')
+    return narbashCast(a, b, spell, t, rng, accuracy, allies, enemies ?? [b], effects)
+  if (a.p.hero === 'aurora') return auroraCast(a, b, spell, t, rng, accuracy, enemies ?? [b], effects)
+  if (a.p.hero === 'howitzer') return howitzerCast(a, b, spell, t, rng, accuracy, enemies ?? [b], effects)
+  if (a.p.hero === 'skylar') return skylarCast(a, b, spell, t, rng, accuracy, enemies ?? [b], effects)
+  if (a.p.hero === 'murdock' && slot === 'secondary') {
+    a.sirens = a.sirenUntil > t ? Math.min(5, a.sirens + 1) : 1
+    a.haste = hitValue(spell.rows[0], a, a) * a.sirens
+    a.sirenUntil = a.hasteUntil = t + 4
+    return
+  }
+  if (phase) return phaseCast(a, b, spell, t, rng, accuracy, allies, enemies ?? [b], effects)
+  if (a.p.hero === 'khaimera') return khaimeraCast(a, b, spell, t, rng, accuracy, enemies ?? [b], effects)
+  if (a.p.hero === 'morigesh') return morigeshCast(a, b, spell, t, rng, accuracy, enemies ?? [b], effects)
+  if (a.p.hero === 'yurei') return yureiCast(a, b, spell, t, rng, accuracy, enemies ?? [b], effects)
   if (dusk) {
     let killed = false
     for (const target of enemies ?? [b]) {
@@ -531,10 +653,10 @@ export function cast(a, b, spell, t, rng, accuracy, allies, minute, enemies) {
         (sum, row) => sum + hitValue(row, a, target) * (row.perVengeanceStack ? stacks : 1),
         0,
       )
-      const dealt = hit(a, target, raw, 'physical', t, slot)
+      const dealt = effects.hit(a, target, raw, 'physical', t, slot)
       a.vengeance.delete(target)
       if (!target.hp) killed = true
-      if (dealt) spellEffects(a, target, spell, t, minute, dealt, false)
+      if (dealt) spellEffects(a, target, spell, t)
     }
     if (killed) {
       a.cd.primary = t
@@ -549,7 +671,7 @@ export function cast(a, b, spell, t, rng, accuracy, allies, minute, enemies) {
   const trap = a.p.hero === 'murdock' && slot === 'primary' ? { x: b.x, y: b.y } : null
   const impact = (time) => {
     if (trap && gap(trap, b) > (a.p.augment === 'sting-operation' ? 180 : 150)) return
-    resolveSpell(a, b, spell, time, minute, { landed, recipient, healingGem, waltz })
+    resolveSpell(a, b, spell, time, { landed, recipient, healingGem, waltz }, effects)
   }
   if (spell.control?.delay) {
     if (landed) {
@@ -561,14 +683,21 @@ export function cast(a, b, spell, t, rng, accuracy, allies, minute, enemies) {
   }
   impact(t)
   if (landed && a.p.hero === 'zinx' && slot === 'primary' && enemies?.length > 1)
-    ricochet(a, b, spell, t, minute, enemies)
+    ricochet(a, b, spell, t, enemies, effects)
 }
 
-function resolveSpell(a, b, spell, t, minute, { landed, recipient, healingGem, waltz }) {
+function resolveSpell(a, b, spell, t, { landed, recipient, healingGem, waltz }, effects) {
   const { slot, cooldown, rows } = spell
+  if (
+    landed &&
+    (spell.stun ||
+      (spell.control && spell.control.kind !== 'cleanse') ||
+      rows.some((row) => ['magical', 'physical', 'true'].includes(row.kind))) &&
+    effects.blocked(b, t)
+  )
+    return
   if (spell.control?.kind === 'cleanse') {
     cleanse(a, t)
-    if (a.p.hero === 'khaimera') a.immuneUntil = t + 0.25
     if (a.p.hero === 'terra') {
       a.terraUntil = t + spell.control.duration[Math.min(spell.rank, 3) - 1]
       a.terraTenacity = rows.find((row) => row.label === 'Active tenacity')?.value ?? 0
@@ -596,15 +725,23 @@ function resolveSpell(a, b, spell, t, minute, { landed, recipient, healingGem, w
     if (landed && ['magical', 'physical', 'true'].includes(row.kind)) {
       const buckshot = a.p.hero === 'murdock' && slot === 'alternative'
       const falloff = buckshot ? 1 - 0.5 * Math.min(1, gap(a, b) / buckshotRange) : 1
-      dealt += hit(a, b, value * hitsPerCast(a, spell, row) * falloff * (waltz ? 0.9 : 1), row.kind, t, slot)
+      dealt += effects.hit(
+        a,
+        b,
+        value * hitsPerCast(a, spell, row) * falloff * (waltz ? 0.9 : 1),
+        row.kind,
+        t,
+        slot,
+      )
       if (buckshot) b.buckshotUntil = t + 4
     }
   }
-  if (dealt) spellEffects(a, b, spell, t, minute, dealt, waltz)
+  if (dealt) spellEffects(a, b, spell, t, waltz)
 }
 
-function spellEffects(a, b, spell, t, minute, dealt, waltz) {
+function spellEffects(a, b, spell, t, waltz) {
   const { slot, cooldown } = spell
+  if (a.p.hero === 'grim-exe') pulsefire(a, b, t, hit)
   if (a.p.hero === 'wraith') {
     if (slot === 'primary') {
       a.marked = b
@@ -628,19 +765,32 @@ function spellEffects(a, b, spell, t, minute, dealt, waltz) {
     b.magnify = b.magnifyUntil > t ? Math.min(5, b.magnify + 1) : 1
     b.magnifyUntil = t + 3
   }
-  if (eternal(a, 'vesh')) burn(b, a, 'vesh', dealt * (0.07 + 0.0035 * minute), t, 3, 'true', 12)
   proc(a, b, t)
   triggerItems(a, b, t, 'ability', hit, burn)
 }
 
 export function attackInterval(a, t) {
+  if (a.beam?.until > t) return 0.1
+  if (unleashing(a, t)) return 1 / (item(a, 'cursed-ring') ? 4 : 3)
   let speed = (a.buff.speed ?? 0) + (a.hasteUntil > t ? a.haste : 0) + (a.stackUntil > t ? 3 * a.dust : 0)
+  if (a.flux?.until > t) speed += a.flux.speed
+  if (a.sentry) speed += a.sentry.filter((until) => until > t).length * (3.5 + 2.5 * a.p.ranks.secondary)
+  if (
+    a.frost?.until > t &&
+    a.p.augment === 'frozen-fury' &&
+    !a.p.conditions['augment-aurora-frozen-fury-active']
+  )
+    speed += 10 + 8 * Math.floor((a.p.level - 1) / 5)
   if (a.hallowed > 0) speed += hallowedSpeed(a)
   if (minor(a, 'furor') && t < 4 && !a.p.conditions['minor-xyris-0-furor-active'])
     speed += 0.175 * a.stats.attackSpeed
   if (['eden', 'revenant', 'legion'].includes(a.p.hero)) return 1 / (a.stats.attackRate ?? 1)
+  const chill = a.chilledUntil > t ? 0.8 : 1
   return (
     1 /
-    Math.min(item(a, 'cursed-ring') ? 4 : 3, (a.stats.attackSpeed + speed) / 100 / a.stats.basicAttackTime)
+    Math.min(
+      item(a, 'cursed-ring') ? 4 : 3,
+      ((a.stats.attackSpeed + speed) * chill) / 100 / a.stats.basicAttackTime,
+    )
   )
 }

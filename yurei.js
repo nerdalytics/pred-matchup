@@ -1,3 +1,4 @@
+import { contribution } from './attack-chains.js'
 import { hitValue } from './fight-profile.js'
 import { gap } from './position.js'
 
@@ -49,7 +50,9 @@ function share(a, target, damage, t, healthLoss) {
   if (!spirit || spirit.until <= t || !target.hp) return
   const lost = Math.min(damage, spirit.hp)
   spirit.hp -= lost
-  a.damage += healthLoss(target, lost)
+  const transfer = healthLoss(target, lost)
+  a.damage += transfer
+  if (transfer) contribution(a, target, t)
   if (spirit.hp > 0) return
   a.spirits.delete(target)
   if (a.p.augment === 'ephemeral-surge') {
@@ -74,7 +77,7 @@ function reset(a, t) {
   a.cd.secondary = t
 }
 
-export function yureiCast(a, b, spell, t, rng, accuracy, enemies, minute, effects) {
+export function yureiCast(a, b, spell, t, rng, accuracy, enemies, effects) {
   const { hit, healthLoss, heal, spellEffects } = effects
   const { slot, rows } = spell
   a.hallowed = 2
@@ -89,7 +92,7 @@ export function yureiCast(a, b, spell, t, rng, accuracy, enemies, minute, effect
     }
     if (dealt && !struck.has(target)) {
       struck.add(target)
-      spellEffects(a, target, spell, time, minute, dealt, false)
+      spellEffects(a, target, spell, time)
     }
   }
   if (slot === 'alternative') {
@@ -97,8 +100,9 @@ export function yureiCast(a, b, spell, t, rng, accuracy, enemies, minute, effect
     for (let i = 0; i < 3; i++) if (rng() < accuracy) hits++
     if (!hits) return
     for (const target of enemies) {
-      if (!vulnerable(target, t) || gap(b, target) > 310) continue
+      if (!vulnerable(target, t) || gap(b, target) > 310 || effects.blocked(target, t)) continue
       strike(target, rows[0], t, hits)
+      if (hits === 3) a.interactions?.add('All three kunai landed')
       a.soulRip.set(target, t + 4)
     }
     return
@@ -107,10 +111,11 @@ export function yureiCast(a, b, spell, t, rng, accuracy, enemies, minute, effect
   if (slot === 'secondary') {
     if (landed) {
       for (const target of enemies) {
-        if (!vulnerable(target, t) || !crossed(a, b, target)) continue
+        if (!vulnerable(target, t) || !crossed(a, b, target) || effects.blocked(target, t)) continue
         strike(target, rows[0], t)
         if (a.soulRip.get(target) > t) {
           tear(a, target, t)
+          a.interactions?.add('Severance reset on Soul Rip')
           reset(a, t)
         }
       }
@@ -120,7 +125,11 @@ export function yureiCast(a, b, spell, t, rng, accuracy, enemies, minute, effect
     return
   }
   const nearby = (time) =>
-    landed ? enemies.filter((target) => vulnerable(target, time) && gap(a, target) <= 550) : []
+    landed
+      ? enemies.filter(
+          (target) => vulnerable(target, time) && gap(a, target) <= 550 && !effects.blocked(target, time),
+        )
+      : []
   if (slot === 'primary') {
     const targets = nearby(t)
     for (const target of targets) {
@@ -144,6 +153,7 @@ export function yureiCast(a, b, spell, t, rng, accuracy, enemies, minute, effect
         a.soulRip.set(target, time + 4)
       }
       if (time < this.until) return
+      a.interactions?.add('Soulstorm completed')
       reset(a, time)
       for (const target of targets) {
         if (!target.hp) continue

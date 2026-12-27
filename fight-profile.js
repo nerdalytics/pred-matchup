@@ -110,7 +110,6 @@ function variants(p, slot, rows) {
     'Resurrection',
     'Spirit stance',
     'Extra when isolated',
-    'Each additional mine',
     'Mark detonation',
   ]
   return rows.filter((r) => !excluded.includes(r.label))
@@ -140,7 +139,10 @@ function ability(p, slot, source, rows, build) {
         ['physical', 'magical', 'true', 'heal', 'shield'].includes(r.kind) ||
         r.label.toLowerCase().includes('attack speed'),
     ) ||
-    (p.hero === 'sparrow' && slot === 'secondary')
+    (p.hero === 'sparrow' && slot === 'secondary') ||
+    (p.hero === 'narbash' && slot === 'primary') ||
+    (p.hero === 'aurora' && slot === 'primary') ||
+    (['phase', 'grim-exe'].includes(p.hero) && slot === 'alternative')
   if (!rank || !active || (cooldown < 1 && p.hero !== 'eden')) return null
   const sustain = spell.some((r) => r.kind === 'heal' || r.kind === 'shield')
   const healOnly = sustain && !spell.some((r) => ['physical', 'true', 'magical'].includes(r.kind))
@@ -171,9 +173,9 @@ export function profileFor(db, player, objectives, seat, minute = 0) {
   if (p.hero === 'eden' && melee && p.ranks.secondary) stats.movementSpeed += 30
   if (p.hero === 'eden' && !melee && p.ranks.secondary) stats.physicalPower += 5 + 7 * (p.ranks.secondary - 1)
   const rows = calculate(db, { ...p, targetMax: 0 }, build)
-  const spells = rotation
-    .map((slot) => ability(p, slot, db.combat[p.hero][slot], rows, build))
-    .filter(Boolean)
+  // Share Hyperflux before spending the next 2.5 seconds channeling Lance.
+  const order = p.hero === 'phase' ? ['alternative', 'ultimate', 'primary', 'secondary'] : rotation
+  const spells = order.map((slot) => ability(p, slot, db.combat[p.hero][slot], rows, build)).filter(Boolean)
   const basics = rows.filter((r) => r.slot === 'basic')
   const passive = rows.find((r) => r.slot === 'passive')
   const extra = specialEffects(build).reduce((sum, r) => sum + (r.amount ?? 0), 0)
@@ -187,6 +189,16 @@ export function profileFor(db, player, objectives, seat, minute = 0) {
     spells,
     basics,
     passive,
+    song:
+      p.hero === 'narbash' && p.ranks.secondary
+        ? rows.find((r) => r.slot === 'secondary' && r.label === 'Regeneration')
+        : undefined,
+    assault:
+      p.hero === 'grim-exe' && p.ranks.secondary ? rows.find((r) => r.slot === 'secondary') : undefined,
+    starfire:
+      p.hero === 'skylar' && p.ranks.alternative
+        ? rows.find((r) => r.label === 'Starfire on-hit')
+        : undefined,
     extra,
     melee,
     detonation: rows.find((r) => r.label === 'Mark detonation'),
@@ -217,7 +229,14 @@ export function hitValue(row, a, b) {
         break
       case 'power':
       case 'bonusPower':
-        val = term.input + a.stats.physicalPower * (a.buff.power ?? 0)
+        val = term.input + a.stats.physicalPower * ((a.buff.power ?? 0) + (a.linkPower ?? 0))
+        val += (a.mosh ?? 0) + (a.anthem ?? 0)
+        break
+      case 'magicalPower':
+        val = term.input + (a.stats.magicalPower ?? 0) * (a.linkPower ?? 0)
+        break
+      case 'bonusAttackSpeed':
+        val = term.input + (a.flux?.speed ?? 0)
         break
       default:
         continue

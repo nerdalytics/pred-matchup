@@ -1,15 +1,21 @@
+import { gunRange } from './attack-chains.js'
 import { canChain, trackControl } from './cc.js'
 import {
   attackInterval,
   basic,
   cast,
   crest,
+  heal,
   preferredRecipient,
   pulses,
   upkeep,
   vengeance,
 } from './combat-effects.js'
 import { duelSeats, profileFor, sampleTeams } from './fight-profile.js'
+import { unleashing } from './khaimera.js'
+import { curseDuration, curseTarget, moveSwarm } from './morigesh.js'
+import { narbashAura } from './narbash.js'
+import { fluxMovement, phaseBlink, phaseReady } from './phase.js'
 import { buckshotRange, formation, gap, openingTargets, travel } from './position.js'
 
 // Eighth-second ticks allow a separate chance to hit for every Eden round.
@@ -81,9 +87,9 @@ function combatant(profile, index, side, settings, plan = {}) {
   }
 }
 
-function attackRange(a) {
+function attackRange(a, t) {
   if (a.hallowed > 0) return a.p.augment === 'hallowed-reverberation' ? 1000 : 850
-  return a.range
+  return gunRange(a, t)
 }
 
 function closest(a, targets, t, team) {
@@ -103,24 +109,49 @@ function closest(a, targets, t, team) {
       a.support && ward !== a
         ? gap(ward, other) + 0.25 * gap(a, other)
         : gap(a, other) + ((a.style === 'pressure' ? 1250 : 450) * other.hp) / other.max
-    if (weight < score) {
-      score = weight
+    // Prefer a reachable opponent, but a hovering target can still be hit
+    // by ranged abilities even if the caster has a melee basic attack.
+    const priority = weight + (outOfReach(a, other, t) ? 3000 : 0)
+    if (priority < score) {
+      score = priority
       best = other
     }
   }
   return best
 }
 
+function outOfReach(a, b, t) {
+  return a.melee && !a.hallowed && b.hoverUntil > t
+}
+
+function engageDistance(a, t) {
+  // Automatic Blink should not spend a second gap closer while an
+  // available leap or dash already covers the distance.
+  const ready = (slot) => a.p.ranks[slot] && !(a.cd[slot] > t)
+  if (a.p.hero === 'khaimera' && ready('alternative')) return a.p.augment === 'feral-ambush' ? 1265 : 1150
+  if (
+    a.p.hero === 'yurei' &&
+    ready('secondary') &&
+    a.spells.find((s) => s.slot === 'secondary')?.cost <= a.mana
+  )
+    return 900
+  return attackRange(a, t)
+}
+
 function move(a, b, t, terrain) {
-  if (a.rootUntil > t || a.airborne > t) return
+  if (a.rootUntil > t || a.airborne > t || a.curse) return
   const engage = a.settings.blink === 'engage' || (a.settings.blink === 'auto' && a.melee)
-  if (!a.blinked && a.settings.blink !== 'off' && !a.debuff.ground && a.silenceUntil <= t) {
-    const threshold = a.settings.blink === 'engage' ? step * a.stats.movementSpeed : a.range * 0.65
+  const phase = a.p.hero === 'phase'
+  const canBlink = phase ? a.mana >= 40 && !(a.phaseBlinkReady > t) : !a.blinked
+  if (canBlink && a.settings.blink !== 'off' && !a.debuff.ground && a.silenceUntil <= t) {
+    const threshold = a.settings.blink === 'engage' ? step * a.stats.movementSpeed : engageDistance(a, t)
     if (engage && gap(a, b) > threshold) {
       travel(a, b, 700)
+      if (phase) phaseBlink(a, t)
       a.blinked = true
     } else if (!engage && a.hp < a.max * 0.3) {
       travel(a, b, -700)
+      if (phase) phaseBlink(a, t)
       a.blinked = true
       a.hidden = t + 0.5
       return
@@ -140,9 +171,19 @@ function move(a, b, t, terrain) {
   }
   let pace = step * a.stats.movementSpeed * (a.braveryUntil > t ? 1.4 : 1) * (a.waltzUntil > t ? 1.35 : 1)
   if (a.surgeUntil > t) pace *= 1 + 0.1 * (a.surgeUntil - t)
+  if (a.restoreUntil > t) pace *= 1 + 0.1 * (a.restoreUntil - t)
   if (a.soulstorm) pace *= 0.6
-  if (gap(a, b) > a.range) travel(a, b, pace)
-  else if (!a.melee && gap(a, b) < 0.6 * a.range) travel(a, b, -pace * 0.45)
+  if (a.sirenUntil > t) pace *= 1 + (0.25 * (a.sirenUntil - t)) / 4
+  if (a.drums) pace *= 0.7
+  if (a.hoverUntil > t) pace *= a.hoverSpeed ?? 1
+  if (a.rage >= 50) pace *= 1.08
+  if (a.flux || a.lanceSlow) pace *= fluxMovement(a, t)
+  if (a.slowUntil > t && !(a.immuneUntil > t))
+    pace *= 1 - a.slow * (a.slowDuration ? (a.slowUntil - t) / a.slowDuration : 1)
+  if (a.swarm?.until > t) return moveSwarm(a, b, t, pace)
+  const range = gunRange(a, t)
+  if (gap(a, b) > range) travel(a, b, pace)
+  else if (!a.melee && gap(a, b) < 0.6 * range) travel(a, b, -pace * 0.45)
 }
 
 function canCast(a, spell, b, t, distance, team) {
@@ -155,6 +196,40 @@ function canCast(a, spell, b, t, distance, team) {
   if (a.p.hero === 'eden' && spell.slot === 'ultimate') {
     if (a.heat < 300) return false
   } else if (a.mana < spell.cost && a.stats.mana) return false
+  if (a.p.hero === 'phase') return phaseReady(a, spell, b, t, team)
+  if (outOfReach(a, b, t) && !spell.healOnly && spell.type !== 'RANGED') {
+    const ranged = spell.slot === 'alternative' && (a.p.hero === 'narbash' || a.p.hero === 'khaimera')
+    if (!ranged) return false
+  }
+  if (a.p.hero === 'aurora' && spell.slot === 'primary' && a.p.augment !== 'glacial-thorns')
+    return distance > a.range && distance <= 900
+  if (a.p.hero === 'skylar' && spell.slot === 'alternative' && a.beam?.until > t) return false
+  if (a.p.hero === 'skylar' && spell.slot === 'secondary') return distance <= a.range + 100
+  if (a.p.hero === 'murdock' && spell.slot === 'secondary') return distance <= gunRange(a, t)
+  if (a.p.hero === 'howitzer' && spell.slot === 'primary') return distance <= 2000
+  if (a.p.hero === 'narbash') {
+    if (spell.slot === 'primary')
+      return team.some((ally) => ally.hp > 0 && ally.hp < ally.max && gap(a, ally) <= 1000)
+    if (spell.slot === 'alternative') return distance <= 1500
+  }
+  if (a.p.hero === 'morigesh') {
+    if (spell.slot === 'ultimate') return !!curseTarget(a)
+    if (spell.slot === 'alternative') return distance <= 1220 && b.hp > 0
+    if (spell.slot === 'primary')
+      return distance <= a.range * (a.p.augment === 'cursed-infestation' ? 1.1 : 1) && b.hp > 0
+  }
+  if (a.p.hero === 'khaimera') {
+    // Close the gap before starting Unleash. Save Invigorate for a cleanse
+    // (handled before normal casts) or until the heal is useful.
+    if (spell.slot === 'primary') return distance <= a.range
+    if (spell.slot === 'secondary') return a.hp < a.max * 0.6
+    if (spell.slot === 'alternative')
+      return (
+        distance <= (a.p.augment === 'feral-ambush' ? 1265 : 1150) &&
+        (distance > a.range || (!unleashing(a, t) && b.hp < b.max * 0.5))
+      )
+    if (unleashing(a, t) && distance <= a.range) return false
+  }
   if (
     spell.type === 'HEALING' &&
     spell.healOnly &&
@@ -172,10 +247,15 @@ function canCast(a, spell, b, t, distance, team) {
 }
 
 function channelDuration(a, spell) {
+  if (a.p.hero === 'howitzer' && spell.slot === 'primary') return 0.6
+  if (a.p.hero === 'phase' && spell.slot === 'secondary') return 2.5
   if (spell.slot !== 'ultimate') return 0
   if (a.p.hero === 'eden') return a.melee ? 2.4 : 1
   if (a.p.hero === 'riktor') return 1.3
-  if (a.p.hero === 'yurei') return 1.5
+  if (a.p.hero === 'yurei' || a.p.hero === 'khaimera') return 1.5
+  if (a.p.hero === 'morigesh') return curseDuration
+  if (a.p.hero === 'howitzer') return 4
+  if (a.p.hero === 'narbash') return 3
   return 0
 }
 
@@ -223,14 +303,23 @@ function act(a, team, enemies, t, rng, fight) {
       return
     }
   }
-  if (a.next > t || distance > attackRange(a) || !b.hp) return
+  if (distance <= attackRange(a, t) && b.hp) shoot(a, b, t, rng, accuracy, enemies)
+}
+
+export function shoot(a, b, t, rng, accuracy, enemies) {
+  if (a.next > t || outOfReach(a, b, t)) return
   const interval = attackInterval(a, t)
-  a.next = Math.max(t - step, a.next) + interval
-  a.attempts++
-  a.targets[b.index]++
   const dodging = b.settings.jumps && !(b.ccUntil > t || b.rootUntil > t)
-  if (rng() < accuracy - (dodging ? 0.1 : 0)) basic(a, b, t, rng, enemies)
-  else if (a.hallowed > 0) a.hallowed--
+  // Preserve fractional shot times for a 10 Hz beam on an 8 Hz simulation.
+  // Lost contact, stuns and casts never bank extra shots.
+  if (a.next <= t - step) a.next = interval < step ? t : t - step
+  do {
+    a.next += interval
+    a.attempts++
+    a.targets[b.index]++
+    if (rng() < accuracy - (dodging ? 0.1 : 0)) basic(a, b, t, rng, enemies)
+    else if (a.hallowed > 0) a.hallowed--
+  } while (interval > 0 && interval < step && a.next <= t && a.hp && b.hp && !b.buff.stasis)
 }
 
 function summary(team) {
@@ -283,7 +372,9 @@ export function skirmish(profiles, settings, seed, group, { split = false, rever
     : lineup
   const roster = order.map((i) => {
     const side = Number(i >= boundary)
-    return combatant(profiles[i], i, side, settings.sides[side], group?.plans[i])
+    const actor = combatant(profiles[i], i, side, settings.sides[side], group?.plans[i])
+    if (group) actor.interactions = new Set()
+    return actor
   })
   // A later arrival must not change the fight before they join.
   const starters = roster.filter((a) => !a.arrival)
@@ -308,7 +399,10 @@ export function skirmish(profiles, settings, seed, group, { split = false, rever
       teams[entrant.side].push(entrant)
       actors.push(entrant)
     }
-    for (const actor of actors) if (actor.hp > 0) upkeep(actor, t, step)
+    for (const actor of actors)
+      if (actor.p.hero === 'narbash')
+        narbashAura(actor, teams[actor.side], teams[1 - actor.side], t, step, heal)
+    for (const actor of actors) if (actor.hp > 0) upkeep(actor, t, step, teams[1 - actor.side])
     // Shuffle initiative every tick so scoreboard position grants no priority.
     for (let i = actors.length - 1; i > 0; i--) {
       const j = Math.floor(rng() * (i + 1))
@@ -334,6 +428,7 @@ export function skirmish(profiles, settings, seed, group, { split = false, rever
         damage: a.damage,
         healing: a.healing,
         aid: Object.values(a.given ?? {}),
+        interactions: [...a.interactions],
         targets: a.targets,
       }))
     : undefined
@@ -360,9 +455,11 @@ function fighterMeans(results) {
       healing: 0,
     }
     const counts = Array(10).fill(0)
+    const events = new Map()
     const aid = {}
     for (const trial of results) {
       const f = trial.fighters[i]
+      for (const event of f.interactions) events.set(event, (events.get(event) ?? 0) + 1)
       for (const k of ['joined', 'survived', 'disabled', 'interrupted', 'longest', 'damage', 'healing'])
         total[k] += Number(f[k]) / results.length
       f.targets.forEach((v, j) => {
@@ -375,6 +472,8 @@ function fighterMeans(results) {
       }
     }
     total.aid = Object.values(aid)
+    if (events.size)
+      total.interactions = Object.fromEntries([...events].map(([label, n]) => [label, n / results.length]))
     const most = Math.max(...counts)
     total.target = most ? counts.indexOf(most) : -1
     return total

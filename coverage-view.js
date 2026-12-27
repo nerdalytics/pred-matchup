@@ -42,8 +42,8 @@ export function coverageFor(type, entry) {
 export function choiceCoverage(type, entry, hero) {
   if (hero === 'eden' && entry.id === 'mechadrive')
     return {
-      status: 'unmodeled',
-      note: 'Eden stays in the selected stance. Mechadrive cannot reduce the stance switch cooldown.',
+      status: 'partial',
+      note: 'Basic hits can reduce Zero Shift’s cooldown in Auto. The time between casts usually exceeds the switch cooldown.',
     }
   return coverageFor(type, entry)
 }

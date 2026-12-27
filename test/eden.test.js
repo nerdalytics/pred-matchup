@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { kit } from '../ability-view.js'
+import { basic } from '../combat-effects.js'
 import { skirmish } from '../fight.js'
 import { fightSettings, newMatch, player } from '../match.js'
 import { close, db, fighter, fire, spell } from '../qa/fight-fixture.js'
@@ -37,7 +38,42 @@ test('Limit Break starts free, then uses three paid upgrades across both stances
       const b = fighter(5, 180, 'murdock')
       fire(a, b, 'primary', 0)
       assert.ok(a.damage > 0)
-      close(a.heat, Math.min(300, a.damage * [1.125, 1.3, 1.475, 1.65][rank - 1]))
+      close(a.heat, (melee ? 5 * 6 : 20) * [1.125, 1.3, 1.475, 1.65][rank - 1])
+    }
+  }
+})
+
+test('Ability Heat counts damaging hits at the current rank, independent of armor', () => {
+  for (const melee of [false, true]) {
+    for (const armor of [0, 250]) {
+      const a = eden(18, melee)
+      const b = fighter(5, 180, 'murdock')
+      b.stats.physicalArmor = armor
+      fire(a, b, 'alternative', 0)
+      close(a.heat, 20 * 1.65)
+      fire(a, b, 'primary', 1)
+      close(a.heat, (20 + (melee ? 5 * 6 : 20)) * 1.65)
+      const before = a.heat
+      fire(a, b, 'primary', 10, [a], [b], () => 1)
+      close(a.heat, before)
+      close(a.decayAt, 4.5)
+    }
+  }
+})
+
+test('Nova Repeater and the two Plasma Claw hits apply different on-hit modifiers', () => {
+  for (const melee of [false, true]) {
+    const a = eden(18, melee)
+    const b = fighter(5, 180, 'murdock')
+    b.stats.physicalArmor = 0
+    a.buff.onHit = 100
+    for (let i = 1; i <= 5; i++) {
+      const before = a.damage
+      basic(a, b, i, () => 0.99)
+      const base = !melee ? 0.11 : i === 5 ? 1 : 0.35
+      const added = !melee ? 12 : i === 5 ? 95 : 32
+      close(a.damage - before, base * a.stats.physicalPower + added)
+      if (melee) close(a.heat, i * 10 * 1.65)
     }
   }
 })
@@ -84,6 +120,10 @@ for (const melee of [false, true]) {
     const target = fighter(5, 180, 'murdock', { level: 1 })
     target.spells = []
     target.stats.physicalArmor = 0
+    // Keep both fighters alive long enough to reach 300 Heat at the
+    // estimated one melee strike per second.
+    profiles[0].stats.health = 12000
+    target.stats.health = 12000
     profiles[5] = target
     const side = { aim: 100, blink: 'off' }
     const settings = fightSettings({ sides: [side, side] })
@@ -93,6 +133,6 @@ for (const melee of [false, true]) {
         plans: {},
       }).fighters[0].interactions.includes('Limit Break · 300 Heat')
     assert.equal(castBy(1), false)
-    assert.equal(castBy(8), true)
+    assert.equal(castBy(melee ? 30 : 8), true)
   })
 }

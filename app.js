@@ -707,7 +707,8 @@ app.addEventListener('change', event => {
     if (setting==='level') p.level = Number(field.value)
     if (opponent!=null) p.opponent = field.value
     if (peak!=null) p.peak = field.checked
-    if (condition) {
+    if (condition && field.dataset.stance!=null && field.value==='auto') delete p.conditions[condition]
+    else if (condition) {
       if (field.type!=='checkbox' && (!field.value || !field.validity.valid)) {
         field.value = p.conditions[condition] ?? 0
         return notify(`Enter a whole number from 0 to ${field.max}`)

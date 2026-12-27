@@ -1,10 +1,21 @@
+import { wukong } from './wukong.js'
+import { shiftEden, edenContact, edenHeat, edenOnHit } from './eden.js'
+import { shieldBlocks } from './steel.js'
 import { creditAid } from './aid.js'
-import { rotations, rotationTick, relentless, windBarrier } from './hero-rotations.js'
+import {
+  rotations,
+  rotationTick,
+  relentless,
+  windBarrier,
+  growth,
+  infusionCooldown,
+} from './hero-rotations.js'
 import { abilities } from './hero-spells.js'
 import { combos } from './hero-combos.js'
 import { context, tickTimeline, log } from './hero-timing.js'
 import * as hero from './hero-events.js'
 import * as support from './hero-support.js'
+import { towerArmor, towerAggro, suppressTower } from './tower.js'
 import { blockSpell, contribution, inverter, pierce, pulsefire } from './attack-chains.js'
 import { auroraBasic, auroraCast, auroraTick } from './aurora.js'
 import { applyControl, cleanse, immobilized, thresholdCleanse } from './cc.js'
@@ -25,7 +36,7 @@ import { dissonance, missile, skylarCast, starfire } from './skylar.js'
 import { effectiveArmor } from './targets.js'
 import { bounce, hallowedSpeed, yureiCast } from './yurei.js'
 
-const handlers = { ...abilities, ...combos, ...rotations, ...support.supportCasts }
+const handlers = { ...abilities, ...combos, ...rotations, ...support.supportCasts, wukong }
 
 export { timedChoice } from './fight-scope.js'
 
@@ -80,6 +91,22 @@ function healthLoss(a, n) {
   return loss
 }
 
+export function onRetreatCast(a, dash, t) {
+  gear.itemCast(a, dash, t, a.foes, itemEffects)
+  blessings.blessingCast(a, dash, t, a.allies, a.foes, protect)
+}
+
+// A structure can finish a hero and trigger revivals or assists. It has
+// no hero on-hit effects and never earns a player's damage credit.
+const towerSource = { p: { conditions: {}, items: [] } }
+export function towerHit(a, raw, t) {
+  const armor = targetArmor(towerSource, a, 'physical', 'tower', t)
+  const terror = minor(a, 'terror') ? 0.75 : 1
+  const lost = healthLoss(a, (raw * terror * 100) / (100 + 0.55 * armor))
+  if (!a.hp) contribution(towerSource, a, t, heal)
+  return lost
+}
+
 // Vengeance belongs to a particular Kira and target, and expires between ticks.
 export function vengeance(a, b, t) {
   const mark = a.vengeance?.get(b)
@@ -90,6 +117,7 @@ function multiplier(a, b, t, kind, slot) {
   if (kind === 'true') return 1
   let factor = (1 - (a.debuff.weaken ?? 0)) * (1 - (b.buff.reduction ?? 0))
   factor *= support.supportReduction(b, t)
+  if (b.cycleUntil > t && b.channelUntil > t) factor *= 1 - b.cycleGuard
   if (a.tomeUntil > t) factor *= 1 - a.tome
   if (b.vineUntil > t) factor *= 1 - b.vineDefense
   if (b.barrierUntil > t) factor *= 1 - b.barrierDefense
@@ -113,11 +141,11 @@ function multiplier(a, b, t, kind, slot) {
   return factor
 }
 
-function mitigation(a, b, kind, slot, t) {
-  if (kind === 'true' || (a.p.hero === 'murdock' && slot === 'ultimate')) return 1
+function targetArmor(a, b, kind, slot, t) {
   let armor =
     (b.stats[`${kind}Armor`] + blessings.blessingArmor(b, kind, t) + (b.mosh ?? 0)) *
     (1 + (b.buff.armor ?? 0))
+  if (b.tower) armor *= towerArmor(b)
   if (b.tearUntil > t && !a.p.conditions['augment-narbash-percussive-tear']) armor *= 1 - 0.025 * b.tearStacks
   if (b.chilledUntil > t && !a.p.conditions['augment-aurora-hypothermia-active']) armor *= 0.85
   if (b.undyingUntil > t && !b.p.conditions.undying) armor *= 1.25
@@ -139,7 +167,12 @@ function mitigation(a, b, kind, slot, t) {
     if (b.whirlUntil > t) armor *= 1 - b.whirlShred
     if (b.rendUntil > t) armor *= 1 - b.rend
   } else if (b.teslaUntil > t) armor *= 1 - 0.04 * b.tesla
-  armor = gear.itemArmor(a, b, t, kind, armor, slot)
+  return gear.itemArmor(a, b, t, kind, armor, slot)
+}
+
+function mitigation(a, b, kind, slot, t) {
+  if (kind === 'true' || (a.p.hero === 'murdock' && slot === 'ultimate')) return 1
+  const armor = targetArmor(a, b, kind, slot, t)
   const net = effectiveArmor(a.p, a.build, kind, slot, { [`${kind}Armor`]: armor })
   return 100 / (100 + Math.max(0, net - blessings.blessingPenetration(a, kind)))
 }
@@ -164,6 +197,7 @@ function hit(a, b, raw, kind, t, slot = 'effect', hide) {
     power -= blocked
   }
   const incoming = gear.itemImpact(a, b, t, kind, slot, power * mitigation(a, b, kind, slot, t))
+  if (incoming > 0 && a.tower) towerAggro(a, b, t)
   if (incoming > 0 && b.p.hero === 'steel') b.steelAt = t + 10 - Math.floor((b.p.level - 1) / 5)
   const lost = healthLoss(b, blessings.blessingDelay(a, b, incoming, t, slot))
   if (lost) blessings.blessingDamage(a, b, t, kind, slot, lost, protect)
@@ -200,11 +234,7 @@ function hit(a, b, raw, kind, t, slot = 'effect', hide) {
   if ((lost || !b.hp) && !b.revivalAt) contribution(a, b, t, heal)
   if (lost || slot === 'basic') crestHit(a, b, t, kind, slot, lost, hit, heal, hide)
   heal(a, lost * drainRatio(a, kind, slot, t), t)
-  if (a.p.hero === 'eden' && slot !== 'ultimate' && slot !== 'effect' && lost) {
-    const bonus = [0, 0.125, 0.3, 0.475, 0.65][Math.min(4, a.p.ranks.ultimate ?? 0)]
-    a.heat = Math.min(300, a.heat + lost * (1 + bonus))
-    a.decayAt = t + 3.5
-  }
+  if (a.p.hero === 'eden' && slot === 'basic') edenHeat(a, t, slot, lost)
   return lost
 }
 
@@ -277,7 +307,7 @@ function burn(target, owner, key, total, t, duration, kind, limit = 1) {
 export function basic(a, b, t, random, enemies = []) {
   a.now = t
   a.rng ??= random
-  if (!a.melee && windBarrier(a, b, t, hit)) return
+  if (!a.melee && (shieldBlocks(a, b, t, enemies, 'basic') || windBarrier(a, b, t, hit))) return
   if (hero.deflect(b, t)) return
   a.shots++
   const beam = a.beam?.until > t
@@ -298,7 +328,7 @@ export function basic(a, b, t, random, enemies = []) {
     )
   const unleashed = unleashing(a, t)
   const triple = a.burstUntil > t
-  const onHit = triple ? 0.6 : unleashed ? 0.65 : beam ? 0.14 : 1
+  const onHit = triple ? 0.6 : unleashed ? 0.65 : beam ? 0.14 : a.p.hero === 'eden' ? edenOnHit(a) : 1
   const base = unleashed ? hitValue(a.unleash.row, a, b) : basicHit(a, b)
   const critFactor = crit
     ? (item(a, 'imperator') ? 1.8 : 1.5) - (a.p.augment === 'critical-override' ? 0.35 : 0)
@@ -350,6 +380,7 @@ export function basic(a, b, t, random, enemies = []) {
 }
 
 function immobilize(a, b, t) {
+  if (a.replicaReady > t) a.replicaReady = Math.max(t, a.replicaReady - 4)
   gear.itemControl(a, b, t, itemEffects)
   if (minor(a, 'crush') && (a.ready.get(b) ?? 0) <= t) {
     hit(a, b, 0.08 * b.max, 'physical', t)
@@ -423,6 +454,14 @@ export function upkeep(a, t, dt, enemies = []) {
     contribution(from, to, time, heal)
   })
   crestTick(a, t, dt, enemies, hit, heal)
+  if (a.blooms?.length) {
+    const plant = a.spells.find((s) => s.slot === 'alternative')
+    for (const seed of a.blooms) {
+      growth(context(a, seed, plant, seed.at, a.rng, 1, a.allies ?? [a], enemies, castEffects(a.minute ?? 0)))
+      log(a, 'Nature’s Vengeance spawned Untamed Growth')
+    }
+    a.blooms = []
+  }
   tickTimeline(a, t)
   hero.heroTick(a, t, dt, heroEffects)
   if (a.pendingHits?.length) {
@@ -605,8 +644,15 @@ export function cast(a, b, spell, t, rng, accuracy, allies, minute, enemies) {
   const free = a.p.hero === 'feng-mao' && slot === 'ultimate' && a.shatterUntil > t
   if (free) a.shatterUntil = 0
   const waltz = a.p.augment === 'kinetic-waltz' && a.melee && slot === 'primary'
-  a.cd[slot] = t + cooldown * (waltz ? 0.7 : 1)
+  const duration = a.p.augment === 'natural-infusion' ? infusionCooldown(a, spell, t) : cooldown
+  a.cd[slot] = t + duration * (waltz ? 0.7 : 1)
   a.casts++
+  if (a.openingCasts?.length < 4) {
+    const event = { slot, time: t - a.arrival }
+    if (a.p.hero === 'eden') event.form = (slot === 'secondary' ? !a.melee : a.melee) ? 'Melee' : 'Ranged'
+    if (a.p.hero === 'wukong') event.form = a.spells[0]?.spirit ? 'Spirit' : 'Body'
+    a.openingCasts.push(event)
+  }
   if (a.p.hero === 'eden' && slot === 'ultimate') {
     a.heat = 0
     log(a, 'Limit Break · 300 Heat')
@@ -618,8 +664,11 @@ export function cast(a, b, spell, t, rng, accuracy, allies, minute, enemies) {
   if (eternal(a, 'aion') && a.aion.length < 5) a.aion.push(t + 8)
   gear.itemCast(a, spell, t, enemies ?? [b], itemEffects)
   blessings.blessingCast(a, spell, t, allies, enemies ?? [b], protect)
-  hero.prepareCast(a, b, spell, t)
+  hero.prepareCast(a, b, spell, t, enemies)
+  if (a.tower && a.p.hero === 'terra' && slot === 'ultimate') suppressTower(a, t, spell.rank)
   if (a.hp <= 0) return
+  if (a.p.hero === 'eden' && slot === 'secondary') return shiftEden(a)
+  if (shieldBlocks(a, b, t, enemies, slot)) return
   const recipient = spell.sustain ? allyTarget(a, allies, spell) : a
   const healingGem =
     a.p.hero === 'maco' &&
@@ -632,6 +681,7 @@ export function cast(a, b, spell, t, rng, accuracy, allies, minute, enemies) {
   }
   // Count only primary attempts, excluding healing gems and secondary bounces.
   const friendly =
+    (a.p.hero === 'wukong' && (slot === 'ultimate' || slot === 'primary')) ||
     (phase && (slot === 'alternative' || slot === 'ultimate')) ||
     (a.p.hero === 'skylar' && (slot === 'alternative' || slot === 'secondary')) ||
     (a.p.hero === 'murdock' && slot === 'secondary') ||
@@ -721,6 +771,7 @@ function resolveSpell(a, b, spell, t, { landed, recipient, healingGem, waltz }, 
     }
   }
   if (landed) {
+    if (a.p.hero === 'eden') edenContact(a, b, slot, t)
     if (a.p.hero === 'riktor' && slot === 'primary') b.shields = []
     if (applyControl(a, b, spell, t)) immobilize(a, b, t)
     if (slot === 'primary' && a.p.augment === 'disc-of-demise') a.cd.primary -= (a.cd.primary - t) * 0.12
@@ -741,14 +792,10 @@ function resolveSpell(a, b, spell, t, { landed, recipient, healingGem, waltz }, 
     if (landed && ['magical', 'physical', 'true'].includes(row.kind)) {
       const buckshot = a.p.hero === 'murdock' && slot === 'alternative'
       const falloff = buckshot ? 1 - 0.5 * Math.min(1, gap(a, b) / buckshotRange) : 1
-      dealt += effects.hit(
-        a,
-        b,
-        value * hitsPerCast(a, spell, row) * falloff * (waltz ? 0.9 : 1),
-        row.kind,
-        t,
-        slot,
-      )
+      const hits = hitsPerCast(a, spell, row)
+      const damage = effects.hit(a, b, value * hits * falloff * (waltz ? 0.9 : 1), row.kind, t, slot)
+      dealt += damage
+      if (a.p.hero === 'eden') edenHeat(a, t, slot, damage, hits)
       if (buckshot) b.buckshotUntil = t + 4
     }
   }

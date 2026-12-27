@@ -1,11 +1,12 @@
 import {abilityText,keycap,layoutPicker,mouseKeys} from './controls.js'
 import {rankLimit, startingRank} from './skill-points.js'
+import {stanceSource} from './stance-timing.js'
 import {fightRanks, orderFor} from './skill-order.js'
 import {choiceButton,numbers} from './choices.js'
 import {movementChanges,skillTravel} from './movement.js'
 import {esc, art, title} from './ui.js'
 import {abilities, buildStats, format, replaced} from './stats.js'
-import {attributes, calculate, compareSkills, cooldownHaste, maxRank, outputs, ratingPercent, remainingArmor, specialEffects} from './scaling.js'
+import {attributes, calculate, compareSkills, cooldownHaste, cooldownTiming, maxRank, outputs, ratingPercent, remainingArmor, specialEffects} from './scaling.js'
 
 const number = n => format('',n)
 const interval = values => values.map(number).join('–')
@@ -74,6 +75,23 @@ function equation(db, row) {
   </div>`
 }
 
+function stanceTiming(db,hero,slot,rank,total) {
+  const base = db.combat?.[hero]?.[slot]
+  if (!base || (hero !== 'wukong' && hero !== 'eden')) return ''
+  const other = stanceSource(hero,slot,base,true)
+  if (other === base) return ''
+  // Match the ability title. Wukong lists Spirit first, Eden lists Ranged.
+  const names = hero === 'wukong' ? ['Spirit','Body'] : ['Ranged','Melee']
+  const forms = hero === 'wukong' ? [other,base] : [base,other]
+  const values = forms.map((s,i) => {
+    const start = s.cooldown[rank-1] ?? s.cooldown[0]
+    const {value} = cooldownTiming(total,slot,start)
+    const cost = s.cost[rank-1] ?? s.cost[0]
+    return `<span>${names[i]} · ${start !== value ? `${number(start)} → ` : ''}${number(value)}s${cost ? ` · ${cost} mana` : ''}</span>`
+  })
+  return `<div class="timing">${values.join('')}${sourceLink(db,'1.14')}${hero==='wukong' && slot==='alternative' ? ` ${sourceLink(db,'1.17')}` : ''}</div>`
+}
+
 function skill(db,p,slot,rows,total,layout,ranks) {
   const info = db.abilities[p.hero][slot]
   const count = ['basic','passive'].includes(slot) ? 0 : rankLimit(p.hero,slot)
@@ -95,12 +113,12 @@ function skill(db,p,slot,rows,total,layout,ranks) {
     ${count && !ranks[slot] ? '<span class="rank-preview">Unlearned · Rank 1 preview</span>' : ''}
     ${startingRank(p.hero,slot) ? '<span class="rank-preview">Free at level 1 · Requires 300 Heat</span>' : ''}
     <p class="reason">${esc(info.hint)}</p>
-    ${cooldown || cost ? `<div class="timing">
+    ${stanceTiming(db,p.hero,slot,rank,total) || (cooldown || cost ? `<div class="timing">
       ${cooldown ? `<span>Cooldown ${cooldown.start !== cooldown.value ? `${number(cooldown.start)} → ` : ''}${number(cooldown.value)}s ${cooldown.conflict ? link(cooldown.source,'1.19.1 estimate') : sourceLink(db,cooldown.source)}</span>` : ''}
       ${cost ? `<span>Cost ${cost.values[rank-1] ?? cost.values[0]} ${sourceLink(db,cost.version)}</span>` : ''}
       ${slot === 'ultimate' && cooldown ? `<span class="haste-detail"><span>${number(total.abilityHaste ?? 0)} ability haste</span> + <span>${number(total.ultimateHaste ?? 0)} ultimate haste</span> = <b>${number(cooldown.haste)} total</b></span>` : ''}
       ${cooldown?.conflict ? `<span>Sources differ. Patch ${sourceLink(db,cooldown.conflict.version)} lists ${number(cooldown.conflict.listed)}s before haste.</span>` : ''}
-    </div>` : ''}
+    </div>` : '')}
     ${skillTravel(db,p,slot)}
     ${formulas.map(row => equation(db,row)).join('') || fallback}
   </article>`

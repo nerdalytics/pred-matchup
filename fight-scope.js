@@ -40,11 +40,11 @@ const timedNotes = {
   'bring-the-boom':
     'Rad Rounds splashes 60% of the explosion within 600 units. The target must still be alive when the stacks detonate.',
   'kinetic-waltz':
-    'Melee Axiom Strike trades damage for a shorter cooldown and grants speed on damage. The fight keeps Eden in the selected stance.',
+    'Melee Axiom Strike trades damage for a shorter cooldown and grants speed on damage. Auto can switch between stances.',
   'focal-lens':
-    'Ranged Tachyon Lance refunds cooldown and refreshes a single 4s armor cut on damage. The fight keeps Eden in the selected stance.',
+    'Ranged Tachyon Lance refunds cooldown and refreshes a single 4s armor cut on damage. Auto can switch between stances.',
   'limit-break-echo':
-    'Limit Break resets basic abilities in the selected stance. The fight omits stance swaps and the other stance’s cooldowns.',
+    'Limit Break resets basic abilities in the selected stance. The other stance keeps its remaining cooldowns.',
   'book-buddy':
     'A miss starts 300 units beyond the aim point. The tome chases at Faith’s base speed. Reveal and wall bounces are omitted.',
   'ichorous-glaive':
@@ -108,7 +108,7 @@ const timedNotes = {
   'press-the-advantage':
     'Rally Points boost attack speed instead of healing on casts and takedowns. The model checks a 1,500-unit radius every 0.25s.',
   'devastating-bombs':
-    'Void Bomb checks for one enemy hero within 350 units at each explosion. Minions never affect isolation.',
+    'Void Bomb checks for one enemy hero within 420 units at each explosion. Minions never affect isolation.',
   longshot:
     'Maco Sparkle scales with distance at cast time, reaching double damage at 2,000 units. The model omits projectile travel.',
   'cursed-infestation':
@@ -168,7 +168,7 @@ const timedNotes = {
   'unholy-pursuit':
     'Phantom Rush adds one Soul and 2 HP on hero damage. Colossal Blow refreshes the dash on damage. New Souls affect tiers but do not rebuild all stats.',
   gravebreaker:
-    'Knockback uses 425 units of reach as the estimated base distance, then applies the Soul tier bonus. Towers are outside the fight.',
+    'Knockback uses 425 units of reach as the estimated base distance, then applies the Soul tier bonus. The fight omits damage to structures.',
   'grim-harvest':
     'Siphon checks for less than 6% HP after damage. The execute deals remaining HP as true damage, which shields can absorb.',
   encore:
@@ -181,12 +181,16 @@ const timedNotes = {
     'The refund follows an unblocked attachment. After 0.75s the explosion checks missing HP for each hero within an assumed 350 units.',
   'inner-fury':
     'Inner Fire gains range and two volleys. A 600-unit area around the target stands in for separate side-arrow paths.',
+  'adaptive-force':
+    'Force Shield has a second charge. The model uses half the estimated wall width and waits for the first wall to expire.',
   'colossal-crash':
-    'Shield Slam reaches 605 units and hits within 440 units. The model assumes an instant landing and a 200-unit push.',
+    'Shield Slam reaches 1,430 units and hits within 770 after a 1s flight. The model assumes a 200-unit push.',
   'iron-resolve':
     'Wild Rush reduces incoming damage for a fixed 1.25s charge. Early release is omitted and true damage bypasses the reduction.',
   'hersirs-will':
     'Terra starts the ultimate at five stacks and gains one every 0.5s. Extra stacks at the cap are lost.',
+  'natural-infusion':
+    'Harvest Nettles adds 10 haste per hero hit. The model refreshes all stacks for 6s. The next cast uses the new haste.',
   'wild-growth':
     'Bramble Patch gains 30% cast range based on the simulated attack range, with a minimum base of 1,200 units. The patch radius stays at 400.',
   'amplified-burst':

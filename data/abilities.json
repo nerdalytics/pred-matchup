@@ -1684,7 +1684,7 @@
     "secondary": {
       "name": "Cyclebreaker/High Impact",
       "image": "https://statz.gg/images/predecessor/hero-image-data/Wukong_secondary.webp",
-      "hint": "Deflect projectiles and stun or slam the staff to slow."
+      "hint": "Guard against damage, then throw the staff to stun, or slam it down to slow."
     },
     "alternative": {
       "name": "Windsurge/Force Push",

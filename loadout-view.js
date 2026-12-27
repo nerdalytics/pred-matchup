@@ -1,7 +1,8 @@
 import { abilityText } from './controls.js'
 import { choiceCoverage, coverageLabels } from './coverage-view.js'
 import { art, esc, selected } from './ui.js'
-import { choices, progress, controls } from './loadout.js'
+import { choiceButton } from './choices.js'
+import { choices, progress, controls, stances } from './loadout.js'
 import { icon } from './icons.js'
 import { killGroups, killNotes } from './kills.js'
 
@@ -36,13 +37,21 @@ function optionGroup(label, key, options, active, {hero, planned}, layout) {
   </div>`
 }
 
+function combatStance(p) {
+  const stance = stances[p.hero]
+  if (!stance) return ''
+  return `<div class="role-control"><span>Combat stance</span>
+    ${choiceButton('Combat stance', `data-stance data-condition="${stance.id}"`, stance.options, p.conditions[stance.id] ?? 'auto')}
+  </div>`
+}
+
 export function loadout(db, p, seat, expanded = false, inGame = false, layout) {
   if (!p.hero || !db.augments?.[p.hero]) return ''
   const { deity, minors, augment } = choices(db, p)
   const eternal = db.eternals.get(p.eternal)
   const n = progress(db, p)
   const summary = [eternal?.name, ...minors.map((e) => e?.name), augment?.name].filter(Boolean).join(' · ')
-  return `<details class="loadout" data-loadout="${seat}" ${expanded ? 'open' : ''}>
+  return `${combatStance(p)}<details class="loadout" data-loadout="${seat}" ${expanded ? 'open' : ''}>
     <summary>
       ${eternal ? art(eternal, 'eternal') : icon('crystal', 22)}
       <span><strong>${inGame?'':`${esc(db.heroes.get(p.hero).name)} · `}Draft choices</strong>
@@ -100,7 +109,7 @@ export function killsPanel(db, p) {
 }
 
 export function conditions(db, p) {
-  const fields = controls(db, p).filter((field) => !field.kill)
+  const fields = controls(db, p).filter((field) => !field.kill && !field.stance)
   return `${killsPanel(db, p)}<details class="rules conditions"><summary>Stacks & active effects</summary>
     <p>Enter observed counts and toggle active effects. Use Other bonus HP for extra health the calculator hasn’t counted.</p>
     <div class="scenario">

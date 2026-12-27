@@ -90,7 +90,7 @@ export const blessingCoverage = {
   'mana-siphon': modeled('Ability hits steal available mana.'),
   'adaptive-plating': partial('Separate armor stacks. Reset follows the estimated combat window.'),
   inescapable: partial('Slows nearby Blink and mobility casts. Some stance-specific movements are omitted.'),
-  terror: outside('The simulator has no tower, monster or minion attacks.'),
+  terror: partial('Reduces outer tower damage by 25%. Monsters and minions are absent.'),
 
   pilow: partial('Stacks a nearby cast debuff. Size does not affect aiming.'),
   bioluminescence: partial('Damage amplifies subsequent hits. Reveals do not change vision.'),

@@ -1,8 +1,10 @@
+import { belica } from './belica.js'
 import { creditAid } from './aid.js'
 import { cleanse } from './cc.js'
 import { rally, transfer } from './hero-events.js'
 import { active, control, field, log, schedule, slow, speed, value } from './hero-timing.js'
 import { gap, travel } from './position.js'
+import { steel } from './steel.js'
 
 const point = (x) => ({ x: x.x, y: x.y })
 
@@ -303,62 +305,6 @@ function legion({ a, b, t, slot, r, rows, area, allies, repeat, roll, strike, ef
       0.75,
     )
   } else return false
-  return true
-}
-
-function belica({ a, b, t, slot, r, roll, enemies, area, repeat, strike, rows, lock, effects }) {
-  const center = point(b)
-  if (slot === 'secondary') {
-    const drone = {
-      ...center,
-      owner: a,
-      until: t + 12,
-      radius: 1000,
-      fire(x, time) {
-        if (strike(x, time)) {
-          x.mana = Math.max(0, x.mana - (x.stats.mana ?? 0) * (r === 5 ? 0.06 : 0.025))
-          log(a, 'Drone zapped a spellcaster')
-        }
-      },
-    }
-    for (const x of enemies) {
-      x.drones ??= []
-      x.drones.push(drone)
-    }
-    a.drone = drone
-    repeat(12, 1, (time) => {
-      for (const x of area(drone, 1000, time)) x.mana *= 1 - (0.0125 + 0.0075 * r)
-    })
-    return true
-  }
-  function zap(x, time) {
-    if (a.drone?.until > time && gap(x, a.drone) <= a.drone.radius) a.drone.fire(x, time)
-  }
-  if (slot === 'ultimate') {
-    if (roll()) {
-      const extra = b.stats.mana
-        ? (b.stats.mana - b.mana) * (0.2 + 0.05 * r)
-        : (b.max - b.hp) * (0.15 + 0.05 * r)
-      lock(b, t)
-      if (strike(b, t, rows[0], 1, Math.max(0, extra))) zap(b, t)
-    }
-  } else {
-    repeat(slot === 'alternative' && r === 5 ? 2 : 1, 0.5, (time, i) => {
-      const targets = area(center, 350, time)
-      const isolated = slot === 'alternative' && a.p.augment === 'devastating-bombs' && targets.length === 1
-      for (const x of targets)
-        if (roll()) {
-          const extra = i === 2 ? 80 + 0.3 * (a.stats.magicalPower ?? 0) : 0
-          const applied = rows[0].factors?.some((factor) => factor.name === 'Devastating Bombs')
-          const multiplier = isolated && !applied ? 1.15 : 1
-          if (!strike(x, time, rows[0], i === 2 ? 0 : multiplier, extra * (isolated || applied ? 1.15 : 1)))
-            continue
-          if (slot === 'primary') control(a, x, time, 'stun', r === 5 ? 1.5 : 1.2, effects.immobilize)
-          else a.mana = Math.min(a.stats.mana, a.mana + 5 + r)
-          zap(x, time)
-        }
-    })
-  }
   return true
 }
 
@@ -716,19 +662,6 @@ function shinbi({ a, b, t, slot, roll, repeat, rows, strike, area, effects }) {
   return true
 }
 
-function steel({ a, b, t, slot, area, roll, strike, lock }) {
-  if (slot !== 'ultimate') return false
-  const crash = a.p.augment === 'colossal-crash'
-  if (roll()) {
-    const center = point(b)
-    travel(a, b, gap(a, b))
-    for (const x of area(center, crash ? 440 : 400)) {
-      lock(x, t)
-      if (strike(x, t) && crash && !(x.immuneUntil > t)) travel(x, a, -200)
-    }
-  }
-  return true
-}
 export const combos = {
   steel,
   grux,

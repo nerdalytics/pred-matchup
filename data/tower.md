@@ -1,0 +1,23 @@
+# Diving an outer tower
+
+Choose either team’s outer tower in the fight conditions. This puts a single tower behind that team and exposes the other side to fire. All other terrain settings leave towers out. Each simulated fight starts with a fresh tower. The match minute sets its damage. Tower shots and health lost are separate from hero damage. [Combat rules](../tower.js) and [boundary tests](../test/tower.test.js) describe the behavior.
+
+## Damage and timing
+
+- [Patch 1.14.4](https://www.predecessorgame.com/en-US/news/patch-notes/v1.14.4_Patch_Notes) gives outer towers 180 base damage, rising by 16 per level to 404. [Patch 1.19](https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19) briefly lowered these values. [Patch 1.19.1](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.19.1) restored the earlier damage. The model retains the 1.19 ramp because the hotfix mentions no change to the ramp. Consecutive shots deal 100%, 140%, 180%, 220%, then 260% of base damage.
+- [Patch 1.9](https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes) gives the tower 45% physical armor penetration. The model uses 55% of the target’s physical armor, including active bonuses and armor reduction effects, before applying the standard armor curve. [Terror](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4) reduces tower damage by 25%. Ordinary shields can absorb the damage. Spell wards and Steel’s projectile wall do not intercept these shots. Tower hits do not trigger hero attacks, lifesteal or offensive item effects.
+- [Patch 1.15](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15) specifies a 0.25-second initial delay and a cooldown reset on retargeting. The model starts the same delay on every new target and resolves shots instantly at the end of the simulation tick.
+
+## Estimated conditions
+
+The [community tower reference](https://predecessor.wiki.gg/wiki/Towers_and_Inhibitors) lists older damage values. The simulation uses its 1,600-unit radius, 0.8 attacks per second and one level every two minutes as estimates. The tower reaches the damage cap at minute 28. Its level stays fixed during each trial.
+
+The tower sits 900 units from the encounter center on the defending side. There are no lane minions. The first attacker inside the circle draws fire. When several enter together, the nearest takes priority. A diver damaging a defender while both are inside can draw fire from an idle teammate. The tower stays on that aggressor until they die, leave range, enter stasis or become hidden. The ramp stays with each target for an estimated three seconds after the last shot. Re-entering sooner preserves it. A switch to a new target starts a fresh ramp. Movement and visibility are sampled every eighth of a second.
+
+The tower cannot be destroyed. The model omits minion waves, tower plates, structure damage by heroes, other towers, overlapping terrain features and projectile travel time. It covers the immediate fight and ends when one team is eliminated, even if a diver is still in danger.
+
+## Hero interactions
+
+- [Terra](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L30817-L30854) disables an enemy tower within 1,650 units when casting Unstoppable Force. By rank this lasts 4, 4.5 or 5 seconds. The tower reacquires a target after the effect ends. Hersir adds 10% armor within tower range. A manually enabled tower armor bonus is counted only once.
+- [Aurora](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L10569-L10580) tries to jump when the tower targets her. Crowd control or an existing channel can prevent the jump. Her Replica draws fire for up to eight seconds and has 20% of her maximum health plus 150% of her magical power. It takes raw shots with no assumed armor. The 25-second cooldown falls by four seconds per immobilized hero. This models the diversion independently of the jump-dodging option and omits the physical leap.
+- [Feng Mao](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L18928-L18946) recovers 80% of Reaping Dash’s remaining cooldown on a takedown. The model gives him a three-second window to retreat from enemy tower range. He walks while waiting for mana, a ready dash or a silence to end. Roots stop movement. Retreating with the dash spends its mana and cooldown and triggers item and blessing effects on cast. The assumed dash covers 900 units and deals no damage along the escape path.

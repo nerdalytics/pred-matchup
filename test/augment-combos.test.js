@@ -105,7 +105,9 @@ test('Devastating Bombs applies the isolated bonus exactly once, including a man
     })
     const b = enemy()
     fire(a, b, 'alternative', 0)
-    advance(a, 0, 0.5)
+    advance(a, 0, 0.875)
+    close(a.damage, 0)
+    advance(a, 0.875, 1)
     close(a.damage, 255 * 1.15)
   }
 })

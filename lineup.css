@@ -72,3 +72,7 @@
 .fight[aria-busy] [data-selected-result] { visibility:hidden }
 .duel .barrier-report { margin:.4rem 0; font-size:.8rem; color:#d5e0eb; line-height:1.45 }
 .barrier-report b { display:block; color:#79e3b4 }
+.opening-casts { flex:1 0 100%; min-width:0 }
+.opening-casts summary { color:var(--gold); padding-block:.6rem; cursor:pointer }
+.fighter-result .opening-casts span { display:flex; gap:.35rem; justify-content:space-between; padding:.3rem .6rem; border-left:2px solid var(--blue); background:var(--panel); overflow-wrap:anywhere }
+.opening-casts b { font-variant-numeric:tabular-nums }

@@ -1,4 +1,5 @@
 import { creditAid } from './aid.js'
+import { argus } from './argus.js'
 import { hitValue } from './fight-profile.js'
 import { active, control, field, log, refund, schedule, slow, speed, value } from './hero-timing.js'
 import { gap, travel } from './position.js'
@@ -136,45 +137,6 @@ function akeron({ a, b, t, r, rows, slot, roll, area, repeat, strike, effects })
       true,
     )
   } else return false
-  return true
-}
-
-function argus({ a, b, r, s, slot, area, roll, strike, repeat, rows, effects }) {
-  if (slot === 'primary') return false
-  if (slot === 'secondary') {
-    const center = { x: b.x, y: b.y }
-    repeat(4, 0.5, (time, i) => {
-      for (const x of area(center, 400, time)) {
-        if (strike(x, time)) slow(x, time, 0.2 + 0.05 * r, 1)
-        if (i === 4 && !(x.immuneUntil > time) && !effects.blocked(x, time)) travel(x, center, gap(x, center))
-      }
-    })
-  } else if (slot === 'alternative') {
-    // Max rank runs until cancellation or mana exhaustion. Schedule at
-    // most the longest selectable fight (60 seconds), four shots per second.
-    repeat(
-      r === 5 ? 240 : 14,
-      0.25,
-      (time, i) => {
-        if (!active(b, time) || gap(a, b) > a.range || (i > 1 && a.mana < s.cost)) {
-          a.channelUntil = time
-          return false
-        }
-        if (i > 1) a.mana -= s.cost
-        if (roll()) strike(b, time)
-      },
-      true,
-    )
-  } else
-    repeat(
-      2 + r,
-      0.65,
-      (time) => {
-        if (roll() && strike(b, time, rows[0], 1 + 1.5 * (1 - b.hp / b.max)))
-          slow(b, time, 0.6, a.p.augment === 'infinite-obliteration' ? 1.5 : 1)
-      },
-      true,
-    )
   return true
 }
 
@@ -477,21 +439,110 @@ function feng({ a, b, t, slot, area, roll, strike, effects, rows }) {
   return true
 }
 
-function gadget({ a, b, slot, repeat, roll, strike, rows, area }) {
-  if (slot === 'primary') {
-    if (roll()) {
-      const mine = { target: b }
-      a.mine = mine
-      repeat(1, 2.5, (time) => {
-        if (a.mine === mine) a.mine = null
-        for (const x of area(b, 350 * (a.p.augment === 'blast-zone' ? 1.35 : 1), time)) {
-          if (strike(x, time, mine.boosted ? field(a, 'Empowered mine') : rows[0]) && mine.boosted)
-            log(a, 'Basic empowered Sticky Mine')
-        }
-      })
+// Project a hero onto the cast's fixed line. Moving Gadget after release
+// must not swivel the gate or change the mine's original landing point.
+function gadgetLine(a, b) {
+  const x = a.x ?? 0
+  const y = a.y ?? 0
+  const length = gap(a, b)
+  const dx = length ? (b.x - x) / length : a.side ? -1 : 1
+  const dy = length ? (b.y - y) / length : 0
+  return {
+    along: (p) => ((p.x ?? 0) - x) * dx + ((p.y ?? 0) - y) * dy,
+    across: (p) => Math.abs(((p.x ?? 0) - x) * dy - ((p.y ?? 0) - y) * dx),
+    length,
+  }
+}
+
+function securityGate({ a, b, t, allies, enemies, repeat, roll, lock, strike }) {
+  const { along, across } = gadgetLine(a, b)
+  const previous = new Map()
+  const hit = new Set()
+  // The gate travels for 1.2s, then stays in place. Compare successive
+  // signed distances so that both the gate and the hero can move in a tick.
+  let depth = 0
+  repeat(
+    20,
+    0.125,
+    (time) => {
+      const next = 1750 * Math.min(1, (time - t - 0.2) / 1.2)
+      function crossed(p) {
+        const position = along(p)
+        const before = previous.get(p) ?? position - depth
+        const after = position - next
+        previous.set(p, after)
+        return active(p, time) && before * after <= 0 && (before !== 0 || depth === 0) && across(p) <= 200
+      }
+      for (const ally of allies) {
+        if (!crossed(ally)) continue
+        ally.supportStride = { until: time + 2.5, amount: 0.5, duration: 2.5 }
+        if (ally !== a) log(a, 'Security Gate sped up an ally')
+      }
+      for (const x of enemies) {
+        if (hit.has(x) || !crossed(x)) continue
+        hit.add(x)
+        if (!roll()) continue
+        const until = x.rootUntil ?? 0
+        lock(x, time)
+        strike(x, time)
+        if (x.rootUntil > until) log(a, 'Security Gate rooted an enemy')
+      }
+      depth = next
+    },
+    false,
+    0.2,
+  )
+}
+
+function stickyMine({ a, b, t, allies, enemies, roll, strike, rows, area }) {
+  if (!roll()) return
+  const line = gadgetLine(a, b)
+  const landing = { x: b.x, y: b.y }
+  schedule(a, t + 0.2, (time) => {
+    // The first hero on the projectile path takes priority over units
+    // inside the larger landing footprint. Only heroes exist in a fight.
+    let target
+    let nearest = line.length
+    for (const x of enemies) {
+      if (!active(x, time) || line.across(x) > 75) continue
+      const along = line.along(x)
+      if (along < 0 || along > nearest) continue
+      nearest = along
+      target = x
     }
-  } else if (slot === 'ultimate' || slot === 'alternative') {
+    target ??= closest(
+      landing,
+      [...enemies, ...allies].filter((x) => active(x, time) && gap(x, landing) <= 240),
+    )
+    const mine = { target, boosted: allies.includes(target) }
+    if (target && !mine.boosted) {
+      a.mine = mine
+      a.gadgetFocus = { target, until: t + 2.7 }
+      log(a, 'Sticky Mine attached to an enemy')
+    }
+    schedule(a, t + 2.7, (impact) => {
+      if (a.mine === mine) a.mine = null
+      const radius = 350 * (a.p.augment === 'blast-zone' ? 1.35 : 1)
+      for (const x of area(target ?? landing, radius, impact)) {
+        const row = mine.boosted ? field(a, 'Empowered mine') : rows[0]
+        if (strike(x, impact, row) && mine.boosted)
+          log(
+            a,
+            allies.includes(target) ? 'Ally attachment empowered Sticky Mine' : 'Basic empowered Sticky Mine',
+          )
+      }
+    })
+  })
+}
+
+function gadget(ctx) {
+  const { a, b, slot, t, repeat, roll, strike, rows, area } = ctx
+  if (slot === 'primary') stickyMine(ctx)
+  else if (slot === 'secondary') securityGate(ctx)
+  else if (slot === 'ultimate' || slot === 'alternative') {
+    if (!roll()) return true
     const dome = slot === 'ultimate'
+    if (!dome) a.gadgetFocus = { target: b, until: t + 2.5 }
     const center = { x: b.x, y: b.y }
     const n = dome ? 10 : 5
     repeat(n, 0.5, (time, i) => {
@@ -502,15 +553,19 @@ function gadget({ a, b, slot, repeat, roll, strike, rows, area }) {
         if (target)
           travel(center, target, 0.5 * a.base.movementSpeed * (a.p.augment === 'auto-lock-amp' ? 1.2 : 1))
       }
-      for (const x of area(center, dome ? 350 + 21 * i : 300, time))
-        if (strike(x, time, rows[0], 1 / n)) {
-          slow(x, time, dome ? 0.5 : 0.3, dome ? 0.5 : 1)
-          if (dome) {
-            x.tesla = Math.min(10, (x.teslaUntil > time ? x.tesla : 0) + 1)
-            x.teslaUntil = time + 3
-            if (x.tesla > 1) log(a, 'Tesla Dome stacked armor shred')
-          }
-        }
+      const radius = dome ? 500 + 75 * Math.min(i, 4) : 300
+      for (const x of area(center, radius, time)) {
+        if (!strike(x, time, rows[0], 1 / n)) continue
+        const amount = dome ? 0.5 : 0.3
+        if (!(x.slowUntil > time && x.slow > amount)) slow(x, time, amount, dome ? 0.5 : 1)
+        if (dome) {
+          x.tesla = Math.min(10, (x.teslaUntil > time ? x.tesla : 0) + 1)
+          x.teslaUntil = time + 3
+          if (x.rootUntil > time) log(a, 'Tesla Dome hit a rooted enemy')
+          if (x.tesla > 1) log(a, 'Tesla Dome stacked armor shred')
+        } else if (x.slowUntil > time && x.slow === amount && !x.buff.slowImmune && !(x.immuneUntil > time))
+          log(a, 'Seek and Destroy slowed an enemy')
+      }
     })
   } else return false
   return true

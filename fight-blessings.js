@@ -200,7 +200,7 @@ export function blessingRegen(a) {
 }
 
 // An actor stays in hero combat for five seconds after the last damage
-// exchange. No minions, tower damage or previous takedowns are inferred.
+// exchange. No minions or previous takedowns are inferred.
 function contact(a, t) {
   if (!(a.combatEnd > t)) {
     a.combatStart = t

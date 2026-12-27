@@ -1,3 +1,9 @@
+import { makeTower, towerTick, towerRetreat } from './tower.js'
+import { chooseWukong, wukongReady, wukongEngageDistance } from './wukong.js'
+import { prepareEden } from './eden.js'
+import { belicaReady } from './belica.js'
+import { argusReady } from './argus.js'
+import { steelReady, steelEngageDistance } from './steel.js'
 import { addAid } from './aid.js'
 import { combatMatch, scoreboardMatch } from './lanes.js'
 import { vineRadius } from './hero-spells.js'
@@ -17,6 +23,8 @@ import {
   heal,
   preferredRecipient,
   pulses,
+  onRetreatCast,
+  towerHit,
   upkeep,
   vengeance,
 } from './combat-effects.js'
@@ -117,6 +125,11 @@ function closest(a, targets, t, team) {
       continue
     if (a.focus === other.index || (t < 3 && a.opening === other.index)) return other
     // Keep a reachable combo target unless the player gave an explicit order.
+    if (a.shredder?.target === other) comboTarget = other
+    if (a.setup?.target === other && a.setup.until > t && gap(a, other) <= a.setup.reach) comboTarget = other
+    if (a.rushFocus === other && a.rushFollowUntil > t && gap(a, other) <= 550) comboTarget = other
+    if (a.gadgetFocus?.target === other && a.gadgetFocus.until > t && gap(a, other) <= a.range)
+      comboTarget = other
     if (a.snipe?.target === other && a.snipe.until > t && gap(a, other) <= snipeRange) comboTarget = other
     const weight =
       a.support && ward !== a
@@ -141,6 +154,9 @@ function engageDistance(a, t) {
   // Automatic Blink should not spend a second gap closer while an
   // available leap or dash already covers the distance.
   const ready = (slot) => a.p.ranks[slot] && !(a.cd[slot] > t)
+  if (a.p.hero === 'eden' && a.melee && ready('alternative')) return 1300
+  if (a.p.hero === 'wukong') return wukongEngageDistance(a, t)
+  if (a.p.hero === 'steel') return steelEngageDistance(a, t)
   if (a.p.hero === 'khaimera' && ready('alternative')) return a.p.augment === 'feral-ambush' ? 1265 : 1150
   if (
     a.p.hero === 'yurei' &&
@@ -152,11 +168,18 @@ function engageDistance(a, t) {
 }
 
 function move(a, b, t, terrain) {
-  if (a.rootUntil > t || a.airborne > t || a.curse) return
+  if (a.rootUntil > t || a.airborne > t || a.curse || a.rushUntil > t) return
+  if (a.obliteratorUntil > t && a.channelUntil > t) return
   const engage = a.settings.blink === 'engage' || (a.settings.blink === 'auto' && a.melee)
   const phase = a.p.hero === 'phase'
   const canBlink = phase ? a.mana >= 40 && !(a.phaseBlinkReady > t) : !a.blinked && !(a.warpLock > t)
-  if (canBlink && a.settings.blink !== 'off' && !a.debuff.ground && a.silenceUntil <= t) {
+  if (
+    !(a.diveExitUntil > t) &&
+    canBlink &&
+    a.settings.blink !== 'off' &&
+    !a.debuff.ground &&
+    a.silenceUntil <= t
+  ) {
     const threshold = a.settings.blink === 'engage' ? step * a.stats.movementSpeed : engageDistance(a, t)
     if (engage && gap(a, b) > threshold) {
       travel(a, b, 700)
@@ -200,6 +223,7 @@ function move(a, b, t, terrain) {
   if (a.p.minors.includes('broken-wings')) pace = step * a.base.movementSpeed
   if (!a.buff.slowImmune && a.slowUntil > t && !(a.immuneUntil > t))
     pace *= 1 - a.slow * (a.slowDuration ? (a.slowUntil - t) / a.slowDuration : 1)
+  if (a.diveExitUntil > t && towerRetreat(a, t, pace, onRetreatCast)) return
   if (a.swarm?.until > t) return moveSwarm(a, b, t, pace)
   const range = gunRange(a, t)
   // Avoid backing out of Purge just to reach normal ranged attack spacing.
@@ -216,6 +240,7 @@ function canCast(a, spell, b, t, distance, team) {
   )
     return false
   if (!canStart(a, spell, t)) return false
+  if (a.diveExitUntil > t && spell.slot === 'alternative') return false
   if (a.p.hero === 'greystone' && spell.slot === 'ultimate' && a.hp > a.max * 0.35) return false
   if (a.p.hero === 'muriel' && spell.slot === 'ultimate' && !team.some((x) => x !== a && x.hp)) return false
   if (a.p.hero === 'zinx' && spell.slot === 'ultimate')
@@ -223,12 +248,36 @@ function canCast(a, spell, b, t, distance, team) {
   if (a.p.hero === 'feng-mao' && spell.slot === 'ultimate' && a.shatterUntil > t) return distance <= 550
   const usesHeat = a.p.hero === 'eden' && spell.slot === 'ultimate'
   if (!usesHeat && a.mana < spell.cost && a.stats.mana) return false
+  if (
+    a.tower &&
+    a.side !== a.tower.side &&
+    a.p.hero === 'terra' &&
+    spell.slot === 'ultimate' &&
+    gap(a, a.tower) <= 1650
+  )
+    return true
   if (a.p.hero === 'phase') return phaseReady(a, spell, b, t, team)
   if (a.p.hero === 'wraith') return wraithReady(a, spell, b, t, distance)
   if (outOfReach(a, b, t) && !spell.healOnly && spell.type !== 'RANGED') {
     const ranged = spell.slot === 'alternative' && (a.p.hero === 'narbash' || a.p.hero === 'khaimera')
     if (!ranged) return false
   }
+  if (a.p.hero === 'eden' && a.melee && spell.slot === 'alternative') return distance <= 1300
+  if (a.p.hero === 'lt-belica') return belicaReady(a, spell, b, t, distance)
+  if (a.p.hero === 'the-fey') {
+    if (spell.slot === 'secondary') return distance <= 1800
+    if (spell.slot === 'alternative') return distance <= 1400
+  }
+  if (a.p.hero === 'argus') return argusReady(a, spell, b, t, distance)
+  if (a.p.hero === 'wukong') return wukongReady(a, spell, b, t, distance)
+  if (a.p.hero === 'steel') return steelReady(a, spell, b, t, distance)
+  if (a.p.hero === 'gadget' && spell.slot === 'secondary' && distance > a.range)
+    return (
+      distance <= 1750 &&
+      !a.spells.some(
+        (s) => (s.slot === 'alternative' || s.slot === 'primary') && !(a.cd[s.slot] > t) && a.mana >= s.cost,
+      )
+    )
   if (a.p.hero === 'adele' && spell.slot === 'secondary') return distance <= vineRadius
   if (a.p.hero === 'aurora' && spell.slot === 'primary' && a.p.augment !== 'glacial-thorns')
     return distance > a.range && distance <= 900
@@ -276,13 +325,8 @@ function canCast(a, spell, b, t, distance, team) {
   if (a.p.hero === 'murdock' && spell.slot === 'alternative') return distance <= buckshotRange && b.hp > 0
   const aug = a.p.augment
   if (spell.slot === 'primary' && aug === 'wild-growth') return distance <= 1.3 * Math.max(a.range, 1200)
-  if (spell.slot === 'ultimate' && aug === 'colossal-crash') return distance <= 605
   if (spell.slot === 'alternative' && aug === 'lunge-crunch') return distance <= 1035
-  if (
-    (spell.slot === 'alternative' && aug === 'infinite-impact') ||
-    (spell.slot === 'ultimate' && aug === 'infinite-obliteration')
-  )
-    return true
+  if (spell.slot === 'alternative' && aug === 'infinite-impact') return true
   return distance <= (spell.type === 'MOBILITY' ? 900 : a.melee ? 550 : Math.max(a.range, 1200)) && b.hp > 0
 }
 
@@ -331,16 +375,35 @@ function act(a, team, enemies, t, rng, fight) {
         s.slot !== 'alternative' ||
         team.some((ally) => ally !== a && ally.hp > 0 && ally.hp < ally.max))
     const spell =
-      (a.soulRip?.get(b) > t && a.spells.find((s) => s.slot === 'secondary' && ready(s))) ||
-      (hurt &&
-        (a.spells.find((s) => s.sustain && ready(s)) ||
-          a.spells.find((s) => (s.stun || (s.control && s.control.kind !== 'cleanse')) && ready(s)))) ||
-      (a.style === 'pressure' && a.spells.find((s) => !s.healOnly && ready(s))) ||
-      a.spells.find((s) => ready(s) && (hurt || !a.support || !s.healOnly))
+      a.p.hero === 'wukong'
+        ? chooseWukong(a, b, t, distance, ready)
+        : (a.tower &&
+            a.side !== a.tower.side &&
+            a.p.hero === 'terra' &&
+            a.spells.find((s) => s.slot === 'ultimate' && ready(s))) ||
+          (a.edenOther && prepareEden(a, b, t, distance)) ||
+          (a.soulRip?.get(b) > t && a.spells.find((s) => s.slot === 'secondary' && ready(s))) ||
+          (hurt &&
+            (a.spells.find((s) => s.sustain && ready(s)) ||
+              a.spells.find((s) => (s.stun || (s.control && s.control.kind !== 'cleanse')) && ready(s)))) ||
+          (a.style === 'pressure' && a.spells.find((s) => !s.healOnly && ready(s))) ||
+          a.spells.find((s) => ready(s) && (hurt || !a.support || !s.healOnly))
     if (spell) {
+      if (a.swapWukong) {
+        cast(a, b, a.swapWukong, t, rng, accuracy, team, fight.minute, enemies)
+        a.swapWukong = null
+        if (!a.hp || !b.hp) return
+      }
       cast(a, b, spell, t, rng, accuracy, team, fight.minute, enemies)
       const channel = channelDuration(a, spell)
-      a.castReady = t + Math.max(channel, 0.75)
+      // Start placing Void Bomb as Seismic Assault begins to erupt.
+      const spacing =
+        a.p.hero === 'lt-belica' &&
+        spell.slot === 'primary' &&
+        a.spells.some((s) => s.slot === 'alternative' && !(a.cd.alternative > t) && a.mana >= s.cost)
+          ? 0.375
+          : 0.75
+      a.castReady = t + Math.max(channel, spacing)
       a.next = Math.max(a.next, t + Math.max(channel, 0.25))
       return
     }
@@ -373,6 +436,9 @@ function summary(team) {
     interrupted: 0,
     longestCC: 0,
     pads: 0,
+    towerShots: 0,
+    towerDamage: 0,
+    replicaShots: 0,
     health: 0,
     damage: 0,
     healing: 0,
@@ -392,6 +458,9 @@ function summary(team) {
     totals.interrupted += a.interrupted ?? 0
     totals.longestCC = Math.max(totals.longestCC, a.longestCC ?? 0)
     totals.pads += Number(a.pad)
+    totals.towerShots += a.towerShots ?? 0
+    totals.towerDamage += a.towerDamage ?? 0
+    totals.replicaShots += a.replicaShots ?? 0
     totals.alive += Number(a.hp > 0)
     totals.blinks += Number(a.blinked)
     totals.health += a.hp / a.max
@@ -413,10 +482,15 @@ export function skirmish(profiles, settings, seed, group, { split = false, rever
   const order = reverse
     ? [...lineup.filter((i) => i >= boundary), ...lineup.filter((i) => i < boundary)]
     : lineup
+  const tower = makeTower(settings.terrain, settings.minute)
   const roster = order.map((i) => {
     const side = Number(i >= boundary)
     const actor = combatant(profiles[i], i, side, settings.sides[side], group?.plans[i])
-    if (group) actor.interactions = new Set()
+    if (tower) actor.tower = tower
+    if (group) {
+      actor.interactions = new Set()
+      actor.openingCasts = []
+    }
     return actor
   })
   // Back It Up can reach into the two seconds before Wraith joins a fight.
@@ -467,6 +541,7 @@ export function skirmish(profiles, settings, seed, group, { split = false, rever
       actors[i] = swap
     }
     for (const actor of actors) act(actor, teams[actor.side], teams[1 - actor.side], t, rng, settings)
+    if (tower) towerTick(tower, actors, t, towerHit)
     for (const actor of actors) if (actor.hp > 0) trackControl(actor, t, step)
     if (teams.some((team) => team.every((a) => a.hp <= 0 && !a.reviveAt && !a.revivalAt))) break
   }
@@ -485,6 +560,10 @@ export function skirmish(profiles, settings, seed, group, { split = false, rever
         healing: a.healing,
         aid: Object.values(a.given ?? {}),
         interactions: [...a.interactions],
+        openingCasts: a.openingCasts,
+        towerShots: a.towerShots ?? 0,
+        towerDamage: a.towerDamage ?? 0,
+        replicaShots: a.replicaShots ?? 0,
         targets: a.targets,
       }))
     : undefined
@@ -507,21 +586,51 @@ function fighterMeans(results) {
       disabled: 0,
       interrupted: 0,
       longest: 0,
+      towerShots: 0,
+      towerDamage: 0,
+      replicaShots: 0,
       damage: 0,
       healing: 0,
     }
     const counts = Array(10).fill(0)
     const events = new Map()
+    const openings = new Map()
     const aid = {}
     for (const trial of results) {
       const f = trial.fighters[i]
+      if (f.openingCasts.length) {
+        const key = f.openingCasts.map((c) => c.slot + (c.form ?? '')).join(',')
+        const opening = openings.get(key) ?? {
+          count: 0,
+          casts: f.openingCasts.map((c) => ({ ...c, time: 0 })),
+        }
+        opening.count++
+        for (const [j, cast] of f.openingCasts.entries()) opening.casts[j].time += cast.time
+        openings.set(key, opening)
+      }
       for (const event of f.interactions) events.set(event, (events.get(event) ?? 0) + 1)
-      for (const k of ['joined', 'survived', 'disabled', 'interrupted', 'longest', 'damage', 'healing'])
+      for (const k of [
+        'joined',
+        'survived',
+        'disabled',
+        'interrupted',
+        'longest',
+        'damage',
+        'healing',
+        'towerShots',
+        'towerDamage',
+        'replicaShots',
+      ])
         total[k] += Number(f[k]) / results.length
       f.targets.forEach((v, j) => {
         counts[j] += v
       })
       for (const link of f.aid) addAid(aid, link, results.length)
+    }
+    const opening = [...openings.values()].sort((a, b) => b.count - a.count)[0]
+    if (opening) {
+      for (const cast of opening.casts) cast.time /= opening.count
+      total.opening = { casts: opening.casts, share: opening.count / results.length }
     }
     total.aid = Object.values(aid)
     if (events.size)

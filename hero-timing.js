@@ -106,10 +106,15 @@ export function context(a, b, s, t, rng, aim, allies, enemies, effects) {
 // A revival starts a new life. Do not fast-forward a channel through the
 // time spent dead or replay queued damage when this fighter returns.
 export function cancelCasts(a, t) {
+  a.shredder?.stop(t)
   a.timeline = []
   a.channelUntil = t
   a.pendingHits = []
   a.drums = a.lance = a.soulstorm = a.curse = a.swarm = a.beam = a.grenade = null
   a.mine = a.pop = a.drone = a.drumstick = null
+  a.setup = a.gadgetFocus = a.rushFocus = a.forceWall = null
+  a.rushUntil = 0
+  a.blooms = a.growth = a.pulled = a.waveHits = null
+  a.infusionUntil = 0
   a.turrets = []
 }

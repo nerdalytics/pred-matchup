@@ -4,13 +4,16 @@ import { draftKeys, itemKeys } from './planned.js'
 import { owner, player } from './match.js'
 import { esc } from './ui.js'
 import { prune } from './loadout.js'
+import { isGoal, shopFor } from './shop.js'
 
 // One dialog owns one worker. Closing the sheet cancels the search and
 // invalidates all replies, including those from a previous hero.
-export function showPlan(db, m, seat, dialog, open, head, apply) {
+export function showPlan(db, m, seat, dialog, open, head, apply, setGoal) {
   const original = owner(m, seat)
   const hero = db.heroes.get(original.hero)
   if (!hero) return
+  const order = shopFor(m, 'item', seat).order
+  let goal = isGoal(order) ? order : 'fit'
   let worker,
     plan,
     context,
@@ -27,11 +30,18 @@ export function showPlan(db, m, seat, dialog, open, head, apply) {
     controller.abort()
   }
   const paint = () => {
-    body.innerHTML = previewPlan(db, context, plan, original, fresh)
+    // A worker can finish while the choice sheet is still open. Keep its
+    // originating button connected so the pending choice can still fire.
+    const field = body.querySelector('[data-plan-profile]')
+    body.innerHTML = previewPlan(db, context, plan, original, fresh, goal)
+    if (field) body.querySelector('[data-plan-profile]').replaceWith(field)
   }
   const failed = () => {
     stop()
-    if (plan) paint()
+    if (plan) {
+      paint()
+      body.querySelector('[data-plan-action="search"]')?.remove()
+    }
     const status = body.querySelector('[data-plan-progress]') ?? body
     status.textContent = plan
       ? 'Simulation unavailable. You can still use the first build.'
@@ -72,12 +82,30 @@ export function showPlan(db, m, seat, dialog, open, head, apply) {
           if (meter) meter.value = data.progress
         }
       }
-      current.postMessage({ db, ...context, keep: !fresh && !replan && original.planned ? original : null })
+      current.postMessage({
+        db,
+        ...context,
+        goal,
+        keep: !fresh && !replan && original.planned ? original : null,
+      })
     } catch {
       failed()
     }
   }
   dialog.addEventListener('close', finish, { once: true, signal: controller.signal })
+  dialog.addEventListener(
+    'change',
+    ({ target }) => {
+      if (!target.matches('[data-plan-profile]')) return
+      const value = target.value
+      if (value === goal || (value !== 'fit' && !isGoal(value))) return
+      goal = value
+      setGoal(goal)
+      replan = true
+      start()
+    },
+    { signal: controller.signal },
+  )
   dialog.addEventListener(
     'click',
     (event) => {
@@ -94,6 +122,7 @@ export function showPlan(db, m, seat, dialog, open, head, apply) {
       }
       if (planAction === 'search' && worker) {
         button.disabled = true
+        for (const action of body.querySelectorAll('[data-apply]')) action.disabled = true
         body.querySelector('[data-plan-progress]').innerHTML =
           '<progress aria-label="Comparing builds" max="100" value="0"></progress><button data-plan-action="stop">Stop</button>'
         worker.postMessage({ search: true })

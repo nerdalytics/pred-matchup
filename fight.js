@@ -1,6 +1,7 @@
 import { addAid } from './aid.js'
 import { scoreboardMatch } from './lanes.js'
 import { vineRadius } from './hero-spells.js'
+import { purgeInRange } from './hero-combos.js'
 import { canStart } from './hero-events.js'
 import { supportFence, supportMove, supportReturn } from './hero-support.js'
 import { itemJump, itemMovement, itemRebirth } from './fight-items.js'
@@ -197,6 +198,8 @@ function move(a, b, t, terrain) {
     pace *= 1 - a.slow * (a.slowDuration ? (a.slowUntil - t) / a.slowDuration : 1)
   if (a.swarm?.until > t) return moveSwarm(a, b, t, pace)
   const range = gunRange(a, t)
+  // Avoid backing out of Purge just to reach normal ranged attack spacing.
+  if (a.p.hero === 'kira' && a.channelUntil > t && purgeInRange(a, t)) return
   if (gap(a, b) > range) travel(a, b, pace)
   else if (!a.melee && gap(a, b) < 0.6 * range) travel(a, b, -pace * 0.45)
 }
@@ -264,6 +267,7 @@ function canCast(a, spell, b, t, distance, team) {
     return false
   if (a.p.hero === 'grux' && spell.slot === 'alternative' && a.hp === a.max && t < 1) return false
   if (a.p.hero === 'kira' && spell.slot === 'primary') return b.hp > 0 && vengeance(a, b, t) > 0
+  if (a.p.hero === 'kira' && spell.slot === 'ultimate') return purgeInRange(a, t)
   if (a.p.hero === 'yurei' && spell.slot === 'alternative') return distance <= 1580 && b.hp > 0
   if (a.p.hero === 'murdock' && spell.slot === 'alternative') return distance <= buckshotRange && b.hp > 0
   const aug = a.p.augment

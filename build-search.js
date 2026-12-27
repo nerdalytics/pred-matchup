@@ -2,6 +2,8 @@ import { effectiveArmor } from './targets.js'
 import { calculate } from './scaling.js'
 import { buildStats } from './stats.js'
 import { suggestItems } from './advice.js'
+import { extendPairs, interactions, pairOptions } from './build-combinations.js'
+import { itemGoal } from './item-goals.js'
 import { buildAlternatives, planBuild } from './build-plan.js'
 import { duelSeats, fightRanks, profileFor, sampleTeams } from './fight-profile.js'
 import { sequence, skirmish } from './fight.js'
@@ -10,7 +12,8 @@ import { scoreboardMatch } from './lanes.js'
 // Fixed work per search. A worker can be terminated at any time without
 // touching the user's match. Every variant sees exactly the same opposition.
 const screening = 4
-const validation = 12
+const validation = 16
+const goalFloor = 0.8
 
 function focusGroup(match, seat) {
   const { group, ...fight } = match.fight
@@ -78,15 +81,18 @@ function compare(db, match, seat, focus, scenarios, plan) {
   const left = focus.seats.filter((i) => i < 5).length
   const perspective = (n) => (seat < 5 ? n : 100 - n)
   const pairs = []
+  let wins = 0
+  let draws = 0
   let totalTeam = 0
   let totalFocus = 0
   for (const { roster, seed, split } of scenarios) {
     const profiles = roster.with(seat, tested)
     let paired = 0
     for (const reverse of [false, true]) {
-      const team = perspective(
-        points(skirmish(profiles, match.fight, seed, undefined, { split, reverse }), 5, 5),
-      )
+      const fight = skirmish(profiles, match.fight, seed, undefined, { split, reverse })
+      const team = perspective(points(fight, 5, 5))
+      if (fight.score === 0.5) draws++
+      else if (fight.score === Number(seat < 5)) wins++
       const selected = perspective(
         points(
           skirmish(profiles, match.fight, seed, focus, { split, reverse }),
@@ -96,7 +102,7 @@ function compare(db, match, seat, focus, scenarios, plan) {
       )
       totalTeam += team
       totalFocus += selected
-      paired += (team + selected) / 4
+      paired += (3 * team + selected) / 8
     }
     pairs.push(paired)
   }
@@ -105,24 +111,28 @@ function compare(db, match, seat, focus, scenarios, plan) {
     plan,
     team: totalTeam / n,
     focus: totalFocus / n,
-    score: (totalTeam + totalFocus) / (2 * n),
+    score: (3 * totalTeam + totalFocus) / (4 * n),
+    wins,
+    draws,
     pairs,
   }
 }
 
-function slotPicks(db, match, seat, player, slot) {
+function slotPicks(db, match, seat, player, slot, goal) {
   const empty = { ...player, items: player.items.with(slot, '') }
-  return suggestItems(db, replace(match, seat, empty), seat)
+  return suggestItems(db, replace(match, seat, empty), seat, goal)
 }
 
 // A different Eternal or purchase can invalidate an earlier synergy explanation.
 // Explain the revised item set against what the player would actually have.
-function explain(db, match, seat, { player, reasons }) {
+function explain(db, match, seat, { player, reasons, goal }) {
   const updated = { ...reasons }
   for (const [slot, id] of player.items.entries()) {
     if (match.players[seat].items[slot]) continue
-    const choice = slotPicks(db, match, seat, player, slot).find((p) => p.entry.id === id)
-    updated[slot] = choice?.reason ?? db.items.get(id)?.hint
+    const choice = slotPicks(db, match, seat, player, slot, goal).find((p) => p.entry.id === id)
+    updated[slot] = choice?.goal
+      ? `${choice.goal.label} · ${choice.goal.context}`
+      : (choice?.reason ?? db.items.get(id)?.hint)
   }
   return updated
 }
@@ -137,7 +147,9 @@ function itemOptions(db, match, seat, plan) {
   const pools = []
   for (const [slot, locked] of match.players[seat].items.entries()) {
     if (locked) continue
-    const choices = slotPicks(db, match, seat, player, slot).filter((p) => p.entry.id !== player.items[slot])
+    const choices = slotPicks(db, match, seat, player, slot, plan.goal).filter(
+      (p) => p.entry.id !== player.items[slot],
+    )
     pools.push({ slot, choices })
   }
   // With only one or two empty slots compare several purchases per slot.
@@ -198,7 +210,7 @@ function rotation(db, p, opponents, trade) {
 export function buildChallenges(db, projected, seat, plan) {
   const saved = projected.players[seat]
   if (saved.items.filter((id) => !id).length < 2) return []
-  const alternatives = [planBuild(db, projected, seat)]
+  const alternatives = [planBuild(db, projected, seat, plan.goal)]
   const side = seat < 5 ? 5 : 0
   const opponents = projected.players
     .slice(side, side + 5)
@@ -231,79 +243,135 @@ function signature({ player: p }) {
   return JSON.stringify([p.crest, p.eternal, p.minors, p.augment, p.items.toSorted()])
 }
 
-function changes(a, b) {
-  return a.items.some((id, i) => b.items[i] !== id)
+function rank(a, b) {
+  return b.wins - a.wins || b.draws - a.draws || b.score - a.score
 }
 
+// Only the held-out comparison can promote a build. On tied team outcomes
+// require a consistent score improvement. A duel alone cannot offset a loss.
 function improves(current, base) {
-  // Don't select an apparent improvement driven by one lucky seed or a
-  // material regression in either engagement.
+  if (current.wins !== base.wins) return current.wins > base.wins
+  if (current.draws !== base.draws) return current.draws > base.draws
   return (
+    current.team >= base.team &&
     current.score > base.score + 1 &&
-    current.team >= base.team - 3 &&
-    current.focus >= base.focus - 3 &&
     current.pairs.filter((score, i) => score > base.pairs[i]).length > base.pairs.length / 2
   )
+}
+
+// Keep the requested goal meaningful when a build with a very different
+// playstyle happens to win a few more of the opening fights.
+function goalValue(db, match, seat, goal) {
+  const meter = itemGoal(db, match, seat, goal)
+  if (!meter) return
+  const values = new WeakMap()
+  return (player) => {
+    if (!values.has(player)) values.set(player, meter.value({ ...player, level: 18 }))
+    return values.get(player)
+  }
+}
+
+function pairResults(pairs, rows, winner) {
+  return pairs.map(({ items, reason }) => {
+    const contains = (p) => items.every((id) => p.items.includes(id))
+    const { wins, draws } = rows.find((row) => contains(row.plan.player))
+    return { items, reason, wins, draws, trials: screening, selected: contains(winner.player) }
+  })
 }
 
 export function searchBuild(db, input, seat, plan, onProgress = () => {}) {
   const match = scoreboardMatch(db, { ...input, fight: { ...input.fight, peak: true } })
   const focus = focusGroup(match, seat)
+  const saved = match.players[seat]
   onProgress(0)
   const { projected, trials } = opponents(db, match, seat, plan.player)
   const scouts = trials(11731, screening)
+  onProgress(10)
+  const value = goalValue(db, match, seat, plan.goal)
+  const minimum = value && goalFloor * value(plan.player)
+  const eligible = (row) => !(minimum > 0) || value(row.plan.player) >= minimum
   const results = new Map()
   const probe = (candidate) => {
     const key = signature(candidate)
     if (!results.has(key)) results.set(key, compare(db, match, seat, focus, scouts, candidate))
   }
+  const { pairs, candidates } = pairOptions(db, saved, plan, value)
   const options = [
     plan,
+    ...candidates,
     ...buildChallenges(db, projected, seat, plan),
     ...itemOptions(db, match, seat, plan),
-    ...choices(db, match, seat, plan),
-  ].slice(0, 15)
+    ...choices(db, match, seat, plan).slice(0, 5),
+  ]
   for (const [i, option] of options.entries()) {
     probe(option)
-    onProgress(Math.round(5 + (50 * (i + 1)) / options.length))
+    onProgress(Math.round(15 + (35 * (i + 1)) / options.length))
   }
-  const ranked = () => [...results.values()].sort((a, b) => b.score - a.score)
-  const bestItem = ranked().find((p) => changes(p.plan.player, plan.player))?.plan
-  if (bestItem) {
-    // Re-evaluate the other slots and draft options with the new item
-    // present. Do not combine independent mutations blindly.
-    const extra = itemOptions(db, match, seat, bestItem).filter(
-      (candidate) => !results.has(signature(candidate)),
+
+  // Retain winning sets, not just individual items. Try another interaction
+  // alongside each and test a different draft choice with the resulting gear.
+  const ranked = () => [...results.values()].sort(rank)
+  const sets = new Set()
+  const leaders = ranked()
+    .filter(eligible)
+    .filter(({ plan: option }) => {
+      const key = option.player.items.toSorted().join(',')
+      if (sets.has(key)) return false
+      sets.add(key)
+      return true
+    })
+    .slice(0, 3)
+  for (const [i, lead] of leaders.entries()) {
+    const extra = extendPairs(db, saved, lead.plan, pairs, value)
+    const unseen = (option) => !results.has(signature(option))
+    for (const variant of extra.filter(unseen).slice(0, 3)) probe(variant)
+    const draft = choices(db, match, seat, lead.plan).find(unseen)
+    if (draft) probe(draft)
+    onProgress(55 + i * 5)
+  }
+
+  const rows = ranked()
+  const contenders = rows.filter((row) => row.plan !== plan && eligible(row))
+  const finalists = contenders.slice(0, 3)
+  // Three draft tweaks on the same gear can otherwise crowd every actual
+  // item combination out of the fresh trials.
+  const introducesPair = ({ plan: candidate }) =>
+    pairs.some(
+      ({ items }) =>
+        items.some((id) => !plan.player.items.includes(id)) &&
+        items.every((id) => candidate.player.items.includes(id)),
     )
-    const other = choices(db, match, seat, bestItem)
-    for (const option of [...extra.slice(0, 1), ...other.slice(0, 2)]) probe(option)
+  if (!finalists.some(introducesPair)) {
+    const combo = contenders.find(introducesPair)
+    if (combo) finalists[2] = combo
   }
-  onProgress(65)
   const fresh = trials(97739, validation)
-  const finalists = ranked()
-    .filter((row) => row.plan !== plan)
-    .slice(0, 2)
   const baseline = compare(db, match, seat, focus, fresh, plan)
   let winner = baseline
   onProgress(78)
   for (const [i, contestant] of finalists.entries()) {
     const current = compare(db, match, seat, focus, fresh, contestant.plan)
-    if (current.score > winner.score && improves(current, baseline)) winner = current
-    onProgress(88 + 10 * i)
+    if (rank(current, winner) < 0 && improves(current, baseline)) winner = current
+    onProgress(84 + 6 * i)
   }
-  const scores = (row) => ({ team: row.team, focus: row.focus })
+  const scores = ({ team, focus, wins, draws }) => ({ team, focus, wins, draws })
   const sampled = match.players.filter((p) => !p.hero).length
   const filled = match.players.filter(
     (p, i) =>
       i !== seat && (!p.crest || !p.eternal || !p.augment || p.minors.includes('') || p.items.includes('')),
   ).length
   const reasons = winner === baseline ? plan.reasons : explain(db, match, seat, winner.plan)
+  const synergies = interactions(db, winner.plan.player)
   onProgress(100)
   return {
     ...winner.plan,
     reasons,
+    synergies,
     search: {
       tested: results.size,
+      itemSets: new Set(rows.map(({ plan }) => plan.player.items.toSorted().join(','))).size,
+      goalFloor: minimum > 0 ? goalFloor : undefined,
+      pairTests: pairResults(pairs, rows, winner.plan),
       trials: validation,
       changed: winner !== baseline,
       original: winner === baseline ? undefined : plan.player,

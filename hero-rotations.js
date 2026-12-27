@@ -109,7 +109,9 @@ function sparrow(ctx) {
         const sides = area(b, fury ? 600 : 350, time).filter((x) => !center.includes(x) && gap(a, x) <= reach)
         for (const x of [...center, ...sides]) {
           if (!roll()) continue
-          if (strike(x, time, center.includes(x) ? rows[0] : side, crit(ctx))) effects.onHit(a, x, time, 0.3)
+          const multiplier = crit(ctx)
+          if (strike(x, time, center.includes(x) ? rows[0] : side, multiplier))
+            effects.onHit(a, x, time, 0.3, multiplier > 1)
         }
       },
       true,

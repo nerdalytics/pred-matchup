@@ -224,16 +224,43 @@ test('preview distinguishes recorded gear, cost of open slots, simulation scores
   assert.equal(planButton(db, player()), '')
   plan.search = {
     tested: 8,
+    itemSets: 5,
+    goalFloor: 0.8,
     trials: 12,
-    before: { team: 45, focus: 55 },
-    after: { team: 51, focus: 60 },
+    before: { team: 45, focus: 55, wins: 5, draws: 1 },
+    after: { team: 51, focus: 60, wins: 7, draws: 0 },
+    pairTests: [
+      {
+        items: ['solaris', 'ashbringer'],
+        reason: 'Extra <hits>',
+        wins: 3,
+        draws: 1,
+        trials: 4,
+        selected: false,
+      },
+    ],
     focusSeats: [0, 5],
     sampled: 9,
     filled: 9,
     changed: true,
     original: { ...proposal(), items: proposal().items.with(1, 'mutilator'), crest: 'pacifier' },
   }
+  plan.goal = 'overpower'
+  plan.synergies = ['Cool down <skills>']
   const reviewed = previewPlan(db, context, plan, planned)
+  assert.match(reviewed, /Build profile/)
+  assert.match(reviewed, /value="overpower"/)
+  assert.match(reviewed, /Cool down &lt;skills&gt;/)
+  assert.match(reviewed, /5\/12 → 7\/12/)
+  assert.match(reviewed, /5v5 draws/)
+  assert.match(reviewed, /5 item sets tested/)
+  assert.match(reviewed, /80%/)
+  assert.doesNotMatch(reviewed, /Same items/)
+  plan.search.original.items = plan.player.items.slice()
+  assert.match(previewPlan(db, context, plan, planned), /Same items. The crest changed/)
+  assert.match(reviewed, /Solaris \+ Ashbringer/)
+  assert.match(reviewed, /3\/4 wins/)
+  assert.match(reviewed, /Extra &lt;hits&gt;/)
   assert.match(reviewed, /Revised build/)
   assert.match(reviewed, /Was Mutilator/)
   assert.match(reviewed, /Was Pacifier/)

@@ -41,7 +41,18 @@
 .plan-loading {padding:2rem; margin:0; text-align:center}
 .plan-content {overflow-y:auto; overscroll-behavior:contain; padding:.6rem var(--space); overflow-wrap:anywhere}
 .plan-top {gap:.4rem; justify-content:space-between}
-.plan-top .cost {margin-right:auto; font-size:.83rem}
+.plan-cost {display:flex; align-items:center; gap:.4rem; flex-wrap:wrap}
+.plan-top .cost {font-size:.83rem}
+.plan-config {display:flex; align-items:stretch; gap:.5rem; margin-top:.32rem}
+.plan-config .pick-field {
+  flex:1; min-width:0; color:var(--gold); background:#080f1c; padding:.3rem .5rem;
+  border:1px solid var(--line); font-size:.84rem;
+}
+.plan-config .pick-field span {white-space:normal; overflow-wrap:anywhere; line-height:1.2}
+.plan-config .simulate-plan {padding:.3rem .6rem; line-height:1.2}
+.plan-synergies {padding:.55rem .65rem; background:#0f2237; border-radius:.5rem; font-size:.81rem}
+.plan-synergies small {color:var(--blue)}
+.plan-synergies p {margin-top:.2rem; line-height:1.4}
 .plan-top small,.plan-choice small {font-size:.63rem; color:var(--blue)}
 .plan-content .tip,.plan-content .fixed {
   display:block; line-height:1.38; color:#becddd; font-size:.79rem; margin-top:.15rem;
@@ -61,6 +72,20 @@
 .plan-choice > svg {color:var(--gold)}
 .next-crest {font-size:.85rem; color:var(--gold)}
 .plan-scores {border-left:3px solid #8cdfc1; padding:.6rem; margin-top:.55rem; background:#091321; font-size:.83rem}
+.plan-wins b,.plan-combos article span {color:#8cdfc1}
+.plan-sheet :is(.plan-scores,.plan-synergies) summary {
+  display:flex; align-items:center; gap:.52rem; min-height:var(--tap); cursor:pointer;
+  color:var(--gold); list-style:none; font-weight:600;
+}
+.plan-sheet :is(.plan-scores,.plan-synergies) summary::-webkit-details-marker {display:none}
+.plan-sheet :is(.plan-scores,.plan-synergies) summary::before {
+  content:""; width:.42rem; height:.42rem; border:solid currentColor;
+  border-width:2px 2px 0 0; transform:rotate(45deg);
+}
+.plan-sheet :is(.plan-scores,.plan-synergies) details[open] summary::before {transform:rotate(135deg)}
+.plan-scores p {color:#becddd; line-height:1.35; font-size:.79rem; margin:.25rem 0}
+.plan-combos article {padding-block:.45rem; border-top:1px solid var(--line)}
+.plan-combos article span {display:block; font-size:.78rem}
 .plan-stats div,.plan-scores div,[data-plan-progress]:has(progress) {
   display:flex; align-items:center; gap:.45rem; justify-content:space-between; padding-block:.16rem; flex-wrap:wrap;
 }
@@ -88,6 +113,7 @@ body.compact :is(span.tip,p.tip,.swap-tip,.draft-effect,.draft-hint,.hero-card .
 .compact .items .item-text {font-size:.81rem; max-width:100%; overflow-wrap:anywhere}
 .compact .item-card .item-meta {gap:.25rem; justify-content:center; flex-wrap:wrap}
 .compact .item-meta small,.compact .item-meta .cost {font-size:.65rem}
+.compact .plan-synergies {display:none}
 .compact .plan-items {grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}
 .compact .plan-item {font-size:.76rem; gap:.35rem; padding:.35rem}
 .compact .plan-item .art {width:1.85rem}

@@ -32,8 +32,7 @@ export function triggerItems(
   const scale = (a.itemFactor ?? 1) * onHit
   const strike = (value, kind = 'physical', target = b) => hit(a, target, value * scale, kind, t)
   const area = (origin, radius) => near(origin, enemies.length ? enemies : [b], radius)
-  const heal = (amount) => effects.heal?.(a, amount, t)
-  if (source === 'basic') basicEffects(a, b, t, onHit, crit, strike, area, heal)
+  if (source === 'basic') basicEffects(a, b, t, onHit, crit, strike, area, effects)
   else spellTriggers(a, b, t, slot, strike, area, burn)
   if (!b.hp) return
   if (has(a, 'vyzar-carapace') && !(a.smashReady > t)) {
@@ -123,7 +122,8 @@ function secondaryHits(a, b, t, strike, ratio) {
   if (has(a, 'resolution')) rider(0.025 * (a.stats.mana ?? 0))
 }
 
-function basicEffects(a, b, t, onHit, crit, strike, area, heal) {
+function basicEffects(a, b, t, onHit, crit, strike, area, effects) {
+  const heal = (amount) => effects.heal?.(a, amount, t)
   const ad = physical(a)
   const ap = magic(a)
   if (a.duplicates > 0) a.duplicates--
@@ -161,7 +161,7 @@ function basicEffects(a, b, t, onHit, crit, strike, area, heal) {
     }
     a.momentum = Math.min(100, (a.momentum ?? 0) + 12 * onHit)
   }
-  if (has(a, 'ashbringer')) {
+  if (has(a, 'ashbringer') && !effects.repeatOnHit) {
     refund(a, t, 0.08 * onHit * (crit ? 1.5 : 1))
     tracked(a, 'Ashbringer refunded cooldowns')
   }

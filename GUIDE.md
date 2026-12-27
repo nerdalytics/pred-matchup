@@ -97,7 +97,9 @@ Estimates combine [base stats](data/hero-stats.md), [gear](data/item-stats.md), 
 
 ## Recommendations
 
-**Plan build** ranks each purchase again after filling a slot. The [stat comparison](item-impact.js) looks across item classes and accounts for the hero’s scaling, role and current gear. Use [**Simulate builds**](docs/builds.md) to compare a shortlist in level 18 fights. The two scores measure performance in the simulation. Neither is a win probability.
+Open **Plan build** and choose a **Build profile**. The [quick plan](item-impact.js) considers the hero’s scaling, role and gear across item classes. The profile also sets the item goal for this hero and game mode. Recorded purchases stay in place.
+
+Tap [**Simulate builds**](docs/builds.md#comparing-builds) to test complete item combinations in level 18 fights. Open **Item combos tested** to see how pairs such as Ashbringer and Solaris work together. The planner favors builds that won more 5v5 fights in fresh trials. These results cannot predict who will win the whole match.
 
 [Strategy](data/strategy.json) supplies role shortlists, starting weights and requirements for conditional items. The [ranking logic](advice.js) uses the known heroes and equipment on each side. Each player contributes at most once to each signal. For example, enemy healing raises anti-heal items, an ally who already provides anti-heal reduces their priority, and confirmed physical armor raises percentage penetration for physical attackers.
 

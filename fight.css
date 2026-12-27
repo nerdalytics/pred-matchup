@@ -55,3 +55,6 @@
 .draft-effect .scope.timed { color:#84e2cf; background:#163638 }
 
 .fight[aria-busy] [data-fight-summary], .fight[aria-busy] [data-completeness] { visibility:hidden }
+[data-fight-gaps] .secondary { margin:.25rem 0 .65rem }
+[data-scope="partial"] { color:var(--gold) }
+[data-scope="unmodeled"],[data-scope="unreviewed"] { color:#ff9890 }

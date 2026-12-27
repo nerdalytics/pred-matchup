@@ -1,7 +1,7 @@
 import { canDirectAid } from './combat-effects.js'
 import { choiceButton } from './choices.js'
 import { allied, canDelay, normalizeGroup, seats, styles } from './lineup.js'
-import { duelSeats } from './fight-profile.js'
+import { duelSeats, fightRanks } from './fight-profile.js'
 import { art, esc, selected } from './ui.js'
 
 export const nameAt = (db, m, i) =>
@@ -33,10 +33,11 @@ function face(db, m, group, i) {
   const at = on && group.plans[i]?.at
   const caption = at ? `+${at}s` : hero ? role || 'Role open' : role || 'Sample'
   const assist = canDirectAid(m.players[i])
+  const automatic = m.players[i].augment === 'court-of-roses'
   const plan = group.plans[i]
   const link = (seat, verb) => (on && group.seats.includes(seat) ? ` · ${verb} ${nameAt(db, m, seat)}` : '')
   const prefs = link(plan?.target, 'Focus') + (assist ? link(plan?.aid, 'Help') : '')
-  return `<button type="button" class="fighter" ${on || hero ? 'data-linkable' : ''} ${assist ? 'data-can-aid' : ''} aria-describedby="aim-hint" data-fighter="${i}" ${selected(on)}
+  return `<button type="button" class="fighter" ${on || hero ? 'data-linkable' : ''} ${assist ? 'data-can-aid' : ''} ${automatic ? 'data-auto-aid="Court of Roses automatically protects the nearest eligible ally."' : ''} aria-describedby="aim-hint" data-fighter="${i}" ${selected(on)}
     aria-label="${esc(seatLabel(db, m, i))} · ${esc(caption + prefs)}">
     ${hero ? art(hero) : '<span class="unpicked">?</span>'}
     <span class="fighter-name"><b>${esc(name)}</b><span>${on ? '✓' : '＋'} ${esc(caption)}</span></span>
@@ -60,7 +61,7 @@ function planPanel(db, m, group) {
     <div class="plan-controls">
       <div><small>Fighter</small>${choiceButton('Edit fighter', 'data-plan="edit"', entries(chosen), edit)}</div>
       <div><small>Target</small>${choiceButton('Priority target', 'data-plan="target"', { auto: 'Automatic', ...entries(others) }, target)}</div>
-      ${canDirectAid(m.players[edit]) && allies.length ? `<div><small>${m.players[edit].augment==='wardens-leash'?'Rescue':'Heal / shield'}</small>${choiceButton('Priority teammate', 'data-plan="aid"', { auto: 'Automatic', ...entries(allies) }, aid)}</div>` : ''}
+      ${canDirectAid(m.players[edit]) && allies.length ? `<div><small>${m.players[edit].augment === 'wardens-leash' ? 'Rescue' : 'Heal / shield'}</small>${choiceButton('Priority teammate', 'data-plan="aid"', { auto: 'Automatic', ...entries(allies) }, aid)}</div>` : ''}
       <div><small>Playstyle</small>${choiceButton('Fighting style', 'data-plan="style"', styles, style)}</div>
     </div>
     <p>${style === 'protect' ? 'Protect the weakest ally. Prioritize healing and control when someone is hurt.' : style === 'pressure' ? 'Focus on vulnerable enemies. Use offensive skills first.' : `${esc(follows || 'Unknown role')} · Supports and natural healers protect allies. Other heroes attack nearby threats.`}</p>
@@ -92,7 +93,7 @@ export function boardContents(db, m) {
     ${stack(5)}
     </div>
     <div class="line-legend">
-      <span class="pin-key">Preferred</span><span class="sim-key">Simulated</span><span class="aid-key">Heal / shield</span>
+      <span class="pin-key">Preferred</span><span class="sim-key">Simulated</span><span class="aid-key">Ally support</span>
     </div>
     ${planPanel(db, m, group)}`
 }
@@ -169,13 +170,48 @@ export function targetLines(fighters) {
   return fighters ? lanes(fighters, false) : ''
 }
 
+const frequency = (rate) => {
+  const count = Math.round(rate * 100)
+  if (count === 0 && rate > 0) return '&lt;1%'
+  if (count === 100 && rate < 1 - 1e-9) return '&gt;99%'
+  return `${count}%`
+}
+
+// A timed reduction grants no shield HP. Report the recipient even when
+// nobody attacked them. Zero grants can mean the spell was never learned.
+function barrierReport(db, m, fighters) {
+  return fighters
+    .filter((f) => m.players[f.seat].augment === 'court-of-roses')
+    .map((f) => {
+      const p = m.players[f.seat]
+      const links = (f.aid ?? []).filter((link) => link.barrier)
+      let message
+      if (!fightRanks(p, m.fight.peak).secondary) {
+        message =
+          'Iron Rose unlearned. Auto ranks normally unlock it at level 3. To start with it, set Secondary to rank 1.'
+      } else if (!fighters.some((other) => other !== f && allied(f.seat, other.seat))) {
+        message = 'Include a teammate to receive the barrier.'
+      } else if (!links.length) {
+        message = 'No ally received a barrier during these fights.'
+      } else {
+        const names = links.map((link) => `${esc(nameAt(db, m, link.seat))} ${frequency(link.barrier)}`)
+        message = `Nearest ally protected in simulated fights · ${names.join(' · ')}`
+      }
+      return `<p class="barrier-report"><b>${esc(seatLabel(db, m, f.seat))} · Court of Roses</b> ${message}</p>`
+    })
+    .join('')
+}
+
 function aidReport(db, m, f) {
   const amount = (value) => (value < 1 ? '&lt;1' : Math.round(value))
   return (f.aid ?? [])
-    .map(({ seat, healing, shielding }) => {
+    .map(({ seat, healing, shielding, barrier, rescue, revival }) => {
       const effects = []
       if (healing) effects.push(`${amount(healing)} healed`)
       if (shielding) effects.push(`${amount(shielding)} shield granted`)
+      if (barrier) effects.push(`20% damage reduction for 5s in ${frequency(barrier)} of fights`)
+      if (rescue) effects.push(`rescued in ${frequency(rescue)} of fights`)
+      if (revival) effects.push(`revived in ${frequency(revival)} of fights`)
       return `<span class="aid-result">→ ${esc(nameAt(db, m, seat))} · ${effects.join(' · ')}</span>`
     })
     .join('')
@@ -186,11 +222,11 @@ export function fighterReport(db, m, fighters) {
   const pct = (n) => Math.round(n * 100)
   const missing = fighters.filter((f) => !m.players[f.seat].hero).length
   const delayed = fighters.filter((f) => m.fight.group?.plans[f.seat]?.at)
-  return `${missing ? `<p>${missing} sampled in this fight.</p>` : ''}
+  return `${barrierReport(db, m, fighters)}${missing ? `<p>${missing} sampled in this fight.</p>` : ''}
     ${delayed.length ? `<p>Joined before the fight ended · ${delayed.map((f) => `${esc(nameAt(db, m, f.seat))} ${pct(f.joined)}%`).join(' · ')}</p>` : ''}
     <details class="rules fighter-results"><summary>Ability combos, survival & crowd control</summary>
     ${fighters.some((f) => m.players[f.seat].hero && f.interactions) ? '<p>Ability percentages show how often each effect happened at least once in the selected fight.</p>' : ''}
-    <p>Arrows point to the most frequent target. Held time includes full disables. Roots and silences count separately when they don’t overlap a full disable. Averages include every trial.</p>
+    <p>Attack arrows show the most frequent target. Green arrows show every teammate helped across all trials. Held time includes full disables. Roots and silences count separately when they don’t overlap a full disable. Averages include every trial.</p>
     ${fighters
       .map(
         (f) => `<div class="fighter-result">

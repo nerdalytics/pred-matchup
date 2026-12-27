@@ -5,11 +5,7 @@ import { icon } from './icons.js'
 import { esc } from './ui.js'
 import { assumedLevel } from './fight-profile.js'
 import { choices } from './loadout.js'
-import { augmentCoverage } from './fight-scope.js'
-import { crestCoverage } from './crest-coverage.js'
-import { itemCoverage } from './item-coverage.js'
-import { heroCoverage } from './hero-coverage.js'
-import { blessingCoverage } from './blessing-catalog.js'
+import { choiceCoverage, coverageLabels, heroGaps } from './coverage-view.js'
 
 function slider(label, key, value, min, max, unit, side = '') {
   return `<label class="sim-slider"><span>${label} <output>${value}${unit}</output></span>
@@ -48,6 +44,12 @@ export function fightPanel(db, m) {
     <div class="fight-body">
       ${slider('Fight duration', 'seconds', f.seconds, 5, 60, 's')}
       ${lineup(db, m)}
+      <details class="rules" data-fight-gaps>
+        <summary>Simulation gaps · 5v5</summary>
+        <p>These notes cover both teams. The selected fight uses only the fighters you include. Missing effects can change the result.</p>
+        <button class="secondary" data-do="coverage">Search all simulation coverage</button>
+        ${m.players.map((p, i) => limitations(db, p, i)).join('')}
+      </details>
       <div data-fight-summary></div>
       <div class="fight-setting"><small>Fight conditions</small>
         <label><input type="checkbox" data-fight="peak" ${f.peak ? 'checked' : ''}> Compare everyone at level 18</label>
@@ -59,11 +61,10 @@ export function fightPanel(db, m) {
       <details class="rules"><summary>How to read the estimates</summary>
         <p>Each percentage is a share of simulated fight points. A sweep shows the count, such as 120/120. At the time limit, the side with more survivors wins. If both sides have the same number left, we compare their remaining health as a fraction of maximum. Ties split the point. The simulation cannot predict who will destroy the enemy core.</p>
         <p>All ten start together in the 5v5. Half the trials favor nearby, wounded opponents. In the other half, attackers pick individual targets for the first three seconds. The selected fight uses your lineup, arrival times, targets and playstyles. Your orders take priority.</p>
-        <p>Drag between heroes to give an order. Both join the selected fight. Solid gold marks a preferred opponent. Dashed blue and red show who each fighter attacked most. Green shows preferred teammates with a solid line and healing or shielding delivered with a dashed line. Tap a solid line to clear it. Use the center gap to scroll.</p>
+        <p>Drag between heroes to give an order. Both join the selected fight. Solid gold marks a preferred opponent. Dashed blue and red show who each fighter attacked most. Solid green marks a preferred teammate. Dashed green shows healing, shields, barriers, rescues or revivals delivered in at least one fight. Court of Roses protects the nearest eligible ally automatically. Tap a solid line to clear it. Use the center gap to scroll.</p>
         <p>Open slots sample available heroes by role. Missing equipment stays empty. Unset ranks follow a sample leveling order. Aim applies to basic attacks and damaging casts. Jumps lower incoming basic hit chance by 10 points.</p>
         <p>Fighters start at varying distances on a flat map. Choose Jungle to use the jungle bonus from Spirit of Amir. Automatic Blink closes distance for melee and saves ranged heroes below 30% health. Cliff cover breaks contact once for 1.25s. Jump pads give one retreat below 40% health. Ranged attacks can still connect during the lift.</p>
         <p>Some passives, multi-hit abilities, movement, crowd control and item effects are incomplete. Eden stays in the selected stance. Wukong stays in Body stance. Estimates exclude player skill, lane pressure and real terrain.</p>
-        <div data-fight-gaps></div>
         <a href="https://github.com/nerdalytics/pred-matchup/blob/main/data/combat.md" target="_blank" rel="noopener">Model, sources and limitations ↗</a>
       </details>
     </div>
@@ -117,27 +118,26 @@ function report(title, result) {
     <p>${result.eliminated}% ended in elimination.</p></section>`
 }
 
-const scopes = {
-  stats: 'Stats',
-  partial: 'Partial',
-  modeled: 'Modeled',
-  outside: 'Outside combat',
-  unmodeled: 'Omitted',
-}
-function scope(name, entry) {
-  if (!name) return ''
-  return `<p><b>${esc(name)}</b> · ${scopes[entry?.status] ?? 'Unreviewed'}<br>${esc(entry?.note ?? 'No verified simulation rule yet.')}</p>`
-}
-function limitations(db, p) {
-  if (!p.hero) return ''
+function limitations(db, p, seat) {
+  const who = seat === 0 ? 'You' : seat < 5 ? `Ally ${seat}` : `Enemy ${seat - 4}`
+  const hero = db.heroes.get(p.hero)
   const { minors, augment } = choices(db, p)
-  const gear = [...new Set(p.items)].map((id) => scope(db.items.get(id)?.name, itemCoverage[id])).join('')
-  const blessings = minors.map((x) => (x ? scope(x.name, blessingCoverage[x.id]) : '')).join('')
-  const augmentNote = augment ? scope(augment.name, augmentCoverage(augment)) : ''
-  return `<details class="rules"><summary>${esc(db.heroes.get(p.hero)?.name ?? 'Unknown hero')}</summary>
-    <p>${esc(heroCoverage[p.hero]?.note ?? 'No reviewed interactions.')}</p>
-    ${scope(db.eternals.get(p.eternal)?.name, blessingCoverage[p.eternal])}${blessings}${augmentNote}
-    ${scope(db.items.get(p.crest)?.name, crestCoverage[p.crest])}${gear}
+  const entries = [
+    ['hero', hero],
+    ['eternal', db.eternals.get(p.eternal)],
+    ...minors.map((entry) => ['minor', entry]),
+    ['augment', augment],
+    ['crest', db.items.get(p.crest)],
+    ...[...new Set(p.items)].map((id) => ['item', db.items.get(id)]),
+  ].filter(([, entry]) => entry)
+  if (!entries.length) return ''
+  const rows = entries.map(([type, entry]) => {
+    const { status, note, sourceGap } = choiceCoverage(type, entry, p.hero)
+    return `<p><b>${esc(entry.name)}</b> · <strong data-scope="${status}">${coverageLabels[status]}</strong>${sourceGap ? ' · Source gap' : ''}<br>${esc(note)}</p>`
+  })
+  const gaps = heroGaps(db, p.hero).map((gap) => `<p>${esc(gap)}</p>`)
+  return `<details class="rules"><summary>${who} · ${esc(hero?.name ?? 'Sampled hero')}</summary>
+    ${rows.join('')}${gaps.join('')}
   </details>`
 }
 
@@ -153,8 +153,6 @@ export function fightResults(db, m, result) {
   const note = baseline
     ? 'Even starting point · No fight data yet'
     : `${picked}/10 heroes · ${result.trials} simulations · Fight only`
-  const missing = m.players.map((p) => limitations(db, p)).join('')
-  const gaps = missing ? `<strong>What the simulation includes</strong>${missing}` : ''
   return {
     lines: targetLines(result?.duel.fighters),
     players: fighterReport(db, m, result?.duel.fighters),
@@ -163,7 +161,6 @@ export function fightResults(db, m, result) {
       (duel ? odds(...names, result.duel, result.trials, true) : ''),
     duel: odds(...names, result?.duel, result?.trials),
     note,
-    gaps,
     summary: baseline
       ? '<p>Pick a hero, select fighters or adjust fight conditions to start simulating.</p>'
       : `<p>${picked < 10 ? `${10 - picked} open ${picked === 9 ? 'slot' : 'slots'} sampled for 5v5, normally at level ${assumedLevel(m)}. ` : ''}${m.fight.peak ? 'Level 18 comparison. ' : ''}Empty equipment slots add no stats. Results include leads at the time limit.</p>

@@ -13,6 +13,7 @@ The [history](patch-history.md) covers selected numeric changes through [1.19.1]
   - Adele’s Queen’s Garden uses 120/100/80s, matching [1.13.2](https://www.predecessorgame.com/en-US/news/patch-notes/1.13.2_Patch_Notes). [1.14](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14) starts from the same older values and reports 120/95/75s.
   - Narbash’s Song of My People uses 0.5s. [1.13](https://www.predecessorgame.com/en-US/news/patch-notes/V1-13-patchnotes) lists 1s.
   - Sevarog’s Siphon uses 6.6/5.7/4.8/3.9/3s. [1.14](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14) lists 7/6/5/4/3s.
+- Two base costs also differ. [Combat data](combat.json) lists 75 for Kwang’s Light of the Heavens and 55/60/65/70/75/80 for Wukong’s Windsurge/Force Push. The [patch records](timings.json) list 70 in 1.13 and 50 in 1.12 respectively. The ability reference shows the patch cost. The fight starts from the combat data. The [source gaps filter](combat.md#coverage) shows both.
 - [Item effects](modifiers.md) describe conditional effects, restrictions and tradeoffs. The calculator evaluates the subset with structured rules. Choose [blessings](blessings.md) and [an augment](augments.md) in draft. Enter observed stacks separately. The [recommendations](../advice.js) still use matchup rules. A large raw number alone cannot determine the best purchase.
 
 ## How to read a formula

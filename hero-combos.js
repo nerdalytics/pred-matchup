@@ -1,3 +1,4 @@
+import { creditAid } from './aid.js'
 import { cleanse } from './cc.js'
 import { rally, transfer } from './hero-events.js'
 import { control, field, log, schedule, slow, speed, value } from './hero-timing.js'
@@ -546,6 +547,7 @@ function riktor({ a, b, t, slot, r, roll, strike, area, repeat, rows, effects, l
       travel(ally, a, gap(a, ally))
       a.cd.alternative -= 0.6 * s.cooldown
       a.mana = Math.min(a.stats.mana, a.mana + 0.6 * s.cost)
+      creditAid(a, ally, 'rescue')
       log(a, 'Riplash rescued the chosen ally')
       return true
     }

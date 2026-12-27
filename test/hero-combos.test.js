@@ -5,7 +5,7 @@ import { advance, close, db, fighter, fire, spell } from '../qa/fight-fixture.js
 import { attackInterval, basic, heal, upkeep } from '../combat-effects.js'
 import { basicHit, hitValue } from '../fight-profile.js'
 import { itemRebirth } from '../fight-items.js'
-import { fightResults } from '../fight-view.js'
+import { fightPanel } from '../fight-view.js'
 import { newMatch, player } from '../match.js'
 import { combos } from '../hero-combos.js'
 
@@ -301,7 +301,7 @@ test('the explanation includes selected hero, crest, gear and both minor blessin
     items: ['golems-gift', 'golems-gift'],
   })
   m.players[0] = p
-  const report = fightResults(db, m, null).gaps
+  const report = fightPanel(db, m)
   for (const name of ['Kira', 'Pacifier', 'Vermis', 'Mechadrive', 'Breach', 'Physical hits remove armor'])
     assert.ok(report.includes(name), name)
   assert.equal(report.split('Physical hits remove armor').length, 2)
@@ -372,6 +372,7 @@ test('Communion trades the execute for allied healing and Warden’s Leash can r
   close(r.mana, mana - 0.4 * spell(r, 'alternative').cost)
   close(x.x, 0)
   close(r.damage, 0)
+  assert.deepEqual(r.given[x.index], { seat: 1, healing: 0, shielding: 0, rescue: 1 })
 })
 test('Deadly Finesse returns mana and Masterful Mimicry earns Hair without a hit', () => {
   const a = fighter(0, 0, 'kallari', { augment: 'deadly-finesse' })

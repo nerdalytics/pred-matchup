@@ -70,3 +70,5 @@
 .fighter-result { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:.18rem .6rem; padding-block:.55rem; font-size:.78rem; border-top:1px solid var(--line) }
 .fighter-result span { color:#b5c6db; flex:1 0 100% }
 .fight[aria-busy] [data-selected-result] { visibility:hidden }
+.duel .barrier-report { margin:.4rem 0; font-size:.8rem; color:#d5e0eb; line-height:1.45 }
+.barrier-report b { display:block; color:#79e3b4 }

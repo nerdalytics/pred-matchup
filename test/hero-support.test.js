@@ -11,6 +11,51 @@ import {
 } from '../hero-support.js'
 import { advance, close, fighter, fire } from '../qa/fight-fixture.js'
 
+test('Court of Roses protects the nearest available ally for five seconds, even with another ally preferred', () => {
+  const a = fighter(1, 0, 'adele', { augment: 'court-of-roses' }),
+    ally = fighter(0, 200, 'murdock'),
+    preferred = fighter(2, 300, 'murdock'),
+    hidden = fighter(3, 100, 'murdock'),
+    foe = fighter(5, 500, 'murdock')
+  const allies = [a, preferred, hidden, ally]
+  a.aidFocus = preferred.index
+  hidden.hidden = 60
+  const hit = (t) => {
+    const hp = ally.hp
+    basic(foe, ally, t, () => 1)
+    return hp - ally.hp
+  }
+  const normal = hit(0)
+  assert.ok(normal > 0)
+  fire(a, foe, 'secondary', 1, allies)
+  const credit = { 0: { seat: 0, healing: 0, shielding: 0, barrier: 1 } }
+  assert.deepEqual(a.given, credit)
+  close(ally.hp, ally.max - normal)
+  assert.deepEqual(ally.shields, [])
+  assert.equal(preferred.vineUntil, undefined)
+  close(hit(5.875), 0.8 * normal)
+  close(hit(6), normal)
+  const recast = a.cd.secondary + 1
+  fire(a, foe, 'secondary', recast, allies)
+  close(ally.vineUntil, recast + 5)
+  assert.deepEqual(a.given, credit)
+})
+
+test('Court of Roses skips dead, hidden and stasis allies and gives no credit for self protection', () => {
+  const a = fighter(0, 0, 'adele', { augment: 'court-of-roses' }),
+    dead = fighter(1, 100, 'murdock'),
+    hidden = fighter(2, 150, 'murdock'),
+    stasis = fighter(3, 200, 'murdock'),
+    foe = fighter(5, 500, 'murdock')
+  dead.hp = 0
+  hidden.hidden = 2
+  stasis.buff.stasis = true
+  fire(a, foe, 'secondary', 1, [a, dead, hidden, stasis])
+  close(a.vineUntil, 5.5)
+  assert.deepEqual(a.given ?? {}, {})
+  for (const ally of [dead, hidden, stasis]) assert.equal(ally.vineUntil, undefined)
+})
+
 test('Zinx chooses the endangered ally, waits 2.5 seconds after lethal damage and only revives once', () => {
   const a = fighter(1, 0, 'zinx'),
     ally = fighter(0, 200, 'murdock'),
@@ -19,15 +64,18 @@ test('Zinx chooses the endangered ally, waits 2.5 seconds after lethal damage an
   ally.mana = 0
   fire(a, foe, 'ultimate', 0, [a, ally])
   assert.equal(ally.hp, 1)
+  assert.equal(a.given?.[ally.index], undefined)
   close(supportMove(ally, 2), 1.225)
   basic(foe, ally, 1, () => 1)
   assert.equal(ally.hp, 0)
   close(ally.revivalAt, 3.5)
   supportReturn(ally, 3.375)
   assert.equal(ally.hp, 0)
+  assert.equal(a.given?.[ally.index], undefined)
   supportReturn(ally, 3.5)
   close(ally.hp, 1300)
   close(ally.mana, 550)
+  assert.deepEqual(a.given[ally.index], { seat: 0, healing: 0, shielding: 0, revival: 1 })
   ally.hp = 1
   basic(foe, ally, 3.625, () => 1)
   assert.equal(ally.hp, 0)
@@ -45,6 +93,7 @@ test('Zinx favors her directed endangered ally and Revival expires unused after 
   assert.equal(ally.revival.until, 4)
   basic(foe, ally, 4, () => 1)
   assert.ok(!ally.hp && !ally.revivalAt)
+  assert.equal(a.given?.[ally.index], undefined)
 })
 
 test('Zinx stacks Triage from basics and two-stage Bad Medicine, empowering Infuse for five seconds', () => {

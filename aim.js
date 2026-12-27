@@ -2,6 +2,8 @@ import { allied } from './lineup.js'
 
 const index = (button) => Number(button.dataset.fighter)
 const name = (button) => button.querySelector('.fighter-name b')?.textContent
+const unavailable = (source) =>
+  source.dataset.autoAid || `No targeted heal or shield modeled for ${name(source)}`
 const linkable = '[data-fighter][data-linkable]'
 
 // Capture on the initiating card so a release in the gutter, outside the
@@ -34,7 +36,7 @@ export function bindAim(root, assign, notify) {
         target && board.querySelector(`.preferred[data-from="${index(source)}"][data-to="${index(target)}"]`)
       const verb = repeated ? 'Clear' : same ? 'Help' : 'Focus'
       label.textContent = invalid
-        ? `No targeted heal or shield modeled for ${name(source)}`
+        ? unavailable(source)
         : target
           ? `${verb} · ${name(source)} → ${name(target)}`
           : `${name(source)} · Drop on a fighter`
@@ -108,7 +110,7 @@ export function bindAim(root, assign, notify) {
     }
     if (!active || !target) return
     if (allied(index(source), index(target)) && !source.hasAttribute('data-can-aid')) {
-      notify(`No targeted heal or shield modeled for ${name(source)}`)
+      notify(unavailable(source))
       return
     }
     assign(index(source), index(target))

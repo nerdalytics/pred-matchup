@@ -82,7 +82,7 @@ function skill(db,p,slot,rows,total) {
   const fallback = info.mechanic ? `<p class="unverified">${esc(info.mechanic)} ${sourceLink(db,info.reference)}</p>` :
     '<p class="unverified">No verified scaling formula yet.</p>'
   const select = count > 1 ? `<label class="rank">Rank
-    ${choiceButton(`${info.name} rank`,`data-rank="${slot}"`,numbers(count),rank)}</label>` : ''
+    ${choiceButton(`${info.name} rank`,`data-rank="${slot}"`,{...numbers(count),auto:'Auto'},p.ranks[slot] == null ? 'auto' : rank)}</label>` : ''
   return `<article class="skill" data-ability="${slot}">
     <div class="skill-title">${art(info)}<div><small>${abilities[slot]}</small><h3>${esc(info.name)}</h3></div>${select}</div>
     <p class="reason">${esc(info.hint)}</p>
@@ -103,7 +103,7 @@ export function kit(db, p) {
   const rows = calculate(db,p,build)
   return `<section class="panel" id="abilities">
     <div class="row">${title('spark','Abilities')}<a href="#stats">Stats ↑</a></div>
-    <p class="reason">Set each rank independently. The first value is before defenses. A leading + shows only the verified part of a formula.</p>
+    <p class="reason">Auto previews rank 1 here. Fights assign unspent points by level. Choose a rank to override it, or Auto to clear it. Values are before defenses. A leading + shows only the verified part of a formula.</p>
     ${p.target?`<p class="reason">Armor estimates use ${esc(p.target.hero.name)}’s recorded build. Shields, other damage reductions and negative armor are excluded.</p>`:''}
     ${specialEffects(build).map(r=>`<p class="bonus-event">${esc(r.name)} · ${r.amount == null ? `${esc(r.text)} Active damage shows the full range where applicable. The exact curve is unknown.` :
       `+${number(r.amount)} damage per eligible ability hit, once per target every ${r.intervalSeconds}s.`}</p>`).join('')}

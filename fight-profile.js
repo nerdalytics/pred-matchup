@@ -168,10 +168,23 @@ function ability(p, slot, source, rows, build) {
   }
 }
 
+export function fightRanks(player, peak = false) {
+  const level = peak ? 18 : player.level
+  const ranks = { ...player.ranks }
+  // An early manual unlock spends the point that would otherwise train the
+  // default skill. Never use later levels to fill a deliberately lowered rank.
+  let free = level - Object.values(ranks).reduce((sum, rank) => sum + rank, 0)
+  for (const slot of leveling.slice(0, level)) {
+    if (free <= 0) break
+    if (player.ranks?.[slot] != null) continue
+    ranks[slot] = (ranks[slot] ?? 0) + 1
+    free--
+  }
+  return ranks
+}
+
 export function profileFor(db, player, objectives, seat, minute = 0) {
-  const ranks = {}
-  for (const slot of leveling.slice(0, player.level)) ranks[slot] = (ranks[slot] ?? 0) + 1
-  const p = { ...player, ranks: { ...ranks, ...player.ranks } }
+  const p = { ...player, ranks: fightRanks(player) }
   const build = buildStats(db, p)
   if (objectives) applyObjectives(build, objectives, seat, minute)
   const stats = build.total

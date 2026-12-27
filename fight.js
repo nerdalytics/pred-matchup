@@ -1,3 +1,5 @@
+import { addAid } from './aid.js'
+import { vineRadius } from './hero-spells.js'
 import { canStart } from './hero-events.js'
 import { supportFence, supportMove, supportReturn } from './hero-support.js'
 import { itemJump, itemMovement, itemRebirth } from './fight-items.js'
@@ -219,6 +221,7 @@ function canCast(a, spell, b, t, distance, team) {
     const ranged = spell.slot === 'alternative' && (a.p.hero === 'narbash' || a.p.hero === 'khaimera')
     if (!ranged) return false
   }
+  if (a.p.hero === 'adele' && spell.slot === 'secondary') return distance <= vineRadius
   if (a.p.hero === 'aurora' && spell.slot === 'primary' && a.p.augment !== 'glacial-thorns')
     return distance > a.range && distance <= 900
   if (a.p.hero === 'skylar' && spell.slot === 'alternative' && a.beam?.until > t) return false
@@ -506,11 +509,7 @@ function fighterMeans(results) {
       f.targets.forEach((v, j) => {
         counts[j] += v
       })
-      for (const link of f.aid) {
-        aid[link.seat] ??= { seat: link.seat, healing: 0, shielding: 0 }
-        aid[link.seat].healing += link.healing / results.length
-        aid[link.seat].shielding += link.shielding / results.length
-      }
+      for (const link of f.aid) addAid(aid, link, results.length)
     }
     total.aid = Object.values(aid)
     if (events.size)

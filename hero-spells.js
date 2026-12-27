@@ -1,3 +1,4 @@
+import { creditAid } from './aid.js'
 import { hitValue } from './fight-profile.js'
 import { active, control, field, log, refund, schedule, slow, speed, value } from './hero-timing.js'
 import { gap, travel } from './position.js'
@@ -6,6 +7,8 @@ import { gap, travel } from './position.js'
 const dynamic = (a, id) => a.p.augment === id && !a.p.conditions[`augment-${a.p.hero}-${id}-active`]
 const closest = (a, targets) =>
   targets.reduce((best, x) => (!best || gap(a, x) < gap(a, best) ? x : best), null)
+
+export const vineRadius = 800
 
 // Handlers replace the generic cast only for the slots they model. Shared
 // damage, per-target effects, armor, ward checks and healing stay in context.
@@ -49,7 +52,7 @@ function adele({ a, b, t, slot, r, area, roll, strike, lock, repeat, rows, effec
     a.vineUntil = t + 4.5
     a.vineDefense = 0.175 + 0.025 * r
     const tether = (origin, count, factor) => {
-      const vines = new Set(area(origin, 800))
+      const vines = new Set(area(origin, vineRadius))
       repeat(count, 0.5, (time) => {
         if (!origin.hp) return false
         for (const x of vines) {
@@ -65,9 +68,12 @@ function adele({ a, b, t, slot, r, area, roll, strike, lock, repeat, rows, effec
     if (a.p.augment === 'court-of-roses') {
       const ally = closest(
         a,
-        allies.filter((x) => x !== a && x.hp),
+        allies.filter((x) => x !== a && active(x, t)),
       )
       if (ally) {
+        // This barrier reduces damage. It adds no shield HP and must not
+        // trigger equipment that requires a heal or a shield grant.
+        creditAid(a, ally, 'barrier')
         ally.vineDefense = 0.2
         ally.vineUntil = t + 5
         tether(ally, 10, 0.75)

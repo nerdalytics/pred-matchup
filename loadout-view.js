@@ -1,27 +1,23 @@
-import { timedChoice } from './fight-scope.js'
-import { blessingCoverage } from './blessing-catalog.js'
+import { choiceCoverage, coverageLabels } from './coverage-view.js'
 import { art, esc, selected } from './ui.js'
 import { choices, progress, controls } from './loadout.js'
 import { icon } from './icons.js'
 import { killGroups, killNotes } from './kills.js'
 
-function effect(entry, movement = false, hero = '') {
+function effect(entry, type, hero = '') {
   if (!entry) return ''
-  const status = blessingCoverage[entry.id]?.status
-  const fixed = hero === 'eden' && entry.id === 'mechadrive'
-  const timed = timedChoice(entry.id) && !fixed
-  let badge = 'Reference · excluded from estimates'
-  if (entry.rules?.length || movement || status === 'stats') badge = 'Build calculation'
-  if (status === 'outside') badge = 'Outside combat'
-  if (timed) badge = status === 'modeled' ? 'Fight model' : 'Fight model · partial'
-  if (fixed) badge = 'Inactive · fixed stance'
-  return `<p class="draft-effect"><span>${esc(entry.text)}<br>
-    <span class="scope ${timed ? 'timed' : ''}">${badge}</span></span>
+  const {status,note} = choiceCoverage(type,entry,hero)
+  const timed = status === 'modeled' || status === 'partial'
+  return `<div class="draft-effect"><div>${esc(entry.text)}
+    <details class="effect-note" data-effect="${esc(entry.id)}">
+      <summary><span class="scope ${timed ? 'timed' : ''}">${status === 'partial' ? 'Fight model · partial' : coverageLabels[status]}</span></summary>
+      <p>${esc(note)}</p>
+    </details></div>
     <a href="${esc(entry.url)}" target="_blank" rel="noopener" aria-label="Source for ${esc(entry.name)}">${icon('external', 15)}</a>
-  </p>`
+  </div>`
 }
 
-function optionGroup(label, key, options, active, movement = false, hero = '') {
+function optionGroup(label, key, options, active, hero) {
   return `<div class="draft-group" role="group" aria-label="${label}">
     <small>${label}</small>
     <div class="draft-options">
@@ -35,7 +31,7 @@ function optionGroup(label, key, options, active, movement = false, hero = '') {
         })
         .join('')}
     </div>
-    ${effect(active, movement, hero)}
+    ${effect(active, key === 'augment' ? 'augment' : 'minor', hero)}
   </div>`
 }
 
@@ -44,9 +40,6 @@ export function loadout(db, p, seat, expanded = false) {
   const { deity, minors, augment } = choices(db, p)
   const eternal = db.eternals.get(p.eternal)
   const n = progress(db, p)
-  const movement =
-    db.mobility?.[p.hero]?.some((r) => r.augment === p.augment) ||
-    db.movement?.effects?.some((e) => e.when === 'augment' && e.id === p.augment)
   const summary = [eternal?.name, ...minors.map((e) => e?.name), augment?.name].filter(Boolean).join(' · ')
   return `<details class="loadout" data-loadout="${seat}" ${expanded ? 'open' : ''}>
     <summary>
@@ -64,12 +57,12 @@ export function loadout(db, p, seat, expanded = false) {
           <span><small>Eternal</small>${esc(eternal?.name ?? 'Choose')}</span>
           ${icon('arrow', 17)}
         </button>
-        ${deity && eternal ? effect({ ...deity, name: eternal.name, id: eternal.id }) : '<p class="draft-effect">Choose an Eternal to see its minor blessings.</p>'}
+        ${deity && eternal ? effect({ ...deity, name: eternal.name, id: eternal.id }, 'eternal', p.hero) : '<p class="draft-effect">Choose an Eternal to see its minor blessings.</p>'}
       </div>
-      ${deity ? optionGroup('Minor blessing 1', 'first', deity.minor[0], minors[0], false, p.hero) + optionGroup('Minor blessing 2', 'second', deity.minor[1], minors[1]) : ''}
-      ${optionGroup('Hero augment', 'augment', db.augments[p.hero], augment, movement)}
+      ${deity ? optionGroup('Minor blessing 1', 'first', deity.minor[0], minors[0], p.hero) + optionGroup('Minor blessing 2', 'second', deity.minor[1], minors[1], p.hero) : ''}
+      ${optionGroup('Hero augment', 'augment', db.augments[p.hero], augment, p.hero)}
     </div>
-    <p class="reason draft-hint">Tap a blessing or augment to see its effect. Tap again to clear it.</p>
+    <p class="reason draft-hint">Tap a label to see what the fight uses. Tap a selected blessing or augment again to clear it.</p>
   </details>`
 }
 

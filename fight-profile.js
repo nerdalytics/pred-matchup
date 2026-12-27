@@ -4,11 +4,26 @@ import { buildStats } from './stats.js'
 import { calculate, cooldownTiming, specialEffects } from './scaling.js'
 import { roles } from './match.js'
 import { combatMatch, scoreboardMatch } from './lanes.js'
+import { stanceSource } from './stance-timing.js'
 import { fightRanks } from './skill-order.js'
 
 export { fightRanks }
 
 const rotation = ['primary', 'alternative', 'secondary', 'ultimate']
+const setupFirst = ['secondary', 'primary', 'alternative', 'ultimate']
+const castOrder = {
+  phase: ['alternative', 'ultimate', 'primary', 'secondary'],
+  ikra: setupFirst,
+  'iggy-scorch': setupFirst,
+  revenant: setupFirst,
+  'lt-belica': setupFirst,
+  drongo: setupFirst,
+  sparrow: setupFirst,
+  argus: ['primary', 'secondary', 'ultimate', 'alternative'],
+  gadget: ['alternative', 'primary', 'secondary', 'ultimate'],
+  steel: ['primary', 'alternative', 'ultimate', 'secondary'],
+  'the-fey': ['primary', 'alternative', 'ultimate', 'secondary'],
+}
 const at = (values, n) => values[Math.min(values.length, n) - 1] ?? 0
 
 export function duelSeats(input, db) {
@@ -74,12 +89,8 @@ function variants(p, slot, rows) {
     if (slot === 'ultimate') return melee ? rows.slice(1) : rows.slice(0, 1)
     return rows.filter((r) => (melee ? r.label.startsWith('Melee') : r.label.startsWith('Ranged')))
   }
-  if (p.hero === 'wukong') {
-    // Body stance. The two untyped staff hits are estimated as physical.
-    return rows
-      .filter((r) => r.label.startsWith('Body'))
-      .map((r) => (r.kind === 'damage' ? { ...r, kind: 'physical' } : r))
-  }
+  if (p.hero === 'wukong')
+    return rows.filter((r) => r.label.startsWith(p.conditions.spirit ? 'Spirit' : 'Body'))
   if (p.hero === 'akeron' && slot === 'secondary') return rows.filter((r) => r.label === 'Web shot')
   // Alternate states and mutually exclusive damage amounts are not extra hits.
   const excluded = [
@@ -102,6 +113,7 @@ function variants(p, slot, rows) {
 }
 
 function ability(p, slot, source, rows, build) {
+  source = stanceSource(p.hero, slot, source, p.hero === 'eden' ? p.conditions.melee : p.conditions.spirit)
   const rank = p.ranks[slot]
   const change = build.effects.find(
     (r) => r.scope === slot && (r.cooldownBase || r.cooldownFlat || r.cooldownMultiplier),
@@ -121,7 +133,7 @@ function ability(p, slot, source, rows, build) {
   )
   const control = p.augment === 'tyrant-of-thorns' && slot === 'primary' ? undefined : source.control
   const active =
-    (slot === 'primary' && ['boris', 'feng-mao', 'kallari'].includes(p.hero)) ||
+    (slot === 'primary' && ['boris', 'feng-mao', 'kallari', 'wukong'].includes(p.hero)) ||
     (slot === 'secondary' && ['gideon', 'kira', 'wraith', 'twinblast', 'dekker'].includes(p.hero)) ||
     (slot === 'ultimate' && ['zinx', 'mourn', 'revenant', 'yin', 'wraith', 'grux'].includes(p.hero)) ||
     control ||
@@ -147,9 +159,18 @@ function ability(p, slot, source, rows, build) {
     rows: spell,
     cooldown,
     cost,
+    ...(p.hero === 'wukong' ? { spirit: !!p.conditions.spirit } : {}),
     type: source.type,
     control,
     stun: at(source.stun ?? [], rank),
+    windup:
+      p.hero === 'steel' && slot === 'ultimate'
+        ? 1
+        : p.hero === 'steel' && slot === 'primary'
+          ? 0.375
+          : p.hero === 'lt-belica' && slot === 'primary'
+            ? 0.35
+            : (source.windup ?? control?.delay ?? 0),
   }
 }
 
@@ -164,20 +185,13 @@ export function profileFor(db, player, objectives, seat, minute = 0) {
   if (p.hero === 'eden' && melee && p.ranks.secondary) stats.movementSpeed += 30
   if (p.hero === 'eden' && !melee && p.ranks.secondary) stats.physicalPower += 5 + 7 * (p.ranks.secondary - 1)
   const rows = calculate(db, { ...p, targetMax: 0 }, build, p.ranks)
-  // Share Hyperflux before spending the next 2.5 seconds channeling Lance.
-  const order =
-    p.hero === 'phase'
-      ? ['alternative', 'ultimate', 'primary', 'secondary']
-      : ['ikra', 'iggy-scorch', 'revenant', 'lt-belica', 'drongo', 'sparrow'].includes(p.hero)
-        ? ['secondary', 'primary', 'alternative', 'ultimate']
-        : ['gadget', 'argus'].includes(p.hero)
-          ? ['primary', 'secondary', 'ultimate', 'alternative']
-          : rotation
+  // Readiness and follow-ups are checked again every tick in fight.js.
+  const order = castOrder[p.hero] ?? rotation
   const spells = order.map((slot) => ability(p, slot, db.combat[p.hero][slot], rows, build)).filter(Boolean)
   const basics = rows.filter((r) => r.slot === 'basic')
   const passive = rows.find((r) => r.slot === 'passive')
   const extra = specialEffects(build).reduce((sum, r) => sum + (r.amount ?? 0), 0)
-  return {
+  const profile = {
     p,
     formulas: rows,
     finishedItems: p.items.filter((id) => db.items?.get(id)?.tier === 'complete').length,
@@ -204,6 +218,21 @@ export function profileFor(db, player, objectives, seat, minute = 0) {
     detonation: rows.find((r) => r.label === 'Mark detonation'),
     range: melee ? Math.min(range, 375) : range,
   }
+  if (p.hero === 'eden' && p.ranks.secondary && p.conditions.melee == null)
+    profile.edenOther = profileFor(
+      db,
+      { ...player, conditions: { ...player.conditions, melee: 1 } },
+      objectives,
+      seat,
+      minute,
+    )
+  if (p.hero === 'wukong' && p.conditions.spirit == null) {
+    const spirit = { ...p, conditions: { ...p.conditions, spirit: 1 } }
+    profile.wukongOther = order
+      .map((slot) => ability(spirit, slot, db.combat[p.hero][slot], rows, build))
+      .filter(Boolean)
+  }
+  return profile
 }
 
 // Re-evaluate the health inputs of the same formula on every hit.
@@ -258,7 +287,12 @@ export function hitValue(row, a, b) {
 
 export function basicHit(a, b) {
   const { p, stats, base, basics, shots } = a
-  if (p.hero === 'eden') return hitValue(basics[p.conditions.melee ? (shots % 5 === 0 ? 2 : 1) : 0], a, b)
+  if (p.hero === 'eden')
+    return hitValue(
+      basics[p.conditions.melee ? ((shots - (a.edenMeleeStart ?? 0)) % 5 === 0 ? 2 : 1) : 0],
+      a,
+      b,
+    )
   if (p.hero === 'steel') {
     const heavy = shots % 2 === 0
     return (heavy ? 69 : 25) * a.powerGrowth + hitValue(basics[heavy ? 1 : 0], a, b)

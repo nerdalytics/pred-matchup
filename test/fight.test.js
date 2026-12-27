@@ -559,7 +559,9 @@ test('Liberator waits for impairment, clears it and grants a temporary shield', 
   crest(a, b, 0, [a])
   assert.equal(a.activations, 0)
   fire(b, a, 'ultimate')
-  assert.ok(a.ccUntil > 0)
+  assert.equal(a.ccUntil, 0)
+  upkeep(b, 1, 0.125)
+  assert.equal(a.ccUntil, 2.75)
   crest(a, b, 1, [a])
   assert.equal(a.ccUntil, 0)
   assert.equal(a.activations, 1)
@@ -650,12 +652,13 @@ test('Crush only triggers on a landed stun and Brace shortens its duration', () 
   const b = actor('grux', { eternal: 'vermis', minors: ['brace', 'melting-point'] })
   const c = actor('grux')
   cast(a, b, spell(a, 'ultimate'), 0, () => 0.9, 0.4, [a], 0)
+  upkeep(a, 1, 0.125)
   assert.equal(b.ccUntil, 0)
   assert.equal(a.ready.has(b), false)
-  fire(a, b, 'ultimate', 1)
-  fire(a, c, 'ultimate', 1)
-  assert.ok(a.ready.get(b) > 1)
-  assert.ok(b.ccUntil > 1 && b.ccUntil < c.ccUntil)
+  cast(a, b, spell(a, 'ultimate'), 1, () => 0, 1, [a], 0, [b, c])
+  upkeep(a, 2, 0.125)
+  assert.ok(a.ready.get(b) > 2)
+  assert.ok(b.ccUntil > 2 && b.ccUntil < c.ccUntil)
 })
 
 test('all heroes have a finite attack range in combat including the two disputed melee ranges', () => {
@@ -830,6 +833,9 @@ test('a late gank respects targets and cannot rescue a team after a wipe', () =>
     damage: 0,
     healing: 0,
     aid: [],
+    towerShots: 0,
+    towerDamage: 0,
+    replicaShots: 0,
     target: -1,
     disabled: 0,
     interrupted: 0,

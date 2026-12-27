@@ -914,7 +914,7 @@ test('share a 2v3 with a late jungler, personal kill counters and buff exception
   await readyFight(page)
   const odds=await page.locator('[data-duel-odds]').innerText()
   assert.match(odds,/\d+(?:%|\/120)/)
-  await page.locator('.fighter-results summary').click()
+  await page.locator('.fighter-results > summary').click()
   assert.equal(await page.locator('.fighter-result').count(),5)
   await select('[data-plan=edit]',1)
   await select('[data-plan=edit]',7)
@@ -1987,5 +1987,58 @@ test('compact Wraith estimates show sampling and let players replace the Midlane
   await page.locator('[data-view="In game"]').tap()
   assert.equal(await page.locator('[data-potion]').getAttribute('value'),'divine-1')
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0)
+  assert.deepEqual(errors,[])
+})
+
+test('phone report shows timed combos and keeps the selected tower on reload',async t=>{
+  const {encodeMatch}=await import('../share.js')
+  const {newMatch,player}=await import('../match.js')
+  const m=newMatch()
+  m.view='In game'
+  m.fight.expanded=true
+  m.fight.group={seats:[0,5],plans:{}}
+  m.players[0]={...player('lt-belica'),role:'Midlane',level:18}
+  m.players[5]={...player('wukong'),role:'Offlane',level:18}
+  const browser=await driver.launch()
+  t.after(()=>browser.close())
+  const errors=[]
+  const page=await fixturePage(browser,errors,{viewport:{width:320,height:740},hasTouch:true,isMobile:true})
+  await page.goto(`${base}?m=${await encodeMatch(m)}`)
+  await readyFight(page)
+  const terrain=page.locator('[data-fight=terrain]')
+  await terrain.tap()
+  await page.locator('dialog.choice-sheet[open] [data-option="enemy-tower"]').tap()
+  await readyFight(page)
+  await page.reload()
+  await readyFight(page)
+  assert.match(await terrain.innerText(),/Enemy outer tower/)
+  await page.locator('.fighter-results > summary').tap()
+  const openers=page.locator('.fighter-result .opening-casts')
+  assert.equal(await openers.count(),2)
+  for(const entry of await openers.all()) await entry.locator('summary').tap()
+  assert.match(await openers.first().innerText(),/Void Drone.*\d\.\ds/s)
+  assert.match(await openers.last().innerText(),/Body|Spirit/)
+  assert.match(await page.locator('.fighter-result').first().innerText(),/Tower ·/)
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0)
+  if (process.env.SNAPSHOTS) await page.locator('.fighter-results').screenshot({path:join(process.env.SNAPSHOTS,'tower-combos.png')})
+  assert.deepEqual(errors,[])
+})
+
+for (const hero of ['eden','wukong']) test(`${hero} can lock both stances and reset Auto`,async t=>{
+  const browser=await driver.launch()
+  t.after(()=>browser.close())
+  const errors=[]
+  const page=await fixturePage(browser,errors,{viewport:{width:320,height:740},hasTouch:true,isMobile:true})
+  await page.goto(`${base}#heroes/${hero}`)
+  const selector=page.getByRole('button',{name:'Combat stance'})
+  assert.equal(await selector.getAttribute('value'),'auto')
+  for(const id of ['1','0','auto']) {
+    await selector.tap()
+    await page.locator(`.choice-sheet [data-option="${id}"]`).tap()
+    assert.equal(await selector.getAttribute('value'),id)
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0)
+    await page.reload()
+    assert.equal(await selector.getAttribute('value'),id)
+  }
   assert.deepEqual(errors,[])
 })

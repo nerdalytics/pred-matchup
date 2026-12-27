@@ -197,8 +197,7 @@ function barrierReport(db, m, fighters) {
       const links = (f.aid ?? []).filter((link) => link.barrier)
       let message
       if (!fightRanks(p, m.fight.peak).secondary) {
-        message =
-          'Iron Rose unlearned. To start with it, set Secondary to rank 1.'
+        message = 'Iron Rose unlearned. To start with it, set Secondary to rank 1.'
       } else if (!fighters.some((other) => other !== f && allied(f.seat, other.seat))) {
         message = 'Include a teammate to receive the barrier.'
       } else if (!links.length) {
@@ -227,6 +226,17 @@ function aidReport(db, m, f) {
     .join('')
 }
 
+function openingReport(db, hero, opening) {
+  if (!hero || !opening) return ''
+  const casts = opening.casts.map(({ slot, time, form }) => {
+    const name = db.abilities[hero][slot].name
+    const names = form ? name.split('/') : [name]
+    const ability = names.length === 2 ? names[Number(form === 'Melee' || form === 'Body')] : name
+    return `<span>${esc(ability)}${form ? ` · ${esc(form)}` : ''} <b>${time.toFixed(1)}s</b></span>`
+  })
+  return `<details class="opening-casts"><summary>Most common opening · ${Math.round(opening.share * 100)}%</summary>${casts.join('')}</details>`
+}
+
 export function fighterReport(db, m, fighters) {
   if (!fighters) return ''
   const pct = (n) => Math.round(n * 100)
@@ -234,14 +244,16 @@ export function fighterReport(db, m, fighters) {
   return `${barrierReport(db, m, fighters)}
     ${delayed.length ? `<p>Joined before the fight ended · ${delayed.map((f) => `${esc(nameAt(db, m, f.seat))} ${pct(f.joined)}%`).join(' · ')}</p>` : ''}
     <details class="rules fighter-results"><summary>Ability combos, survival & crowd control</summary>
-    ${fighters.some((f) => m.players[f.seat].hero && f.interactions) ? '<p>Ability percentages show how often each effect happened at least once in the selected fight.</p>' : ''}
-    <p>Attack arrows show the most frequent target. Green arrows show every teammate helped across all trials. Held time includes full disables. Roots and silences count separately when they don’t overlap a full disable. Averages include every trial.</p>
+    ${m.explain ? '<p>Held counts full disables. Roots and silences count separately outside those holds. Each effect shows the share of trials where it happened.</p>' : ''}
+    ${fighters.some((f) => m.players[f.seat].hero && f.opening) && m.explain ? '<p>Openings show up to four casts, including misses. Times average seconds since arrival for that sequence.</p>' : ''}
     ${fighters
       .map(
         (f) => `<div class="fighter-result">
       <div><b class="${f.seat < 5 ? 'our-label' : 'their-label'}">${esc(nameAt(db, m, f.seat))}</b>${f.target >= 0 ? ` → ${esc(nameAt(db, m, f.target))}` : ''}</div>
       <strong>${pct(f.survived)}% alive</strong>
       <span>Held ${f.disabled.toFixed(1)}s · Longest chain ${f.longest.toFixed(1)}s</span>
+      ${f.towerShots ? `<span>Tower · ${f.towerShots.toFixed(1)} shots · ${Math.round(f.towerDamage)} HP lost</span>` : ''}
+      ${f.replicaShots ? `<span>Replica drew ${f.replicaShots.toFixed(1)} tower shots</span>` : ''}
       ${f.interrupted ? `<span>Root / silence ${f.interrupted.toFixed(1)}s</span>` : ''}
       <span>${Math.round(f.damage)} damage · ${Math.round(f.healing)} HP regained</span>
       ${
@@ -252,6 +264,7 @@ export function fighterReport(db, m, fighters) {
               .join('')
           : ''
       }
+      ${openingReport(db, m.players[f.seat].hero, f.opening)}
       ${aidReport(db, m, f)}
     </div>`,
       )

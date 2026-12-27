@@ -3,6 +3,7 @@ import { basicHit, hitValue } from './fight-profile.js'
 import { line } from './hero-support.js'
 import { active, field, log, refund, slow, speed } from './hero-timing.js'
 import { gap, travel } from './position.js'
+import { shieldBlocks } from './steel.js'
 
 const point = (x) => ({ x: x.x ?? 0, y: x.y ?? 0 })
 const ratio = (x) => x.hp / x.max
@@ -185,7 +186,41 @@ function terra(ctx) {
   return true
 }
 
-function fey({ a, b, t, s, slot, rows, strike, roll, area, repeat, lock, effects, allies }) {
+function infusionCount(a, t) {
+  if ((a.infusionUntil ?? (a.arrival ?? 0) + 6) <= t) return 0
+  return a.infusionStacks ?? a.p.conditions['augment-the-fey-natural-infusion'] ?? 0
+}
+
+// The entered starting stacks already contributed to the profile. Only
+// apply the difference, including when that initial buff has expired.
+export function infusionCooldown(a, spell, t) {
+  const initial = a.p.conditions['augment-the-fey-natural-infusion'] ?? 0
+  const stacks = infusionCount(a, t)
+  const rating = (a.stats.abilityHaste ?? 0) + (spell.slot === 'ultimate' ? (a.stats.ultimateHaste ?? 0) : 0)
+  return (spell.cooldown * (100 + rating)) / (100 + rating + 10 * (stacks - initial))
+}
+
+export function growth({ a, b, t, rows, area, repeat, strike, effects, allies }) {
+  const center = point(b)
+  const healing = rows.find((row) => row.kind === 'heal')
+  repeat(4, 0.5, (time, i) => {
+    for (const x of area(center, 400, time)) {
+      strike(x, time, rows[0], 0.125)
+      if (i === 4) {
+        const pulled = a.pulled?.get(x) > time && x.ccUntil > time
+        if (strike(x, time, rows[0], 0.5) && pulled) log(a, 'Untamed Growth exploded during Fly Trap')
+      }
+    }
+    if (healing)
+      for (const x of allies)
+        if (x.hp && gap(x, center) <= 400)
+          effects.heal(x, hitValue(healing, a, x) * (i === 4 ? 1.25 : 0.25), time, a)
+  })
+  return { center, until: t + 2 }
+}
+
+function fey(ctx) {
+  const { a, b, t, s, slot, rows, strike, roll, area, repeat, lock, effects, allies } = ctx
   const center = point(b)
   if (slot === 'primary') {
     const visited = new Set()
@@ -199,19 +234,11 @@ function fey({ a, b, t, s, slot, rows, strike, roll, area, repeat, lock, effects
     }
     patch(t)
     repeat(39, 0.125, patch)
+    a.setup = { target: b, until: t + 1, reach: 1400 }
     log(a, 'Bramble Patch · movement zone')
   } else if (slot === 'alternative') {
-    const healing = rows.find((row) => row.kind === 'heal')
-    repeat(4, 0.5, (time, i) => {
-      for (const x of area(center, 400, time)) {
-        strike(x, time, rows[0], 0.125)
-        if (i === 4) strike(x, time, rows[0], 0.5)
-      }
-      if (healing)
-        for (const x of allies)
-          if (x.hp && gap(x, center) <= 400)
-            effects.heal(x, hitValue(healing, a, x) * (i === 4 ? 1.25 : 0.25), time, a)
-    })
+    a.growth = growth(ctx)
+    a.setup = { target: b, until: t + 2, reach: 1400 }
     log(a, 'Untamed Growth · delayed explosion')
   } else if (slot === 'secondary') {
     if (!roll()) return true
@@ -221,10 +248,23 @@ function fey({ a, b, t, s, slot, rows, strike, roll, area, repeat, lock, effects
     if (strike(b, t, rows[0], 1 + 0.2 * stacks)) {
       a.mana = Math.min(a.stats.mana, a.mana + s.cost * 0.75)
       a.nettles.set(b, { until: t + 8, stacks: Math.min(stacks + 1, 4) })
+      if (a.p.augment === 'natural-infusion') {
+        a.infusionStacks = infusionCount(a, t) + 1
+        a.infusionUntil = t + 6
+        log(a, 'Natural Infusion gained haste')
+      }
+      if (stacks === 4) log(a, 'Harvest Nettles reached +80% damage')
       log(a, 'Harvest Nettles · refunded mana')
     }
   } else {
     if (!roll()) return true
+    // Pull back into the existing plant if it can still catch the target.
+    if (
+      a.growth?.until > t + s.control.delay &&
+      gap(b, a.growth.center) <= 450 &&
+      gap(a, a.growth.center) <= 1300
+    )
+      Object.assign(center, a.growth.center)
     for (const x of area(center, 450)) {
       x.pendingHits ??= []
       x.pendingHits.push({
@@ -232,8 +272,13 @@ function fey({ a, b, t, s, slot, rows, strike, roll, area, repeat, lock, effects
         impact(time) {
           if (!active(x, time) || gap(x, center) > 1600 || effects.blocked(x, time)) return
           strike(x, time)
+          if (!x.hp || x.immuneUntil > time) return
           lock(x, time)
-          if (!(x.immuneUntil > time)) travel(x, center, gap(x, center))
+          if (x.ccUntil > time) {
+            a.pulled ??= new Map()
+            a.pulled.set(x, x.ccUntil)
+          }
+          travel(x, center, gap(x, center))
           log(a, 'Fly Trap · delayed pull')
         },
       })
@@ -249,6 +294,7 @@ function twinblast(ctx) {
       if (!roll()) return
       for (const x of line(ctx, b, time, 60)) {
         if (gap(a, x) > 1350 * (a.p.augment === 'amplified-burst' ? 1.15 : 1)) continue
+        if (shieldBlocks(a, x, time, ctx.enemies, 'projectile')) continue
         if (strike(x, time, rows[0], 0.5)) effects.onHit(a, x, time, 0.75)
       }
     })
@@ -261,7 +307,8 @@ function twinblast(ctx) {
     }
     a.grenades--
     a.cd.alternative = a.grenades ? t : a.restock
-    if (roll()) for (const x of area(b, 300)) if (strike(x, t)) slow(x, t, 0.4, 1)
+    if (roll() && !shieldBlocks(a, b, t, ctx.enemies, 'projectile'))
+      for (const x of area(b, 300)) if (strike(x, t)) slow(x, t, 0.4, 1)
   } else if (slot === 'secondary') {
     travel(a, b, gap(a, b) < 800 ? -400 : 400)
     if (a.p.augment === 'grenadier' && a.grenades < 3) {
@@ -277,6 +324,7 @@ function twinblast(ctx) {
       (time, i) => {
         if (!b.hp) return false
         if (!active(b, time) || gap(a, b) > 1800 || !roll()) return
+        if (shieldBlocks(a, b, time, ctx.enemies, 'projectile')) return
         if (a.p.augment === 'spray-n-pray' && i > 1 && i % 5 !== 0 && !roll()) return
         strike(b, time, rows[0], crit(ctx, 0.75))
       },
@@ -361,7 +409,7 @@ function wraith(ctx) {
     a.nanites ??= new Map()
     const targets = new Set([...line(ctx, b, t, 70), ...area(b, 325)])
     for (const x of targets)
-      if (strike(x, t)) {
+      if (!shieldBlocks(a, x, t, ctx.enemies, 'projectile') && strike(x, t)) {
         slow(x, t, 0.4, 1.5)
         a.nanites.set(x, t + markDuration)
       }
@@ -374,6 +422,7 @@ function wraith(ctx) {
     // Peekaboo pierces. Knock, Knock! hits the first hero in the line.
     let target = b
     for (const x of line(ctx, b, t, 70)) if (gap(a, x) < gap(a, target)) target = x
+    if (shieldBlocks(a, target, t, ctx.enemies, 'projectile')) return true
     const marked = a.nanites?.get(target) > t
     const damage = strike(target, t)
     if (damage) {

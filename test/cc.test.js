@@ -70,20 +70,22 @@ test('follow-up stuns wait for the last tick and overlapping locks only count on
   const a = actor('steel'),
     b = actor('murdock')
   fire(a, b, 'ultimate')
-  assert.equal(b.ccUntil, 1.75)
-  assert.equal(canChain(spell(a, 'alternative'), b, 1.5), false)
-  assert.equal(canChain(spell(a, 'alternative'), b, 1.625), true)
-  for (let t = 0; t < 3; t += tick) {
-    if (t === 1.625) fire(a, b, 'alternative', t)
-    if (t === 2) applyControl(a, b, { control: { kind: 'root', duration: [1] }, rank: 1 }, t)
+  assert.equal(b.ccUntil, 0)
+  upkeep(a, 1, tick)
+  assert.equal(b.ccUntil, 2.75)
+  assert.equal(canChain(spell(a, 'alternative'), b, 2.5), false)
+  assert.equal(canChain(spell(a, 'alternative'), b, 2.625), true)
+  for (let t = 1; t < 4; t += tick) {
+    if (t === 2.625) fire(a, b, 'alternative', t)
+    if (t === 3) applyControl(a, b, { control: { kind: 'root', duration: [1] }, rank: 1 }, t)
     trackControl(b, t, tick)
   }
   assert.equal(b.disabled, 2.375)
   assert.equal(b.longestCC, 2.375)
   assert.equal(b.interrupted, 0.625)
-  applyControl(a, b, { stun: 0.2 }, 3)
-  trackControl(b, 3, tick)
-  trackControl(b, 3 + tick, tick)
+  applyControl(a, b, { stun: 0.2 }, 4)
+  trackControl(b, 4, tick)
+  trackControl(b, 4 + tick, tick)
   close(b.disabled, 2.575)
   assert.equal(b.longestCC, 2.375)
 })
@@ -303,12 +305,13 @@ test('immobilization procs expire, recover health and provide tenacity for later
   b.hp = b.max / 2
   b.stats.healthRegen = 0
   fire(a, b, 'ultimate')
-  assert.equal(b.dynamoUntil, 2.5)
-  assert.equal(b.braveryUntil, 3)
+  upkeep(a, 1, tick)
+  assert.equal(b.dynamoUntil, 3.5)
+  assert.equal(b.braveryUntil, 4)
   const tenacity = (b.stats.tenacity ?? 0) + 25 + 20
-  applyControl(a, b, { stun: 1 }, 2)
-  close(b.ccUntil, 2 + 100 / (100 + tenacity))
-  for (let t = tick; t <= 5; t += tick) upkeep(b, t, tick)
+  applyControl(a, b, { stun: 1 }, 3)
+  close(b.ccUntil, 3 + 100 / (100 + tenacity))
+  for (let t = 1 + tick; t <= 6; t += tick) upkeep(b, t, tick)
   close(b.healing, b.max * 0.065)
 })
 

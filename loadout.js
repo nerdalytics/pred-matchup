@@ -39,6 +39,13 @@ export function sources(db,p) {
   return list
 }
 
+// A missing condition leaves combat on Auto. Stored zeroes are explicit
+// locks so selecting Ranged or Body survives a reload and a role change.
+export const stances = {
+  eden: {id:'melee', options:{0:'Ranged',1:'Melee',auto:'Auto'}},
+  wukong: {id:'spirit', options:{0:'Body',1:'Spirit',auto:'Auto'}},
+}
+
 // Counts and switches are inputs, never inferred from an item or hero pick.
 export function controls(db,p) {
   const fields = new Map()
@@ -59,7 +66,8 @@ export function controls(db,p) {
     count('doom','Doom stacks')
     count('takedowns','Takedowns')
   }
-  if (p.hero === 'eden') toggle('melee','Melee stance')
+  const stance = stances[p.hero]
+  if (stance) fields.set(stance.id,{id:stance.id,name:'Combat stance',max:1,stance:true})
   if (p.hero === 'sevarog') count('souls','Souls',9999)
   if (p.hero === 'narbash') count('nearby','Nearby heroes',9)
   if (p.hero === 'gadget') count('fda','FDA stacks')

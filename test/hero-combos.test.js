@@ -424,10 +424,11 @@ test('Riktor recovers damage over five seconds and Tainted Oath cuts healing in 
 test('Colossal Crash increases the estimated radius and displaces the enemies it reaches', () => {
   const a = fighter(0, 0, 'steel', { augment: 'colossal-crash' }),
     b = dummy(),
-    c = dummy(6, 520)
+    c = dummy(6, 850)
   fire(a, b, 'ultimate', 0, [a], [b, c])
-  close(c.ccUntil, 1.75)
-  assert.ok(c.x > 520)
+  advance(a, 0, 1)
+  close(c.ccUntil, 2.75)
+  assert.ok(c.x > 850)
 })
 
 test('Warden’s Leash exposes the ally target control on the board', () => {

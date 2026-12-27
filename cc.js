@@ -33,7 +33,9 @@ export function canChain(spell, b, t) {
   const kind = spell.control?.kind
   if (!spell.stun && !kind) return true
   if (kind === 'cleanse' || kind === 'augment') return true
-  const stop = t + 0.125
+  // A delayed effect must start before the current hold ends. Round the
+  // impact to its first available simulation tick, as the timer queue does.
+  const stop = t + 0.125 + Math.ceil((spell.windup ?? 0) * 8) / 8
   if (kind === 'center' && !immobilized(b, t)) return true
   if (b.ccUntil > stop) return false
   if (kind === 'root') return !(b.rootUntil > stop)
@@ -96,7 +98,10 @@ export function thresholdCleanse(a, t) {
 export function trackControl(a, t, dt) {
   if (a.haltedUntil > t) {
     const blocked = Math.min(dt, a.haltedUntil - t)
-    for (const slot of Object.keys(a.cd)) if (a.cd[slot] > t) a.cd[slot] += blocked
+    for (const bank of [a.cd, a.wukongReserve, a.edenRest]) {
+      if (!bank) continue
+      for (const slot of Object.keys(bank)) if (bank[slot] > t) bank[slot] += blocked
+    }
   }
   const lock = a.ccUntil > t ? Math.min(dt, a.ccUntil - t) : 0
   if (lock) {

@@ -21,3 +21,4 @@ The [catalog](blessings.json) links individual values to Omeda patch notes. The 
 - Exarch, Tri-Core and The Maw use the landed attack's raw damage as the percentage base. Exarch needs a heal or shield source. Secondary on-hit chains from Weald and Barkskin are omitted. Diamond Tip scales listed flat penetration per completed item.
 - Delayed Fate defers 20% of mitigated ability damage before shield absorption. Its installments do not retrigger hit effects. Mind Rot applies once per cast to each target. Repeated recovery triggers refresh their timer. Lotus draws new bonuses for takedowns during the fight, without reconstructing the previous random rolls.
 - Position checks use living fighters in the simulated plane. Concealment and mobility depend on the modeled actions. There is no map vision, character collision or terrain geometry.
+- [Terror](blessings.json) reduces [outer tower damage](tower.md) by 25%. Minions and monsters do not attack in these fights.

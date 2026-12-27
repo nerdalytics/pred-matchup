@@ -16,7 +16,7 @@ The [checker](../scripts/continuity.mjs) compares the observations in [early his
 
 [Shop checks](../test/hotfix-items.test.js) cover 13 flat item changes and Storm Breaker’s cost. The [effects list](modifiers.json) reflects Spectra’s 3 damage per level and Helix Treads’ 50% cooldown refund. The simulator omits both conditional triggers. [Recommendations](../advice.js) use threat and item tags, so a change to power alone can change a build preview without changing its rank.
 
-The [source rows](evidence.json) also record Wraith’s Sniper’s Bounty (5 bonus gold), ten slow changes, projectile speeds for Dekker and Maco, and width and radius changes for Lt. Belica. The fight model omits gold, assist credit, those projectile and area changes, and those slows. Faith’s assist fixes leave her heal amounts unchanged. Tower damage returned to 1.18.2 values, roughly 5% higher. Hero fights simulate no towers. Visual settings, console stability, Custom Match availability, menus and Twitch rewards have no calculation changes.
+The [source rows](evidence.json) also record Wraith’s Sniper’s Bounty (5 bonus gold), ten slow changes, projectile speeds for Dekker and Maco, and width and radius changes for Lt. Belica. The fight model uses [Lt. Belica’s updated width and radius](combos.md). It omits gold, gold credit for assists and those projectile speed changes. Slow coverage varies by hero. Faith’s assist fixes leave her heal amounts unchanged. Tower damage returned to 1.18.2 values, roughly 5% higher. The [outer tower options](tower.md) use the restored damage. Visual settings, console stability, Custom Match availability, menus and Twitch rewards have no calculation changes.
 
 ## Reproduce the review
 

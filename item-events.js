@@ -56,12 +56,11 @@ export function itemCast(a, spell, t, enemies, { hit }) {
   const teleport =
     (a.p.hero === 'gideon' && slot === 'secondary') || (a.p.hero === 'serath' && slot === 'primary')
   const mobile =
-    spell.type === 'MOBILITY' && !['murdock', 'morigesh', 'skylar', 'wukong', 'gideon'].includes(a.p.hero)
+    spell.type === 'MOBILITY' && !['murdock', 'morigesh', 'skylar', 'gideon'].includes(a.p.hero)
   const dash =
     mobile ||
     (slot === 'ultimate' &&
-      ['adele', 'bayle', 'boris', 'countess', 'kallari', 'steel', 'yurei', 'zarus'].includes(a.p.hero)) ||
-    (slot === 'alternative' && a.p.hero === 'wukong')
+      ['adele', 'bayle', 'boris', 'countess', 'kallari', 'steel', 'yurei', 'zarus'].includes(a.p.hero))
   if (dash || teleport) {
     if (dash && has(a, 'berserkers-axe') && !(a.blitzReady > t)) a.blitzUntil = t + 3
     if (dash && has(a, 'envy')) a.envyUntil = t + 2.5

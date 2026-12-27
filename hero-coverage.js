@@ -9,8 +9,12 @@ export const heroCoverage = {
     'Iron Rose tracks tethers and pulses. Court of Roses requires a learned secondary and an ally. Imperial Lash uses a single dash target. Attack range sources disagree. The fight assumes 250 units.',
   ),
   akeron: partial('Consume uses the base execute threshold. Hunger and terrain dives are omitted.'),
-  argus: partial('Particle Shredder spends mana per shot. Beam and projectile aim use hit rolls.'),
-  aurora: partial('Hoarfrost and Cryoseism check nearby enemies. Ice bridges have no terrain collision.'),
+  argus: partial(
+    'Particle Shredder can continue at rank 5. Each hit to HP refreshes Disintegration for 2s. Shot timing and aim are estimates.',
+  ),
+  aurora: partial(
+    'Hoarfrost and Cryoseism check nearby enemies. The replica can draw tower fire. Ice bridges have no terrain collision.',
+  ),
   bayle: partial('Cursed Edge bleeds after three hits. Kingslayer uses one target and a nearby slam.'),
   boris: partial('Chrono Swipe applies on-hit effects twice. Roar uses a timed area check.'),
   countess: partial(
@@ -19,13 +23,15 @@ export const heroCoverage = {
   crunch: partial('Re-Crunch repeats a cast with Turbo tracking. Punches use one selected target.'),
   dekker: partial('Stasis Bomb control depends on range. Rocket Boots and vertical travel are omitted.'),
   drongo: partial('Old Rusty can detonate Rad Rounds. Its return path uses the same target.'),
-  eden: partial('Limit Break needs 300 Heat from level 1. Heat gain and decay are estimates. Stance stays fixed and the battlefield is flat.'),
+  eden: partial(
+    'Limit Break needs 300 Heat from level 1. Auto can switch stances. Ranged basic Heat, decay and switching decisions are estimates.',
+  ),
   faith: partial('Kindred Light channels into one ally. Book Buddy chases misses without wall bounces.'),
   'feng-mao': partial(
     'Hamstring checks isolation. Earth Shatter checks the execute threshold in an estimated area.',
   ),
   gadget: partial(
-    'FDA grows during combat. Tesla Dome shreds armor. Droid speed and area sizes are estimates.',
+    'Seek and Destroy slows. Security Gate roots but allows attacks. Droid speed, placement and area sizes are estimates.',
   ),
   gideon: partial(
     'Black Hole pulls over time. Torn Space moves the caster without planning allied portal routes.',
@@ -57,7 +63,7 @@ export const heroCoverage = {
   ),
   legion: partial('Basic shots use physical penetration. Mine scatter and grenade paths are approximate.'),
   'lt-belica': partial(
-    'Seismic Assault controls targets and Neural Disruptor silences. Drone placement is simplified.',
+    'Void Drone can zap enemy casts. The model estimates wave travel, bomb timing and drone radius. Enemies do not attack drones.',
   ),
   maco: partial(
     'Maco Gift can heal an ally or damage an enemy. Mach Speed and roll displacement are omitted.',
@@ -100,10 +106,14 @@ export const heroCoverage = {
   ),
   sparrow: partial('Repeated shots build Relentless damage. Volley geometry is approximate.'),
   steel: partial(
-    'Punch alternates heavy and light hits. Level growth uses base physical power as an estimate. Charge and slam paths ignore vertical terrain.',
+    'Bull Rush pushes along a line. Force Shield slows on crossing and blocks selected projectiles. Positioning and wall width are estimates.',
   ),
-  terra: partial('Unstoppable Force cleanses and changes defenses. Tower suppression is outside the fight.'),
-  'the-fey': partial('Fly Trap uses a delayed pull. Takedown plants are omitted.'),
+  terra: partial(
+    'Unstoppable Force cleanses and changes defenses. Suppression needs enemy tower terrain. The model estimates tower placement.',
+  ),
+  'the-fey': partial(
+    'Fly Trap pulls toward a plant when possible. Takedowns can spawn more plants. Plant reach and placement are estimates.',
+  ),
   twinblast: partial(
     'Vaporize applies on-hit effects and Rocket Dash repositions. Ventilate spread and basic attack growth are estimates.',
   ),
@@ -112,7 +122,7 @@ export const heroCoverage = {
     'Wraith can weave basic attacks between snipes. The model assumes one detonation per mark and estimates grenade reach and projectile width. Sonar vision and terrain are omitted.',
   ),
   wukong: partial(
-    'Body stance has attack and staff formulas. Aerial paths and clone positioning are simplified.',
+    'Auto can switch between Body and Spirit. No height bonus or independent clone movement. Staff reach and windup use estimates.',
   ),
   yin: partial('Rising Storm tracks repeated hits. Reflection is limited to ranged basics.'),
   yurei: partial(

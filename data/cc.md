@@ -6,7 +6,7 @@ A stun can leave a low-health hero unable to escape while other attackers keep h
 - **Longest chain** measures the longest uninterrupted full lock on one hero. It ends when that hero regains control or leaves the fight.
 - **Root or silence time** measures partial restrictions outside a full lock. Roots block movement, movement skills and Blink. Silence blocks spells, most crest actions and Blink. Both allow basic attacks in range. A rooted or disabled target loses the simulator's evasive jump bonus.
 
-[Control timers](../cc.js) count each interval once, including a partial final tick. Two overlapping one-second stuns 0.5 seconds apart cost 1.5 seconds. The simulated team normally saves another similar effect for the last eighth of a second of the current one. This assumes coordination. An already committed attack can overlap, a cleanse can end a chain early, and randomized initiative can allow one more action before a stun lands.
+[Control timers](../cc.js) count each interval once, including a partial final tick. Two overlapping one-second stuns 0.5 seconds apart cost 1.5 seconds. The simulated team usually times similar effects to land in the last eighth of a second of the current hold. A [delayed cast](combos.md) can start earlier to allow for its windup. This assumes coordination. An already committed attack can overlap, a cleanse can end a chain early, and randomized initiative can allow one more action before a stun lands.
 
 ## Evidence and assumptions
 

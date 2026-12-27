@@ -1793,9 +1793,9 @@
           150
         ],
         "terms": {
-          "magicalPower": 75
+          "magicalPower": 40
         },
-        "source": "https://predecessor.wiki.gg/wiki/Gadget",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
         "note": "Base damage updated in 1.15.3."
       }
     ],
@@ -6378,19 +6378,36 @@
         "note": "After leaping in Body stance.",
         "source": "1.18.2",
         "base": [
-          25,
-          30,
-          35,
-          40,
-          45,
-          50
+          20,
+          24,
+          28,
+          32,
+          36,
+          40
+        ],
+        "also": [
+          "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes"
         ]
+      },
+      {
+        "label": "Spirit movement speed (%)",
+        "kind": "buff",
+        "base": [
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "terms": {},
+        "source": "1.12.6"
       }
     ],
     "secondary": [
       {
         "label": "Body stance",
-        "kind": "damage",
+        "kind": "physical",
         "base": [
           60,
           100,
@@ -6402,13 +6419,46 @@
         "terms": {
           "bonusPower": 135
         },
-        "source": "1.13.2"
+        "source": "1.13.2",
+        "also": [
+          "https://www.predecessorgame.com/en-US/news/patch-notes/v1-5-patch-notes"
+        ]
+      },
+      {
+        "label": "Spirit staff throw",
+        "kind": "magical",
+        "base": [
+          60,
+          80,
+          100,
+          120,
+          140,
+          160
+        ],
+        "terms": {
+          "bonusPower": 70
+        },
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
+        "also": [
+          "https://www.predecessorgame.com/en-US/news/patch-notes/v1-5-patch-notes",
+          "https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L5899-L5936"
+        ],
+        "note": "Uses the magical damage type from the launch notes. The current export omits the damage type."
+      },
+      {
+        "label": "Spirit damage reduction (%)",
+        "kind": "buff",
+        "base": 25,
+        "terms": {
+          "physicalPenetration": 50
+        },
+        "source": "https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L5899-L5936"
       }
     ],
     "alternative": [
       {
         "label": "Spirit stance",
-        "kind": "damage",
+        "kind": "physical",
         "base": [
           60,
           85,
@@ -6420,22 +6470,29 @@
         "terms": {
           "bonusPower": 100
         },
-        "source": "1.17"
+        "source": "1.17",
+        "also": [
+          "https://www.predecessorgame.com/en-US/news/patch-notes/v1-5-patch-notes"
+        ]
       },
       {
         "label": "Body stance",
-        "kind": "damage",
+        "kind": "physical",
         "terms": {
           "bonusPower": 100
         },
         "source": "1.15",
         "base": [
           60,
-          90,
-          120,
-          150,
-          180,
-          210
+          85,
+          110,
+          135,
+          160,
+          185
+        ],
+        "also": [
+          "https://www.predecessorgame.com/en-US/news/patch-notes/v1-5-patch-notes",
+          "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes"
         ]
       }
     ],

@@ -41,7 +41,7 @@ export function fightSettings(input) {
     ally:valid(input?.ally,0,4,-1),
     enemy:valid(input?.enemy,5,9,-1),
     minute:valid(input?.minute,0,60,0),
-    terrain:['jungle','cliffs','pads'].includes(input?.terrain)?input.terrain:'open',
+    terrain:['jungle','cliffs','pads','ally-tower','enemy-tower'].includes(input?.terrain)?input.terrain:'open',
     peak:input?.peak===true,
     expanded:input?.expanded===true,
     sides:[0,1].map(i=>{

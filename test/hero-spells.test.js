@@ -91,7 +91,7 @@ test('Argus stops firing when mana runs out or the target leaves range', () => {
   fire(c, d, 'alternative', 0)
   advance(c, 0, 0.25)
   const first = d.hp
-  d.x = c.range + 1
+  d.x = 1551
   advance(c, 0.25, 1.5)
   assert.ok(first < d.max)
   close(d.hp, first)
@@ -222,11 +222,11 @@ test('Gadget empowers a delayed mine by shooting its target. Tesla Dome expands 
   close(b.hp, b.max)
   basic(a, b, 1, noCrit, [b])
   const after = b.hp
-  advance(a, 1, 2.375)
+  advance(a, 1, 2.625)
   close(b.hp, after)
-  advance(a, 2.375, 2.5)
+  advance(a, 2.625, 2.75)
   assert.ok(after - b.hp > spell(a, 'primary').rows[0].value)
-  const edge = opponent(6, b.x + 500)
+  const edge = opponent(6, b.x + 700)
   fire(a, b, 'ultimate', 3, [a], [b, edge])
   advance(a, 3, 4)
   close(edge.hp, edge.max)
@@ -493,7 +493,7 @@ test('Blast Zone increases mine radius. Event Horizon adds health damage to the 
   const edge = opponent(6, b.x + 470),
     outside = opponent(7, b.x + 473)
   fire(a, b, 'primary', 0, [a], [b, edge, outside])
-  advance(a, 0, 2.5)
+  advance(a, 0, 2.75)
   close(b.hp, edge.hp)
   assert.ok(edge.hp < edge.max)
   close(outside.hp, outside.max)
@@ -637,14 +637,15 @@ test('Blast Zone grants FDA once per empowered mine, damage once per cast, and t
   const [a, b] = pair('gadget', { augment: 'blast-zone', conditions: { fda: 9 } })
   const c = opponent(6, b.x + 200)
   fire(a, b, 'primary', 0, [a], [b, c])
-  basic(a, b, 0.125, noCrit, [b, c])
+  advance(a, 0, 0.25)
+  basic(a, b, 0.25, noCrit, [b, c])
   basic(a, b, 0.75, noCrit, [b, c])
   close(a.fda, 12)
   close(a.heroMagic, 1)
   c.hp = 1
-  advance(a, 0.75, 2.5)
+  advance(a, 0.75, 2.75)
   close(a.fda, 37)
-  advance(a, 2.5, 3)
+  advance(a, 2.75, 3)
   close(a.heroMagic, 5)
   close(a.p.conditions.fda, 9)
 })

@@ -1,3 +1,4 @@
+import { disintegrate } from './argus.js'
 import { basicHit, hitValue } from './fight-profile.js'
 import { control, log, refund, schedule, slow, tier, value } from './hero-timing.js'
 import { physical } from './item-helpers.js'
@@ -30,13 +31,15 @@ export function transfer(a, b, t, physical, magical, duration) {
   }
 }
 export function canStart(a, s, t) {
+  if (a.p.hero === 'argus' && s.slot === 'alternative')
+    return a.mana >= s.cost && !(a.channelUntil > t) && !(a.cd.alternative > t)
   if (s.slot !== 'ultimate') return true
   if (a.p.hero === 'eden') return a.heat >= s.cost
   if (a.p.hero === 'shinbi') return a.track === 8 && a.trackUntil > t
   if (a.p.hero === 'crunch') return !!a.lastCombo
   return true
 }
-export function prepareCast(a, b, s, t) {
+export function prepareCast(a, b, s, t, enemies = [b]) {
   if (a.p.augment === 'nightmare-extractor' && a.extractAt > t) {
     // The modifier says 20% each cast. Apply it to the remaining cooldown.
     a.extractAt -= 0.2 * (a.extractAt - t)
@@ -50,10 +53,11 @@ export function prepareCast(a, b, s, t) {
     a.rival = b
     a.gladiatorUntil = t + 5
   }
-  if (a.drones)
-    for (const d of a.drones) {
-      if (d.until > t && gap(a, d) <= d.radius && d.owner.hp && d.owner.drone === d) d.fire(a, t)
-    }
+  // Check the field at cast time. The caster may have arrived after deployment.
+  for (const owner of enemies) {
+    const d = owner.drone
+    if (d?.until > t && owner.hp && gap(a, d) <= d.radius) d.fire(a, t, true)
+  }
 }
 export function parry(a, t) {
   if (!(a.fengWard > t)) return false
@@ -90,20 +94,13 @@ function raven(a, b, t, e) {
     if (gap(x, b) <= 300) e.hit(a, x, hitValue(a.passive, a, x) + bonus, 'physical', t)
   log(a, 'Nevermore fired a Raven')
 }
-function charge(a, b, t, e) {
-  if (a.shockTarget !== b || !(a.shockUntil > t)) a.shocks = 0
-  a.shockTarget = b
-  a.shockUntil = t + 2
-  if (a.shocks) e.hit(a, b, hitValue(a.passive, a, b) * (1 + 0.5 * (a.shocks - 1)), 'magical', t)
-  if (++a.shocks >= 2) log(a, 'Disintegration stacked')
-}
 function hair(a) {
   a.cloneHits = ((a.cloneHits ?? 0) + 1) % 5
   if (a.cloneHits) return
   // 84000 Hairs is innate. Model its four clone limits at 1/6/11/16.
   const max = 2 + Math.floor((a.p.level - 1) / 5) + Number(a.p.augment === 'masterful-mimicry')
   a.clones = Math.min(max, (a.clones ?? 0) + 1)
-  log(a, 'Spawned a Body clone')
+  log(a, 'Spawned a clone')
 }
 function fullBloodlust(a, b, t) {
   return b.burns.filter((x) => x.key === 'bleed' && x.owner === a && x.until > t).length >= 6
@@ -164,7 +161,7 @@ export function heroDamage(a, b, t, slot, lost, e) {
     b.thornsUntil = t + 4
   }
   if (h === 'gideon' && spell) a.tetherUntil = t + 3
-  if (h === 'argus' && spell) charge(a, b, t, e)
+  if (h === 'argus' && spell) disintegrate(a, b, t, e)
   if (h === 'bayle' && slot === 'alternative') rend(b, t, 0.175 + 0.025 * a.p.ranks.alternative, 4)
   if (h === 'boris' && a.scent === b && a.scentUntil > t) {
     a.scent = null
@@ -494,11 +491,22 @@ export function rally(a, center, t, allies) {
 }
 export function heroTakedown(a, b, t) {
   if (a.p.hero === 'gadget') gainFDA(a, 20)
+  if (a.p.hero === 'the-fey') {
+    a.stride = 0.3
+    a.strideUntil = t + 3
+    if (a.p.ranks.alternative) {
+      a.blooms ??= []
+      a.blooms.push({ x: b.x, y: b.y, at: t })
+    }
+  }
   if (a.p.augment === 'press-the-advantage') rally(a, b, t, a.allies ?? [a])
 
   const h = a.p.hero
   if (a.p.augment === 'execution-mandate') for (const s of skills) refund(a, s, t, 0.4)
-  if (h === 'feng-mao') refund(a, 'alternative', t, 0.8)
+  if (h === 'feng-mao') {
+    refund(a, 'alternative', t, 0.8)
+    if (a.tower && a.side !== a.tower.side) a.diveExitUntil = t + 3
+  }
   if (h === 'kira' || h === 'wraith') {
     a.cd.secondary = t
     log(a, 'Takedown refreshed mobility')

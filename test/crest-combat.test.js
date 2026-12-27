@@ -1,6 +1,6 @@
-import test from 'node:test'
 import assert from 'node:assert/strict'
-import { crestAction, combatCrests } from '../crest-combat.js'
+import test from 'node:test'
+import { combatCrests, crestAction } from '../crest-combat.js'
 import paths from '../data/crest-paths.json' with { type: 'json' }
 
 function fighter(crest, changes = {}) {
@@ -22,11 +22,10 @@ const target = fighter('')
 const activate = (id, changes = {}, time = 0) => crestAction(fighter(id, changes), target, time)
 
 test('each modeled final crest yields a valid activation without changing either fighter', () => {
-  const omitted = ['leafsong', 'rift-walkers', 'florescence', 'typhoon']
   const all = paths.flatMap((path) => path.finals)
-  assert.deepEqual([...combatCrests].sort(), all.filter((id) => !omitted.includes(id)).sort())
+  assert.deepEqual([...combatCrests].sort(), all.sort())
   for (const id of combatCrests) {
-    const actor = fighter(id, { hp: 300, ccUntil: 10 })
+    const actor = fighter(id, { hp: 300, ccUntil: 10, cyclone: 4, cycloneUntil: 6 })
     const before = structuredClone([actor, target])
     const action = crestAction(actor, target, 5)
     assert.ok(action.cooldown > 0, id)
@@ -37,8 +36,7 @@ test('each modeled final crest yields a valid activation without changing either
     assert.deepEqual([actor, target], before)
     assert.equal(activate(id, { crestReady: 15 }, 14.9), null, id)
   }
-  for (const id of ['', ...omitted, ...paths.flatMap((p) => [p.start, p.middle])])
-    assert.equal(activate(id), null)
+  for (const id of ['', ...paths.flatMap((p) => [p.start, p.middle])]) assert.equal(activate(id), null)
 })
 
 test('Pacifier treats exactly 20% HP as outside its execute window', () => {

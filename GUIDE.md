@@ -41,6 +41,8 @@ Open **Unit kills** for each player. Enter actual kills, not the scoreboard CS. 
 4. **Arrivals, targets & playstyle** offers the same assignments without dragging. To model a gank, add the jungler and set **Join fight after** to 6 seconds. Choose **Protect** to defend a teammate or **Pressure** to attack vulnerable opponents. Any hero can play Support. Wraith, Gadget and Gideon also appear under Support as flexible picks.
 5. Try different hit chances, Blink decisions, evasive jumps, cliff cover or jump pads. In **Team objectives**, set Fangtooth tiers and active buffs. Pick the Mini Prime holder and uncheck anyone missing Orb Prime or Primal Fangtooth. Shaper records lane pressure. See [objective assumptions](data/objectives.md).
 
+Open **How to read the estimates** and tap a hero under **What the simulation includes** to see how the model handles the hero, crest, gear and draft choices. [Interaction notes](data/hero-interactions.md) explain the assumptions. A simulated fight can end very differently from the match.
+
 An empty board starts even. Once you enter heroes, the [fight model](data/combat.md) samples the remaining lineup and simulates 120 fights for each comparison. Empty equipment slots stay empty. A lead at the time limit counts toward the result. A sweep shows the actual score, such as 120/120. **Average combat results** shows how targeting affects the score. Compare the trials that favor nearby targets with those where attackers choose individual targets for the first three seconds. A team can lead the 5v5 and lose a lane duel. Neither score predicts who will destroy the enemy core.
 
 ## Save or share a match

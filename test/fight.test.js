@@ -842,7 +842,11 @@ test('a separate aid preference affects only the selected fight and uses mean am
   assert.ok(giver.aid[0].healing > 0)
   assert.equal(giver.aid[1].healing, 0)
   const shield = 150 + 0.08 * profileFor(db, m.players[1]).stats.health
-  for (const link of giver.aid) assert.ok(Math.abs(link.shielding - shield) < 1e-8)
+  for (const link of giver.aid) {
+    // Sanctification only reaches allies within the radius in each trial.
+    const reached = (link.shielding * 8) / shield
+    assert.ok(reached > 0 && reached <= 8 && Math.abs(reached - Math.round(reached)) < 1e-8)
+  }
   assert.ok(selected.fighters.every((f) => f.seat === 1 || f.aid.length === 0))
   delete plans[1].aid
   const auto = simulate(db, m, 8)

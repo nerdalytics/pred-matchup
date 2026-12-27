@@ -9,9 +9,11 @@ export const immobilized = (a, t) => a.ccUntil > t || a.rootUntil > t
 function durationFactor(a, t) {
   const active = a.p.conditions
   let rating = (a.stats.tenacity ?? 0) + (a.buff.tenacity ?? 0)
+  if (a.shields?.some((s) => s.sanctified && s.amount > 0 && s.until > t)) rating += 50
   if (minor(a, 'brace') && t < (a.braceUntil ?? Infinity) && !active['minor-vermis-0-brace-active'])
     rating += 100
   if (a.repairUntil > t && !active['minor-knell-1-resonant-repair-active']) rating += 20
+  if (a.berserkUntil > t) rating += 40
   if (a.rampageUntil > t) rating += 25
   if (a.everbloomUntil > t) rating += 20
   if (a.terraUntil > t && !active.unyielding) rating += a.terraTenacity
@@ -21,6 +23,7 @@ function durationFactor(a, t) {
     !active['minor-weald-0-natural-resistance-active']
   )
     rating += 400
+  if (a.matrixAura) rating *= 0.5
   return 100 / (100 + rating)
 }
 
@@ -41,7 +44,13 @@ export function canChain(spell, b, t) {
 // Apply a successful targeted effect. Never add overlapping durations.
 export function applyControl(a, b, spell, t) {
   const { control, stun, rank } = spell
-  if ((!control && !stun) || b.immuneUntil > t || b.buff.stasis) return false
+  if (
+    (!control && !stun) ||
+    (b.reprisal?.amount > 0 && b.reprisal.until > t) ||
+    b.immuneUntil > t ||
+    b.buff.stasis
+  )
+    return false
   const kind = control?.kind
   if (kind === 'cleanse' || (kind === 'augment' && a.p.augment !== 'crushing-descent')) return false
   if (kind === 'center' && !immobilized(b, t)) return false

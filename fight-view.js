@@ -5,8 +5,11 @@ import { icon } from './icons.js'
 import { esc } from './ui.js'
 import { assumedLevel } from './fight-profile.js'
 import { choices } from './loadout.js'
-import { timedChoice, combatItems } from './combat-effects.js'
-import { combatCrests } from './crest-combat.js'
+import { augmentCoverage } from './fight-scope.js'
+import { crestCoverage } from './crest-coverage.js'
+import { itemCoverage } from './item-coverage.js'
+import { heroCoverage } from './hero-coverage.js'
+import { blessingCoverage } from './blessing-catalog.js'
 
 function slider(label, key, value, min, max, unit, side = '') {
   return `<label class="sim-slider"><span>${label} <output>${value}${unit}</output></span>
@@ -48,7 +51,7 @@ export function fightPanel(db, m) {
       <div data-fight-summary></div>
       <div class="fight-setting"><small>Fight conditions</small>
         <label><input type="checkbox" data-fight="peak" ${f.peak ? 'checked' : ''}> Compare everyone at level 18</label>
-        ${choiceButton('Terrain', 'data-fight="terrain"', { open: 'Open ground', cliffs: 'Cliff cover', pads: 'Cliff jump pads' }, f.terrain)}
+        ${choiceButton('Terrain', 'data-fight="terrain"', { open: 'Open ground', jungle: 'Jungle', cliffs: 'Cliff cover', pads: 'Cliff jump pads' }, f.terrain)}
       </div>
       <div class="tactic-sides">${f.sides.map(tactics).join('')}</div>
       ${objectivePanel(db, m)}
@@ -58,7 +61,7 @@ export function fightPanel(db, m) {
         <p>All ten start together in the 5v5. Half the trials favor nearby, wounded opponents. In the other half, attackers pick individual targets for the first three seconds. The selected fight uses your lineup, arrival times, targets and playstyles. Your orders take priority.</p>
         <p>Drag between heroes to give an order. Both join the selected fight. Solid gold marks a preferred opponent. Dashed blue and red show who each fighter attacked most. Green shows preferred teammates with a solid line and healing or shielding delivered with a dashed line. Tap a solid line to clear it. Use the center gap to scroll.</p>
         <p>Open slots sample available heroes by role. Missing equipment stays empty. Unset ranks follow a sample leveling order. Aim applies to basic attacks and damaging casts. Jumps lower incoming basic hit chance by 10 points.</p>
-        <p>Fighters start at varying distances on a flat map. Automatic Blink closes distance for melee and saves ranged heroes below 30% health. Cliff cover breaks contact once for 1.25s. Jump pads give one retreat below 40% health. Ranged attacks can still connect during the lift.</p>
+        <p>Fighters start at varying distances on a flat map. Choose Jungle to use the jungle bonus from Spirit of Amir. Automatic Blink closes distance for melee and saves ranged heroes below 30% health. Cliff cover breaks contact once for 1.25s. Jump pads give one retreat below 40% health. Ranged attacks can still connect during the lift.</p>
         <p>Some passives, multi-hit abilities, movement, crowd control and item effects are incomplete. Eden stays in the selected stance. Wukong stays in Body stance. Estimates exclude player skill, lane pressure and real terrain.</p>
         <div data-fight-gaps></div>
         <a href="https://github.com/nerdalytics/pred-matchup/blob/main/data/combat.md" target="_blank" rel="noopener">Model, sources and limitations ↗</a>
@@ -114,28 +117,28 @@ function report(title, result) {
     <p>${result.eliminated}% ended in elimination.</p></section>`
 }
 
+const scopes = {
+  stats: 'Stats',
+  partial: 'Partial',
+  modeled: 'Modeled',
+  outside: 'Outside combat',
+  unmodeled: 'Omitted',
+}
+function scope(name, entry) {
+  if (!name) return ''
+  return `<p><b>${esc(name)}</b> · ${scopes[entry?.status] ?? 'Unreviewed'}<br>${esc(entry?.note ?? 'No verified simulation rule yet.')}</p>`
+}
 function limitations(db, p) {
-  const { deity, minors, augment } = choices(db, p)
-  const gaps = []
-  if (['adele', 'shinbi'].includes(p.hero)) gaps.push('Disputed basic attack range')
-  if (['steel', 'twinblast'].includes(p.hero)) gaps.push('Estimated basic damage growth')
-  if (p.hero === 'eden') gaps.push('Estimated Heat generation')
-  if (p.hero === 'wukong') gaps.push('Body stance only · no clones')
-  if (p.hero === 'murdock') gaps.push('Buckshot knockback and extra trap charges')
-  if (p.hero === 'grim-exe') gaps.push('Displacement and GTFO interception')
-  if (p.hero === 'skylar') gaps.push('Estimated missile timing during Hypercharge')
-  if (p.hero === 'phase') gaps.push('Pulling a linked ally to safety')
-  if (deity && !timedChoice(p.eternal) && !deity.rules?.length) gaps.push(db.eternals.get(p.eternal).name)
-  for (const entry of [...minors, augment])
-    if (entry && !timedChoice(entry.id) && !entry.rules?.length) gaps.push(entry.name)
-  if (p.crest && !combatCrests.has(p.crest)) gaps.push(db.items.get(p.crest).name)
-  for (const id of p.items)
-    if (id && db.modifiers[id]?.length && !combatItems.has(id) && !db.modifiers[id].every((e) => e.stat))
-      gaps.push(db.items.get(id).name)
-  if (p.hero === 'eden' && p.minors.includes('mechadrive')) gaps.push('Mechadrive · fixed stance')
-  return gaps.length
-    ? `<p>${esc(db.heroes.get(p.hero)?.name ?? 'Unknown hero')} · ${esc(gaps.join(', '))}</p>`
-    : ''
+  if (!p.hero) return ''
+  const { minors, augment } = choices(db, p)
+  const gear = [...new Set(p.items)].map((id) => scope(db.items.get(id)?.name, itemCoverage[id])).join('')
+  const blessings = minors.map((x) => (x ? scope(x.name, blessingCoverage[x.id]) : '')).join('')
+  const augmentNote = augment ? scope(augment.name, augmentCoverage(augment)) : ''
+  return `<details class="rules"><summary>${esc(db.heroes.get(p.hero)?.name ?? 'Unknown hero')}</summary>
+    <p>${esc(heroCoverage[p.hero]?.note ?? 'No reviewed interactions.')}</p>
+    ${scope(db.eternals.get(p.eternal)?.name, blessingCoverage[p.eternal])}${blessings}${augmentNote}
+    ${scope(db.items.get(p.crest)?.name, crestCoverage[p.crest])}${gear}
+  </details>`
 }
 
 export function hasDuel(m) {
@@ -151,7 +154,7 @@ export function fightResults(db, m, result) {
     ? 'Even starting point · No fight data yet'
     : `${picked}/10 heroes · ${result.trials} simulations · Fight only`
   const missing = m.players.map((p) => limitations(db, p)).join('')
-  const gaps = missing ? `<strong>Unmodeled or partial effects</strong>${missing}` : ''
+  const gaps = missing ? `<strong>What the simulation includes</strong>${missing}` : ''
   return {
     lines: targetLines(result?.duel.fighters),
     players: fighterReport(db, m, result?.duel.fighters),

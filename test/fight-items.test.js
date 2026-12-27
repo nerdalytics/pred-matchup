@@ -13,7 +13,7 @@ const ability = (a, b, t, aim = 1) => cast(a, b, spell, t, () => 0.5, aim, [a], 
 function actor(...items) {
   const stats = { physicalPower: 200, physicalArmor: 100 }
   return {
-    p: { ...player('gadget'), items },
+    p: { ...player('test-fighter'), items },
     stats,
     build: { total: stats, effects: [] },
     base: { physicalPower: 100, physicalArmor: 50 },

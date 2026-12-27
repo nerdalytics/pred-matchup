@@ -1,4 +1,5 @@
-import { timedChoice } from './combat-effects.js'
+import { timedChoice } from './fight-scope.js'
+import { blessingCoverage } from './blessing-catalog.js'
 import { art, esc, selected } from './ui.js'
 import { choices, progress, controls } from './loadout.js'
 import { icon } from './icons.js'
@@ -6,17 +7,14 @@ import { killGroups, killNotes } from './kills.js'
 
 function effect(entry, movement = false, hero = '') {
   if (!entry) return ''
-  const modeled =
-    entry.rules?.length || ['knell', 'nihil', 'breach', 'broken-wings'].includes(entry.id) || movement
+  const status = blessingCoverage[entry.id]?.status
   const fixed = hero === 'eden' && entry.id === 'mechadrive'
   const timed = timedChoice(entry.id) && !fixed
-  const badge = fixed
-    ? 'Inactive · fixed stance'
-    : timed
-      ? 'Fight model'
-      : modeled
-        ? 'Build calculation'
-        : 'Reference · excluded from estimates'
+  let badge = 'Reference · excluded from estimates'
+  if (entry.rules?.length || movement || status === 'stats') badge = 'Build calculation'
+  if (status === 'outside') badge = 'Outside combat'
+  if (timed) badge = status === 'modeled' ? 'Fight model' : 'Fight model · partial'
+  if (fixed) badge = 'Inactive · fixed stance'
   return `<p class="draft-effect"><span>${esc(entry.text)}<br>
     <span class="scope ${timed ? 'timed' : ''}">${badge}</span></span>
     <a href="${esc(entry.url)}" target="_blank" rel="noopener" aria-label="Source for ${esc(entry.name)}">${icon('external', 15)}</a>

@@ -1,6 +1,6 @@
 import { icon } from './icons.js'
 import { art, esc } from './ui.js'
-import { combatCrests } from './crest-combat.js'
+import { crestCoverage } from './crest-coverage.js'
 
 const ids = (path) => [path.start, path.middle, ...path.finals]
 const stageName = (entry) => esc(entry.name.replace(/ Crest$/, ''))
@@ -25,9 +25,9 @@ function choice(row, equipped, stage = '') {
 
 function compare({ entry, preview }, db) {
   const effect = db.modifiers[entry.id]?.[0]?.text ?? entry.hint
-  const active = combatCrests.has(entry.id)
+  const active = crestCoverage[entry.id]?.status
   return `<section><h3>${esc(entry.name)}
-    <span class="crest-scope ${active ? 'modeled' : ''}">${active ? 'Active estimate' : 'Stats only'}</span>
+    <span class="crest-scope ${active ? 'modeled' : ''}">${active === 'modeled' ? 'Fight model' : active === 'partial' ? 'Fight model · partial' : 'Stats only'}</span>
     </h3><p>${esc(effect)}</p>${preview}</section>`
 }
 

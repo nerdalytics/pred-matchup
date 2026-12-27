@@ -1,0 +1,61 @@
+# Hero interactions in simulated fights
+
+[The coverage table](../hero-coverage.js) records a scope note for every [hero](heroes.json). Each kit is partial. A listed mechanic can influence a simulated fight even when its geometry, trigger order or related passive remains approximate. The [coverage test](../test/hero-coverage.test.js) checks that the table has exactly the roster’s IDs and individual notes. That check measures catalog coverage only. Fight percentages have no calibration against recorded match outcomes.
+
+## Evidence and mechanics
+
+The [pinned 1.19.1 export](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json) supplies ability descriptions, including recasts and multi-hit interactions. [Patch evidence](evidence.json), [ability formulas](scaling.json), [rank costs and cooldowns](combat.json) and [control rules](cc.md) supply local values. See [scaling assumptions](scaling.md) for missing units and unresolved coefficients.
+
+- [Fight profiles](../fight-profile.js) use entered levels, ranks and build conditions. Unspecified ranks follow an assumed leveling order. Conditional values and previous stacks require evidence from the build. The simulation does not reconstruct the earlier match.
+- [The fight loop](../fight.js) resolves actions every 0.125 seconds. [The timer queue](../hero-timing.js) keeps nominal deadlines for pulses and channel checks. Two events closer together than a step can resolve together. [Combat effects](../combat-effects.js) handle armor, shielding and healing. A multi-hit cast can damage the same target several times while sharing a spell ward decision and item triggers.
+- [Hero events](../hero-events.js) track per-target marks, empowered basics and takedown benefits. [Spell handlers](../hero-spells.js), [combos](../hero-combos.js), [support mechanics](../hero-support.js) and [rotations](../hero-rotations.js) extend individual slots. Other slots can use the shared damage and control rules. Some kits have dedicated files such as [Yurei](../yurei.js) and [Phase](../phase.js).
+- Positions and targets are estimated on a plane. Exact aim, height, collision, vision and terrain paths remain unknown. Area sizes and projectile timing without published values are model assumptions. A chosen target can escape a zone or die before a delayed hit lands. [Blessings](fight-blessings.md) can modify attack timing, armor, healing and damage during the same encounter.
+
+## Examples and limits
+
+[Regression tests](../test/hero-spells.test.js) exercise successful and missed casts as well as the interactions below. Their numerical expectations check these implementations against the selected rules. They cannot establish game-client parity.
+
+| Interaction | Simulated behavior | Approximation or gap |
+| --- | --- | --- |
+| Adele | Iron Rose tethers at 800 units and breaks beyond 1,000. Queen’s Garden tracks movement in 35-unit increments. | The garden uses one estimated 550-unit radius. Travel between samples is a straight line. |
+| Akeron | Consume checks for a bite during the pull. A successful execution grants 100, 125 or 150 max health and multiplies bite recovery by 2.5. | The base 10% execute threshold omits unverified power units. Healing uses missing health as stated in the export. An older patch labels this term as maximum health. |
+| Argus | Particle Shredder consumes mana per shot. Maximum rank can continue through the remaining fight. | Four shots per second is an estimate. Ether Crystal approximates its final pull and omits the initial lift. |
+| Bayle and Boris | Cursed Edge checks all three slashes for a bleed. Chrono Swipe can apply two on-hit triggers. | Slashes and swipes focus one target. Roar uses its full duration. |
+| Countess and Crunch | Feast checks for existing Haemorrhage before its delay. Re-Crunch repeats a stored ability and checks Turbo. | Feast includes 5% max health. The 2.5% magical power coefficient has no verified input unit. Punches use one target. |
+| Drongo | Rad Rounds refresh on another shot. Old Rusty and Shrapnel Cannon can force an early detonation. | Gas uses an estimated radius. A returning boomerang tests the original target. |
+| Faith and Feng Mao | Interrupting Kindred Light prevents its completion heal. Earth Shatter executions unlock a free recast. | Tome expansion is linear. Hamstring counts heroes in an estimated radius. |
+| Gadget and Gideon | A basic attack can empower Sticky Mine. Black Hole continues after its channel completes. | The dome uses an estimated initial radius. Portal mana contributes to spell and attack scaling without recomputing the full build or allied portal use. |
+| Greystone | Make Way stacks physical armor shred. Stone Forged Soul delays recovery and landing damage. | Recovery interpolates linearly with missing health. Its magical power unit is unresolved. |
+| Iggy & Scorch | Spew redirects up to three turrets. Fire ignites Slick and oil pools. Repeated ignitions preserve the next damage tick. | The assumed one-second turret interval accelerates by 40% against heroes. Turrets have no independent health or incoming attacks. |
+
+## Timing and targets
+
+[Combo tests](../test/hero-combos.test.js) check the following sequences. All radii and delays below are model assumptions unless explicitly listed in the [1.19.1 ability descriptions](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json). Other kits use the [support](support.md), [rotation](hero-rotations.md) and [linked ability](combat.md#linked-abilities) rules.
+
+| Fighter | What can change the result | Remaining assumption |
+| --- | --- | --- |
+| Grux | Double Pain applies two on-hits. Warlord steals power on basic hits and extends on full bleeds. | For ability-driven on-hits, percentage blessings use one unmodified basic hit as their basis, then apply the skill's on-hit factor. The base hit itself is never added again. |
+| Ikra | Time until the bubble pops changes damage. The Eternal can add healing, on-hit damage or cooldown reductions. | The model checks proximity to the bubble. It does not trace a ray through water. |
+| Kaelen | Razorstorm continues through control. Frostbite empowers the next dash and enables a root. | Rimeglass is sampled as a zone, without a terrain trail. |
+| Kallari | Death Mark samples missing health when it detonates. Shadow Dance checks the mark on impact. | The base uses the [archived scaling row](scaling.json), which differs from the export. Critical Override subtracts 35 percentage points from the critical multiplier. |
+| Kira | Mercy and Purge roll critical hits and lifesteal. Nevermore, Vengeance, Shadow Glide and takedowns affect follow-ups. | Purge uses ten equal pulses over 2.5 seconds. The dash chooses an approach direction. |
+| Kwang | A planted blade replaces the held shield with true damage. Basic hits spend energy on cooldown refunds. | A short root represents the tether. |
+| Legion | Repeated mine hits have reduced damage. The standard checks distance. Orbital Beam follows nearby enemies. | Mine spread and beam tracking speed are estimates. |
+| Lt. Belica | The drone reacts to spells from either casting path. Neural Disruptor uses missing mana or missing health for manaless heroes. | No drone destruction or player-controlled placement. |
+| Neon | Threads and System Overdrive change orb and bomb behavior. The dash empowers a later basic. | The model assumes a return path and automatic recast. |
+| Rampage | Behemoth grants temporary health and scales recovery with nearby enemies. | The number of nearby heroes is sampled each second. |
+| Renna | Soul Orb pulses can execute wounded heroes or heal allies with Communion. Control can interrupt her ultimate. | The model uses a fixed orb center and does not simulate picking up Essence. |
+| Revenant | Scar directs missiles. Four mark triggers root. Every fourth shot crits. Reckoning transfers power. | The model groups the reload into regular attack timing and omits realm isolation. |
+| Riktor | Riplash moves a target. Skewer suppresses enemies in front, then hits again after the channel. | The chosen aid target receives Warden’s Leash. Facing uses the direction to the attack target. |
+| Scarlett | Outer hits empower the following attack. All three stabs roll separately. | Distance estimates the edge of the swing. |
+| Serath | Five strikes distribute damage and reduced on-hits. Basics can refresh Heresy’s burn. | Strikes take one second in the model. |
+| Sevarog | Siphon transfers maximum health temporarily. Leaving the chain area triggers damage and a stun. | The chain checks a 400-unit radius. |
+| Shinbi | The ultimate requires eight Track stacks. Each marked hero receives its own pack of wolves. | The pack lands at quarter-second intervals. |
+| Steel | An undamaged interval restores a broken shield. Shield Slam checks several targets. | Colossal Crash adds 10% to the assumed 400-unit radius. |
+| Wukong | Five damaging hits can spawn a Body clone. Masterful Mimicry raises the cap. | Clones mirror basic attacks. They cannot choose targets or die independently. |
+
+## Augments and equipment
+
+The [scope registry](../fight-scope.js) and its [test](../test/hero-coverage.test.js) account for all 171 [augments](augments.json). Of these, 102 have fight-specific logic, 55 use build rules alone and 14 have no simulated effect. A fight-specific rule can cover only one part of an augment. For example, Blast Zone changes the blast radius but does not award FDA stacks. An entered stack count can replace an automatic estimate. Lust for Blood uses the linked 1.13.2 range in the augment catalogue. Its maximum differs from the community export.
+
+The [item audit](fight-items.md), [crest paths](crest-paths.md) and [blessing rules](fight-blessings.md) describe their own scope. Rebirth and Neural Regenesis discard interrupted casts before the fighter returns. Missing equipment remains empty. No trial estimates unobserved skill, gold, player deaths before the fight or future objectives.

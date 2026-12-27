@@ -1,6 +1,35 @@
-# Mutilator and Infernum in a fight
+# Items in a fight
 
-The [combat simulator](../combat-effects.js) calls [item triggers](../fight-items.js) after a successful basic attack or a damaging ability. Each target gets one trigger per cast, even when the simulator groups multiple hits. Item damage goes through physical armor, shields and omnivamp. It cannot trigger another item hit. [Demiurge](blessings.json) increases item damage by 10%.
+The [item audit](../item-coverage.js) covers all 219 non-crest entries in the [shop](items.json). It describes the implemented effect or missing detail for each item. Crests have their [own combat rules](../crest-combat.js).
+
+| Status | Count | Interpretation |
+| --- | ---: | --- |
+| Modeled | 91 | The listed combat interaction has a rule in the simulation. The rule still shares the limitations below. |
+| Partial | 64 | At least one effect uses an approximation or is missing. |
+| Stats | 61 | Base stats, permanent conversions, penetration or recorded farm stacks apply. |
+| Outside | 3 | The special effect needs minions, monsters or an economy. Equipped stats still apply. |
+
+Sources include the [1.19.1 export](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json), the [effect catalogue](modifiers.json), [item stats](item-stats.json) and the [patch archive](evidence.json). The [tests](../test/fight-items-events.test.js) check the ID list, exercise every item through combat and verify individual outcomes for selected interactions. The catalogue check catches missing entries but cannot establish numerical accuracy.
+
+## Combat events
+
+- The [build](../stats.js) supplies permanent stats and recorded stacks. [Fighters](../fight.js) keep their own timers, charges and per-target marks. A new trial starts from the same input. Temporary bonuses from one trial never change the next trial’s build.
+- The [combat engine](../combat-effects.js) applies [item hits](../fight-items.js) after a successful attack or damaging ability. A grouped spell triggers once on each affected target. Spell shields consume a cast. A spell's multiple damage rows cannot repeatedly trigger Noxia. Item damage can interact with defenses, blight and sustain without recursively replaying the attack.
+- [Item events](../item-events.js) include casts, immobilization, trade timers, healing, shields, takedowns and delayed resurrection. [Defenses and multipliers](../item-stats-combat.js) use the current target's health, mana, armor, shields and debuffs. Ashbringer, Elysia and Timewarp affect basic abilities. Astral Catalyst shortens the remaining ultimate cooldown separately for a kill or assist. Assist credit follows the [simulator’s five-second window](../attack-chains.js).
+- Truesilver protects the caster only while its shield holds. Removing it triggers a burst worth 40% of the initial shield on the next simulation tick. The shield uses [18% bonus health](https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes). Flux Matrix [halves tenacity](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14) before control duration is calculated.
+- Marshal grants nearby allies attack speed and on-hit damage. Crystal Tear, Everbloom and Windcaller apply when an ally receives healing or a shield. Lunaria stores a share of damage dealt and spends the charge once. Tainted Totem lets aided allies apply blight. Multiple blights use the stronger penalty.
+
+On-hit damage can cross several systems. Prophecy includes temporary magical power from heroes, crests, items and blessings. Scattershot copies selected on-hit damage at half strength onto the two closest secondary enemies. Storm Breaker chains to up to seven heroes including the original target. The two effects copy only the [listed damage rules](../fight-items.js) for Prophecy, Composite Bow, Marshal, Heretic’s Blade, Tainted Rounds, Rapture, Mutilator, Sky Splitter and Resolution. They cannot fire another projectile chain, consume a charge twice or reproduce every hero passive.
+
+## Inputs and approximations
+
+The **Terrain** choice applies to the whole encounter. Spirit of Amir uses magic lifesteal in Jungle and magical power elsewhere, regardless of role. **Evasive jumps** lets Gaussian Greaves release a landing wave. The simulator resolves it on the next tick after the dodge or at the end of a jump-pad lift. The wave uses [1.19 damage and slow values](https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19). It does not model height or projectile trajectories.
+
+Set **Starting Momentum charges** or **Starting Tremor charges** in a hero’s conditions. Blank counts start at zero. [Momentum gains 12 charges per basic hit](https://www.predecessorgame.com/en-US/news/patch-notes/1.13.2_Patch_Notes). A hit at full charge spends the stored effect. Slows and immobilization drain Tremor. A full Tremor attack adds 40 damage plus [60% base physical power](https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes) and [4% bonus health](https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19). The model interpolates partial charges linearly. The reviewed data do not establish movement charge rates. Neither effect gains charges from distance traveled.
+
+Unspecified radii use 350 game units for splash, 550 for nearby enemy effects, 700 for secondary projectile searches and 1,000 for ally auras. Explicit ranges such as Xenia's 200 units take precedence. Linear curves connect published scaling endpoints where intermediate values are missing. Travel bonuses outside combat stop at the first exchange of damage. The encounter has no return to base and no minions, monsters or ward kills. Stage changes and pre-fight stacks use the [recorded inputs](../kills.js).
+
+These are estimates of a short fight. The simulation samples player actions, groups some multi-hit spells, refreshes some repeated burns and uses discrete ticks. These choices affect outcomes for shields, cooldowns and stacks. Identical item hits do not have separate replay logs. [Demiurge](blessings.json) scales item damage. When a named passive already has a fixed input in the build, the simulator avoids adding those same stacks again.
 
 ## Mutilator
 
@@ -14,4 +43,4 @@ Cinder starts at [4% of maximum health](https://www.predecessorgame.com/en-US/ne
 
 ## Mindrazor
 
-[Technician](modifiers.json) already converts 2% of maximum mana to physical power in the build. Razor Cleave remains a flagged omission. The [published description](https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-18-technical-details) gives a damage falloff but no splash radius.
+[Technician](modifiers.json) already converts 2% of maximum mana to physical power in the build. Razor Cleave hits secondary heroes within an estimated 350 units. Damage falls linearly from 100% to 50% across that radius. The [published description](https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-18-technical-details) gives a damage falloff but no splash radius.

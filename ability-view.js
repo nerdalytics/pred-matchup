@@ -1,4 +1,4 @@
-import {abilityText,keycap,layoutPicker} from './controls.js'
+import {abilityText,keycap,layoutPicker,mouseKeys} from './controls.js'
 import {choiceButton,numbers} from './choices.js'
 import {movementChanges,skillTravel} from './movement.js'
 import {esc, art, title} from './ui.js'
@@ -104,7 +104,7 @@ export function kit(db, p, layout) {
   const rows = calculate(db,p,build)
   return `<section class="panel" id="abilities">
     <div class="row">${title('spark','Abilities')}<a href="#stats">Stats ↑</a></div>
-    ${layoutPicker(layout)}
+    ${layoutPicker(layout)}${mouseKeys(layout)}
     <p class="reason">Auto previews rank 1 here. Fights assign unspent points by level. Choose a rank to override it, or Auto to clear it. Values are before defenses. A leading + shows only the verified part of a formula.</p>
     ${p.target?`<p class="reason">Armor estimates use ${esc(p.target.hero.name)}’s recorded build. Shields, other damage reductions and negative armor are excluded.</p>`:''}
     ${specialEffects(build).map(r=>`<p class="bonus-event">${esc(r.name)} · ${r.amount == null ? `${esc(r.text)} Active damage shows the full range where applicable. The exact curve is unknown.` :

@@ -526,16 +526,16 @@ test('default controls match Greystone’s skills and keep the selected layout o
   await check(sheet,'ps')
   if(process.env.SNAPSHOTS) await page.screenshot({path:join(process.env.SNAPSHOTS,'controls-353.png')})
   await page.setViewportSize({width:780,height:360})
-  await check(sheet,'ps')
-  const lastRow=await sheet.locator('[data-control-row=blink]').boundingBox()
-  const dialog=await page.locator('#dialog').boundingBox()
-  assert.ok(lastRow.y+lastRow.height<=dialog.y+dialog.height,'Blink fits in landscape')
-  await page.setViewportSize({width:353,height:768})
-  for(const id of ['xbox','pc']){
-    await sheet.locator(`[data-layout="${id}"]`).tap()
+  for(const id of ['ps','xbox','pc']){
+    if(id!=='ps') await sheet.locator(`[data-layout="${id}"]`).tap()
     await check(sheet,id)
     assert.equal(await sheet.locator('[data-combo]').isVisible(),id!=='pc')
+    const lastRow=await sheet.locator('[data-control-row=blink]').boundingBox()
+    const dialog=await page.locator('#dialog').boundingBox()
+    assert.ok(lastRow.y+lastRow.height<=dialog.y+dialog.height,`Blink fits in landscape on ${id}`)
   }
+  await page.setViewportSize({width:353,height:768})
+  await check(sheet,'pc')
   await page.locator('#dialog [data-do=close]').tap()
   await check(kit,'pc')
   await kit.locator('[data-layout=xbox]').tap()

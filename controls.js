@@ -62,8 +62,11 @@ export function layoutPicker(layout = defaultLayout) {
           `<button type="button" data-layout="${id}" ${selected(layout === id)}>${keys.name}</button>`,
       )
       .join('')}
-  </div>
-  <p class="layout-note" data-mouse-keys ${layout === 'pc' ? '' : 'hidden'}>LMB = left mouse button · RMB = right mouse button</p>`
+  </div>`
+}
+
+export function mouseKeys(layout) {
+  return `<span class="layout-note" data-mouse-keys ${layout === 'pc' ? '' : 'hidden'}>LMB = left mouse button · RMB = right mouse button</span>`
 }
 
 // Update the open sheet and the page beneath it without moving focus,
@@ -93,7 +96,11 @@ export function controlsSheet(db, p, layout) {
       .join('')}
     <li data-control-row="blink"><span class="blink-icon">${icon('spark', 21)}</span>
       <div><small>Movement</small><strong>${blink}</strong></div>${keycap('blink', layout)}</li>
-    <li role="presentation"><span class="layout-note">Default layout. <span data-combo ${layout === 'pc' ? 'hidden' : ''}>Press both buttons together for Ultimate. </span>Instant changes when a skill fires.</span></li>
+    <li role="presentation" class="layout-note">
+      <span data-combo ${layout === 'pc' ? 'hidden' : ''}>Default layout. Press both buttons together for Ultimate.</span>
+      ${mouseKeys(layout)}
+      <div>Instant changes when a skill fires.</div>
+    </li>
     </ul>
   </div>`
 }

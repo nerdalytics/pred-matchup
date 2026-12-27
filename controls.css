@@ -66,11 +66,11 @@ dialog:has(> .controls-sheet) .dialog-head { padding-block:clamp(.15rem,4dvh - .
   grid-template-columns:auto minmax(0,1fr) auto;
   align-items:center;
   gap:clamp(.5rem,2.4svmin,.84rem);
-  padding-block:clamp(.35rem,1.05svh,.72rem);
+  padding-block:clamp(.17rem,3dvh - .5rem,.72rem);
   border-bottom:1px solid var(--line);
   overflow-wrap:anywhere;
 }
-.controls-sheet li[role=presentation] { display:block; border:0; align-self:center; padding-top:.35rem; padding-bottom:0 }
+.controls-sheet li[role=presentation] { display:block; border:0; align-self:center; padding-block:.2rem; line-height:1.15 }
 .controls-sheet .art, .blink-icon {
   width:clamp(2rem,10svmin,2.85rem);
   aspect-ratio:1;

@@ -16,7 +16,7 @@ function participant(db, m, seat, lane) {
   const eternal = db.eternals.get(p.eternal)
   const inventory = items
     .map((item, i) =>
-      item ? art(item) : `<span class="space">${i === p.items.indexOf('') ? icon('plus', 15) : ''}</span>`,
+      item ? art(item, p.planned?.[i] ? 'proposal' : '') : `<span class="space">${i === p.items.indexOf('') ? icon('plus', 15) : ''}</span>`,
     )
     .join('')
   const description = [eternal?.name, crest?.name, ...items.map((entry) => entry?.name)]
@@ -28,7 +28,7 @@ function participant(db, m, seat, lane) {
       <span class="lane-face" ${hero ? 'data-drag-face' : ''}>${hero ? art(hero) : icon('plus', 19)}${hero ? `<b>${p.level}</b>` : ''}</span>
       <span class="lane-copy"><strong>${esc(name)}</strong>
         <span class="lane-meta">${!seat && hero ? '<b>You</b>' : ''}${hero && !confirmed ? '<b class="guessed">?</b>' : ''}
-          ${eternal ? art(eternal, 'eternal') : ''}${crest ? art(crest) : ''}
+          ${eternal ? art(eternal, p.planned?.eternal?'eternal proposal':'eternal') : ''}${crest ? art(crest,p.planned?.crest?'proposal':'') : ''}
           <span class="lane-role">${lane}</span>
         </span>
       </span>
@@ -60,5 +60,6 @@ export function scoreboard(db, m) {
       )
       .join('')}
   </section>
-  <div class="lane-help">Drag portraits to swap lanes. Tap an item row to add one item.${suggested ? ' Fights use suggested lanes (<b>?</b>) too. <button data-confirm-lanes>Confirm lanes</button>' : ''}</div>`
+  ${m.players.some(p=>p.planned)?'<div class="planned-note">Dashed border · Proposed gear counts in fights</div>':''}
+  <div class="lane-help"><span class="tip">Drag portraits to swap lanes. Tap an item row to add an item.</span>${suggested ? ' <span class="tip">Fights use suggested lanes (<b>?</b>) too.</span> <button data-confirm-lanes>Confirm lanes</button>' : ''}</div>`
 }

@@ -1,3 +1,6 @@
+import {showPlan} from './build-dialog.js'
+import {adviceSeat,scanBase,mergeScan,recorded} from './build-context.js'
+import {syncPlanned} from './planned.js'
 import {coverageDialog, bindCoverage} from './coverage-view.js'
 import {lanes,laneSeats,placeInLane} from './lanes.js'
 import {assignLink,changeGroup} from './lineup.js'
@@ -34,6 +37,19 @@ const storageKey = 'pred-matchup-v1'
 let db, match, target, focusAfterClose, timer
 let revision=0,ready=false,stored=false,linkTimer
 const share = document.querySelector('#share')
+const explain = document.querySelector('#explain')
+function explanationMode(){
+  document.body.classList.toggle('compact',!match.explain)
+  explain.setAttribute('aria-pressed',String(match.explain))
+  explain.title=match.explain?'Hide explanations':'Show explanations'
+}
+explain.onclick=()=>{
+  if (!match) return
+  match.explain=!match.explain
+  explanationMode()
+  save()
+  notify(match.explain?'Explanations on':'Explanations off')
+}
 
 document.querySelectorAll('[data-icon]').forEach(node => {
   node.innerHTML = icon(node.dataset.icon, node.closest('footer') ? 13 : 20)
@@ -64,9 +80,9 @@ async function startScan() {
   try {
     const {scanDialog} = await import('./scan-view.js')
     if (!dialog.open || !dialog.querySelector('.scan-intro')) return
-    scanDialog(dialog,open,db,match,(next,count)=>{
+    scanDialog(dialog,open,db,scanBase(db,match),(next,count)=>{
       const previous=match
-      match=next
+      match=mergeScan(db,previous,next)
       update('', '[data-scan]')
       const imported=revision
       offerUndo(`Updated ${count} ${count===1?'hero':'heroes'}`,()=>{
@@ -81,6 +97,7 @@ async function startScan() {
 }
 
 function draw(focus, recent) {
+  explanationMode()
   // Simulation reports arrive asynchronously. Preserve their open state
   // across a complete redraw and any further edits before the worker replies.
   const reports = ['[data-selected-result]', '[data-fight-summary]'].filter(selector => {
@@ -106,6 +123,7 @@ function matchURL(value) {
 
 // Keep bookmarked links immutable. Superseded compression jobs never win a race.
 function save() {
+  for(const p of [...match.players,match.trial]) if(p.planned) syncPlanned(p)
   const current=++revision
   ready=false
   try { localStorage.setItem(storageKey,JSON.stringify(match));stored=true }
@@ -281,6 +299,18 @@ function quickAction(data) {
     target.slot = Number(data.quickSlot)
     return syncQuick(`[data-quick-slot="${target.slot}"]`)
   }
+  if (data.confirmItem != null) {
+    const {seat,slot}=target
+    const p=match.players[seat]
+    if(!p.planned?.[slot]) return
+    const remaining={...p.planned}
+    delete remaining[slot]
+    syncPlanned(p,remaining)
+    if(target.single) return update('Item recorded',focusAfterClose)
+    target.dirty=true
+    save()
+    return syncQuick(`[data-quick-slot="${slot}"]`)
+  }
   if (data.undoItem != null) {
     if (!undoEdit(match,target)) return
   } else {
@@ -354,6 +384,7 @@ function assign(id) {
   if (type === 'browse') {
     match.trying = true
     if (match.trial.hero !== id) {
+      match.trial = recorded(db,match.trial)
       match.trial.ranks = {}
       match.trial.augment = ''
       match.trial.hero = id
@@ -384,6 +415,9 @@ function changeMode(mode) {
 function help() {
   open(`${dialogHead('How to use Pred Matchup')}<div class="info">
     <button class="secondary" data-do="coverage">Simulation coverage</button>
+    <h3>Build plans</h3>
+    <p>Select any hero and tap Plan build. Proposals use that hero’s team, opponents, lane and scaling. Fill gaps keeps recorded choices. Dashed borders mark proposed gear. It affects fights. Tap a proposed item to replace or record it. Review plan lets you clear suggestions or mark them all as recorded.</p>
+    <p>Simulate builds tests a limited set of level 18 combinations. The scores compare survival, health and fight results. Missing gear and heroes are projected. Check Simulation gaps for assumptions. Use the ? in the header to hide or show tips.</p>
     <h3>Draft</h3><p>Choose your role, then tap a suggestion to pick it. Use the + slots to add heroes in any order. Tap a portrait to change or remove it. Select an Eternal, one minor blessing from each group and one hero augment. Tap the count under any hero to finish their draft choices. Unknown choices can stay blank.</p>
     <p>In Ranked, choose Dawn or Dusk and enter two bans per team in any order. Tap your team pick number or drag between teammates to record a swap. On a keyboard, focus a hero slot and press left or right. Dawn picks first. Both players in a pair can pick in either order. Standard and Other allow mirror picks and have no bans.</p>
     <h3>In game</h3><p>Drag a portrait up or down to change lanes, or use the arrow keys. A ? means the app suggested that lane. Fights and the item picker use it immediately. Drop a portrait on its lane label to confirm it, or use Confirm lanes for both teams. Tap a player’s item row and then a purchase to return to the board. For several purchases, tap Items on either team or open a slot. Each purchase fills the next empty slot. Switch players by portrait. Undo reverses that player’s last change. To replace or remove an item, tap its slot first. Each tap saves immediately.</p>
@@ -402,8 +436,40 @@ function help() {
     <a target="_blank" rel="noopener" href="https://github.com/nerdalytics/pred-matchup/tree/main/data">View data and sources ↗</a></div>`)
 }
 
+function planForSelection(){
+  target=null
+  const seat=adviceSeat(match)
+  const previous=owner(match,seat)
+  showPlan(db,match,seat,dialog,open,dialogHead,(next,mode)=>{
+    const set=p=>{
+      if(seat==='trial') match.trial=p
+      else match.players[seat]=p}
+    set(next)
+    const focus='[data-do="plan"]'
+    refreshBuild(focus)
+    const label=mode==='clear'?'Suggestions cleared':mode==='record'?'Picks recorded':'Plan applied'
+    const applied=revision
+    offerUndo(label,()=>{
+      if(revision!==applied || owner(match,seat)!==next) return notify('Build has changed')
+      set(previous)
+      refreshBuild(focus)
+    })
+  })
+}
+
+function showPurchase(recent,slot){
+  if(match.view==='Draft'){
+    match.view='In game'
+    match.active=target.seat
+  }
+  if(match.view==='Heroes') return refreshBuild(`[data-slot="${slot}"]`, recent)
+  update(recent.label, `[data-slot="${slot}"]`,recent)
+  app.querySelector('.equipment')?.scrollIntoView({block:'nearest'})
+}
+
 function action(name) {
   switch (name) {
+    case 'plan': return planForSelection()
     case 'coverage':
       open(coverageDialog(db), true)
       return bindCoverage(dialog)
@@ -426,14 +492,15 @@ function action(name) {
       return window.scrollTo(0, 0)
     case 'moreItems':
       match.showAll = !match.showAll
-      return update('', '[data-do="moreItems"]')
+      return refreshBuild('[data-do="moreItems"]')
     case 'mine':
-      match.active = 0
+      if(match.view==='Draft') match.draftSeat=0
+      else match.active=0
       update('', '[data-seat="0"]')
-      return app.querySelector('.equipment').scrollIntoView({block: 'nearest'})
+      return app.querySelector('.equipment, [data-loadout]')?.scrollIntoView({block: 'nearest'})
     case 'reset': {
-      const {mode,role,shops}=match
-      match = {...newMatch(),mode,role,shops}
+      const {mode,role,shops,explain}=match
+      match = {...newMatch(),mode,role,shops,explain}
       update('Match reset')
       return window.scrollTo(0, 0)
     }
@@ -512,7 +579,7 @@ bindAim(app, (from,to)=>{
   boardMessage(`${verb} · ${nameAt(db,match,from)} → ${recipient}`)
 },boardMessage)
 
-function refreshBuild(focus) {
+function refreshBuild(focus,recent) {
   const section = node => {
     if (node.dataset.effect) return node.dataset.effect
     if (node.dataset.loadout != null) return 'loadout'
@@ -520,7 +587,7 @@ function refreshBuild(focus) {
     return node.querySelector('summary').textContent
   }
   const expanded = new Set([...app.querySelectorAll('details[open]')].map(section))
-  update('', null)
+  update('', null, recent)
   for (const node of app.querySelectorAll('details')) {
     if (!node.closest('[data-selected-result],[data-fight-summary]')) node.open = expanded.has(section(node))
   }
@@ -570,8 +637,8 @@ app.addEventListener('change', event => {
     return refreshBuild('[data-score-role]')
   }
   if (event.target.dataset.shop) {
-    rememberShop(match,'suggested',0,readShop(app))
-    return update('',`[data-shop="${event.target.dataset.shop}"]`)
+    rememberShop(match,'suggested',adviceSeat(match),readShop(app))
+    return refreshBuild(`[data-shop="${event.target.dataset.shop}"]`)
   }
   const field = event.target
   const {rank,scenario,condition,opponent,peak} = field.dataset
@@ -636,7 +703,11 @@ app.addEventListener('click', event => {
     const seat = single ? Number(data.record) : teamSeat(match, Number(data.teamShop))
     const changed = seat !== match.active
     match.active = seat
-    choose('item', seat, nextEmpty(match.players[seat].items), single)
+    const player=match.players[seat]
+    const empty=nextEmpty(player.items)
+    const tapped=single ? [...button.children].findIndex(node=>node.contains(event.target)) : -1
+    const slot=tapped>=0 && (empty<0 || player.planned?.[tapped]) ? tapped : empty
+    choose('item', seat, slot, single)
     focusAfterClose = single ? `[data-record="${seat}"]` : `[data-team-shop="${data.teamShop}"]`
     if (changed) {
       target.dirty = true
@@ -651,9 +722,9 @@ app.addEventListener('click', event => {
     return refreshBoard(toggle?`[data-fighter="${data.fighter}"]`:`[data-group-preset="${data.groupPreset}"]`)
   }
   if (data.clearShop) {
-    rememberShop(match,'suggested',0)
+    rememberShop(match,'suggested',adviceSeat(match))
     delete match.showAll
-    return update('','[data-shop="order"]')
+    return refreshBuild('[data-shop="order"]')
   }
   if (data.view) {
     if (match.view === data.view) return
@@ -713,8 +784,23 @@ app.addEventListener('click', event => {
     return choose('item', selectedSeat(match), Number(data.slot))
   }
   if (data.details) {
-    target = {type:'suggested', seat:0, id:data.details}
-    return open(details(db, match, data.details))
+    const seat=adviceSeat(match)
+    target = {type:'suggested', seat, id:data.details}
+    const p=owner(match,seat)
+    const slot=p.items.indexOf('')
+    if(!match.explain && match.view==='In game' && slot>=0 && !assembly(db,p,data.details)){
+      const prior=structuredClone(p)
+      const recent=equip(p,slot,data.details)
+      update('',null,recent)
+      const applied=revision
+      offerUndo(recent.label,()=>{
+        if(revision!==applied) return notify('Build has changed')
+        match.players[seat]=prior
+        update('Item change undone',null)
+      })
+      return
+    }
+    return open(details(db, match, data.details,seat))
   }
 })
 
@@ -755,22 +841,14 @@ dialog.addEventListener('click', event => {
     const plan = assembly(db,p,data.assemble,target.slot)
     if (!plan) return
     const recent = equip(p,plan.slot,data.assemble,plan.consumed)
-    if (target.type==='suggested') {
-      match.active=0
-      match.view='In game'
-    } else delete shopFor(match,'item',target.seat).query
-    update(recent.label, `[data-slot="${plan.slot}"]`,recent)
-    return app.querySelector('.equipment, .inventory')?.scrollIntoView({block:'nearest'})
+    if(target.type!=='suggested') delete shopFor(match,'item',target.seat).query
+    return showPurchase(recent,plan.slot)
   }
-  if (data.buy != null) {
+  if (data.buy != null && target?.type==='suggested') {
     const slot = Number(data.buy)
-    const me = match.players[0]
-    if (!Number.isInteger(slot) || slot<0 || slot>=me.items.length || conflicts(db,me,db.items.get(target.id),slot)) return
-    const recent = equip(me,slot,target.id)
-    match.active = 0
-    match.view = 'In game'
-    update(recent.label, `[data-slot="${data.buy}"]`, recent)
-    app.querySelector('.equipment').scrollIntoView({block:'nearest'})
+    const p=owner(match,target.seat)
+    if (!Number.isInteger(slot) || slot<0 || slot>=p.items.length || conflicts(db,p,db.items.get(target.id),slot)) return
+    showPurchase(equip(p,slot,target.id),slot)
   }
 })
 

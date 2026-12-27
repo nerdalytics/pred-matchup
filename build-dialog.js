@@ -1,0 +1,124 @@
+import { planningContext, fillBuild, recorded } from './build-context.js'
+import { previewPlan } from './build-view.js'
+import { draftKeys, itemKeys } from './planned.js'
+import { owner, player } from './match.js'
+import { esc } from './ui.js'
+import { prune } from './loadout.js'
+
+// One dialog owns one worker. Closing the sheet cancels the search and
+// invalidates all replies, including those from a previous hero.
+export function showPlan(db, m, seat, dialog, open, head, apply) {
+  const original = owner(m, seat)
+  const hero = db.heroes.get(original.hero)
+  if (!hero) return
+  let worker,
+    plan,
+    context,
+    body,
+    fresh = false,
+    replan = false
+  const stop = () => {
+    worker?.terminate()
+    worker = null
+  }
+  const controller = new AbortController()
+  const finish = () => {
+    stop()
+    controller.abort()
+  }
+  const paint = () => {
+    body.innerHTML = previewPlan(db, context, plan, original, fresh)
+  }
+  const failed = () => {
+    stop()
+    if (plan) paint()
+    const status = body.querySelector('[data-plan-progress]') ?? body
+    status.textContent = plan
+      ? 'Simulation unavailable. You can still use the first build.'
+      : 'Could not prepare this plan. Close and try again.'
+  }
+  function start() {
+    stop()
+    plan = null
+    context = planningContext(db, m, seat)
+    const p = context.match.players[context.seat]
+    if (fresh) {
+      const empty = player(p.hero)
+      for (const field of ['eternal', 'minors', 'augment', 'crest', 'items']) p[field] = empty[field]
+      prune(db, p)
+    }
+    const role = context.seat === 0 ? context.match.role : p.role
+    const heading = `${hero.name} · ${seat === 'trial' ? 'Test build' : seat >= 5 ? 'Enemy' : seat ? 'Ally' : 'You'}`
+    open(
+      `${head(heading)}<div class="plan-sheet"><p class="plan-loading" role="status">Planning ${esc(role || 'build')}…</p></div>`,
+      true,
+    )
+    body = dialog.querySelector('.plan-sheet')
+    try {
+      const current = new Worker(new URL('./build-worker.js', import.meta.url), { type: 'module' })
+      worker = current
+      current.onerror = () => {
+        if (current === worker) failed()
+      }
+      current.onmessage = ({ data }) => {
+        if (current !== worker || !dialog.open) return
+        if (data.failed) return failed()
+        if (data.plan) {
+          plan = data.plan
+          paint()
+          if (plan.search) stop()
+        } else {
+          const meter = body.querySelector('progress')
+          if (meter) meter.value = data.progress
+        }
+      }
+      current.postMessage({ db, ...context, keep: !fresh && !replan && original.planned ? original : null })
+    } catch {
+      failed()
+    }
+  }
+  dialog.addEventListener('close', finish, { once: true, signal: controller.signal })
+  dialog.addEventListener(
+    'click',
+    (event) => {
+      const button = event.target.closest('button')
+      if (!button || !plan) return
+      const { planAction, apply: mode } = button.dataset
+      if (planAction === 'replan') {
+        replan = true
+        return start()
+      }
+      if (planAction === 'fresh') {
+        fresh = !fresh
+        return start()
+      }
+      if (planAction === 'search' && worker) {
+        button.disabled = true
+        body.querySelector('[data-plan-progress]').innerHTML =
+          '<progress aria-label="Comparing builds" max="100" value="0"></progress><button data-plan-action="stop">Stop</button>'
+        worker.postMessage({ search: true })
+        return
+      }
+      if (planAction === 'stop') {
+        stop()
+        paint()
+        body.querySelector('[data-plan-action="search"]').remove()
+        body.querySelector('[data-plan-progress]').textContent = 'Stopped. Showing the first build.'
+        return
+      }
+      if (!mode || fresh) return
+      const scopes = { draft: draftKeys, items: itemKeys, all: undefined }
+      let next
+      if (mode === 'record') {
+        next = { ...original }
+        delete next.planned
+      } else if (mode === 'clear') next = recorded(db, original)
+      else if (Object.hasOwn(scopes, mode)) next = fillBuild(db, original, plan.player, scopes[mode])
+      if (!next) return
+      finish()
+      apply(next, mode)
+    },
+    { signal: controller.signal },
+  )
+  start()
+}

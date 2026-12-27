@@ -17,7 +17,7 @@ function effect(entry, type, hero = '') {
   </div>`
 }
 
-function optionGroup(label, key, options, active, hero) {
+function optionGroup(label, key, options, active, {hero, planned}) {
   return `<div class="draft-group" role="group" aria-label="${label}">
     <small>${label}</small>
     <div class="draft-options">
@@ -25,7 +25,7 @@ function optionGroup(label, key, options, active, hero) {
         .map((row) => {
           const picked = row.id === active?.id
           return `<button type="button" data-choice="${key}" value="${esc(row.id)}" ${selected(picked)}
-          aria-description="${esc(row.text)}" title="${esc(row.text)}">
+          ${picked && planned?.[key]?'data-planned':''} aria-description="${picked && planned?.[key]?'Proposed. ':''}${esc(row.text)}" title="${esc(row.text)}">
           ${esc(row.name)}${picked ? icon('check', 15) : ''}
         </button>`
         })
@@ -35,7 +35,7 @@ function optionGroup(label, key, options, active, hero) {
   </div>`
 }
 
-export function loadout(db, p, seat, expanded = false) {
+export function loadout(db, p, seat, expanded = false, inGame = false) {
   if (!p.hero || !db.augments?.[p.hero]) return ''
   const { deity, minors, augment } = choices(db, p)
   const eternal = db.eternals.get(p.eternal)
@@ -44,23 +44,23 @@ export function loadout(db, p, seat, expanded = false) {
   return `<details class="loadout" data-loadout="${seat}" ${expanded ? 'open' : ''}>
     <summary>
       ${eternal ? art(eternal, 'eternal') : icon('crystal', 22)}
-      <span><strong>${esc(db.heroes.get(p.hero).name)} · Draft choices</strong>
+      <span><strong>${inGame?'':`${esc(db.heroes.get(p.hero).name)} · `}Draft choices</strong>
         <span class="reason">${esc(summary || 'Choose an Eternal, two blessings and an augment')}</span>
       </span>
       <span class="progress ${n === 4 ? 'gain' : ''}">${n === 4 ? 'Ready' : `${n}/4`}</span>${icon('down', 16)}
     </summary>
     <div class="draft-fields">
       <div class="draft-eternal">
-        <button type="button" data-choice="eternal" aria-haspopup="dialog"
+        ${inGame?'':`<button type="button" data-choice="eternal" aria-haspopup="dialog" ${p.planned?.eternal?'data-planned':''}
           aria-label="${eternal ? `Change Eternal · ${esc(eternal.name)}` : 'Choose Eternal'}">
           ${eternal ? art(eternal, 'eternal') : icon('crystal', 24)}
           <span><small>Eternal</small>${esc(eternal?.name ?? 'Choose')}</span>
           ${icon('arrow', 17)}
-        </button>
+        </button>`}
         ${deity && eternal ? effect({ ...deity, name: eternal.name, id: eternal.id }, 'eternal', p.hero) : '<p class="draft-effect">Choose an Eternal to see its minor blessings.</p>'}
       </div>
-      ${deity ? optionGroup('Minor blessing 1', 'first', deity.minor[0], minors[0], p.hero) + optionGroup('Minor blessing 2', 'second', deity.minor[1], minors[1], p.hero) : ''}
-      ${optionGroup('Hero augment', 'augment', db.augments[p.hero], augment, p.hero)}
+      ${deity ? optionGroup('Minor blessing 1', 'first', deity.minor[0], minors[0], p) + optionGroup('Minor blessing 2', 'second', deity.minor[1], minors[1], p) : ''}
+      ${optionGroup('Hero augment', 'augment', db.augments[p.hero], augment, p)}
     </div>
     <p class="reason draft-hint">Tap a label to see what the fight uses. Tap a selected blessing or augment again to clear it.</p>
   </details>`

@@ -1,3 +1,6 @@
+import {adviceSeat,buildContext} from './build-context.js'
+import {planButton} from './build-view.js'
+import {owner} from './match.js'
 import {scoreboard} from './scoreboard.js'
 import {scoreboardMatch} from './lanes.js'
 import {crestResults,crestSearch} from './crests.js'
@@ -83,43 +86,48 @@ function equipment(db, m, recent) {
       <h2>${esc(hero ? `${hero.name} · ${who(n)}` : who(n))}</h2>
       ${control(hero ? 'Change hero' : 'Add hero', 'editHero')}
     </div>
-    <div class="role-control"><span>Scoreboard role</span>
+    <div class="build-level">${hero ? levelSelect(p) : ''}<div class="role-control"><span>${hero?'Role':'Scoreboard role'}</span>
       ${choiceButton('Scoreboard role','data-score-role',n===0?names(roles):{'':automatic,...names(roles)},selectedRole)}
-    </div>
+    </div></div>
     ${inventory(db, p)}
-    ${loadout(db,p,n)}
+    ${hero ? `<div class="build-tools">${planButton(db,p)}${control('Stats & abilities', 'profile')}</div>` : ''}
+    ${loadout(db,p,n,false,true)}
     ${killsPanel(db,p)}
-    ${hero ? `<div class="row equipment-stats">${levelSelect(p)}${control('Stats & abilities', 'profile')}</div>` : ''}
     ${recentChanges(recent)}
   </section>`
 }
 
 function itemPicks(db, m) {
-  const name = db.heroes.get(m.players[0].hero)?.name
-  const all = suggestItems(db,m)
-  const shop = shopFor(m,'suggested')
+  const seat = adviceSeat(m)
+  const subject = owner(m,seat)
+  const name = db.heroes.get(subject.hero)?.name
+  const context = buildContext(db,m,seat)
+  const all = suggestItems(db,context.match,context.seat)
+  const shop = shopFor(m,'suggested',seat)
   const picks = sortedPicks(db,all,shop)
-  const full = m.players[0].items.every(Boolean)
+  const full = subject.items.every(Boolean)
   const heading = full ? `Swaps for ${name || m.role}` : name ? `Items for ${name}` : `${m.role} items`
   const recommended = picks.filter(pick=>pick.swap)
   const shortlist = recommended.length ? recommended : picks
   const shown = m.showAll ? picks : shortlist.slice(0,6)
   const guidance = !all.some(p=>p.swap) ? 'Keep your build. No clear upgrade for this matchup. These are comparisons only.' :
-    recommended.length ? 'Your six slots are full. Each swap is a separate option. Tap one to compare what you gain and lose.' :
+    recommended.length ? 'Tap a swap to compare it with the current build.' :
     'No recommended swaps match these filters. Clear the filters to see suggested replacements.'
   return `<section class="suggest">
     <div class="row">${title('shop', heading)}
-    ${m.view === 'Draft' ? control(name ? 'Change hero' : 'Pick hero', 'heroes') : control('Your build', 'mine')}</div>
-    ${full && picks.length ? `<p class="note" data-full-build>${guidance}</p>` : ''}
-    ${shopFilters(db,'suggested',shop)}
+    ${seat && m.view!=='Heroes' ? control('Your build', 'mine') : ''}</div>
+    ${full && picks.length ? `<p class="note" data-full-build ${recommended.length?'':'data-keep'}>${guidance}</p>` : ''}
+    <details class="advice-filters" ${shop.bonus || shop.kind && shop.kind!=='all' || shop.order && shop.order!=='best' ? 'open':''}>
+      <summary>${icon('filters',14)} Sort & filter</summary>${shopFilters(db,'suggested',shop)}
+    </details>
     ${!picks.length ? '<p class="reason">No suggestions match. Clear the filters or choose an inventory slot to browse all items.</p>' : ''}
-    <div class="items">${shown.map(({entry, reason, kind, swap}) => `
+    <div class="items">${shown.map(({entry, reason, kind, swap, fit}) => `
       <button class="item-card" data-details="${entry.id}">
         ${art(entry)}
         <span class="item-text"><span class="item-meta"><small class="${kind}">${kind}</small><span class="cost">${icon('coin', 14)}${entry.cost}</span></span>
         <strong>${esc(entry.name)}</strong>
         ${full ? `<span class="swap-label ${swap?'':'compare-only'}">${swap ? `Replace #${swap.slot+1} · ${esc(swap.old.name)}` : 'Compare only'}</span>` : ''}
-        <span class="reason">${esc(reason)}</span></span>
+        <span class="reason">${esc(reason)}${fit && fit!==reason ? ` ${esc(fit)}`:''}</span></span>
       </button>`).join('')}
     </div>
     ${picks.length>Math.min(6,shortlist.length) ? control(m.showAll?'Show shortlist':`Show all ${picks.length}${full?' comparisons':' suggestions'}`,'moreItems') : ''}
@@ -127,7 +135,7 @@ function itemPicks(db, m) {
 }
 
 export function render(db, m, recent) {
-  if (m.view === 'Heroes') return profile(db, m, recent)
+  if (m.view === 'Heroes') return profile(db, m, recent, itemPicks(db,m))
   const draft = m.view === 'Draft'
   const board = scoreboardMatch(db,m)
   const ranked = draft && m.mode === 'Ranked'
@@ -138,7 +146,7 @@ export function render(db, m, recent) {
     (draft ? `<div class="teams ${ranked ? 'ranked' : ''}">${team(db, m, 0)}${ranked?'':'<span class="vs" aria-hidden="true">VS</span>'}${team(db, m, 1)}</div>` : scoreboard(db,board)) +
     (ranked ? '' : fightPanel(db,board)) +
     (draft ? draftCounters(db,m) : '') +
-    (draft ? loadout(db,m.players[m.draftSeat],m.draftSeat,true) : equipment(db, board, recent)) +
+    (draft ? planButton(db,m.players[m.draftSeat])+loadout(db,m.players[m.draftSeat],m.draftSeat,true) : equipment(db, board, recent)) +
     (ranked ? fightPanel(db,board) : '') +
     (draft && !ranked && !mine ? heroPicks(db, m) : '') +
     (!draft || mine || m.players.some(p => p.hero || p.crest || p.eternal || p.items.some(Boolean)) ? itemPicks(db, board) : '')
@@ -325,12 +333,14 @@ function compareSwap(db,p,id,option,first) {
   </details>`
 }
 
-export function details(db, m, id) {
-  const {entry, reason, kind, swaps, swap} = suggestItems(db, m).find(r => r.entry.id === id)
-  const p = against(db,m,0)
+export function details(db, m, id, seat=adviceSeat(m)) {
+  const context = buildContext(db,m,seat)
+  const {entry, reason, kind, swaps, swap} = suggestItems(db,context.match,context.seat).find(r => r.entry.id === id)
+  const p = against(db,m,seat)
+  const add=seat===0 ? 'Add to your build' : seat==='trial'?'Add to test build':`Add to ${esc(db.heroes.get(p.hero).name)}`
   const free = p.items.indexOf('')
   const plan = assembly(db,p,id)
-  const action = free >= 0 ? `${comparison(db,p,free,id)}<button class="primary" data-buy="${free}">${icon('plus')}${plan?'Add without using parts':'Add to your build'}</button>` :
+  const action = free >= 0 ? `${comparison(db,p,free,id)}<button class="primary" data-buy="${free}">${icon('plus')}${plan?'Add without using parts':add}</button>` :
     `<p class="swap-explainer">${swap ? `Compare this swap with keeping your build.${swaps.length>1 ? ' Other slots are listed below.' : ''}` :
         'Comparison only. There’s no clear reason to sell an item for this one.'} Prices exclude resale gold.</p>
     ${swaps.map((option,i)=>compareSwap(db,p,id,option,i===0)).join('')}`

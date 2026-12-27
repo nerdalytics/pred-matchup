@@ -78,7 +78,7 @@ export function previewPlan(db, context, plan, original, fresh = false) {
   const same = (key) => pickValue(original, key) === pickValue(p, key)
   const kept = original.planned && Object.keys(original.planned).every(same)
   const display = (key, entry) => `<div class="plan-choice">
-    ${entry?.image ? art(entry) : icon(key === 'augment' ? 'spark' : 'crystal', 20)}
+    ${entry?.image ? art(entry, key) : icon(key === 'augment' ? 'spark' : 'crystal', 20)}
     <div><small>${labels[key]}</small><b>${esc(entry?.name ?? 'Open')}</b>${prior(key)}
       ${entry && reason(key) ? `<span class="${openKeys.includes(key) ? 'tip' : 'fixed'}">${esc(reason(key))}</span>` : ''}</div></div>`
   const list = items

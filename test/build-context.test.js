@@ -16,6 +16,7 @@ import { buildKeys, draftKeys, itemKeys, pickValue, syncPlanned } from '../plann
 import { db } from '../qa/fight-fixture.js'
 import { scanPlan } from '../scan-match.js'
 import { decodeMatch, encodeMatch } from '../share.js'
+import { art } from '../ui.js'
 
 function proposal() {
   return {
@@ -186,6 +187,17 @@ test('a rescan records purchases, replaces conflicting suggestions, and preserve
   assert.equal(replaced.players[5].crest, 'liberator')
   swap.next.players[5] = player('grux')
   assert.deepEqual(mergeScan(db, next, swap.next).players[5], player('grux'))
+})
+
+test('plan previews use the Eternal banner crop for every emblem', () => {
+  const m = newMatch()
+  m.players[0] = player('legion')
+  const context = planningContext(db, m)
+  for (const eternal of db.eternals.values()) {
+    const plan = { player: { ...m.players[0], eternal: eternal.id }, reasons: {} }
+    const preview = previewPlan(db, context, plan, m.players[0])
+    assert.ok(preview.includes(art(eternal, 'eternal')), eternal.name)
+  }
 })
 
 test('preview distinguishes recorded gear, cost of open slots, simulation scores and read-only comparisons', () => {

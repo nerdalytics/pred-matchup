@@ -64,13 +64,15 @@ export function applyControl(a, b, spell, t) {
 
 function clearControl(a, t) {
   a.ccUntil = a.restrainUntil > t ? a.restrainUntil : 0
-  a.silenceUntil = a.rootUntil = a.haltedUntil = 0
+  a.silenceUntil = a.rootUntil = a.haltedUntil = a.slowUntil = 0
+  a.lanceSlow = null
   if (a.debuff.ground) a.debuff.ground = false
 }
 
 export function cleanse(a, t) {
   clearControl(a, t)
   a.debuff = {}
+  a.buckshotUntil = a.shredUntil = a.chilledUntil = a.tearUntil = 0
   a.blight = a.breach = a.rustUntil = a.corrodeUntil = a.magnifyUntil = a.lens = a.dynamoUntil = 0
 }
 

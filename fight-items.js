@@ -2,11 +2,11 @@
 // travels through the normal mitigation and healing path without retriggering.
 export const triggeredItems = ['mutilator', 'infernum']
 
-export function triggerItems(a, b, t, source, hit, burn) {
+export function triggerItems(a, b, t, source, hit, burn, onHit = 1) {
   if (!b.hp || b.buff.stasis) return
   if (a.p.items.includes('mutilator')) {
     const raw = b.max * 0.01 * (source === 'basic' ? 1 : 3.5)
-    hit(a, b, raw * a.itemFactor, 'physical', t)
+    hit(a, b, raw * a.itemFactor * onHit, 'physical', t)
   }
   if (!b.hp || !a.p.items.includes('infernum') || b.cinderUntil > t) return
 
@@ -21,7 +21,7 @@ export function triggerItems(a, b, t, source, hit, burn) {
   }
   b.kindling.clear()
   b.cinderUntil = t + 2
-  const power = a.stats.physicalPower * (1 + (a.buff.power ?? 0))
+  const power = a.stats.physicalPower * (1 + (a.buff.power ?? 0) + (a.linkPower ?? 0))
   const bonusPower = Math.max(0, power - a.base.physicalPower)
   const bonusArmor = Math.max(0, b.stats.physicalArmor - b.base.physicalArmor)
   const raw = b.max * ((4 + 0.015 * bonusPower) / 100) * (1 + 0.008 * bonusArmor)

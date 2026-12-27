@@ -188,8 +188,9 @@ export function fighterReport(db, m, fighters) {
   const delayed = fighters.filter((f) => m.fight.group?.plans[f.seat]?.at)
   return `${missing ? `<p>${missing} sampled in this fight.</p>` : ''}
     ${delayed.length ? `<p>Joined before the fight ended · ${delayed.map((f) => `${esc(nameAt(db, m, f.seat))} ${pct(f.joined)}%`).join(' · ')}</p>` : ''}
-    <details class="rules fighter-results"><summary>Survival & crowd control</summary>
-    <p>Averages across all trials. Arrows show the most frequent attack target and every teammate healed or shielded. Held time counts full disables. Longest chain measures uninterrupted time held. Roots and silences count only outside full disables. Survival counts fighters present and alive at the end.</p>
+    <details class="rules fighter-results"><summary>Ability combos, survival & crowd control</summary>
+    ${fighters.some((f) => m.players[f.seat].hero && f.interactions) ? '<p>Ability percentages show how often each effect happened at least once in the selected fight.</p>' : ''}
+    <p>Arrows point to the most frequent target. Held time includes full disables. Roots and silences count separately when they don’t overlap a full disable. Averages include every trial.</p>
     ${fighters
       .map(
         (f) => `<div class="fighter-result">
@@ -198,6 +199,14 @@ export function fighterReport(db, m, fighters) {
       <span>Held ${f.disabled.toFixed(1)}s · Longest chain ${f.longest.toFixed(1)}s</span>
       ${f.interrupted ? `<span>Root / silence ${f.interrupted.toFixed(1)}s</span>` : ''}
       <span>${Math.round(f.damage)} damage · ${Math.round(f.healing)} HP regained</span>
+      ${
+        m.players[f.seat].hero
+          ? Object.entries(f.interactions ?? {})
+              .sort((a, b) => a[0].localeCompare(b[0]))
+              .map(([event, rate]) => `<span>${esc(event)} · ${pct(rate)}%</span>`)
+              .join('')
+          : ''
+      }
       ${aidReport(db, m, f)}
     </div>`,
       )

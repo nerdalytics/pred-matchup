@@ -409,7 +409,8 @@ dialog.wide[open] {
    keep them above the list and reserve space for at least one result. */
 dialog.wide[open]:has(> .picker-controls) {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(17rem, 57dvh)), 1fr));
+  --slots: calc(6 * var(--tap) + .3rem);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(var(--slots), 57dvh)), 1fr));
   grid-template-rows: auto;
   grid-auto-rows: minmax(8rem, 1fr);
 }
@@ -424,6 +425,13 @@ dialog.wide[open]:has(> .picker-controls) {
   justify-content: space-between;
 }
 .dialog-head h2 { font-size: 1.35rem }
+.picker-controls .dialog-head {
+  flex-wrap: nowrap;
+  padding: clamp(.3rem, 1.8svmin, .65rem);
+  gap: .45rem;
+}
+.picker-controls .dialog-head h2 { overflow-wrap: anywhere; text-wrap: balance }
+.picker-controls .dialog-head .link { flex: none; margin: 0 }
 .current, .list button { display: flex; align-items: center; text-align: left; gap: .8rem; font-size: .95rem }
 .current { padding: .8rem 1rem; background: #ffce7210 }
 .current .art, .list .art { width: 3rem; aspect-ratio: 1; border-radius: .5rem }
@@ -445,7 +453,11 @@ dialog.wide[open]:has(> .picker-controls) {
 .search input { flex: 1; color: white; height: 44px; outline: none }
 .search:focus-within { border-color: var(--gold) }
 .chips { display: flex; gap: .25rem; overflow-x: auto; padding-block: .35rem; scrollbar-width: thin }
-.chips button { padding: .25rem clamp(.35rem, 1.45vw, .75rem); color: var(--muted); font-size: clamp(.75rem, 3.1vw, .85rem); flex: none }
+.filters .chips:not(.tiers) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.65rem), 1fr));
+}
+.chips button { padding: .25rem clamp(.35rem, 1.45svmin, .75rem); color: var(--muted); font-size: clamp(.75rem, 3.1svmin, .85rem); flex: none }
 .chips button[aria-pressed=true] { background: #ffc96a14; color: var(--gold) }
 #options {
   overflow-y: auto;

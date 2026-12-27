@@ -72,7 +72,7 @@
 .plan-choice > svg {color:var(--gold)}
 .next-crest {font-size:.85rem; color:var(--gold)}
 .plan-scores {border-left:3px solid #8cdfc1; padding:.6rem; margin-top:.55rem; background:#091321; font-size:.83rem}
-.plan-wins b,.plan-combos article span {color:#8cdfc1}
+.plan-wins b,.plan-caption > span {color:#8cdfc1}
 .plan-sheet :is(.plan-scores,.plan-synergies) summary {
   display:flex; align-items:center; gap:.52rem; min-height:var(--tap); cursor:pointer;
   color:var(--gold); list-style:none; font-weight:600;
@@ -84,14 +84,38 @@
 }
 .plan-sheet :is(.plan-scores,.plan-synergies) details[open] summary::before {transform:rotate(135deg)}
 .plan-scores p {color:#becddd; line-height:1.35; font-size:.79rem; margin:.25rem 0}
-.plan-combos article {padding-block:.45rem; border-top:1px solid var(--line)}
-.plan-combos article span {display:block; font-size:.78rem}
+.plan-scores > small {display:block; margin-top:.3rem}
+.plan-scores .plan-method {border-top:1px solid var(--line)}
+.plan-scores .plan-compare {border-top:1px solid var(--line); margin-top:.25rem}
+.plan-compare .plan-option {
+  display:grid; grid-template-columns:100%; gap:.3rem; padding:.5rem; border:1px solid var(--line); border-radius:.6rem;
+  width:100%; min-width:0; color:inherit; font-size:.8rem; font-weight:500;
+  background:#101e31; text-align:left; margin:.45rem 0;
+}
+.plan-compare .plan-option[aria-pressed=true] {border-color:var(--gold); background:#ffd0800d}
+.plan-caption,.plan-showing {display:flex; align-items:center; justify-content:space-between; gap:.35rem; flex-wrap:wrap}
+.plan-icons {display:grid; grid-template-columns:repeat(6,1fr); gap:.25rem; max-width:17rem}
+.plan-icons .art {width:100%; aspect-ratio:1; border-radius:.25rem}
+.plan-diff,.plan-pairs {font-size:.76rem; line-height:1.32; color:#ccd7e5}
+.plan-pairs {color:var(--blue)}
+.plan-showing {margin-top:.55rem; font-size:.86rem; color:#8cdfc1}
+.plan-showing:has(button) {color:var(--gold)}
+.plan-showing button {margin:0; font-size:.82rem}
+.plan-showing .preview-outcome {font-size:.78rem; width:100%; color:#ccd7e5}
+.core-badge {
+  display:inline-block; padding:.13rem .35rem; background:#282746; color:#d5caff;
+  font-size:.71rem; border-radius:.3rem; font-weight:650; white-space:nowrap;
+}
+.plan-observed a {color:var(--gold); font-weight:650}
+.plan-showing:focus {outline:none}
+[data-plan-progress]:empty {display:none}
 .plan-stats div,.plan-scores div,[data-plan-progress]:has(progress) {
   display:flex; align-items:center; gap:.45rem; justify-content:space-between; padding-block:.16rem; flex-wrap:wrap;
 }
 .plan-stats div {font-size:.82rem}
 .plan-scores small {font-size:.65rem; color:var(--blue)}
-[data-plan-progress] {color:var(--gold); font-size:.86rem}
+[data-plan-progress] {color:var(--gold); font-size:.86rem; margin-top:.6rem}
+[data-plan-progress] p.tip {margin-top:.18rem}
 [data-plan-progress] progress {accent-color:var(--gold); flex:1; height:.5rem}
 .plan-actions {
   flex:none; padding:.55rem var(--space); background:#0c1622; border-top:1px solid var(--line);
@@ -100,6 +124,7 @@
 .plan-sheet .plan-actions button {font-size:.83rem; padding:.4rem .24rem; width:auto; line-height:1.2}
 .plan-manage button {margin:0; color:var(--gold); font-size:.8rem}
 .plan-manage {justify-content:space-between}
+.plan-scope {font-size:.8rem; color:#becddd}
 /* Preserve losses, estimates, input labels, Undo and simulation limitations. */
 body.compact :is(span.tip,p.tip,.swap-tip,.draft-effect,.draft-hint,.hero-card .reason,.item-card .reason,
   .suggest .note:not([data-keep]),.aim-guide p,.plans > p,.loadout summary .reason,

@@ -15,6 +15,11 @@ import {
 } from './item-helpers.js'
 import { gap } from './position.js'
 
+export const solarCooldown = 1.5
+export const solarDamage = (a, chance) =>
+  (45 + 0.35 * bonusPower(a)) * (1 + chance * (has(a, 'imperator') ? 0.8 : 0.5))
+export const ashRefund = (chance) => 0.08 + 0.04 * chance
+
 export function triggerItems(
   a,
   b,
@@ -162,7 +167,7 @@ function basicEffects(a, b, t, onHit, crit, strike, area, effects) {
     a.momentum = Math.min(100, (a.momentum ?? 0) + 12 * onHit)
   }
   if (has(a, 'ashbringer') && !effects.repeatOnHit) {
-    refund(a, t, 0.08 * onHit * (crit ? 1.5 : 1))
+    refund(a, t, ashRefund(Number(crit)) * onHit)
     tracked(a, 'Ashbringer refunded cooldowns')
   }
   if (has(a, 'kingsbane')) {
@@ -208,14 +213,13 @@ function basicEffects(a, b, t, onHit, crit, strike, area, effects) {
     a.interstellar.set(b, { until: t + 3.5, count: Math.min(8, count + onHit) })
   }
   if (a.bladeUntil > t) {
-    a.bladeReady = t + 1.5
+    a.bladeReady = t + solarCooldown
     a.bladeUntil = 0
     if (has(a, 'augmentation')) strike(0.9 * a.base.physicalPower)
     if (has(a, 'crescelia')) strike(50 + 0.2 * ap, 'magical')
     if (has(a, 'spell-slasher')) strike(45)
     if (has(a, 'oathkeeper')) strike(65 + 0.35 * ap, 'magical')
-    if (has(a, 'solaris'))
-      heal(0.5 * strike((45 + 0.35 * bonusPower(a)) * (crit ? (has(a, 'imperator') ? 1.8 : 1.5) : 1)))
+    if (has(a, 'solaris')) heal(0.5 * strike(solarDamage(a, Number(crit))))
     if (has(a, 'elafrost')) {
       for (const c of area(b, 350)) {
         strike(50 + 0.02 * bonusHealth(a), 'magical', c)

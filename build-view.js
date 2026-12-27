@@ -27,8 +27,9 @@ const labels = {
   crest: 'Crest',
 }
 
-function synergyPanel(reasons) {
-  if (!reasons?.length) return ''
+function synergyPanel(row) {
+  const reasons = [...new Set([...(row.synergies ?? []), ...(row.pairs ?? []).map((pair) => pair.reason)])]
+  if (!reasons.length) return ''
   const [lead, ...others] = reasons
   return `<div class="plan-synergies">
     <small>Item synergy</small>
@@ -37,52 +38,105 @@ function synergyPanel(reasons) {
   </div>`
 }
 
-function pairTests(db, rows) {
-  if (!rows?.length) return ''
-  return `<details class="plan-combos">
-    <summary>Item combos tested · ${rows.length}</summary>
-    <p>Each pair shows the best record of a full build containing it in the same initial 5v5 trials. Wins include leads at the time limit. Finalists ran again in fresh trials.</p>
-    ${rows
-      .map(({ items, reason, wins, draws, trials, selected }) => {
-        const pair = items.map((id) => esc(db.items.get(id).name)).join(' + ')
-        return `<article>
-        <b>${pair}</b>
-        <span>${wins}/${trials} wins${draws ? ` · ${draws} drawn` : ''}${selected ? ' · In plan' : ''}</span>
-        <p>${esc(reason)}</p>
-      </article>`
+const score = (n) => Number(n.toFixed(1))
+const coreBadge = '<span class="core-badge">Pred.gg core</span>'
+
+function coreLabel({ popular, highest }) {
+  if (popular && highest) return 'Most played · Highest win rate'
+  return popular ? 'Most played' : 'Highest win rate'
+}
+
+function observedCore(db, community) {
+  if (!community) return ''
+  const { items, patch, winRate, matches, url } = community
+  const names = items.map((id) => db.items.get(id).name).join(' + ')
+  return `<p class="tip plan-observed"><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Pred.gg</a> · ${esc(patch)} · default hero builds.
+    ${coreLabel(community)} among the cores shown.${community.highest ? ' Win rate ranking requires 50 matches.' : ''}
+    ${esc(names)} had a ${esc(winRate)}% win rate in ${matches.toLocaleString('en')} recorded matches. The planner fills the other slots.</p>`
+}
+
+const rowName = (row, index, start) => {
+  if (row.recommended) return row.reference ? 'Recommended · Current gear' : 'Recommended'
+  if (row.reference) return 'Current gear'
+  if (row.initial) return start
+  return `Build ${index + 1}`
+}
+
+function changesFrom(base, p) {
+  const items = base.items.toSorted().join() !== p.items.toSorted().join()
+  const changed = []
+  if (items) {
+    const slots = itemKeys.filter((k) => base.items[k] !== p.items[k]).map((k) => `#${Number(k) + 1}`)
+    changed.push(slots.length === itemKeys.length ? 'Change all six slots' : `Swap ${slots.join(', ')}`)
+  }
+  if (base.crest !== p.crest) changed.push('Change crest')
+  if (draftKeys.some((k) => pickValue(base, k) !== pickValue(p, k))) changed.push('Change draft')
+  return changed.join(' · ') || 'Same items and draft'
+}
+
+function comparisonList(db, result, start, showing) {
+  const { comparisons, trials } = result
+  if (comparisons.length < 2) return ''
+  const base = comparisons.find((r) => r.initial).player
+  return `<details class="plan-compare">
+    <summary>Compare builds · ${comparisons.length} ${comparisons.some((row) => row.community) ? coreBadge : ''}</summary>
+    <p>Tap a build to preview its items and draft choices. All faced the same ${trials} fresh 5v5 trials.</p>
+    ${comparisons
+      .map((row, i) => {
+        const items = row.player.items.map((id) => db.items.get(id))
+        const names = items.map((item) => item.name).join(', ')
+        const pairs = row.pairs.map((pair) => pair.items.map((id) => db.items.get(id).name).join(' + '))
+        const label = rowName(row, i, start)
+        const active = showing === row
+        return `<button type="button" class="plan-option" data-preview="${i}" aria-pressed="${active}" aria-description="${esc(names)}">
+        <span class="plan-caption"><b>${active ? '✓ ' : ''}${label}</b><span>${row.wins}/${trials} wins${row.draws ? ` · ${row.draws} drawn` : ''}</span></span>
+        <span class="plan-icons">${items.map((item) => art(item)).join('')}</span>
+        <span class="plan-diff">${row.community ? `${coreBadge} ${coreLabel(row.community)} · ` : ''}${row.initial ? (row.recommended ? start : 'Starting build') : esc(changesFrom(base, row.player))}${!row.eligible ? ' · Below profile target' : ''}</span>
+        ${pairs.length ? `<span class="plan-pairs">${esc(pairs.join(' · '))}</span>` : ''}
+      </button>`
       })
       .join('')}
   </details>`
 }
 
-function scorePanel(db, match, seat, plan) {
-  const result = plan.search
-  if (!result) return ''
-  const { tested, itemSets, trials, before, after, focusSeats, filled, changed, original } = result
-  const sameItems =
-    changed && original && original.items.toSorted().join() === plan.player.items.toSorted().join()
-  const score = (n) => Number(n.toFixed(1))
+function scorePanel(db, match, seat, plan, start, showing, goal) {
+  const { search: result } = plan
+  const { tested, itemSets, trials, before, after, focusSeats, filled, changed, comparisons } = result
+  const initial = comparisons.find((row) => row.initial)
+  const excluded = comparisons.find((row) => !row.eligible && row.wins > after.wins)
+  const status = changed
+    ? changesFrom(initial.player, plan.player)
+    : excluded
+      ? 'No better build met the profile target'
+      : 'No better build found'
   const line = (key, label) =>
     `<div><span>${label}</span><b>${score(before[key])} → ${score(after[key])}</b></div>`
   const group = focusSeats.map((i) => esc(db.heroes.get(match.players[i].hero)?.name ?? 'Sample')).join(' · ')
   const focus = match.fight.group?.seats.includes(seat) ? 'Selected fight' : 'Duel'
-  return `<section class="plan-scores" role="status">
-    <strong>${changed ? 'Revised build' : 'Kept first build'} · ${itemSets} item ${itemSets === 1 ? 'set' : 'sets'} tested</strong>
-    ${sameItems ? `<p>Same items. ${original.crest === plan.player.crest ? 'Only draft choices changed.' : 'The crest changed.'}</p>` : ''}
-    <div class="plan-wins"><span>5v5 wins</span><b>${before.wins}/${trials} → ${after.wins}/${trials}</b></div>
+  return `<section class="plan-scores">
+    <strong role="status">${status}</strong>
+    <small>5v5 wins · ${start} → Recommended</small>
+    <div class="plan-wins"><span>Level 18</span><b>${before.wins}/${trials} → ${after.wins}/${trials}</b></div>
     ${before.draws || after.draws ? line('draws', '5v5 draws') : ''}
-    ${changed && before.wins === after.wins ? `<p>Wins tied. ${after.draws > before.draws ? 'Fewer losses decided the result.' : 'The revised build scored higher.'}</p>` : ''}
-    <small>Level 18 · ${tested} builds simulated</small>
-    <p class="tip">Wins include leads at the time limit. A fight win doesn’t guarantee a match win.</p>
-    <details>
-      <summary>5v5 score &amp; ${focus.toLowerCase()}</summary>
+    ${changed && before.wins === after.wins ? `<p>Wins tied. ${after.draws > before.draws ? 'Fewer losses decided the result.' : 'The recommended build scored higher.'}</p>` : ''}
+    ${excluded ? `<p>A build with ${excluded.wins}/${trials} wins fell below the ${goalLabels[goal] ?? 'profile'} target.</p>` : ''}
+    ${comparisonList(db, result, start, showing)}
+    <details class="plan-method">
+      <summary>Fight details</summary>
       ${line('team', '5v5 score')}${line('focus', focus)}
+      <p>${itemSets} item ${itemSets === 1 ? 'set' : 'sets'} tested across ${tested} builds. The same items can have different draft choices or crests.</p>
       <p>${group}. We rank builds by 5v5 wins, then draws and fight scores. Scores combine results, survivors and health on a scale of 0–100.</p>
-      ${result.goalFloor ? `<p>Finalists must keep at least ${Math.round(result.goalFloor * 100)}% of the starting build’s estimated profile value.</p>` : ''}
-      <p>The finalists faced ${trials} fresh trials per fight. We projected gear or choices for ${filled} other players and sampled ${result.sampled} missing heroes.</p>
+      ${result.goalFloor ? `<p>To earn a recommendation, a build must keep at least ${Math.round(result.goalFloor * 100)}% of the starting build’s estimated profile value.</p>` : ''}
+      <p>We projected gear or choices for ${filled} other players and sampled ${result.sampled} missing heroes. Leads at the time limit count as wins. These fights can’t predict the whole match.</p>
     </details>
-    ${pairTests(db, result.pairTests)}
-  </section>`
+  </section>
+  <div class="plan-showing" tabindex="-1">${
+    showing.recommended
+      ? `<strong>Recommended build${showing.reference ? ' · Current gear' : ''}</strong>${showing.community ? coreBadge : ''}`
+      : `<strong>Preview · ${rowName(showing, comparisons.indexOf(showing), start)}</strong><button class="link" data-plan-action="best">Back to best</button>
+    <span class="preview-outcome">${showing.community ? `${coreBadge} ` : ''}${showing.wins}/${trials} wins · 5v5 score ${score(showing.team)} · ${focus} ${score(showing.focus)}${showing.eligible ? '' : ' · Below profile target'}</span>`
+  }
+  </div>${observedCore(db, showing.community)}`
 }
 
 function deltas(db, original, p) {
@@ -112,13 +166,14 @@ function choiceNames(db, p) {
   }
 }
 
-export function previewPlan(db, context, plan, original, fresh = false, goal = plan.goal) {
+export function previewPlan(db, context, plan, original, fresh = false, goal = plan.goal, preview) {
   const { match, seat } = context
   const saved = match.players[seat]
-  const p = plan.player
+  const showing = preview ?? plan.search?.comparisons.find((row) => row.recommended) ?? plan
+  const p = showing.player
   const openKeys = buildKeys.filter((k) => !pickValue(saved, k) && pickValue(p, k))
   const names = choiceNames(db, p)
-  const initial = plan.search?.original
+  const initial = plan.search?.comparisons.find((row) => row.initial).player
   const previous = initial && choiceNames(db, initial)
   const prior = (key) => {
     if (!initial || pickValue(initial, key) === pickValue(p, key)) return ''
@@ -127,7 +182,7 @@ export function previewPlan(db, context, plan, original, fresh = false, goal = p
   }
   const items = p.items.map((id) => db.items.get(id))
   const cost = items.reduce((sum, item, i) => sum + (saved.items[i] ? 0 : (item?.cost ?? 0)), 0)
-  const reason = (key) => (openKeys.includes(key) ? (plan.reasons[key] ?? 'In current plan') : 'Recorded')
+  const reason = (key) => (openKeys.includes(key) ? (showing.reasons[key] ?? 'In current plan') : 'Recorded')
   const same = (key) => pickValue(original, key) === pickValue(p, key)
   const kept = original.planned && Object.keys(original.planned).every(same)
   const display = (key, entry) => `<div class="plan-choice">
@@ -144,7 +199,18 @@ export function previewPlan(db, context, plan, original, fresh = false, goal = p
     )
     .join('')
   const status = plan.futureCrest
+  const base = initial ?? plan.player
+  const reviewed =
+    !fresh &&
+    original.planned &&
+    Object.keys(original.planned).every((k) => pickValue(original, k) === pickValue(base, k))
+  const start = reviewed ? 'Current plan' : 'Quick plan'
   const canTest = openKeys.length > 0 && !plan.search
+  const locked = !fresh && saved.items.every(Boolean)
+  const compareButton =
+    fresh || buildKeys.some((k) => pickValue(saved, k))
+      ? `<button data-plan-action="fresh">${fresh ? 'Back to current build' : 'Compare from scratch'}</button>`
+      : ''
   const options = []
   const button = (key, title, css = 'secondary') =>
     `<button class="${css}" data-apply="${key}">${title}</button>`
@@ -159,25 +225,30 @@ export function previewPlan(db, context, plan, original, fresh = false, goal = p
   return `<div class="plan-content">
     <div class="plan-top">
       <small>Build profile</small>
-      <span class="plan-cost"><small>${fresh ? 'Preview only' : openKeys.length ? 'Open slots' : 'Build complete'}</small>
+      <span class="plan-cost"><small>${fresh ? 'Full build' : openKeys.length ? 'Open slots' : 'Build complete'}</small>
         <b class="cost">${icon('coin', 15)}${cost.toLocaleString('en')} gold</b></span>
     </div>
     <div class="plan-config">
       ${choiceButton('Build profile', 'data-plan-profile', { fit: 'Hero fit', ...goalLabels }, goal)}
-      ${canTest ? `<button class="simulate-plan" data-plan-action="search">${icon('In game', 16)}Simulate builds</button>` : ''}
+      ${canTest ? `<button class="simulate-plan" data-plan-action="search">${icon('In game', 16)}Find best build</button>` : ''}
     </div>
-    ${scorePanel(db, match, seat, plan)}
-    <div role="status" data-plan-progress></div>
-    <p class="tip">${fresh ? 'Preview only. Your build stays unchanged.' : openKeys.length ? 'Recorded picks stay in place. Prices exclude recipe credit.' : 'All picks are recorded. Compare a fresh build or choose a swap in the item list.'}
-      ${canTest ? 'Your profile guides the starting build and the combos tested in level 18 fights.' : ''}</p>
-    ${synergyPanel(plan.synergies)}
+    ${locked || fresh ? `<div class="plan-manage plan-scope"><span>${locked ? 'Six items fixed' : 'Preview only'}</span>${compareButton}</div>` : ''}
+    ${plan.search ? scorePanel(db, match, seat, plan, start, showing, goal) : ''}
+    <div role="status" data-plan-progress>${
+      canTest
+        ? `<b>${start}</b> · No simulation yet
+      <p class="tip">Find best build tests ${locked ? 'only open draft and crest choices' : 'combinations'} against the same opponents. If none improve this plan, you keep it.</p>`
+        : ''
+    }</div>
+    ${!fresh && !openKeys.length ? '<p class="tip">All picks are recorded. Compare a fresh build or choose a swap in the item list.</p>' : ''}
+    ${synergyPanel(showing)}
     <div class="plan-items">${list}</div>
     ${display('crest', names.crest)}
     ${status ? `<p class="next-crest">Evolve toward <b>${esc(db.items.get(status.id)?.name)}</b><span class="tip">${esc(status.reason)}</span></p>` : ''}
     <div class="plan-choices">${draftKeys.map((k) => display(k, names[k])).join('')}</div>
     ${deltas(db, original, p)}
     <div class="plan-manage">
-      ${fresh || buildKeys.some((k) => pickValue(saved, k)) ? `<button data-plan-action="fresh">${fresh ? 'Back to current build' : 'Compare from scratch'}</button>` : ''}
+      ${!fresh && !locked ? compareButton : ''}
       ${!fresh && original.planned ? `<button data-plan-action="replan">Replan suggestions</button>${kept ? button('record', 'Record current picks', 'link') : ''}${button('clear', 'Clear suggestions', 'link')}` : ''}
     </div>
   </div>${options.length ? `<div class="plan-actions">${options.join('')}</div>` : ''}`

@@ -16,6 +16,8 @@ The StatZ 1.19 pages below supply hero names, skill slots and icons. The [contro
 | Passive | Stoicism | — | — | — |
 | Blink | Blink | Triangle | Y | 4 |
 
+On the default PlayStation layout, Square activates the crest, Circle is the modifier and Cross jumps. The controls sheet draws the four face buttons as SVGs with accessible names.
+
 Press both buttons together for the controller ultimate. Passives have no dedicated button. Phase replaces Blink with Essence Catalyst. Warp Stream upgrades Blink to Tele-Blink. Both use the Blink input.
 
 These are default bindings. The app cannot read custom bindings or cast settings from the game. See Omeda’s [controller diagram](https://d3tyjtqxpxwenc.cloudfront.net/kVgp1B/controller_layout_b95d795281.png), [Greystone ability slots](https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-8) and the [community ability reference](https://predecessor.wiki.gg/wiki/Abilities).

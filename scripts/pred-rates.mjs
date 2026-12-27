@@ -1,8 +1,8 @@
 import { parse } from 'parse5'
 
-const attr = (node, key) => node.attrs.find(({ name }) => name === key)?.value
+export const attr = (node, key) => node.attrs.find(({ name }) => name === key)?.value
 
-function find(root, tag) {
+export function find(root, tag) {
   const found = []
   const stack = [root]
   while (stack.length) {
@@ -16,7 +16,7 @@ function find(root, tag) {
   return found
 }
 
-const text = (node) =>
+export const text = (node) =>
   find(node, '#text')
     .map(({ value }) => value)
     .join('')

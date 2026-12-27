@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { planBuild } from '../build-plan.js'
-import { searchBuild } from '../build-search.js'
+import { buildChallenges, searchBuild } from '../build-search.js'
 import { isCandidate } from '../advice.js'
 import { db } from '../qa/fight-fixture.js'
 import { laneMatch } from '../qa/lane-match.js'
@@ -86,4 +86,29 @@ test('unknown heroes are sampled without changing a custom group that excludes t
   assert.equal(result.search.filled, 1)
   assert.ok(result.search.tested > 1)
   assert.deepEqual(searchBuild(db, m, 6, plan), result)
+})
+
+test('multi-item challengers keep locked slots and explore distinct purchases across the class list', () => {
+  const m = laneMatch()
+  m.players[2] = { ...player('wraith'), role: 'Midlane', level: 12 }
+  m.players[2].items[1] = 'combustion'
+  m.players[2].items[4] = 'caustica'
+  const original = structuredClone(m)
+  const quick = planBuild(db, m, 2)
+  const variants = buildChallenges(db, m, 2, quick)
+  assert.deepEqual(m, original)
+  assert.equal(variants.length, 3)
+  assert.ok(
+    variants.some(({ player: p }) => p.items.filter((id) => !quick.player.items.includes(id)).length >= 2),
+  )
+  for (const { player: p } of variants) {
+    assert.equal(p.level, 12)
+    assert.equal(p.items[1], 'combustion')
+    assert.equal(p.items[4], 'caustica')
+    for (const [slot, id] of p.items.entries()) {
+      assert.ok(isCandidate(db, { ...p, items: p.items.with(slot, '') }, db.items.get(id)), id)
+    }
+  }
+  m.players[2] = quick.player
+  assert.deepEqual(buildChallenges(db, m, 2, quick), [])
 })

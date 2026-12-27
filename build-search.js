@@ -1,6 +1,9 @@
+import { effectiveArmor } from './targets.js'
+import { calculate } from './scaling.js'
+import { buildStats } from './stats.js'
 import { suggestItems } from './advice.js'
 import { buildAlternatives, planBuild } from './build-plan.js'
-import { duelSeats, profileFor, sampleTeams } from './fight-profile.js'
+import { duelSeats, fightRanks, profileFor, sampleTeams } from './fight-profile.js'
 import { sequence, skirmish } from './fight.js'
 import { scoreboardMatch } from './lanes.js'
 
@@ -37,10 +40,10 @@ function opponents(db, match, seat, control) {
       i,
       match.fight.minute,
     )
-  const fixed = visible.players.map((p, i) =>
-    i !== seat && p.hero ? profile(planBuild(db, visible, i).player, i) : undefined,
-  )
-  return (seed, count) => {
+  const players = visible.players.map((p, i) => (i !== seat && p.hero ? planBuild(db, visible, i).player : p))
+  const fixed = players.map((p, i) => (i !== seat && p.hero ? profile(p, i) : undefined))
+  const projected = { ...match, players: players.with(seat, match.players[seat]) }
+  const trials = (seed, count) => {
     const rng = sequence(seed)
     return Array.from({ length: count / 2 }, (_, index) => {
       const players = sampleTeams(db, match, rng)
@@ -52,6 +55,7 @@ function opponents(db, match, seat, control) {
       return { roster, seed: Math.floor(rng() * 4294967296), split: index % 2 === 1 }
     })
   }
+  return { projected, trials }
 }
 
 // Half the points come from the normal fight outcome, the other half from
@@ -164,6 +168,64 @@ function choices(db, match, seat, plan) {
   }))
 }
 
+// Generate challengers, never score fights here. Estimate one rotation
+// against the projected armor of each known opponent. Only count the
+// strongest row per slot to avoid adding mutually exclusive skill forms.
+function rotation(db, p, opponents, trade) {
+  const build = buildStats(db, p)
+  const { health, physicalArmor, magicalArmor, attackRate, critChance } = build.total
+  const rows = calculate(db, p, build)
+  const crit = 1 + Math.min(1, (critChance ?? 0) / 100) * (p.items.includes('imperator') ? 0.8 : 0.5)
+  let damage = 0
+  for (const target of opponents) {
+    const slots = {}
+    for (const row of rows) {
+      if (!['physical', 'magical', 'true'].includes(row.kind) || !(row.raw > 0)) continue
+      const armor = Math.max(0, effectiveArmor(p, build, row.kind, row.slot, target))
+      const hits = row.slot === 'basic' ? (trade ? 4 : 1) * attackRate * crit : 1
+      slots[row.slot] = Math.max(slots[row.slot] ?? 0, (hits * row.raw * 100) / (100 + armor))
+    }
+    damage += Object.values(slots).reduce((a, b) => a + b, 0)
+  }
+  // For a prolonged trade, prefer a mix of damage and effective health
+  // under equal physical and magical pressure. Skirmishes resolve actual hits.
+  return trade ? (damage * health) / (50 / (100 + physicalArmor) + 50 / (100 + magicalArmor)) : damage
+}
+
+// Compare complete sets, including a direct response to projected gear.
+// Preserve every observed slot. Use the matchup ranker for eligibility and
+// as a tie-breaker, then let the same paired trials decide between strategies.
+export function buildChallenges(db, projected, seat, plan) {
+  const saved = projected.players[seat]
+  if (saved.items.filter((id) => !id).length < 2) return []
+  const alternatives = [planBuild(db, projected, seat)]
+  const side = seat < 5 ? 5 : 0
+  const opponents = projected.players
+    .slice(side, side + 5)
+    .filter((p) => p.hero)
+    .map((p) => buildStats(db, { ...p, level: 18 }).total)
+  if (!opponents.length) return alternatives
+  for (const trade of [false, true]) {
+    const player = { ...plan.player, items: saved.items.slice(), level: 18, ranks: fightRanks(saved, true) }
+    const match = replace(projected, seat, player)
+    for (const [slot, id] of saved.items.entries()) {
+      if (id) continue
+      let best = -1
+      for (const { entry } of suggestItems(db, match, seat)) {
+        const candidate = { ...player, items: player.items.with(slot, entry.id) }
+        const value = rotation(db, candidate, opponents, trade)
+        if (value > best) {
+          best = value
+          player.items[slot] = entry.id
+        }
+      }
+    }
+    if (player.items.every(Boolean))
+      alternatives.push({ ...plan, player: { ...plan.player, items: player.items } })
+  }
+  return alternatives
+}
+
 // Treat two purchase orders of the same completed build as one experiment.
 function signature({ player: p }) {
   return JSON.stringify([p.crest, p.eternal, p.minors, p.augment, p.items.toSorted()])
@@ -188,17 +250,19 @@ export function searchBuild(db, input, seat, plan, onProgress = () => {}) {
   const match = scoreboardMatch(db, { ...input, fight: { ...input.fight, peak: true } })
   const focus = focusGroup(match, seat)
   onProgress(0)
-  const trials = opponents(db, match, seat, plan.player)
+  const { projected, trials } = opponents(db, match, seat, plan.player)
   const scouts = trials(11731, screening)
   const results = new Map()
   const probe = (candidate) => {
     const key = signature(candidate)
     if (!results.has(key)) results.set(key, compare(db, match, seat, focus, scouts, candidate))
   }
-  const options = [plan, ...itemOptions(db, match, seat, plan), ...choices(db, match, seat, plan)].slice(
-    0,
-    15,
-  )
+  const options = [
+    plan,
+    ...buildChallenges(db, projected, seat, plan),
+    ...itemOptions(db, match, seat, plan),
+    ...choices(db, match, seat, plan),
+  ].slice(0, 15)
   for (const [i, option] of options.entries()) {
     probe(option)
     onProgress(Math.round(5 + (50 * (i + 1)) / options.length))
@@ -242,6 +306,7 @@ export function searchBuild(db, input, seat, plan, onProgress = () => {}) {
       tested: results.size,
       trials: validation,
       changed: winner !== baseline,
+      original: winner === baseline ? undefined : plan.player,
       before: scores(baseline),
       after: scores(winner),
       focusSeats: [...focus.seats],

@@ -48,18 +48,29 @@ function deltas(db, original, p) {
     : ''
 }
 
-export function previewPlan(db, context, plan, original, fresh = false) {
-  const { match, seat } = context
-  const saved = match.players[seat]
-  const p = plan.player
+function choiceNames(db, p) {
   const { minors, augment } = choices(db, p)
-  const openKeys = buildKeys.filter((k) => !pickValue(saved, k) && pickValue(p, k))
-  const names = {
+  return {
     eternal: db.eternals.get(p.eternal),
     first: minors[0],
     second: minors[1],
     augment,
     crest: db.items.get(p.crest),
+  }
+}
+
+export function previewPlan(db, context, plan, original, fresh = false) {
+  const { match, seat } = context
+  const saved = match.players[seat]
+  const p = plan.player
+  const openKeys = buildKeys.filter((k) => !pickValue(saved, k) && pickValue(p, k))
+  const names = choiceNames(db, p)
+  const initial = plan.search?.original
+  const previous = initial && choiceNames(db, initial)
+  const prior = (key) => {
+    if (!initial || pickValue(initial, key) === pickValue(p, key)) return ''
+    const old = itemKeys.includes(key) ? db.items.get(initial.items[key]) : previous[key]
+    return old ? `<span class="tip was">Was ${esc(old.name)}</span>` : ''
   }
   const items = p.items.map((id) => db.items.get(id))
   const cost = items.reduce((sum, item, i) => sum + (saved.items[i] ? 0 : (item?.cost ?? 0)), 0)
@@ -68,13 +79,13 @@ export function previewPlan(db, context, plan, original, fresh = false) {
   const kept = original.planned && Object.keys(original.planned).every(same)
   const display = (key, entry) => `<div class="plan-choice">
     ${entry?.image ? art(entry) : icon(key === 'augment' ? 'spark' : 'crystal', 20)}
-    <div><small>${labels[key]}</small><b>${esc(entry?.name ?? 'Open')}</b>
+    <div><small>${labels[key]}</small><b>${esc(entry?.name ?? 'Open')}</b>${prior(key)}
       ${entry && reason(key) ? `<span class="${openKeys.includes(key) ? 'tip' : 'fixed'}">${esc(reason(key))}</span>` : ''}</div></div>`
   const list = items
     .map((item, i) =>
       item
         ? `<div class="plan-item">
-    ${art(item)}<div><b>${i + 1} · ${esc(item.name)}</b>
+    ${art(item)}<div><b>${i + 1} · ${esc(item.name)}</b>${prior(String(i))}
     <span class="${saved.items[i] ? 'fixed' : 'tip'}">${esc(reason(String(i)) ?? item.hint)}</span></div></div>`
         : '',
     )

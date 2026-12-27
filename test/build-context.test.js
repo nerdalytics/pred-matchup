@@ -219,9 +219,13 @@ test('preview distinguishes recorded gear, cost of open slots, simulation scores
     sampled: 9,
     filled: 9,
     changed: true,
+    original: { ...proposal(), items: proposal().items.with(1, 'mutilator'), crest: 'pacifier' },
   }
   const reviewed = previewPlan(db, context, plan, planned)
   assert.match(reviewed, /Revised build/)
+  assert.match(reviewed, /Was Mutilator/)
+  assert.match(reviewed, /Was Pacifier/)
+  assert.doesNotMatch(reviewed, /Was Stonewall/)
   assert.match(reviewed, /45 → 51/)
   assert.match(reviewed, /data-apply="record"/)
   assert.match(reviewed, /data-apply="clear"/)

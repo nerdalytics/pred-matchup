@@ -48,6 +48,7 @@ main > .plan-trigger,.profile > .plan-trigger {margin-top:var(--gap)}
   display:block; line-height:1.38; color:#becddd; font-size:.79rem; margin-top:.15rem;
 }
 .plan-content .fixed {font-size:.71rem; color:#87eaca}
+.plan-content .was {color:var(--gold); font-size:.75rem}
 .plan-content p.tip {margin:.5rem 0}
 .plan-items,.plan-choices {
   display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));

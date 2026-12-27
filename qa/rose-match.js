@@ -19,8 +19,19 @@ export function roseMatch() {
     'eden',
     'adele',
   ]
-  const roles = ['Offlane', 'Jungle', 'Midlane', 'Support', 'Carry']
-  match.players = heroes.map((id, i) => ({ ...player(id), role: i ? roles[i % 5] : '' }))
+  const roles = [
+    '',
+    'Jungle',
+    'Midlane',
+    'Support',
+    'Carry',
+    'Offlane',
+    'Jungle',
+    'Midlane',
+    'Carry',
+    'Support',
+  ]
+  match.players = heroes.map((id, i) => ({ ...player(id), role: roles[i] }))
   match.fight.group = { seats: heroes.map((_, i) => i), plans: {}, edit: 9 }
   Object.assign(match.players[9], {
     eternal: 'krix',

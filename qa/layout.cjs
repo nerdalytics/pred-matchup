@@ -1471,6 +1471,8 @@ test('Court of Roses explains a locked spell, searchable gaps and actual ally pr
   const page=await fixturePage(browser,errors,{hasTouch:true,isMobile:true,viewport:{width:390,height:844}})
   await page.goto(`${base}?m=${await encodeMatch(roseMatch())}`)
   const arrows=page.locator('.simulated.aid[data-from="9"]')
+  assert.match(await page.locator('[data-fighter="9"]').innerText(),/Support/)
+  assert.match(await page.locator('[data-fighter="8"]').innerText(),/Carry/)
   const report=page.locator('.barrier-report')
   await report.filter({hasText:'Iron Rose unlearned'}).waitFor({timeout:60000})
   assert.equal(await arrows.count(),0)

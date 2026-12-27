@@ -17,8 +17,8 @@ The [pinned 1.19.1 export](https://github.com/kingoofoooo/predecessor-patch-data
 
 | Interaction | Simulated behavior | Approximation or gap |
 | --- | --- | --- |
-| Adele | Iron Rose tethers at 800 units and breaks beyond 1,000. Queen’s Garden tracks movement in 35-unit increments. | The garden uses one estimated 550-unit radius. Travel between samples is a straight line. |
-| Akeron | Consume checks for a bite during the pull. A successful execution grants 100, 125 or 150 max health and multiplies bite recovery by 2.5. | The base 10% execute threshold omits unverified power units. Healing uses missing health as stated in the export. An older patch labels this term as maximum health. |
+| Adele | Iron Rose tethers enemies within 800 units and breaks beyond 1,000. [Court of Roses](#adele-and-court-of-roses) adds an ally barrier. Queen’s Garden tracks movement in 35-unit increments. | The garden uses one estimated 550-unit radius. Travel between samples is a straight line. |
+| Akeron | Consume checks for a bite during the pull. A successful execution grants 100, 125 or 150 max health and multiplies bite recovery by 2.5. Roar of Torment pushes without biting. | The base 10% execute threshold omits unverified power units. Healing uses missing health as stated in the export. An older patch labels this term as maximum health. [Roar’s tick multiplier](augments.md#sources-and-discrepancies) is uncertain. |
 | Argus | Particle Shredder consumes mana per shot. Maximum rank can continue through the remaining fight. | Four shots per second is an estimate. Ether Crystal approximates its final pull and omits the initial lift. |
 | Bayle and Boris | Cursed Edge checks all three slashes for a bleed. Chrono Swipe can apply two on-hit triggers. | Slashes and swipes focus one target. Roar uses its full duration. |
 | Countess and Crunch | Feast checks for existing Haemorrhage before its delay. Re-Crunch repeats a stored ability and checks Turbo. | Feast includes 5% max health. The 2.5% magical power coefficient has no verified input unit. Punches use one target. |
@@ -27,6 +27,14 @@ The [pinned 1.19.1 export](https://github.com/kingoofoooo/predecessor-patch-data
 | Gadget and Gideon | A basic attack can empower Sticky Mine. Black Hole continues after its channel completes. | The dome uses an estimated initial radius. Portal mana contributes to spell and attack scaling without recomputing the full build or allied portal use. |
 | Greystone | Make Way stacks physical armor shred. Stone Forged Soul delays recovery and landing damage. | Recovery interpolates linearly with missing health. Its magical power unit is unresolved. |
 | Iggy & Scorch | Spew redirects up to three turrets. Fire ignites Slick and oil pools. Repeated ignitions preserve the next damage tick. | The assumed one-second turret interval accelerates by 40% against heroes. Turrets have no independent health or incoming attacks. |
+
+### Adele and Court of Roses
+
+Select **Court of Roses** and include a teammate. Adele must learn **Iron Rose** (Secondary). [Automatic ranks](../fight-profile.js) unlock it at level 3. If she learned it first, set Secondary to rank 1. The [fight loop](../fight.js) waits until her enemy target is within 800 units before casting.
+
+On each cast, [Iron Rose](../hero-spells.js) automatically protects the nearest eligible teammate for 5s. A preferred ally cannot override this choice. The barrier [reduces physical and magical damage](../combat-effects.js) by 20%. True damage bypasses it. It grants no shield HP. Vines around that teammate deal 75% of normal damage. The [source notes](augments.md#sources-and-discrepancies) explain why the model leaves the distance between Adele and the teammate uncapped.
+
+The [green arrows](../lineup-view.js) show who received support. Each recipient’s percentage counts [trials with at least one barrier](../aid.js), even if the recipient took no damage. Different casts can protect different teammates in a single trial.
 
 ### Returning, chasing and stacking
 
@@ -63,6 +71,6 @@ The [pinned 1.19.1 export](https://github.com/kingoofoooo/predecessor-patch-data
 
 ## Augments and equipment
 
-The [scope registry](../fight-scope.js) and its [test](../test/hero-coverage.test.js) account for all 171 [augments](augments.json). Of these, 108 have fight-specific logic, 55 use build rules alone and 8 have no simulated effect. A fight-specific rule can cover only one part of an augment. For example, Gravebreaker changes knockback, but fights contain no towers. An entered stack count can replace an automatic estimate. Lust for Blood uses the linked 1.13.2 range in the augment catalogue. Its maximum differs from the community export.
+The [scope registry](../fight-scope.js) and its [test](../test/hero-coverage.test.js) account for all 171 [augments](augments.json). Of these, 108 have fight-specific logic, 55 use build rules alone and 8 have no simulated effect. A fight-specific rule can cover only one part of an augment. For example, Gravebreaker changes knockback, but fights contain no towers. An entered stack count can replace an automatic estimate. The [source comparison](augments.md#sources-and-discrepancies) records conflicting values and which ones the model uses, including Lenore’s raven damage, Deadly Finesse’s cooldown refund and Lust for Blood’s healing.
 
 The [item audit](fight-items.md), [crest paths](crest-paths.md) and [blessing rules](fight-blessings.md) describe their own scope. Rebirth and Neural Regenesis discard interrupted casts before the fighter returns. Missing equipment remains empty. No trial estimates unobserved skill, gold, player deaths before the fight or future objectives.

@@ -24,7 +24,6 @@ function paint(db, match, result) {
   panel.querySelector('[data-team-odds]').innerHTML = rows.team
   panel.querySelector('[data-duel-odds]').innerHTML = rows.duel
   panel.querySelector('[data-completeness]').textContent = rows.note
-  panel.querySelector('[data-fight-gaps]').innerHTML = rows.gaps
   panel.querySelector('[data-simulated]').innerHTML = rows.lines
   fillReport(panel.querySelector('[data-selected-result]'), rows.players)
   fillReport(panel.querySelector('[data-fight-summary]'), rows.summary)
@@ -53,6 +52,7 @@ function launch() {
       worker = null
       document.querySelector('.fight')?.removeAttribute('aria-busy')
       document.querySelector('[data-fight-summary]')?.replaceChildren()
+      document.querySelector('[data-selected-result]')?.replaceChildren()
       for (const field of document.querySelectorAll('[data-team-odds],[data-duel-odds]'))
         field.textContent = 'Simulation unavailable'
     }
@@ -89,7 +89,6 @@ export function refreshFight(db, match, boardEdit = false) {
   panel.querySelector('[data-duel-odds]').textContent = 'Comparing…'
   panel.setAttribute('aria-busy', 'true')
   panel.querySelector('[data-simulated]').replaceChildren()
-  panel.querySelector('[data-fight-gaps]').replaceChildren()
   if (boardEdit) launch()
   else timer = setTimeout(launch, 140)
 }

@@ -2,9 +2,12 @@
 // data/heroes.json. Timing, movement and targeting assumptions are documented
 // in data/hero-interactions.md.
 const partial = (note) => ({ status: 'partial', note })
+const uncertain = (note) => ({ ...partial(note), sourceGap: true })
 
 export const heroCoverage = {
-  adele: partial('Iron Rose tracks nearby tethers and pulses. Imperial Lash uses a single dash target.'),
+  adele: uncertain(
+    'Iron Rose tracks tethers and pulses. Court of Roses requires a learned secondary and an ally. Imperial Lash uses a single dash target. Attack range sources disagree. The fight assumes 250 units.',
+  ),
   akeron: partial('Consume uses the base execute threshold. Hunger and terrain dives are omitted.'),
   argus: partial('Particle Shredder spends mana per shot. Beam and projectile aim use hit rolls.'),
   aurora: partial('Hoarfrost and Cryoseism check nearby enemies. Ice bridges have no terrain collision.'),
@@ -87,16 +90,20 @@ export const heroCoverage = {
   sevarog: partial(
     'Siphon steals max health. Colossal Blow uses an estimated knockback distance and recorded Souls.',
   ),
-  shinbi: partial('Circle Rhythm shields twice. All-Kill tracks marked heroes. Wolf paths are approximate.'),
+  shinbi: uncertain(
+    'Circle Rhythm shields twice. All-Kill tracks marked heroes. Wolf paths are approximate. Attack range sources disagree. The fight assumes 300 units.',
+  ),
   skylar: partial(
     'Hypercharge tracks repeated hits and kills can explode. Air combat uses horizontal distance.',
   ),
   sparrow: partial('Repeated shots build Relentless damage. Volley geometry is approximate.'),
-  steel: partial('Punch alternates heavy and light hits. Charge and slam paths ignore vertical terrain.'),
+  steel: partial(
+    'Punch alternates heavy and light hits. Level growth uses base physical power as an estimate. Charge and slam paths ignore vertical terrain.',
+  ),
   terra: partial('Unstoppable Force cleanses and changes defenses. Tower suppression is outside the fight.'),
   'the-fey': partial('Fly Trap uses a delayed pull. Takedown plants are omitted.'),
   twinblast: partial(
-    'Vaporize applies on-hit effects and Rocket Dash repositions. Ventilate spread is estimated.',
+    'Vaporize applies on-hit effects and Rocket Dash repositions. Ventilate spread and basic attack growth are estimates.',
   ),
   valmont: partial('Exsanguinate uses swarm damage and healing. Lilith has no line-of-sight checks.'),
   wraith: partial('Peekaboo marks a target for Knock, Knock. Sonar vision and terrain are omitted.'),
@@ -109,6 +116,6 @@ export const heroCoverage = {
   ),
   zarus: partial('Barricade guards against damage. Coliseum boundaries use simplified geometry.'),
   zinx: partial(
-    'Ricochet bounces and Infuse scales with missing health. The extra Infuse charge is omitted.',
+    'Ricochet bounces and Infuse scales with missing health. Heal Matrix shares one recharge timer across both casts.',
   ),
 }

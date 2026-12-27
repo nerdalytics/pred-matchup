@@ -1,3 +1,4 @@
+import { creditAid } from './aid.js'
 import { rotations, rotationTick, relentless, windBarrier } from './hero-rotations.js'
 import { abilities } from './hero-spells.js'
 import { combos } from './hero-combos.js'
@@ -46,17 +47,6 @@ const minor = (a, id) => a.p.minors.includes(id)
 const item = (a, id) => a.p.items.includes(id)
 const eternal = (a, id) => a.p.eternal === id
 const low = (a, b) => (fraction(a) < fraction(b) ? a : b)
-
-// Links record only help actually delivered to another fighter. For healing
-// count HP restored after reductions and the health cap. For shields count
-// new capacity when applied, independent of how much is later absorbed.
-function creditAid(source, recipient, kind, amount) {
-  if (!source || source === recipient || !(amount > 0) || recipient.index == null) return
-  const seat = recipient.index
-  source.given ??= {}
-  source.given[seat] ??= { seat, healing: 0, shielding: 0 }
-  source.given[seat][kind] += amount
-}
 
 export function heal(a, n, t, source) {
   if (a.hp <= 0 || !n) return

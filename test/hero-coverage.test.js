@@ -20,12 +20,15 @@ test('all catalog heroes have an individual simulation scope and limitation', ()
 test('each augment has a fight rule, a build calculation or a documented omission', () => {
   const entries = Object.values(db.augments).flat()
   const counts = {}
+  const notes = new Set()
   for (const entry of entries) {
     const scope = augmentCoverage(entry)
     assert.ok(scope?.note, entry.id)
+    if (scope.status === 'partial') notes.add(scope.note)
     counts[scope.status] = (counts[scope.status] ?? 0) + 1
   }
   assert.deepEqual(counts, { partial: 108, stats: 55, unmodeled: 8 })
+  assert.equal(notes.size, timedAugments.size)
   for (const id of timedAugments)
     assert.ok(
       entries.some((x) => x.id === id),

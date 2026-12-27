@@ -1,3 +1,4 @@
+import {coverageDialog, bindCoverage} from './coverage-view.js'
 import {lanes,laneSeats,placeInLane} from './lanes.js'
 import {assignLink,changeGroup} from './lineup.js'
 import {boardContents,lineupSize,nameAt} from './lineup-view.js'
@@ -382,11 +383,12 @@ function changeMode(mode) {
 
 function help() {
   open(`${dialogHead('How to use Pred Matchup')}<div class="info">
+    <button class="secondary" data-do="coverage">Simulation coverage</button>
     <h3>Draft</h3><p>Choose your role, then tap a suggestion to pick it. Use the + slots to add heroes in any order. Tap a portrait to change or remove it. Select an Eternal, one minor blessing from each group and one hero augment. Tap the count under any hero to finish their draft choices. Unknown choices can stay blank.</p>
     <p>In Ranked, choose Dawn or Dusk and enter two bans per team in any order. Tap your team pick number or drag between teammates to record a swap. On a keyboard, focus a hero slot and press left or right. Dawn picks first. Both players in a pair can pick in either order. Standard and Other allow mirror picks and have no bans.</p>
     <h3>In game</h3><p>Drag a portrait up or down to change lanes, or use the arrow keys. A question mark shows a suggested role. Choose Scoreboard role to confirm it. Tap a player’s item row and then a purchase to return to the board. For several purchases, tap Items on either team or open a slot. Each purchase fills the next empty slot. Switch players by portrait. Undo reverses that player’s last change. To replace or remove an item, tap its slot first. Each tap saves immediately.</p>
     <p>Hero fit puts items that suit the hero’s scaling and role first. Use Filters to change the order, class or stat for this hero and game mode. Choose Clear filters to restore Hero fit and Tier 3. Open Details to compare stats and abilities or assemble a recipe. Tap a suggested item to see its effect and add it to your build.</p>
-    <h3>Fight estimate</h3><p>Tap fighters to include them. Drag a hero to an enemy to focus them, or to a teammate for healing or shielding when available. Repeat to clear. Solid lines show your choices. Dashed lines show simulated targets. Simulated wins include the advantage at the time limit. A real match also depends on players, objectives and terrain.</p>
+    <h3>Fight estimate</h3><p>Tap fighters to include them. Drag a hero to an enemy to focus them, or to a teammate for healing or shielding when available. Repeat to clear. Solid lines show your choices. Dashed lines show simulated targets. Green includes automatic protection. Open Simulation gaps under the diagram to check assumptions for this board. Simulated wins include the advantage at the time limit. A real match also depends on players, objectives and terrain.</p>
     <h3>Heroes</h3><p>Browse any hero to try gear without changing the match. Compatible test items stay equipped when you switch heroes. Select a player to edit their match build instead.</p>
     <p>BAT means Basic Attack Timer. Your attack speed affects how often most heroes attack. See Movement &amp; Blink for jump stats and ability distances. Set the hero level to estimate base stats. Each item shows the change from the current build, including any stats lost in a swap. Percent stats show changes in percentage points. Change an ability’s rank to see its ratios. Open Patch history for the original changes.</p>
     <p>Ability target follows the opposing hero with the highest max HP. Choose a specific opponent or compare the opposing team at level 18. Open Highest opposing stats to see who leads each stat.</p>
@@ -402,6 +404,9 @@ function help() {
 
 function action(name) {
   switch (name) {
+    case 'coverage':
+      open(coverageDialog(db), true)
+      return bindCoverage(dialog)
     case 'copy': return shareLink(false)
     case 'share': return shareLink(true)
     case 'close': return dialog.close()
@@ -508,7 +513,12 @@ bindAim(app, (from,to)=>{
 },boardMessage)
 
 function refreshBuild(focus) {
-  const section = node => node.matches('.kills') ? 'kills' : node.matches('.objectives') ? 'objectives' : node.matches('.fight') ? 'fight' : node.dataset.loadout != null ? 'loadout' : node.querySelector('summary').textContent
+  const section = node => {
+    if (node.dataset.effect) return node.dataset.effect
+    if (node.dataset.loadout != null) return 'loadout'
+    for (const key of ['kills','objectives','fight']) if (node.classList.contains(key)) return key
+    return node.querySelector('summary').textContent
+  }
   const expanded = new Set([...app.querySelectorAll('details[open]')].map(section))
   update('', null)
   for (const node of app.querySelectorAll('details')) {
@@ -579,7 +589,10 @@ app.addEventListener('change', event => {
       }
       p.conditions[condition] = field.type==='checkbox' ? Number(field.checked) : Number(field.value)
     }
-    if (rank) p.ranks[rank] = Number(event.target.value)
+    if (rank) {
+      if (field.value === 'auto') delete p.ranks[rank]
+      else p.ranks[rank] = Number(field.value)
+    }
     if (scenario) {
       if (!event.target.value || !event.target.validity.valid) {
         event.target.value = p[scenario]
@@ -804,6 +817,10 @@ async function start() {
     }
   }
   draw()
+  if (location.hash === '#coverage' || location.hash === '#coverage/source') {
+    action('coverage')
+    if (location.hash === '#coverage/source') dialog.querySelector('[data-coverage-status="source"]').click()
+  }
   if (value==null && (saved || location.hash)) writeLink(revision)
   share.disabled=false
   watchForUpdates(()=> (ready || (!revision && value==null)) && !document.querySelector('dialog[open],input:focus'))

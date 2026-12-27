@@ -89,3 +89,8 @@
   margin-left: auto;
 }
 .loadout .draft-hint { color: var(--muted); font-size: .78rem; margin-block: 0 .45rem }
+.draft-effect > div { min-width:0; overflow-wrap:anywhere }
+.effect-note summary { width:fit-content; cursor:pointer; padding-block:.25rem; min-height:var(--tap); color:var(--muted) }
+.effect-note p { font-size:.8rem; color:#d5e0eb; padding-bottom:.4rem }
+.effect-note summary .scope::after { content:' ▸' }
+.effect-note[open] summary .scope::after { content:' ▾' }

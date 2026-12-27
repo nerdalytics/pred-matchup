@@ -1,3 +1,4 @@
+import { creditAid } from './aid.js'
 import { immobilized } from './cc.js'
 import { blessingPower } from './fight-blessings.js'
 import { hitValue } from './fight-profile.js'
@@ -99,6 +100,7 @@ export function supportReturn(a, t) {
   a.mana = Math.min(a.stats.mana, mana)
   a.revivalAt = 0
   a.revival = null
+  creditAid(source, a, 'revival')
   log(source, 'Neural Regenesis · resurrection')
 }
 

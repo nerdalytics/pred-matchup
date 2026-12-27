@@ -12,7 +12,7 @@ import { activateCrest, crestHit, crestTick } from './crest-combat.js'
 import * as gear from './fight-items.js'
 import { triggerItems } from './fight-items.js'
 import * as blessings from './fight-blessings.js'
-import { basicHit, hitValue } from './fight-profile.js'
+import { basicHit, drainRatio, hitsPerCast, hitValue } from './fight-profile.js'
 import { howitzerBasic, howitzerCast, howitzerUpkeep } from './howitzer.js'
 import { khaimeraBasic, khaimeraCast, khaimeraUpkeep, unleashing } from './khaimera.js'
 import { xyrisFactor } from './kills.js'
@@ -199,23 +199,7 @@ function hit(a, b, raw, kind, t, slot = 'effect', hide) {
   }
   if ((lost || !b.hp) && !b.revivalAt) contribution(a, b, t, heal)
   if (lost || slot === 'basic') crestHit(a, b, t, kind, slot, lost, hit, heal, hide)
-  const marrow = blessings.marrowRatio(a, slot, t)
-  const vamp =
-    (a.stats.omnivamp ?? 0) +
-    (a.howl?.until > t ? a.howl.vamp : 0) +
-    (a.buff.omnivamp ?? 0) +
-    (slot === 'basic' || (a.p.hero === 'kira' && (slot === 'ultimate' || slot === 'alternative'))
-      ? blessings.blessingLifesteal(a, t)
-      : 0) +
-    (kind === 'magical' ? (a.stats.magicalLifesteal ?? 0) + (a.buff.magicalLifesteal ?? 0) : 0)
-  heal(
-    a,
-    lost *
-      (vamp / 100 +
-        marrow +
-        (a.p.hero === 'eden' && a.melee && a.p.ranks.secondary ? 0.02 + 0.04 * a.p.ranks.secondary : 0)),
-    t,
-  )
+  heal(a, lost * drainRatio(a, kind, slot, t), t)
   if (a.p.hero === 'eden' && slot !== 'ultimate' && slot !== 'effect' && lost) {
     const bonus = [0, 0.125, 0.3, 0.475, 0.65][Math.min(4, a.p.ranks.ultimate ?? 0)]
     a.heat = Math.min(300, a.heat + lost * (1 + bonus))
@@ -344,8 +328,7 @@ export function basic(a, b, t, random, enemies = []) {
     if (a.p.augment === 'justices-reach') pierce(a, b, t, raw, enemies, hit)
   }
   if (a.buff.onHit) raw += a.buff.onHit * onHit
-  if (item(a, 'resolution')) raw += 0.025 * (a.stats.mana ?? 0) * a.itemFactor * onHit
-  if (item(a, 'sky-splitter')) raw += Math.max(12, b.hp * (a.melee ? 0.05 : 0.035)) * a.itemFactor * onHit
+  raw += gear.basicItemBonus(a, b) * onHit
   const damage = hit(a, b, raw, a.p.hero === 'grim-exe' ? 'magical' : 'physical', t, 'basic')
   if (a.p.hero === 'grim-exe' && damage) pulsefire(a, b, t, hit)
   if (a.p.hero === 'skylar' && damage) missile(a, b, t, hit)
@@ -470,19 +453,6 @@ export function pulses(a, b, t, distance) {
     hit(a, b, damage * (1 + 0.05 * Math.min(8, a.flames++)) * a.itemFactor, 'magical', t)
     a.flame = t + 1
   }
-}
-
-function hitsPerCast(a, spell, row) {
-  if (spell.slot === 'ultimate') {
-    if (a.p.hero === 'eden' && !a.melee) return 4
-    if (a.p.hero === 'argus') return 2 + spell.rank
-    if (a.p.hero === 'twinblast') return 30 + Math.floor(0.1 * a.stats.attackSpeed)
-    if (row.label === 'Each of eight hits') return 8
-  }
-  if (row.label === 'Spin per hit') return 2
-  if (a.p.hero === 'eden' && row.label === 'Melee spin') return 4
-  if (a.p.hero === 'argus' && spell.slot === 'secondary') return 4
-  return 1
 }
 
 // The simulator can direct these skills to one ally. Team crests always

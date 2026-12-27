@@ -11,12 +11,13 @@ import {currentForm,rateBadge,rateSource,suggestedBans} from './ranked-form.js'
 import {fightPanel} from './fight-view.js'
 import {assembly} from './recipes.js'
 import {itemFit} from './item-fit.js'
+import {goalLabels,itemGoal} from './item-goals.js'
 import {quickHeader,quickTile} from './quick-shop.js'
 import {choiceButton,names} from './choices.js'
 import {against} from './targets.js'
 import {progress} from './loadout.js'
 import {loadout,killsPanel} from './loadout-view.js'
-import {tiers,defaultTier,shopFor,shopFilters, accepts, sortedPicks, compareItems, itemBonuses, hasteSearch} from './shop.js'
+import {tiers,defaultTier,shopFor,shopFilters, accepts, sortedPicks, compareItems, itemBonuses, hasteSearch,isGoal,goalDelta} from './shop.js'
 import {modes, roles, teamName, blocked, conflicts, searchText} from './match.js'
 import {suggestItems} from './advice.js'
 import {icon} from './icons.js'
@@ -97,13 +98,19 @@ function equipment(db, m, recent) {
   </section>`
 }
 
-function itemPicks(db, m) {
+function goalContext(order, goal) {
+  if (!goal) return ''
+  const metric = order === 'sustain' ? ' (HP/s)' : ''
+  return `<p class="goal-context">${esc(goalLabels[order])}${metric} · Estimate · ${esc(goal.context)}</p>`
+}
+
+export function itemPicks(db, m) {
   const seat = adviceSeat(m)
   const subject = owner(m,seat)
   const name = db.heroes.get(subject.hero)?.name
   const context = buildContext(db,m,seat)
-  const all = suggestItems(db,context.match,context.seat)
   const shop = shopFor(m,'suggested',seat)
+  const all = suggestItems(db,context.match,context.seat,shop.order)
   const picks = sortedPicks(db,all,shop)
   const full = subject.items.every(Boolean)
   const heading = full ? `Swaps for ${name || m.role}` : name ? `Items for ${name}` : `${m.role} items`
@@ -118,16 +125,17 @@ function itemPicks(db, m) {
     ${seat && m.view!=='Heroes' ? control('Your build', 'mine') : ''}</div>
     ${full && picks.length ? `<p class="note" data-full-build ${recommended.length?'':'data-keep'}>${guidance}</p>` : ''}
     <details class="advice-filters" ${shop.bonus || shop.kind && shop.kind!=='all' || shop.order && shop.order!=='best' ? 'open':''}>
-      <summary>${icon('filters',14)} Sort & filter</summary>${shopFilters(db,'suggested',shop)}
+      <summary>${icon('filters',14)} Sort & filter</summary>${shopFilters(db,'suggested',shop,!!name)}
     </details>
+    ${goalContext(shop.order,picks[0]?.goal)}
     ${!picks.length ? '<p class="reason">No suggestions match. Clear the filters or choose an inventory slot to browse all items.</p>' : ''}
-    <div class="items">${shown.map(({entry, reason, kind, swap, fit}) => `
+    <div class="items">${shown.map(({entry, reason, kind, swap, swaps, fit, goal}) => `
       <button class="item-card" data-details="${entry.id}">
         ${art(entry)}
-        <span class="item-text"><span class="item-meta"><small class="${kind}">${kind}</small><span class="cost">${icon('coin', 14)}${entry.cost}</span></span>
+        <span class="item-text"><span class="item-meta">${goal ? goalDelta(goal) : `<small class="${kind}">${kind}</small>`}<span class="cost">${icon('coin', 14)}${entry.cost}</span></span>
         <strong>${esc(entry.name)}</strong>
-        ${full ? `<span class="swap-label ${swap?'':'compare-only'}">${swap ? `Replace #${swap.slot+1} · ${esc(swap.old.name)}` : 'Compare only'}</span>` : ''}
-        <span class="reason">${esc(reason)}${fit && fit!==reason ? ` ${esc(fit)}`:''}</span></span>
+        ${full ? `<span class="swap-label ${swap?'':'compare-only'}">${swap ? `Replace #${swap.slot+1} · ${esc(swap.old.name)}` : goal ? `Compare only · #${swaps[0].slot+1}` : 'Compare only'}</span>` : ''}
+        <span class="reason">${esc(goal ? entry.hint : reason)}${!goal && fit && fit!==reason ? ` ${esc(fit)}`:''}</span></span>
       </button>`).join('')}
     </div>
     ${picks.length>Math.min(6,shortlist.length) ? control(m.showAll?'Show shortlist':`Show all ${picks.length}${full?' comparisons':' suggestions'}`,'moreItems') : ''}
@@ -214,7 +222,7 @@ export function picker(db, m, target) {
             <button data-quick-filter aria-label="Filters" aria-expanded="${!!target.filters}" aria-controls="quick-filters" class="${filtered?'filtered':''}">${icon('filters',16)} Filters</button>
             <button data-quick-mode ${slot<0?'disabled':''}>Details</button>
           </div>
-          <div id="quick-filters" ${target.filters?'':'hidden'}>${shopFilters(db,type,shop)}</div>
+          <div id="quick-filters" ${target.filters?'':'hidden'}>${shopFilters(db,type,shop,!!hero)}</div>
           ${chips}
         </div>
       </div>
@@ -231,7 +239,7 @@ export function picker(db, m, target) {
       <button class="remove" data-value="">Remove</button>
       ${gear ? `<span class="removal">If removed${comparison(db,p,slot ?? type,'')}</span>` : ''}</div>` : '') +
     `<div class="filters">${search}
-    ${gear ? shopFilters(db,type,shop) : ''}
+    ${gear ? shopFilters(db,type,shop,!!hero) : ''}
     ${chips}
     </div></div><div id="options" class="${isHero ? 'tiles' : 'list'}"></div>`
 }
@@ -245,7 +253,9 @@ export function results(db, match, target, query, filter, shop = {}) {
   const rows = []
   const p = target.fast ? m.players[seat] : against(db,m,seat)
   const gear = type === 'item' || type === 'crest'
-  const fit = type==='item' && (!shop.order || shop.order==='fit')
+  const context = type==='item' && isGoal(shop.order) && slot>=0 && buildContext(db,m,seat)
+  const goal = context && itemGoal(db,context.match,context.seat,shop.order)
+  const fit = type==='item' && (!shop.order || shop.order==='fit' || (!goal && isGoal(shop.order)))
     ? itemFit(db, seat===0 && p.hero ? {...p,role:m.role} : p) : null
   const haste = gear && hasteSearch(terms.join(''))
   const before = gear && !target.fast ? buildStats(db, p) : null
@@ -272,9 +282,11 @@ export function results(db, match, target, query, filter, shop = {}) {
       const searchable = `${name} ${searchText([entry.hint, ...entry.tags, ...bonuses, ...effects,type==='crest'?crestSearch(db,entry):''].join(' '))}`
       if (!terms.every(s => searchable.includes(s))) continue
     }
-    const priority = fit && !named ? 1 : 0
+    const priority = (fit || goal) && !named ? 1 : 0
+    const delta = goal && !conflicts(db,p,entry,slot) && p.items[slot]!==entry.id && goal.evaluate(slot,entry)
+    const gain = goal ? delta ? delta.gain : -Infinity : 0
     if (target.fast) {
-      rows.push({entry, content:quickTile(entry), score:priority})
+      rows.push({entry, content:quickTile(entry,delta), score:priority, gain})
       continue
     }
     const unavailable = type === 'browse' ? '' : hero ? blocked(m, entry.id, seat, type === 'ban') :
@@ -286,16 +298,16 @@ export function results(db, match, target, query, filter, shop = {}) {
     const previewHtml = gear && !unavailable ? comparison(db,p,slot ?? type,entry.id,before.total,skills) : ''
     const pick = hero ?
       `<button ${attrs}>${art(entry)}<strong>${esc(entry.name)}</strong>${note ? `<small>${esc(note)}</small>` : ''}</button>` :
-      `<button ${attrs}>${art(entry, type)}<span><strong>${esc(entry.name)}</strong><span class="reason">${esc(unavailable || entry.hint)}</span></span>
+      `<button ${attrs}>${art(entry, type)}<span><strong>${esc(entry.name)}</strong>${goalDelta(delta)}<span class="reason">${esc(unavailable || entry.hint)}</span></span>
         ${entry.cost ? `<span class="cost">${icon('coin', 14)}${entry.cost}</span>` : ''}
         ${plan ? `<small class="single-slot">Edit slot ${slot+1} only</small>` : ''}
         ${previewHtml}</button>`
     const recipe = type==='item' ? recipePanel(db,p,entry,plan,before.total,skills) : ''
     const content = recipe ? `<div class="shop-row">${pick}${recipe}</div>` : pick
-    rows.push({entry, content, preview:previewHtml, score: gear ? priority : (unavailable ? 4 : 0) + (terms.length && !name.includes(terms.join('')) ? 2 : 0)})
+    rows.push({entry, content, preview:previewHtml, gain, score: gear ? priority : (unavailable ? 4 : 0) + (terms.length && !name.includes(terms.join('')) ? 2 : 0)})
   }
   if (type==='crest') return crestResults(db,p,rows,shop,query)
-  const compareRows = (a,b) => a.score - b.score || (fit && fit(b.entry)-fit(a.entry)) || compareItems(a.entry,b.entry,shop.order)
+  const compareRows = (a,b) => a.score - b.score || b.gain - a.gain || (fit && fit(b.entry)-fit(a.entry)) || compareItems(a.entry,b.entry,shop.order)
   const form = hero && m.view==='Draft' ? currentForm(db,m) : null
   const banning = type==='ban'
   const personal = type==='hero' && seat===0 && (m.firstPick || form)
@@ -311,7 +323,8 @@ export function results(db, match, target, query, filter, shop = {}) {
         <p>Other heroes</p>${rows.filter(row=>!ids.includes(row.entry.id)).sort(compareRows).map(row=>row.content).join('')}`
     }
   }
-  return rows.sort(compareRows).map(row => row.content).join('') || '<p>No matches. Try another name or filter.</p>'
+  if (!rows.length) return '<p>No matches. Try another name or filter.</p>'
+  return goalContext(shop.order,goal) + rows.sort(compareRows).map(row => row.content).join('')
 }
 
 function compareSwap(db,p,id,option,first) {
@@ -324,6 +337,7 @@ function compareSwap(db,p,id,option,first) {
   return `<details class="swap-option ${highlight?'preferred':''}" ${first?'open':''}>
     <summary>${art(old)}<span>${highlight?'<small>Suggested swap</small>':''}
       <strong>#${slot+1} · ${esc(old.name)}</strong>
+      ${goalDelta(option.goal)}
       ${message?`<span class="reason ${lost.length || protectedItem?'loss':''}">${esc(message)}</span>`:''}
     </span>${icon('down',16)}</summary>
     <div class="tradeoff"><span class="reason">You give up · ${esc(old.hint)}</span>
@@ -335,7 +349,8 @@ function compareSwap(db,p,id,option,first) {
 
 export function details(db, m, id, seat=adviceSeat(m)) {
   const context = buildContext(db,m,seat)
-  const {entry, reason, kind, swaps, swap} = suggestItems(db,context.match,context.seat).find(r => r.entry.id === id)
+  const {order} = shopFor(m,'suggested',seat)
+  const {entry, reason, kind, swaps, swap, goal} = suggestItems(db,context.match,context.seat,order).find(r => r.entry.id === id)
   const p = against(db,m,seat)
   const add=seat===0 ? 'Add to your build' : seat==='trial'?'Add to test build':`Add to ${esc(db.heroes.get(p.hero).name)}`
   const free = p.items.indexOf('')
@@ -346,5 +361,6 @@ export function details(db, m, id, seat=adviceSeat(m)) {
     ${swaps.map((option,i)=>compareSwap(db,p,id,option,i===0)).join('')}`
   return `${dialogHead(entry.name)}<div class="info"><div class="current">${art(entry)}<span><span class="cost">${icon('coin', 16)}${entry.cost} gold</span>
     <p>${esc(entry.hint)}</p></span></div>
-    ${kind === 'Core' ? '' : `<p><b>${kind}</b> · ${esc(reason)}</p>`}${gearEffects(db,[id])}${estimate(db, p)}${recipePanel(db,p,entry,plan)}${action}</div>`
+    ${goalContext(order,goal)}${goal && free>=0 ? goalDelta(goal) : ''}
+    ${goal || kind === 'Core' ? '' : `<p><b>${kind}</b> · ${esc(reason)}</p>`}${gearEffects(db,[id])}${estimate(db, p)}${recipePanel(db,p,entry,plan)}${action}</div>`
 }

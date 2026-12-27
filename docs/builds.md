@@ -10,6 +10,27 @@ Select a hero on either team and tap **Plan build**. Choose an enemy hero to see
 
 The [quick planner](../build-plan.js) chooses an augment, an Eternal, its two blessings and a crest. It [ranks purchases](../advice.js) again after each item. It considers [stat gains and ability scaling](../item-impact.js), role, allies, opposing threats and existing equipment. Items from multiple classes can suit the same hero. For attack-focused builds the ranker weighs four seconds of basic attacks against an ability rotation. This is a ranking assumption. The simulator uses attack timing for each hero. The gold total uses full item prices before recipe credit.
 
+## Sort items by goal
+
+Select a hero, open **Sort items** or **Sort suggestions** and choose a goal. The shop compares each item with the gear in the selected slot. With all six slots full, suggestions check each eligible slot and name the item to sell. Changing the goal leaves your purchases, plan and fight settings intact.
+
+| Goal | What the change measures |
+| --- | --- |
+| **Overpower enemy** | Damage over the selected fight duration, including basic attacks between casts |
+| **Burst damage** | Damage in the first three seconds |
+| **Sustain** | Personal HP recovered per second through regeneration and damage dealt, less modeled self-damage |
+| **Survive burst** | How much more or less of the opponent’s three-second attack you can withstand, using maximum health, modeled shields and damage mitigation |
+
+For example, a swap that loses damage can still improve durability. Check the opponent and time above the list. A positive damage change of 10% means the estimated rotation deals 10% more damage against that target. It says nothing about your odds of winning.
+
+The [comparison](../item-goals.js) uses a preferred attack target, then a selected duel opponent, a named ability target or the opposing hero in the same lane. Otherwise it averages the known opponents. With no opponents entered it uses the target health setting and zero armor for attacks, or an even physical and magical damage mix for defense. Draft uses level 18. In game and in the test build, the entered levels apply unless you choose the level 18 comparison.
+
+The [swap rules](../advice.js) require a gain of at least 1% in damage or durability, or 1 HP/s for Sustain. Losing a unique counter, an evolved item or a stacked Overlord keeps a swap in **Compare only**. Switch to **Hero fit** in the shop or **Best match** in suggestions to leave goal sorting.
+
+These are quick estimates. They hold target health fixed, use the strongest damage row per trained skill and assume uninterrupted attacks. They include selected on-hit effects, critical hits and armor, but omit misses, mana limits, crowd control, combo timing and many conditional effects.
+
+Sustain measures potential recovery before the full-health cap. For example, Marrow converts some extra damage into healing, and that fraction grows as the attacker loses health. The estimate uses the entered health percentage, assumes modeled sources of Blight stay active and excludes healing given to teammates. Use **Simulate builds** for a fight comparison. The [goal tests](../test/item-goals.test.js) include Murdock against Akeron.
+
 ## Comparing builds
 
 **Simulate builds** runs a [bounded search](../build-search.js) in a [browser worker](../build-worker.js). **Stop** keeps the quick plan. The preview shows stat changes at the entered level. Combat comparisons project both teams to **level 18** using the fight settings.

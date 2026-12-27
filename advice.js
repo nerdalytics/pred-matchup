@@ -1,6 +1,8 @@
 import {blocked, conflicts} from './match.js'
 import {scoreboardMatch} from './lanes.js'
 import {canProtectAlly, itemImpact} from './item-impact.js'
+import {itemGoal} from './item-goals.js'
+import {killBonuses} from './kills.js'
 import {draftTurn} from './ranked.js'
 import {currentForm, winBonus} from './ranked-form.js'
 
@@ -279,7 +281,7 @@ function swapOptions(db,team) {
       const lost = [...current.unique.keys()].filter(k=>!next.unique.has(k)).map(k=>answerNames[k])
       const gain = next.value-current.value
       const component = old.entry.tier!=='complete'
-      const protectedItem = old.entry.evolvesFrom || (id==='overlord' && me.conditions?.overlord)
+      const protectedItem = old.entry.evolvesFrom || (id==='overlord' && killBonuses(me).stacks)
       const recommend = !protectedItem && !lost.length && gain>0 && (component || gained.length>0)
       const option = {slot,old:old.entry,gain,lost,component,protectedItem:Boolean(protectedItem),recommend,
         reason:gained[0]?.reason ?? pick.reason,kind:gained[0]?.kind ?? pick.kind,key:gained[0]?.key ?? pick.key}
@@ -308,8 +310,28 @@ function swapOptions(db,team) {
 // has its own cache, and even in-place edits to gear or a role miss the cache.
 const shortlists = new WeakMap()
 
-export function suggestItems(db, match, seat = 0) {
+// Compare the entire build, including the cost of the item leaving each slot.
+// The same purchase can be worthwhile in one slot and a downgrade in another.
+// Never change the cached Best match list or the planner's search order.
+function byGoal(picks, goal, free) {
+  const priority = (a,b) => Number(!!b.recommend)-Number(!!a.recommend) || b.goal.gain-a.goal.gain
+  return picks.map(pick=>{
+    if (free>=0) return {...pick,goal:goal.evaluate(free,pick.entry)}
+    const swaps=pick.swaps.map(option=>{
+      const delta=goal.evaluate(option.slot,pick.entry)
+      // Small fluctuations below one percent (or one HP/s) are comparisons.
+      const recommend=delta.gain>=1 && !option.protectedItem && !option.lost.length
+      return {...option,goal:delta,recommend}
+    }).sort((a,b)=>priority(a,b) || a.slot-b.slot)
+    const best=swaps[0]
+    return {...pick,swaps,swap:best.recommend?best:null,goal:best.goal,kind:best.kind,reason:best.reason}
+  }).sort((a,b)=>Number(!!b.swap)-Number(!!a.swap) || b.goal.gain-a.goal.gain || rank(a,b))
+}
+
+export function suggestItems(db, match, seat = 0, goalOrder) {
   if (!Number.isInteger(seat) || !match.players[seat]) return []
+  const goal = goalOrder && itemGoal(db,match,seat,goalOrder)
+  if (goal) return byGoal(suggestItems(db,match,seat),goal,match.players[seat].items.indexOf(''))
   const key = JSON.stringify([seat,match.view,match.role,match.players])
   if (!shortlists.has(db)) shortlists.set(db,new Map())
   const recent = shortlists.get(db)

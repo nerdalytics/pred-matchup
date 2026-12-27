@@ -1,5 +1,5 @@
-import { cancelCasts } from './hero-timing.js'
 import { cleanse } from './cc.js'
+import { cancelCasts } from './hero-timing.js'
 import {
   activeAbility,
   bonusHealth,
@@ -202,11 +202,18 @@ export function itemDefeat(b, t) {
     cancelCasts(b, t)
   }
 }
+export const thresholdShield = {
+  forticus: (b) => 0.06 * b.max,
+  'azure-core': (b) => 100 + 0.1 * (b.stats.mana ?? 0),
+  equinox: (b) => levelScale(b, 350, 750),
+  salvation: (b) => b.max * (b.melee ? 0.25 : 0.125),
+}
+
 function threshold(b, t) {
   if (!b.hp) return
   if (has(b, 'forticus') && !(b.forticusReady > t)) {
     b.forticusReady = t + levelScale(b, 16, 10)
-    shield(b, 0.06 * b.max, t + 3)
+    shield(b, thresholdShield.forticus(b), t + 3)
   }
   if (b.hp >= b.max * 0.4) return
   if (has(b, 'legacy') && !(b.legacyReady > t)) {
@@ -216,16 +223,16 @@ function threshold(b, t) {
     tracked(b, 'Legacy cleansed at low health')
   }
   if (has(b, 'azure-core') && !(b.spiritReady > t)) {
-    shield(b, 100 + 0.1 * (b.stats.mana ?? 0), t + 5)
+    shield(b, thresholdShield['azure-core'](b), t + 5)
     b.spiritReady = t + 90
   }
   if (has(b, 'equinox') && !(b.equinoxReady > t)) {
-    shield(b, levelScale(b, 350, 750), t + 4)
+    shield(b, thresholdShield.equinox(b), t + 4)
     b.equinoxReady = t + 90
     tracked(b, 'Equinox granted a shield')
   }
   if (has(b, 'salvation') && b.hp < b.max * 0.3 && !(b.salvationReady > t)) {
-    shield(b, b.max * (b.melee ? 0.25 : 0.125), t + 6)
+    shield(b, thresholdShield.salvation(b), t + 6)
     b.salvationUntil = t + 6
     b.salvationReady = t + 60
   }

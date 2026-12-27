@@ -1,5 +1,7 @@
 import { stats } from './stats.js'
 import { choiceButton } from './choices.js'
+import { goalLabels } from './item-goals.js'
+import { esc } from './ui.js'
 
 const effects = {
   antiheal: 'Anti-heal',
@@ -31,7 +33,14 @@ const alphabetic = (a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })
 export const tiers = ['All', 'Tier 1', 'Tier 2', 'Tier 3', 'Evolved']
 export const defaultTier = 'Tier 3'
 const order = { az: 'Name A–Z', za: 'Name Z–A', low: 'Lowest cost', high: 'Highest cost' }
+export const isGoal = (value) => Object.hasOwn(goalLabels, value)
 const byName = (a, b) => alphabetic(a[1], b[1])
+
+export function goalDelta(goal, short = false) {
+  if (!goal) return ''
+  const tone = goal.gain > 0 ? 'gain' : goal.gain < 0 ? 'loss' : ''
+  return `<b class="goal-delta ${tone}">${esc(short ? goal.label.split(' ')[0] : goal.label)}</b>`
+}
 
 // Some stat grants, including Ultimate Haste, come from permanent passives.
 // Index them for discovery without adding the bonus a second time to builds.
@@ -47,7 +56,7 @@ export function hasteSearch(query) {
   return ['abilityHaste', 'ultimateHaste'].find((key) => key.toLowerCase() === query)
 }
 
-function filterOptions(db, type) {
+function filterOptions(db, type, hasHero = true) {
   const suggested = type === 'suggested'
   const crest = type === 'crest'
   const entries = [...db.items.values()].filter((item) => (item.tier === 'crest') === crest)
@@ -58,11 +67,12 @@ function filterOptions(db, type) {
   const tags = Object.entries(effects)
     .filter(([tag]) => entries.some((i) => i.tags.includes(tag)))
     .sort(byName)
+  const goals = hasHero ? goalLabels : {}
   const sorts = crest
     ? { az: 'Path A–Z', za: 'Path Z–A' }
     : suggested
-      ? { best: 'Best match', ...order }
-      : { fit: 'Hero fit', ...order }
+      ? { best: 'Best match', ...goals, ...order }
+      : { fit: 'Hero fit', ...goals, ...order }
   const bonus = {
     '': 'Stat or effect',
     ...Object.fromEntries(bonuses),
@@ -74,9 +84,9 @@ function filterOptions(db, type) {
   return { order: sorts, bonus, ...group }
 }
 
-export function shopFilters(db, type, state = {}) {
+export function shopFilters(db, type, state = {}, hasHero = true) {
   const noun = type === 'suggested' ? 'suggestions' : type === 'crest' ? 'crests' : 'items'
-  const { order, bonus, kind, build } = filterOptions(db, type)
+  const { order, bonus, kind, build } = filterOptions(db, type, hasHero)
   const fields = Object.keys(bonus)
   const groups = {}
   const stat = fields.find((k) => k && !k.startsWith('tag-'))
@@ -98,13 +108,35 @@ function shopKey(match, type, seat) {
   return `${match.mode}:${hero || `seat-${seat}`}:${type}`
 }
 
+// The picker and suggestions share one goal per hero and mode. Keep ordinary
+// sort orders and filters local to each list, including while a goal is active.
+function sharedGoal(match, type, seat) {
+  if (type === 'crest') return
+  const peer = match.shops[shopKey(match, type === 'item' ? 'suggested' : 'item', seat)]
+  if (isGoal(peer?.order)) return peer
+}
+
 export function shopFor(match, type, seat = 0) {
-  return match.shops[shopKey(match, type, seat)] ?? {}
+  const state = match.shops[shopKey(match, type, seat)] ?? {}
+  const peer = sharedGoal(match, type, seat)
+  return peer ? { ...state, order: peer.order } : state
+}
+
+export function clearShopQuery(match, type, seat) {
+  delete match.shops[shopKey(match, type, seat)]?.query
 }
 
 export function rememberShop(match, type, seat, state) {
   const key = shopKey(match, type, seat)
-  if (state) match.shops[key] = state
+  const peer = sharedGoal(match, type, seat)
+  if (peer && isGoal(state?.order)) {
+    peer.order = state.order
+    state = { ...state }
+    const saved = match.shops[key]?.order
+    if (saved && !isGoal(saved)) state.order = saved
+    else delete state.order
+  } else if (peer) delete peer.order
+  if (state) match.shops[key] = { ...state }
   else delete match.shops[key]
 }
 
@@ -159,7 +191,7 @@ export function sortedPicks(db, picks, state = {}) {
     ({ entry, kind }) =>
       accepts(db, entry, state) && (!state.kind || state.kind === 'all' || kind === state.kind),
   )
-  if (state.order && state.order !== 'best')
+  if (state.order && state.order !== 'best' && !isGoal(state.order))
     filtered.sort((a, b) => compareItems(a.entry, b.entry, state.order))
   return filtered
 }

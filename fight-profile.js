@@ -1,5 +1,5 @@
 import { applyObjectives, hasPrimal } from './objectives.js'
-import { blessingPower } from './fight-blessings.js'
+import { blessingLifesteal, blessingPower, marrowRatio } from './fight-blessings.js'
 import { buildStats } from './stats.js'
 import { calculate, cooldownTiming, specialEffects } from './scaling.js'
 import { roles } from './match.js'
@@ -308,4 +308,31 @@ export function basicHit(a, b) {
   if (p.hero === 'twinblast') return (33 * a.powerGrowth + value) * 2
   if (p.hero === 'lt-belica') return value * 3
   return value
+}
+
+export function hitsPerCast(a, spell, row) {
+  if (spell.slot === 'ultimate') {
+    if (a.p.hero === 'eden' && !a.melee) return 4
+    if (a.p.hero === 'argus') return 2 + spell.rank
+    if (a.p.hero === 'twinblast') return 30 + Math.floor(0.1 * a.stats.attackSpeed)
+    if (row.label === 'Each of eight hits') return 8
+  }
+  if (row.label === 'Spin per hit') return 2
+  if (a.p.hero === 'eden' && row.label === 'Melee spin') return 4
+  if (a.p.hero === 'argus' && spell.slot === 'secondary') return 4
+  return 1
+}
+
+// Fraction of damage that can heal the attacker, before healing modifiers
+// and the cap at missing health. Item-specific triggers are handled separately.
+export function drainRatio(a, kind, slot, t) {
+  const life = slot === 'basic' || (a.p.hero === 'kira' && (slot === 'ultimate' || slot === 'alternative'))
+  const vamp =
+    (a.stats.omnivamp ?? 0) +
+    (a.howl?.until > t ? a.howl.vamp : 0) +
+    (a.buff.omnivamp ?? 0) +
+    (life ? blessingLifesteal(a, t) : 0) +
+    (kind === 'magical' ? (a.stats.magicalLifesteal ?? 0) + (a.buff.magicalLifesteal ?? 0) : 0)
+  const eden = a.p.hero === 'eden' && a.melee && a.p.ranks.secondary ? 0.02 + 0.04 * a.p.ranks.secondary : 0
+  return vamp / 100 + marrowRatio(a, slot, t) + eden
 }

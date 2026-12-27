@@ -94,7 +94,13 @@ export {
 
 // Damage-only riders are safe to copy. Secondary projectiles cannot
 // recursively fire other projectiles or spend a charged strike twice.
-function repeatableHits(a, b, t, strike) {
+export function basicItemBonus(a, b) {
+  const mana = has(a, 'resolution') ? 0.025 * (a.stats.mana ?? 0) : 0
+  const health = has(a, 'sky-splitter') ? Math.max(12, b.hp * (a.melee ? 0.05 : 0.035)) : 0
+  return (mana + health) * (a.itemFactor ?? 1)
+}
+
+export function repeatableHits(a, b, t, strike) {
   if (has(a, 'prophecy')) strike(20 + 0.15 * magic(a), 'magical')
   if (has(a, 'composite-bow')) strike(15)
   if (a.marshalAura || has(a, 'marshal')) strike(10 + a.p.level, 'magical')

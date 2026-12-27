@@ -67,11 +67,13 @@ For several purchases, tap **Items** beside either team or tap an inventory slot
 
 The shop starts on **Tier 3**. **Hero fit** sorts items using [ability scaling, basic attack traits, class and role](item-fit.js). This order stays fixed while you buy items. It estimates which items are relevant to the hero, without using purchase rates. Use **Filters** to sort by name or price or narrow the list by class, stat or effect. **Clear filters** restores Hero fit and Tier 3.
 
+To compare purchases against an opponent, tap **Hero fit** and choose [**Overpower enemy**, **Burst damage**, **Sustain** or **Survive burst**](docs/builds.md#sort-items-by-goal). Each change includes what you give up in the selected slot. The same goal applies to suggestions and swaps for this hero and game mode.
+
 Choose **Tier 1** or **Tier 2** for components, **Evolved** for earned upgrades or **All** to see everything. Open **Details** for stat changes and recipes. Tap **Quick** to return to the grid.
 
 Tap an item to change just the selected slot. To combine purchases, open its [recipe](data/recipes.md). If you select a free slot or one containing a required component, the recipe shows which slots it will use, the remaining gold and the net change to stats and abilities. **Assemble** takes the listed components and puts the result in that slot. For example, two Tunics and 300 gold make Steel Mail. You can also assemble a suggestion using the slot of the first matching component.
 
-The browser remembers filters and sort order by hero and game mode. Items, crests and suggestions each have their own settings. An unfinished search stays until you select a result or clear it. **Reset match** keeps the role, mode and shop preferences. These settings and the current match stay on this device when browser storage is available.
+The browser remembers filters and sort order by hero and game mode. Apart from the shared goal, items, crests and suggestions each have their own settings. An unfinished search stays until you select a result or clear it. **Reset match** keeps the role, mode and shop preferences. These settings and the current match stay on this device when browser storage is available.
 
 ## [Hero stats and abilities](https://nerdalytics.github.io/pred-matchup/#heroes)
 

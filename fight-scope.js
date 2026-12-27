@@ -202,7 +202,7 @@ const timedNotes = {
   illusionist:
     'After 0.375s, allies within 800 units gain speed and camouflage. Hiding ends near the next ready attack or after 3s. Vision is omitted.',
   'masterful-mimicry':
-    'Once the ultimate is learned, Hair builds every 5.5s and one extra clone can join. Clones mirror basic attacks and cannot die independently.',
+    'Hair builds every 5.5s from level 1 and one extra clone can join. Clones mirror basic attacks and cannot die independently.',
   'energy-transfer':
     'Only reflected ranged basics grant the shield. The model holds the speed bonus at 20% for 2s without simulating its fade.',
   'storm-of-salvation':

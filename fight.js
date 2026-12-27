@@ -1,8 +1,9 @@
 import { addAid } from './aid.js'
-import { scoreboardMatch } from './lanes.js'
+import { combatMatch, scoreboardMatch } from './lanes.js'
 import { vineRadius } from './hero-spells.js'
 import { purgeInRange } from './hero-combos.js'
 import { canStart } from './hero-events.js'
+import { snipeRange, wraithReady } from './hero-rotations.js'
 import { supportFence, supportMove, supportReturn } from './hero-support.js'
 import { itemJump, itemMovement, itemRebirth } from './fight-items.js'
 import { blessingMove, blessingDash } from './fight-blessings.js'
@@ -109,11 +110,14 @@ function closest(a, targets, t, team) {
     }
   }
   let best
+  let comboTarget
   let score = Infinity
   for (const other of targets) {
     if (!other.hp || other.hidden > t || other.buff.stasis || (a.melee && !a.hallowed && other.airborne > t))
       continue
     if (a.focus === other.index || (t < 3 && a.opening === other.index)) return other
+    // Keep a reachable combo target unless the player gave an explicit order.
+    if (a.snipe?.target === other && a.snipe.until > t && gap(a, other) <= snipeRange) comboTarget = other
     const weight =
       a.support && ward !== a
         ? gap(ward, other) + 0.25 * gap(a, other)
@@ -126,7 +130,7 @@ function closest(a, targets, t, team) {
       best = other
     }
   }
-  return best
+  return comboTarget ?? best
 }
 
 function outOfReach(a, b, t) {
@@ -221,6 +225,7 @@ function canCast(a, spell, b, t, distance, team) {
     if (a.heat < 300) return false
   } else if (a.mana < spell.cost && a.stats.mana) return false
   if (a.p.hero === 'phase') return phaseReady(a, spell, b, t, team)
+  if (a.p.hero === 'wraith') return wraithReady(a, spell, b, t, distance)
   if (outOfReach(a, b, t) && !spell.healOnly && spell.type !== 'RANGED') {
     const ranged = spell.slot === 'alternative' && (a.p.hero === 'narbash' || a.p.hero === 'khaimera')
     if (!ranged) return false
@@ -415,6 +420,9 @@ export function skirmish(profiles, settings, seed, group, { split = false, rever
     if (group) actor.interactions = new Set()
     return actor
   })
+  // Back It Up can reach into the two seconds before Wraith joins a fight.
+  const snipers = roster.filter((a) => a.p.hero === 'wraith')
+  for (const actor of roster) actor.trackPosition = snipers.some((s) => s.side !== actor.side)
   // A later arrival must not change the fight before they join.
   const starters = roster.filter((a) => !a.arrival)
   for (const actor of starters) readyAt(actor, 0, rng)
@@ -579,12 +587,13 @@ export function simulate(db, match, trials = 120) {
 function runTrials(db, match, trials, baseline) {
   const { fight } = match
   const group = fight.group ?? { seats: duelSeats(match), plans: {} }
+  const roster = combatMatch(db, match)
   const cache = new Map()
   const duels = [],
     team = []
   const rng = sequence(12702)
   for (let trial = 0; trial < trials; trial++) {
-    const profiles = sampleTeams(db, match, rng).map((player, i) => {
+    const profiles = sampleTeams(db, roster, rng).map((player, i) => {
       const key = `${i}:${player.hero}:${player.role}`
       if (!cache.has(key))
         cache.set(

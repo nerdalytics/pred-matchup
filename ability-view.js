@@ -1,4 +1,6 @@
 import {abilityText,keycap,layoutPicker,mouseKeys} from './controls.js'
+import {rankLimit} from './skill-points.js'
+import {fightRanks, orderFor} from './skill-order.js'
 import {choiceButton,numbers} from './choices.js'
 import {movementChanges,skillTravel} from './movement.js'
 import {esc, art, title} from './ui.js'
@@ -72,10 +74,14 @@ function equation(db, row) {
   </div>`
 }
 
-function skill(db,p,slot,rows,total,layout) {
+function skill(db,p,slot,rows,total,layout,ranks) {
   const info = db.abilities[p.hero][slot]
-  const count = maxRank(db,p.hero,slot)
-  const rank = Math.min(count, p.ranks[slot] ?? 1)
+  const count = ['basic','passive'].includes(slot) ? 0 : rankLimit(p.hero,slot)
+  const rank = Math.min(maxRank(db,p.hero,slot), ranks[slot] ?? 1)
+  const unlocked = {...p.ranks}
+  delete unlocked[slot]
+  const autoRank = p.ranks[slot] == null ? ranks[slot] : fightRanks({...p,ranks:unlocked})[slot]
+  const auto = autoRank ? `Auto · ${autoRank}` : 'Auto · –'
   const timings = db.timings.heroes?.[p.hero]?.[slot]
   const cost = timings?.cost
   const cooldown = rows.find(row=>row.kind === 'cooldown')
@@ -83,9 +89,10 @@ function skill(db,p,slot,rows,total,layout) {
   const fallback = info.mechanic ? `<p class="unverified">${esc(info.mechanic)} ${sourceLink(db,info.reference)}</p>` :
     '<p class="unverified">No verified scaling formula yet.</p>'
   const select = count > 1 ? `<label class="rank">Rank
-    ${choiceButton(`${info.name} rank`,`data-rank="${slot}"`,{...numbers(count),auto:'Auto'},p.ranks[slot] == null ? 'auto' : rank)}</label>` : ''
+    ${choiceButton(`${info.name} rank`,`data-rank="${slot}"`,{...numbers(count),auto},p.ranks[slot] ?? 'auto')}</label>` : ''
   return `<article class="skill" data-ability="${slot}">
     <div class="skill-title">${art(info)}<div><div class="skill-slot"><small>${abilities[slot]}</small>${keycap(slot,layout)}</div><h3>${esc(info.name)}</h3></div>${select}</div>
+    ${count && !ranks[slot] ? '<span class="rank-preview">Unlearned · Rank 1 preview</span>' : ''}
     <p class="reason">${esc(info.hint)}</p>
     ${cooldown || cost ? `<div class="timing">
       ${cooldown ? `<span>Cooldown ${cooldown.start !== cooldown.value ? `${number(cooldown.start)} → ` : ''}${number(cooldown.value)}s ${cooldown.conflict ? link(cooldown.source,'1.19.1 estimate') : sourceLink(db,cooldown.source)}</span>` : ''}
@@ -98,18 +105,38 @@ function skill(db,p,slot,rows,total,layout) {
   </article>`
 }
 
+function leveling(db,p,layout) {
+  const {source,patch,adjusted,steps,matches,rate,tab} = orderFor(p)
+  if (!source) return '<p>Using a generic leveling order.</p>'
+  const fallback = p.role && p.role !== source
+  const url = `https://pred.gg/heroes/${p.hero}?role=${source.toUpperCase()}`
+  const skills = [...new Set(steps)].map(slot => {
+    const levels = steps.flatMap((s,i) => s===slot ? [i+1] : [])
+    return `<div>${keycap(slot,layout)}<span>${esc(db.abilities[p.hero][slot].name)}</span><b>${levels.join(' · ')}</b></div>`
+  })
+  return `<details class="skill-order" data-effect="order">
+    <summary>Auto order · ${source}${fallback?' fallback':''}${adjusted?' · Adjusted':''}</summary>
+    ${fallback?`<p>No ${esc(p.role)} chart. Only the skill order comes from ${source}.</p>`:''}
+    <p>Hero levels for each ability. Manual ranks take priority.</p>
+    ${skills.join('')}
+    <p>${link(url,`Pred.gg ${patch}`)} · Build ${tab} won ${rate}% of ${matches} ${matches===1?'match':'matches'}. ${matches<50?'Small sample. ':''}Pred.gg gives no win rate for the skill order itself.${adjusted?' We adjusted the chart to fit rank limits.':''}</p>
+  </details>`
+}
+
 export function kit(db, p, layout) {
   const hero = db.heroes.get(p.hero)
   const build = buildStats(db,p)
-  const rows = calculate(db,p,build)
+  const ranks = fightRanks(p)
+  const rows = calculate(db,p,build,ranks)
   return `<section class="panel" id="abilities">
     <div class="row">${title('spark','Abilities')}<a href="#stats">Stats ↑</a></div>
     ${layoutPicker(layout)}${mouseKeys(layout)}
-    <p class="reason">Auto previews rank 1 here. Fights assign unspent points by level. Choose a rank to override it, or Auto to clear it. Values are before defenses. A leading + shows only the verified part of a formula.</p>
+    ${leveling(db,p,layout)}
+    <p class="reason">Auto uses the fight ranks at level ${p.level}. Choose a rank to lock it or Auto to clear it. Values are before defenses. A leading + shows only the verified part of a formula.</p>
     ${p.target?`<p class="reason">Armor estimates use ${esc(p.target.hero.name)}’s recorded build. Shields, other damage reductions and negative armor are excluded.</p>`:''}
     ${specialEffects(build).map(r=>`<p class="bonus-event">${esc(r.name)} · ${r.amount == null ? `${esc(r.text)} Active damage shows the full range where applicable. The exact curve is unknown.` :
       `+${number(r.amount)} damage per eligible ability hit, once per target every ${r.intervalSeconds}s.`}</p>`).join('')}
-    ${Object.keys(abilities).map(slot => skill(db,p,slot,rows.filter(r=>r.slot === slot),build.total,layout)).join('')}
+    ${Object.keys(abilities).map(slot => skill(db,p,slot,rows.filter(r=>r.slot === slot),build.total,layout,ranks)).join('')}
     <div class="source">${link(hero.url,`${hero.name} on Predecessor`)}</div>
   </section>`
 }

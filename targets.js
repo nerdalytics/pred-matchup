@@ -1,5 +1,7 @@
 import {choiceButton} from './choices.js'
 import {owner} from './match.js'
+import {buildContext} from './build-context.js'
+import {combatMatch} from './lanes.js'
 import {buildStats, format, stats, maxLevel} from './stats.js'
 import {esc,art} from './ui.js'
 import {progress,sources} from './loadout.js'
@@ -7,8 +9,11 @@ import {progress,sources} from './loadout.js'
 // Keep the actual opposing roster out of saved player data. Rebuild the
 // comparison on every render and preview, including when a seat changes sides.
 export function against(db,m,seat) {
-  const p = owner(m,seat)
-  if (!p?.hero) return p
+  const member = owner(m,seat)
+  if (!member?.hero) return member
+  const {match, seat:index} = buildContext(db,m,seat)
+  const role = index === 0 ? match.role : combatMatch(db,match).players[index].role
+  const p = {...member,role}
   const side = seat !== 'trial' && seat >= 5 ? 0 : 5
   const opponents = []
   for (const other of m.players.slice(side,side+5)) {

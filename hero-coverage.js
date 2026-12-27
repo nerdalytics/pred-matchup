@@ -108,7 +108,9 @@ export const heroCoverage = {
     'Vaporize applies on-hit effects and Rocket Dash repositions. Ventilate spread and basic attack growth are estimates.',
   ),
   valmont: partial('Exsanguinate uses swarm damage and healing. Lilith has no line-of-sight checks.'),
-  wraith: partial('Peekaboo marks a target for Knock, Knock. Sonar vision and terrain are omitted.'),
+  wraith: partial(
+    'Wraith can weave basic attacks between snipes. The model assumes one detonation per mark and estimates grenade reach and projectile width. Sonar vision and terrain are omitted.',
+  ),
   wukong: partial(
     'Body stance has attack and staff formulas. Aerial paths and clone positioning are simplified.',
   ),

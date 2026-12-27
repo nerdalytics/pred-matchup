@@ -10,7 +10,7 @@
 | Evolved equipment | 3 | Replaces its original item |
 | Crests | 48 | One separate slot, including starting and intermediate stages |
 
-The catalogue omits potions, temporary tonics, jungle consumables and vision tools. The app does not track those slots.
+The [potion slot](potions.md) is a separate fight setting for each hero. Temporary tonics, jungle consumables and vision tools remain outside the equipment catalogue.
 
 ## Reading an entry
 

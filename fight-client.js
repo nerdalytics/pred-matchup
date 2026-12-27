@@ -24,7 +24,9 @@ function paint(db, match, result) {
   const rows = fightResults(db, match, result)
   panel.querySelector('[data-team-odds]').innerHTML = rows.team
   panel.querySelector('[data-duel-odds]').innerHTML = rows.duel
-  panel.querySelector('[data-completeness]').textContent = rows.note
+  const note = panel.querySelector('[data-completeness]')
+  note.textContent = rows.note
+  note.classList.toggle('low-confidence', rows.lowConfidence)
   panel.querySelector('[data-simulated]').innerHTML = rows.lines
   fillReport(panel.querySelector('[data-selected-result]'), rows.players)
   fillReport(panel.querySelector('[data-fight-summary]'), rows.summary)

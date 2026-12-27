@@ -20,6 +20,7 @@ import { curseTarget, dagger, morigeshCast, morigeshTick } from './morigesh.js'
 import { narbashCast } from './narbash.js'
 import { phaseCast, phaseReady, phaseUpkeep } from './phase.js'
 import { buckshotRange, gap } from './position.js'
+import { potionTick } from './potions.js'
 import { dissonance, missile, skylarCast, starfire } from './skylar.js'
 import { effectiveArmor } from './targets.js'
 import { bounce, hallowedSpeed, yureiCast } from './yurei.js'
@@ -417,6 +418,7 @@ export function upkeep(a, t, dt, enemies = []) {
     a.stats.mana ?? 0,
     a.mana + ((a.stats.manaRegen ?? 0) + Math.max(0, a.aion.length - (a.p.conditions.aionCasts ?? 0))) * dt,
   )
+  potionTick(a, t, dt, heal)
   blessings.blessingTick(a, t, dt, heal, protect, healthLoss, (from, to, time) => {
     contribution(from, to, time, heal)
   })
@@ -755,17 +757,6 @@ function resolveSpell(a, b, spell, t, { landed, recipient, healingGem, waltz }, 
 function spellEffects(a, b, spell, t, waltz) {
   const { slot, cooldown } = spell
   if (a.p.hero === 'grim-exe') pulsefire(a, b, t, hit)
-  if (a.p.hero === 'wraith') {
-    if (slot === 'primary') {
-      a.marked = b
-      a.markedUntil = t + 3
-    }
-    if (slot === 'alternative' && a.marked === b && t < a.markedUntil && a.detonation) {
-      hit(a, b, hitValue(a.detonation, a, b), a.detonation.kind, t, slot)
-      log(a, 'Knock Knock detonated mark')
-      a.marked = null
-    }
-  }
   if (a.p.augment === 'focal-lens' && !a.melee && slot === 'primary') {
     b.lens = t + 4
     a.cd.primary -= 0.1 * cooldown

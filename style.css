@@ -546,6 +546,13 @@ dialog.wide[open]:has(> .picker-controls) {
   font-weight: 600;
 }
 .panel .row a:hover, .source:hover { text-decoration: underline }
+.rank-preview { font-size:.78rem; color:var(--muted) }
+.skill-order { margin-block:.6rem; font-size:.84rem; color:var(--muted) }
+.skill-order summary { color:var(--gold); cursor:pointer; padding-block:.7rem; font-weight:650 }
+.skill-order > div { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem; padding-block:.4rem; border-top:1px solid var(--line) }
+.skill-order b { margin-left:auto; color:var(--blue) }
+.skill-order a { color:var(--blue) }
+.skill-order p { margin-block:.5rem }
 .skill-title {
   display: flex;
   align-items: center;

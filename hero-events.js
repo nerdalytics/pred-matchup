@@ -99,7 +99,8 @@ function charge(a, b, t, e) {
 function hair(a) {
   a.cloneHits = ((a.cloneHits ?? 0) + 1) % 5
   if (a.cloneHits) return
-  const max = a.p.ranks.ultimate + (a.p.augment === 'masterful-mimicry' ? 2 : 1)
+  // 84000 Hairs is innate. Model its four clone limits at 1/6/11/16.
+  const max = 2 + Math.floor((a.p.level - 1) / 5) + Number(a.p.augment === 'masterful-mimicry')
   a.clones = Math.min(max, (a.clones ?? 0) + 1)
   log(a, 'Spawned a Body clone')
 }
@@ -219,7 +220,7 @@ export function heroDamage(a, b, t, slot, lost, e) {
     a.lilithAt = t + 100 / a.stats.attackSpeed
     e.hit(a, b, hitValue(a.passive, a, b), 'magical', t)
   }
-  if (h === 'wukong' && a.p.ranks.ultimate) hair(a)
+  if (h === 'wukong') hair(a)
   if (h === 'zarus') {
     a.gladiator = Math.min(8, (a.gladiator ?? 0) + 1)
     a.gladiatorUntil = t + 5
@@ -430,7 +431,7 @@ export function heroTick(a, t, dt, e) {
     a.recoveries = a.recoveries.filter((x) => x.until > t)
     e.heal(a, total, t, a)
   }
-  if (a.p.augment === 'masterful-mimicry' && a.p.ranks.ultimate) {
+  if (a.p.augment === 'masterful-mimicry') {
     a.hairAt ??= (a.arrival ?? 0) + 5.5
     if (t >= a.hairAt) {
       a.hairAt += 5.5

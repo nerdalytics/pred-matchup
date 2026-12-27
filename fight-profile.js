@@ -3,30 +3,11 @@ import { blessingLifesteal, blessingPower, marrowRatio } from './fight-blessings
 import { buildStats } from './stats.js'
 import { calculate, cooldownTiming, specialEffects } from './scaling.js'
 import { roles } from './match.js'
-import { scoreboardMatch } from './lanes.js'
+import { combatMatch, scoreboardMatch } from './lanes.js'
+import { fightRanks } from './skill-order.js'
 
-// A predictable leveling policy for an unreported skill order, never written
-// back to the scoreboard. Entered ranks override the default rotation.
-const leveling = [
-  'primary',
-  'alternative',
-  'secondary',
-  'primary',
-  'primary',
-  'ultimate',
-  'primary',
-  'alternative',
-  'primary',
-  'alternative',
-  'ultimate',
-  'alternative',
-  'alternative',
-  'secondary',
-  'secondary',
-  'ultimate',
-  'secondary',
-  'secondary',
-]
+export { fightRanks }
+
 const rotation = ['primary', 'alternative', 'secondary', 'ultimate']
 const at = (values, n) => values[Math.min(values.length, n) - 1] ?? 0
 
@@ -63,18 +44,13 @@ export function assumedLevel(match) {
 
 // Assign unreported slots for this trial only. A recorded role always wins.
 export function sampleTeams(db, input, rng) {
-  const match = scoreboardMatch(db, input)
+  const match = combatMatch(db, input)
   const taken = new Set([...match.bans, ...match.players.map((p) => p.hero)].filter(Boolean))
   const all = [...db.heroes.values()].filter((h) => !taken.has(h.id))
   const level = assumedLevel(match)
   const sides = [0, 5].map((start) => {
     const players = match.players.slice(start, start + 5)
     const used = new Set(players.map((p, i) => (i + start === 0 ? match.role : p.role)).filter(Boolean))
-    for (const [i, p] of players.entries()) {
-      if (!p.hero || i + start === 0 || p.role) continue
-      const choices = db.heroes.get(p.hero).roles.filter((r) => !used.has(r))
-      if (choices.length) used.add(choices[Math.floor(rng() * choices.length)])
-    }
     const available = roles.filter((r) => !used.has(r))
     return players.map((p, i) => {
       if (p.hero) return match.fight.peak ? { ...p, level: 18 } : p
@@ -177,21 +153,6 @@ function ability(p, slot, source, rows, build) {
   }
 }
 
-export function fightRanks(player, peak = false) {
-  const level = peak ? 18 : player.level
-  const ranks = { ...player.ranks }
-  // An early manual unlock spends the point that would otherwise train the
-  // default skill. Never use later levels to fill a deliberately lowered rank.
-  let free = level - Object.values(ranks).reduce((sum, rank) => sum + rank, 0)
-  for (const slot of leveling.slice(0, level)) {
-    if (free <= 0) break
-    if (player.ranks?.[slot] != null) continue
-    ranks[slot] = (ranks[slot] ?? 0) + 1
-    free--
-  }
-  return ranks
-}
-
 export function profileFor(db, player, objectives, seat, minute = 0) {
   const p = { ...player, ranks: fightRanks(player) }
   const build = buildStats(db, p)
@@ -202,7 +163,7 @@ export function profileFor(db, player, objectives, seat, minute = 0) {
   const melee = p.hero === 'eden' ? !!p.conditions.melee : range < 1000
   if (p.hero === 'eden' && melee && p.ranks.secondary) stats.movementSpeed += 30
   if (p.hero === 'eden' && !melee && p.ranks.secondary) stats.physicalPower += 5 + 7 * (p.ranks.secondary - 1)
-  const rows = calculate(db, { ...p, targetMax: 0 }, build)
+  const rows = calculate(db, { ...p, targetMax: 0 }, build, p.ranks)
   // Share Hyperflux before spending the next 2.5 seconds channeling Lance.
   const order =
     p.hero === 'phase'

@@ -4,6 +4,7 @@ import {buildTools} from './build-view.js'
 import {owner} from './match.js'
 import {scoreboard} from './scoreboard.js'
 import {scoreboardMatch} from './lanes.js'
+import {potionAmounts,potionChoices,potionDuration} from './potions.js'
 import {crestResults,crestSearch} from './crests.js'
 import {draftCounters, heroPicks, rankedSuggestions} from './counter-picks.js'
 import {faction} from './ranked.js'
@@ -77,6 +78,22 @@ function team(db, m, side) {
   </section>`
 }
 
+function potionField(db, p, level) {
+  if (p.role==='Jungle') return '<span class="role-control">Hunt · no potion</span>'
+  const amounts = (divine) => {
+    const {health,mana} = potionAmounts(level,divine)
+    const extra = mana && db.heroStats[p.hero]?.base.mana ? ` + ${Math.round(mana)} mana` : ''
+    return `${Number.isInteger(health)?'':'≈'}${Math.round(health)} HP${extra} over ${potionDuration}s`
+  }
+  return `<div class="role-control"><span>Potion</span>
+    ${choiceButton('Potion charges','data-potion',potionChoices,p.potion,{
+      refillable:`Refillable · ${amounts(false)}`,
+      divine:`Divine · 250g · ${amounts(true)}`,
+      none:'Unavailable'
+    })}
+  </div>`
+}
+
 function equipment(db, m, recent) {
   const n = m.active
   const p = m.players[n]
@@ -90,7 +107,7 @@ function equipment(db, m, recent) {
     </div>
     <div class="build-level">${hero ? levelSelect(p) : ''}<div class="role-control"><span>${hero?'Role':'Scoreboard role'}</span>
       ${choiceButton('Scoreboard role','data-score-role',n===0?names(roles):{'':automatic,...names(roles)},selectedRole)}
-    </div></div>
+    </div>${hero ? potionField(db,p,m.fight.peak ? 18 : p.level) : ''}</div>
     ${inventory(db, p)}
     ${buildTools(db,p,control('Stats & abilities', 'profile'))}
     ${loadout(db,p,n,false,true,m.layout)}

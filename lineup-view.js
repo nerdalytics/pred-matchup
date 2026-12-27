@@ -198,7 +198,7 @@ function barrierReport(db, m, fighters) {
       let message
       if (!fightRanks(p, m.fight.peak).secondary) {
         message =
-          'Iron Rose unlearned. Auto ranks normally unlock it at level 3. To start with it, set Secondary to rank 1.'
+          'Iron Rose unlearned. To start with it, set Secondary to rank 1.'
       } else if (!fighters.some((other) => other !== f && allied(f.seat, other.seat))) {
         message = 'Include a teammate to receive the barrier.'
       } else if (!links.length) {
@@ -230,9 +230,8 @@ function aidReport(db, m, f) {
 export function fighterReport(db, m, fighters) {
   if (!fighters) return ''
   const pct = (n) => Math.round(n * 100)
-  const missing = fighters.filter((f) => !m.players[f.seat].hero).length
   const delayed = fighters.filter((f) => m.fight.group?.plans[f.seat]?.at)
-  return `${barrierReport(db, m, fighters)}${missing ? `<p>${missing} sampled in this fight.</p>` : ''}
+  return `${barrierReport(db, m, fighters)}
     ${delayed.length ? `<p>Joined before the fight ended · ${delayed.map((f) => `${esc(nameAt(db, m, f.seat))} ${pct(f.joined)}%`).join(' · ')}</p>` : ''}
     <details class="rules fighter-results"><summary>Ability combos, survival & crowd control</summary>
     ${fighters.some((f) => m.players[f.seat].hero && f.interactions) ? '<p>Ability percentages show how often each effect happened at least once in the selected fight.</p>' : ''}

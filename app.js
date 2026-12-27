@@ -674,16 +674,24 @@ app.addEventListener('change', event => {
     return refreshBuild(`[data-objective="${node.dataset.objective}"]`)
   }
   if (node.dataset.fight) {
+    if (node.dataset.fight==='peak') {
+      match.fight.peak=node.checked
+      return refreshBuild('[data-fight="peak"]')
+    }
     if(node.type!=='range'){
       changeFight(db,match,node)
       save()
     }
-    if (['seconds','minute','peak','ally','enemy'].includes(node.dataset.fight)) refreshGoal()
+    if (['seconds','minute','ally','enemy'].includes(node.dataset.fight)) refreshGoal()
     return
   }
   if(node.dataset.scoreRole!=null) {
     placeInLane(match,match.active,node.value,db)
     return refreshBuild('[data-score-role]')
+  }
+  if(node.dataset.potion!=null) {
+    match.players[match.active].potion=node.value
+    return refreshBuild('[data-potion]')
   }
   if (event.target.dataset.shop) {
     rememberShop(match,'suggested',adviceSeat(match),readShop(app))

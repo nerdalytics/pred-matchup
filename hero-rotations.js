@@ -1,3 +1,4 @@
+import { blessingLifesteal } from './fight-blessings.js'
 import { basicHit, hitValue } from './fight-profile.js'
 import { line } from './hero-support.js'
 import { active, field, log, refund, slow, speed } from './hero-timing.js'
@@ -16,8 +17,7 @@ function crit({ a, rng }, effect = 1) {
     : 1
 }
 export function rotationTick(a, t) {
-  if (a.trackPosition === undefined) a.trackPosition = !a.foes || a.foes.some((x) => x.p.hero === 'wraith')
-  if (a.trackPosition) {
+  if (a.trackPosition !== false) {
     a.trail ??= []
     a.trail.push({ ...point(a), t })
     if (a.trail.length > 17) a.trail.shift()
@@ -331,6 +331,29 @@ function valmont({ a, b, t, r, s, slot, rows, strike, roll, area, repeat, effect
   return true
 }
 
+export const snipeRange = 2600
+const markDuration = 3.5
+
+// Keep the cast window free for a marked shot and its refund. Falling
+// through to shoot() still checks range, attack speed, aim and control.
+export function wraithReady(a, s, b, t, distance) {
+  if (!b.hp || distance > snipeRange) return false
+  if (s.slot === 'alternative') return true
+  if (a.snipe?.target === b && a.snipe.until > t) return false
+  if (s.slot === 'ultimate') return distance <= 1450 + 100 * s.rank
+  if (distance > a.range) return false
+  if (s.slot === 'primary') {
+    const shot = a.spells.find((x) => x.slot === 'alternative')
+    if (!shot) return true
+    // At low mana prefer a single ready snipe. Otherwise time the
+    // grenade so the next shot can still use the mark.
+    if (a.mana < s.cost + shot.cost) return a.cd.alternative > t
+    // A cooldown ending between the last two ticks is already too late.
+    return (a.cd.alternative ?? 0) <= t + markDuration - 0.125
+  }
+  return true
+}
+
 function wraith(ctx) {
   const { a, b, t, r, s, slot, rows, strike, roll, area, allies, effects, repeat } = ctx
   if (slot === 'primary') {
@@ -340,21 +363,36 @@ function wraith(ctx) {
     for (const x of targets)
       if (strike(x, t)) {
         slow(x, t, 0.4, 1.5)
-        a.nanites.set(x, t + 3.5)
+        a.nanites.set(x, t + markDuration)
       }
+    if (a.nanites.get(b) > t && b.hp && a.spells.some((x) => x.slot === 'alternative' && x.cost <= a.mana))
+      a.snipe = { target: b, until: a.nanites.get(b) }
   } else if (slot === 'alternative') {
-    if (!roll()) return true
-    const marked = a.nanites?.get(b) > t
-    // The existing spell-effects hook consumes exactly one detonation.
-    a.marked = marked ? b : null
-    a.markedUntil = a.nanites?.get(b) ?? 0
-    const damage = strike(b, t)
+    const prior = a.snipe
+    a.snipe = null
+    if (!roll() || gap(a, b) > snipeRange) return true
+    // Peekaboo pierces. Knock, Knock! hits the first hero in the line.
+    let target = b
+    for (const x of line(ctx, b, t, 70)) if (gap(a, x) < gap(a, target)) target = x
+    const marked = a.nanites?.get(target) > t
+    const damage = strike(target, t)
     if (damage) {
-      effects.heal(a, (damage * (a.stats.lifesteal ?? 0)) / 100, t, a)
-      if (marked || !b.hp) {
-        a.nanites?.delete(b)
+      effects.heal(a, (damage * blessingLifesteal(a, t)) / 100, t, a)
+      if (prior?.target === target && prior.shots != null)
+        log(
+          a,
+          a.shots > prior.shots ? 'Knock Knock · basic attacks between snipes' : 'Knock Knock · second snipe',
+        )
+      if (marked) {
+        a.nanites.delete(target)
+        if (a.detonation && strike(target, t, a.detonation)) log(a, 'Knock Knock detonated mark')
+      }
+      if (marked || !target.hp) {
         refund(a, slot, t, 0.75)
         a.mana = Math.min(a.stats.mana, a.mana + 0.35 * s.cost)
+        // Include the first simulation tick at or after the refunded deadline.
+        if (target.hp && a.mana >= s.cost)
+          a.snipe = { target, until: a.cd.alternative + 0.125, shots: a.shots }
         log(a, 'Knock Knock · cooldown and mana refund')
       }
     }

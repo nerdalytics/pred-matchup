@@ -10,7 +10,7 @@ These examples target [patch 1.19.1](https://www.predecessorgame.com/en-US/news/
 | --- | --- | --- |
 | Primary · Static Trap | 40/80/120/160/200 + 100% total physical power + 120% magical power. Deals magical damage. | 24/20/16/12/8 |
 | Secondary · Hot Pursuit | 35% decaying move speed and 15/20/25/30/35% attack speed. Takedowns reset it. | 22/20/18/16/14 |
-| Alternative · Buckshot | 60/90/120/150/180 + 100/120/140/160/180% total physical power. Distance can cut the physical damage by up to half. | 15/13.5/12/10.5/9 |
+| Alternate · Buckshot | 60/90/120/150/180 + 100/120/140/160/180% total physical power. Distance can cut the physical damage by up to half. | 15/13.5/12/10.5/9 |
 | Ultimate · Long Arm of the Law | 280/430/580 + 120% bonus physical power + 100% magical power. Physical damage ignores physical armor. | 145/120/95 |
 | Basic · The Enforcer | Level-based physical power + 90% bonus physical power | — |
 | Passive · Shots Fired | Every sixth successful attack adds 40/48/56/64% total physical power at hero levels 1/6/11/16. | — |
@@ -29,7 +29,7 @@ At rank five, Grux with 2,000 maximum HP and 1,000 HP missing would heal for 40 
 | --- | --- | --- |
 | Primary · Smash 'n Grab | 60/85/110/135/160 + 100% bonus physical power, physical damage | 25/23.5/22/20.5/19 |
 | Secondary · Stampede | 85/130/175/220/265 + 120% bonus physical power, physical damage | 22/21/20/19/18 |
-| Alternative · Double Pain | 115/127.5/140/152.5/165% total physical power, physical damage, plus the separate heal above | 10.5/9.5/8.5/7.5/6.5 |
+| Alternate · Double Pain | 115/127.5/140/152.5/165% total physical power, physical damage, plus the separate heal above | 10.5/9.5/8.5/7.5/6.5 |
 | Ultimate · Warlord’s Challenge | [30/60/90% attack speed](https://www.predecessorgame.com/en-US/news/patch-notes/v1-8-3-patch-notes). The [wiki](https://predecessor.wiki.gg/wiki/Grux) still shows the earlier 40/70/100%. Steals 3/4/5 + 1.5% magical power as physical power per hit against heroes. | 130/110/90 |
 | Basic · The Chieftains Warclubs | Level-based physical power + 85% bonus physical power | — |
 | Passive · Bloodlust | Each bleed stack deals 8 at level one, +1 per additional level, +30% bonus physical power and +20% magical power over five seconds. Up to six stacks. | — |

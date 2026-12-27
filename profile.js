@@ -1,4 +1,4 @@
-import {planButton} from './build-view.js'
+import {buildTools} from './build-view.js'
 import {choiceButton,numbers} from './choices.js'
 import {attackTiming,movementPanel} from './movement.js'
 import {against,targetPanel} from './targets.js'
@@ -92,12 +92,12 @@ export function profile(db, m, recent, advice='') {
       ${trial && (p.crest || p.items.some(Boolean)) ? '<button data-do="clearTrial" class="link">Clear items</button>' : ''}</div>
     ${inventory(db, p, false)}
     ${recentChanges(recent)}
-    ${planButton(db,p)}
-    ${loadout(db,p,seat)}
+    ${buildTools(db,p)}
+    ${loadout(db,p,seat,false,false,m.layout)}
     ${advice?`<details class="profile-advice" data-effect="advice"><summary>Item suggestions</summary>${advice}</details>`:''}
     ${targetPanel(db,p)}
-    ${scaleSummary(db, p)}
+    ${scaleSummary(db,p,m.layout)}
     ${conditions(db,p)}
   </section>
-  <div class="profile-grid"><div class="attributes">${statTable(db, p, recent)}${movementPanel(db,p)}</div>${kit(db, p)}</div>`
+  <div class="profile-grid"><div class="attributes">${statTable(db, p, recent)}${movementPanel(db,p,m.layout)}</div>${kit(db, p, m.layout)}</div>`
 }

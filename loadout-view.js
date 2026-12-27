@@ -1,14 +1,15 @@
+import { abilityText } from './controls.js'
 import { choiceCoverage, coverageLabels } from './coverage-view.js'
 import { art, esc, selected } from './ui.js'
 import { choices, progress, controls } from './loadout.js'
 import { icon } from './icons.js'
 import { killGroups, killNotes } from './kills.js'
 
-function effect(entry, type, hero = '') {
+function effect(entry, type, hero, layout) {
   if (!entry) return ''
   const {status,note} = choiceCoverage(type,entry,hero)
   const timed = status === 'modeled' || status === 'partial'
-  return `<div class="draft-effect"><div>${esc(entry.text)}
+  return `<div class="draft-effect"><div>${abilityText(entry.text,layout)}
     <details class="effect-note" data-effect="${esc(entry.id)}">
       <summary><span class="scope ${timed ? 'timed' : ''}">${status === 'partial' ? 'Fight model · partial' : coverageLabels[status]}</span></summary>
       <p>${esc(note)}</p>
@@ -17,7 +18,7 @@ function effect(entry, type, hero = '') {
   </div>`
 }
 
-function optionGroup(label, key, options, active, {hero, planned}) {
+function optionGroup(label, key, options, active, {hero, planned}, layout) {
   return `<div class="draft-group" role="group" aria-label="${label}">
     <small>${label}</small>
     <div class="draft-options">
@@ -31,11 +32,11 @@ function optionGroup(label, key, options, active, {hero, planned}) {
         })
         .join('')}
     </div>
-    ${effect(active, key === 'augment' ? 'augment' : 'minor', hero)}
+    ${effect(active, key === 'augment' ? 'augment' : 'minor', hero, layout)}
   </div>`
 }
 
-export function loadout(db, p, seat, expanded = false, inGame = false) {
+export function loadout(db, p, seat, expanded = false, inGame = false, layout) {
   if (!p.hero || !db.augments?.[p.hero]) return ''
   const { deity, minors, augment } = choices(db, p)
   const eternal = db.eternals.get(p.eternal)
@@ -57,10 +58,10 @@ export function loadout(db, p, seat, expanded = false, inGame = false) {
           <span><small>Eternal</small>${esc(eternal?.name ?? 'Choose')}</span>
           ${icon('arrow', 17)}
         </button>`}
-        ${deity && eternal ? effect({ ...deity, name: eternal.name, id: eternal.id }, 'eternal', p.hero) : '<p class="draft-effect">Choose an Eternal to see its minor blessings.</p>'}
+        ${deity && eternal ? effect({ ...deity, name: eternal.name, id: eternal.id }, 'eternal', p.hero, layout) : '<p class="draft-effect">Choose an Eternal to see its minor blessings.</p>'}
       </div>
-      ${deity ? optionGroup('Minor blessing 1', 'first', deity.minor[0], minors[0], p) + optionGroup('Minor blessing 2', 'second', deity.minor[1], minors[1], p) : ''}
-      ${optionGroup('Hero augment', 'augment', db.augments[p.hero], augment, p)}
+      ${deity ? optionGroup('Minor blessing 1', 'first', deity.minor[0], minors[0], p, layout) + optionGroup('Minor blessing 2', 'second', deity.minor[1], minors[1], p, layout) : ''}
+      ${optionGroup('Hero augment', 'augment', db.augments[p.hero], augment, p, layout)}
     </div>
     <p class="reason draft-hint">Tap a label to see what the fight uses. Tap a selected blessing or augment again to clear it.</p>
   </details>`

@@ -4,6 +4,14 @@ import { choices } from './loadout.js'
 import { buildKeys, draftKeys, itemKeys, pickValue } from './planned.js'
 import { buildStats, format, stats } from './stats.js'
 
+export function buildTools(db, p, extra = '') {
+  const plan = planButton(db, p)
+  if (!plan) return ''
+  return `<div class="build-tools">${plan}
+    <button class="link controls-trigger" type="button" data-do="controls" aria-haspopup="dialog">${icon('controller', 18)}Controls</button>
+    ${extra}</div>`
+}
+
 export function planButton(db, p) {
   if (!db.heroes.has(p.hero)) return ''
   return `<button class="plan-trigger" data-do="plan">${icon('spark', 17)}${p.planned ? 'Review plan' : 'Plan build'}</button>`

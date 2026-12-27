@@ -15,7 +15,6 @@
   border:1px solid #ffd08065; font-size:.84rem;
 }
 .plan-trigger:hover,.simulate-plan:hover {background:#ffd08025}
-main > .plan-trigger,.profile > .plan-trigger {margin-top:var(--gap)}
 .profile-advice > summary,.plan-stats > summary,.advice-filters > summary {
   cursor:pointer; padding-block:.7rem; color:var(--gold); font-weight:650; font-size:.88rem;
 }

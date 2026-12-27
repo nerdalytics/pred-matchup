@@ -1,5 +1,5 @@
 import { blessingLifesteal } from './fight-blessings.js'
-import { basicHit, hitValue } from './fight-profile.js'
+import { basicHit, hitsPerCast, hitValue } from './fight-profile.js'
 import { line } from './hero-support.js'
 import { active, field, log, refund, slow, speed } from './hero-timing.js'
 import { gap, travel } from './position.js'
@@ -10,12 +10,6 @@ const ratio = (x) => x.hp / x.max
 function haste(a, t, n, seconds) {
   a.haste = n
   a.hasteUntil = t + seconds
-}
-function crit({ a, rng }, effect = 1) {
-  const chance = (a.stats.critChance ?? 0) / 100
-  return chance && (rng ?? a.rng)?.() < chance
-    ? 1 + (a.p.items.includes('imperator') ? 0.8 : 0.5) * effect
-    : 1
 }
 export function rotationTick(a, t) {
   if (a.trackPosition !== false) {
@@ -97,7 +91,7 @@ function sparrow(ctx) {
     )
   } else {
     const fury = a.p.augment === 'inner-fury'
-    const count = 10 + 2 * r + (fury ? 2 : 0)
+    const count = hitsPerCast(a, ctx.s)
     const side = field(a, 'Side arrow')
     a.volleyUntil = t + 3.625
     repeat(
@@ -110,9 +104,8 @@ function sparrow(ctx) {
         const sides = area(b, fury ? 600 : 350, time).filter((x) => !center.includes(x) && gap(a, x) <= reach)
         for (const x of [...center, ...sides]) {
           if (!roll()) continue
-          const multiplier = crit(ctx)
-          if (strike(x, time, center.includes(x) ? rows[0] : side, multiplier))
-            effects.onHit(a, x, time, 0.3, multiplier > 1)
+          const { damage, critical } = ctx.criticalHit(x, time, center.includes(x) ? rows[0] : side)
+          if (damage) effects.onHit(a, x, time, 0.3, critical)
         }
       },
       true,
@@ -197,7 +190,9 @@ export function infusionCooldown(a, spell, t) {
   const initial = a.p.conditions['augment-the-fey-natural-infusion'] ?? 0
   const stacks = infusionCount(a, t)
   const rating = (a.stats.abilityHaste ?? 0) + (spell.slot === 'ultimate' ? (a.stats.ultimateHaste ?? 0) : 0)
-  return (spell.cooldown * (100 + rating)) / (100 + rating + 10 * (stacks - initial))
+  a.hasteAtCast ??= {}
+  a.hasteAtCast[spell.slot] = rating + 10 * (stacks - initial)
+  return (spell.cooldown * (100 + rating)) / (100 + a.hasteAtCast[spell.slot])
 }
 
 export function growth({ a, b, t, rows, area, repeat, strike, effects, allies }) {
@@ -313,11 +308,12 @@ function twinblast(ctx) {
     travel(a, b, gap(a, b) < 800 ? -400 : 400)
     if (a.p.augment === 'grenadier' && a.grenades < 3) {
       a.grenades++
+      if (a.grenades === 3) a.restock = undefined
       a.cd.alternative = t
     }
     log(a, 'Rocket Dash · reposition')
   } else {
-    const count = 30 + Math.floor(a.stats.attackSpeed * 0.1)
+    const count = hitsPerCast(a, s)
     repeat(
       count,
       3 / count,
@@ -326,7 +322,7 @@ function twinblast(ctx) {
         if (!active(b, time) || gap(a, b) > 1800 || !roll()) return
         if (shieldBlocks(a, b, time, ctx.enemies, 'projectile')) return
         if (a.p.augment === 'spray-n-pray' && i > 1 && i % 5 !== 0 && !roll()) return
-        strike(b, time, rows[0], crit(ctx, 0.75))
+        ctx.criticalHit(b, time)
       },
       true,
     )

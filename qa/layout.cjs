@@ -1990,6 +1990,30 @@ test('compact Wraith estimates show sampling and let players replace the Midlane
   assert.deepEqual(errors,[])
 })
 
+test('phone report shows landed crits and per-ability item refunds', async t=>{
+  const {encodeMatch}=await import('../share.js')
+  const {newMatch,player}=await import('../match.js')
+  const m=newMatch()
+  m.view='In game'
+  m.fight.expanded=true
+  m.fight.group={seats:[0,5],plans:{}}
+  m.players[0]={...player('kira'),role:'Carry',level:18,items:['ashbringer','solaris','imperator','','','']}
+  m.players[5]={...player('steel'),role:'Offlane',level:18}
+  const browser=await driver.launch()
+  t.after(()=>browser.close())
+  const errors=[]
+  const page=await fixturePage(browser,errors,{viewport:{width:320,height:740},hasTouch:true,isMobile:true})
+  await page.goto(`${base}?m=${await encodeMatch(m)}`)
+  await readyFight(page)
+  await page.locator('.fighter-results > summary').tap()
+  const report=page.locator('.fighter-result').first().locator('.gear-results')
+  await report.locator('summary').tap()
+  assert.match(await report.innerText(),/Basic crits.*Imperator.*Mercy\s+[\d.]+s · [\d.]+ casts?/s)
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0)
+  if (process.env.SNAPSHOTS) await report.screenshot({path:join(process.env.SNAPSHOTS,'gear-details.png')})
+  assert.deepEqual(errors,[])
+})
+
 test('phone report shows timed combos and keeps the selected tower on reload',async t=>{
   const {encodeMatch}=await import('../share.js')
   const {newMatch,player}=await import('../match.js')

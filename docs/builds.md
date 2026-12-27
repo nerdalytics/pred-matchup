@@ -33,7 +33,9 @@ These are quick estimates. They hold target health fixed, use the strongest dama
 
 Sustain measures potential recovery before the full-health cap. For example, Marrow converts some extra damage into healing, and that fraction grows as the attacker loses health. The estimate uses the entered health percentage, assumes modeled sources of Blight stay active and excludes healing given to teammates. Use **Find best build** for a fight comparison. The [goal tests](../test/item-goals.test.js) include Murdock against Akeron.
 
-The quick estimate includes [Solarblade damage and recovery](../fight-items.js), expected crit damage on Mercy and Purge, and an approximation of Ashbringer’s cooldown refunds. It assumes a steady stream of basic attacks and uses damaging casts to estimate how many Solaris charges can be spent. It does not schedule each hit. The [fight model](../data/fight-items.md#ashbringer-and-solaris) checks actual hits, misses, cooldowns and whether a charge is ready.
+The [quick estimate](../item-goals.js) includes Solarblade damage and recovery, expected damage on abilities that can crit, and approximate cooldown savings from Ashbringer, Alternata, Timewarp and Volcanica. It assumes a steady stream of basic attacks and uses damaging casts to estimate how many Solaris charges can be spent. It does not schedule each hit. The [fight model](../data/fight-items.md#ashbringer-and-solaris) checks actual hits, misses, cooldowns and whether a charge is ready.
+
+[Imperator’s Precision](../data/critical-damage.md) makes extra crit chance worth more. With Ashbringer, Solaris and Imperator, Kira has 60% crit chance before other bonuses. For a basic hit worth 100 before armor, Precision raises the average from 130 to 148. At that crit rate [Ashbringer](../data/item-refunds.md) removes an average of 10.4% of the time left on each running basic ability cooldown per full-strength hit. Crit damage itself has no effect on the timer.
 
 ## Comparing builds
 
@@ -42,6 +44,8 @@ Changing your profile gives you a **Quick plan** immediately. **Find best build*
 Open **Compare builds** to see the finalists. Tap one to inspect its items, crest, Eternal, blessings, augment and interactions. The apply buttons use the build you are viewing. **Back to best** restores the recommendation. To compare six purchases you’ve already entered against alternatives, choose **Compare from scratch** and run the search. This preview keeps your current gear in the comparison and leaves the match unchanged.
 
 ### Which combinations get tested?
+
+Under each tested finalist, expand **5v5 · Crits & cooldowns** to see averages from its team fights. The same breakdown in the selected fight uses the current level and gear settings. Read the seconds saved alongside the total casts. For example, a hero who dies during a shortened wait can finish with the same cast count. [Hero cooldown rules](../data/hero-refunds.md) and blessings also affect casts. The seconds shown include only reductions from items.
 
 The [search](../build-search.js) considers items from different classes and checks [interactions](../build-synergies.js) against the hero’s kit. For example, Ashbringer can help Kira cast Mercy sooner and trigger Solaris again. The search can try both items together even if neither would earn a slot on its own. If Ashbringer is already recorded, one open slot is enough to test Solaris.
 

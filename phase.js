@@ -1,5 +1,6 @@
 import { applyControl } from './cc.js'
 import { hitValue } from './fight-profile.js'
+import { basicSlots, refundSlot } from './cooldowns.js'
 import { gap } from './position.js'
 
 // See data/phase.md for range sources and the estimated beam tick interval.
@@ -165,9 +166,10 @@ export function phaseUpkeep(a, t, dt, heal) {
     // Deadlines already incorporate permanent haste. Advance only the extra
     // portion earned while this buff is active and the timer is running.
     if (!(a.haltedUntil > t)) {
-      const extra = (dt * flux.haste) / (100 + (a.stats.abilityHaste ?? 0))
-      for (const slot of ['primary', 'secondary', 'alternative'])
-        if (a.cd[slot] > t) a.cd[slot] = Math.max(t, a.cd[slot] - extra)
+      for (const slot of basicSlots) {
+        const rating = a.hasteAtCast?.[slot] ?? a.stats.abilityHaste ?? 0
+        refundSlot(a, t, slot, null, 0, (dt * flux.haste) / (100 + rating))
+      }
     }
   }
   if (t >= flux.until) a.flux = null

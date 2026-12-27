@@ -1,8 +1,11 @@
+import { spendCharge } from './cooldowns.js'
 import { belica } from './belica.js'
 import { creditAid } from './aid.js'
 import { cleanse } from './cc.js'
+import { hitsPerCast } from './fight-profile.js'
 import { rally, transfer } from './hero-events.js'
-import { active, control, field, log, schedule, slow, speed, value } from './hero-timing.js'
+import { active, control, field, log, refund, schedule, slow, speed, value } from './hero-timing.js'
+import { rumbleReduction } from './loadout.js'
 import { gap, travel } from './position.js'
 import { steel } from './steel.js'
 
@@ -91,7 +94,7 @@ function ikra({ a, b, t, slot, r, roll, strike, area, effects, allies, repeat, l
   return true
 }
 
-function kaelen({ a, b, t, slot, repeat, roll, area, strike, effects, rows, allies, rng }) {
+function kaelen({ a, b, t, s, slot, repeat, roll, area, strike, effects, rows, allies, criticalHit }) {
   if (slot === 'ultimate') {
     const center = point(b)
     const winter = a.p.augment === 'last-winter'
@@ -145,13 +148,9 @@ function kaelen({ a, b, t, slot, repeat, roll, area, strike, effects, rows, alli
     // Razorstorm continues even when Kaelen himself is stunned.
     a.channelUntil = t + 3.5
     const hunt = a.p.augment === 'relentless-hunt'
-    const extra = hunt ? Math.min(10, Math.floor(a.stats.attackSpeed / 20)) : 0
-    const hits = 14 + extra
+    const hits = hitsPerCast(a, s)
     repeat(hits, 3.5 / hits, (time) => {
-      for (const x of area(a, 450, time)) {
-        const critical = hunt && rng() * 100 < (a.stats.critChance ?? 0)
-        strike(x, time, rows[0], critical ? (a.p.items.includes('imperator') ? 1.8 : 1.5) : 1)
-      }
+      for (const x of area(a, 450, time)) criticalHit(x, time)
     })
     if (hunt) log(a, 'Relentless Hunt · extra spin strikes')
   } else if (slot === 'secondary') {
@@ -206,12 +205,9 @@ export function purgeInRange(a, t) {
   return a.foes.some((x) => active(x, t) && gap(a, x) <= purgeRadius)
 }
 
-function kira({ a, b, t, slot, rows, roll, strike, area, effects, repeat, rng }) {
+function kira({ a, b, t, slot, rows, roll, criticalHit, area, effects, repeat }) {
   function bullet(x, time, factor) {
-    const chance = (a.stats.critChance ?? 0) + (a.stackUntil > time ? a.plasma * 4 : 0)
-    const critical = chance > 0 && rng() * 100 < chance
-    const multiplier = critical ? (a.p.items.includes('imperator') ? 1.8 : 1.5) : 1
-    const damage = strike(x, time, rows[0], multiplier * factor)
+    const { damage, critical } = criticalHit(x, time, rows[0], factor)
     if (damage && slot === 'alternative') effects.onHit(a, x, time, 1, critical)
     return damage
   }
@@ -354,6 +350,8 @@ function rampage({ a, b, t, slot, r, repeat, area, effects, roll, strike, lock, 
     }
     return true
   }
+  if (slot === 'secondary' && a.behemothUntil > t && !a.p.conditions.behemoth)
+    refund(a, slot, t, rumbleReduction)
   if (slot === 'secondary' && a.p.augment === 'the-rumbling') {
     a.mana = Math.max(0, a.mana - 5)
     slow(a, t, 0.6, 0.5)
@@ -368,6 +366,7 @@ function rampage({ a, b, t, slot, r, repeat, area, effects, roll, strike, lock, 
     return true
   }
   if (slot !== 'ultimate') return false
+  a.behemothUntil = t + 10
   if (a.p.augment === 'tiny-titan') {
     a.tinyTitanUntil = t + 10
     a.tinyTitanSpeed = value(a, a, 'Total attack speed bonus (%)') / 100
@@ -520,7 +519,7 @@ function riktor({ a, b, t, slot, r, roll, strike, area, repeat, rows, effects, l
   return true
 }
 
-function scarlett({ a, b, t, r, slot, rows, roll, strike, area, repeat }) {
+function scarlett({ a, b, t, r, s, slot, rows, roll, strike, area, repeat, criticalHit }) {
   if (slot === 'primary') {
     for (const x of area(a, 550))
       if (roll()) {
@@ -531,8 +530,8 @@ function scarlett({ a, b, t, r, slot, rows, roll, strike, area, repeat }) {
         }
       }
   } else if (slot === 'alternative') {
-    repeat(3, 0.25, (time) => {
-      if (roll()) strike(b, time)
+    repeat(hitsPerCast(a, s), 0.25, (time) => {
+      if (roll()) criticalHit(b, time)
     })
   } else return false
   return true
@@ -639,12 +638,9 @@ function shinbi({ a, b, t, slot, roll, repeat, rows, strike, area, effects }) {
       if (i === 3) effects.protect(a, rows[1].value, time + 2.4, a, time)
     })
   } else if (slot === 'alternative') {
+    spendCharge(a, t, 'alternative', 0.75)
     travel(a, b, 900)
     if (roll()) strike(b, t)
-    if (!a.dashRecharge || a.dashRecharge <= t) {
-      a.dashRecharge = a.cd.alternative
-      a.cd.alternative = t + 0.75
-    }
   } else if (slot === 'ultimate') {
     const marked = [...a.tracked].filter(([x, until]) => x.hp && until > t)
     a.track = 0

@@ -1,3 +1,4 @@
+import { basicCritRate, critChance, expectedCrit } from './critical.js'
 import { calculate } from './scaling.js'
 import { buildStats, format, replaced, stats } from './stats.js'
 
@@ -104,8 +105,13 @@ export function itemImpact(db, p, enemy) {
   const haste = hero.tags.includes('poke') || hero.tags.includes('cc') || support ? 1.4 : 0.9
   const defensive = (kind) => (kind === 'physicalArmor' ? mix : 1 - mix)
 
+  const currentRate = basicCritRate(p, critChance({ p, stats: old }))
+  const currentCrit = expectedCrit(p, currentRate)
+  // Twenty points of ordinary crit chance yield 10% more base damage.
+  const critWeight = (basic * (hero.tags.includes('crit') ? 1.6 : 0.9)) / 0.1
   function impact(entry) {
-    const after = buildStats(db, replaced(p, slot, entry.id)).total
+    const candidate = replaced(p, slot, entry.id)
+    const after = buildStats(db, candidate).total
     const gain = (key) => (after[key] ?? 0) - (old[key] ?? 0)
     let score = 0,
       best = 0,
@@ -125,8 +131,11 @@ export function itemImpact(db, p, enemy) {
     add('magicalPower', offense * spell)
     add('abilityHaste', (haste * gain('abilityHaste')) / (20 + 0.2 * (old.abilityHaste ?? 0)))
     add('attackRate', basic * (p.hero === 'khaimera' ? 3.5 : 7) * gain('attackRate'))
-    const crit = Math.min(after.critChance ?? 0, 100) - Math.min(old.critChance ?? 0, 100)
-    add('critChance', (basic * (hero.tags.includes('crit') ? 1.6 : 0.9) * crit) / 20)
+    const rate = basicCritRate(candidate, critChance({ p: candidate, stats: after }))
+    const withChance = expectedCrit(p, rate)
+    const withDamage = expectedCrit(candidate, rate)
+    add('critChance', critWeight * (withChance - currentCrit))
+    add('critDamage', critWeight * (withDamage - withChance))
     add(
       'physicalPenetration',
       ((physical + Math.min(1, scale('physicalPenetration') / 100)) * gain('physicalPenetration')) / 10,
@@ -154,7 +163,7 @@ export function itemImpact(db, p, enemy) {
     if (entry.id === 'tainted-charm' && melee && hero.tags.includes('cc')) score += 1
     if (entry.group === 'cursed') score *= 0.65
     if (!support && (hero.build === 'fighter' || hero.build === 'marksman')) {
-      const attack = basic * (gain('attackRate') * 3 + crit / 20)
+      const attack = basic * (gain('attackRate') * 3 + (withDamage - currentCrit) / 0.1)
       const shortfall = Math.max(0, 1 - weapon - spell - attack)
       score /= 1 + Math.max(0, defense - 1) * shortfall * 0.25
     }

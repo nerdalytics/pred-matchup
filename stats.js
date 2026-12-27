@@ -1,3 +1,4 @@
+import {baseCritDamage, critDamage} from './critical.js'
 import {activeRules} from './loadout.js'
 import {killBonuses} from './kills.js'
 // Stat keys use the units in data/hero-stats.md and data/item-stats.md.
@@ -5,7 +6,7 @@ export const stats = {
   health: 'Health', mana: 'Mana',
   physicalPower: 'Physical power', magicalPower: 'Magical power',
   attackSpeed: 'Attack speed', basicAttackTime: 'BAT · Basic attack timer', attackRate: 'Attacks per second',
-  critChance: 'Crit chance', abilityHaste: 'Ability haste',
+  critChance: 'Crit chance', critDamage: 'Crit damage', abilityHaste: 'Ability haste',
   ultimateHaste: 'Ultimate haste', physicalArmor: 'Physical armor', magicalArmor: 'Magical armor',
   tenacity: 'Tenacity', physicalPenetration: 'Physical pen.', magicalPenetration: 'Magical pen.',
   hybridPenetration: 'Hybrid pen.', lifesteal: 'Lifesteal', magicalLifesteal: 'Magic lifesteal',
@@ -23,7 +24,7 @@ export const abilities = {
 }
 
 export const maxLevel = 18
-const percent = new Set(['attackSpeed', 'critChance', 'lifesteal', 'magicalLifesteal',
+const percent = new Set(['attackSpeed', 'critChance', 'critDamage', 'lifesteal', 'magicalLifesteal',
   'omnivamp', 'healShieldPower', 'cleave'])
 
 export function format(key, number, signed = false) {
@@ -109,6 +110,10 @@ export function buildStats(db, player) {
   const base = baseStats(db.heroStats[player.hero], player.level)
   if (player.hero==='revenant' && base.basicAttackTime) base.basicAttackTime -= .006*(player.level-1)
   const total = {...base}
+  if (player.hero || player.items.includes('imperator')) {
+    base.critDamage = baseCritDamage(player)
+    total.critDamage = critDamage(player)
+  }
   const rules = activeRules(db,player)
   const c = player.conditions ?? {}
   const itemBonus = rules.find(r=>r.itemMultiplier)?.itemMultiplier ?? 1

@@ -13,6 +13,8 @@ Sources include the [1.19.1 export](https://github.com/kingoofoooo/predecessor-p
 
 ## Combat events
 
+The [cooldown guide](item-refunds.md) lists triggers, timing, charge behavior and assumptions. The [critical damage guide](critical-damage.md) covers Imperator and ability-specific scaling.
+
 - The [build](../stats.js) supplies permanent stats and recorded stacks. [Fighters](../fight.js) keep their own timers, charges and per-target marks. A new trial starts from the same input. Temporary bonuses from one trial never change the next trial’s build.
 - The [combat engine](../combat-effects.js) applies [item hits](../fight-items.js) after a successful attack or damaging ability. A grouped spell triggers once on each affected target. Spell shields consume a cast. A spell's multiple damage rows cannot repeatedly trigger Noxia. Item damage can interact with defenses, blight and sustain without recursively replaying the attack.
 - [Item events](../item-events.js) include casts, immobilization, trade timers, healing, shields, takedowns and delayed resurrection. [Defenses and multipliers](../item-stats-combat.js) use the current target's health, mana, armor, shields and debuffs. Ashbringer, Elysia and Timewarp affect basic abilities. Astral Catalyst shortens the remaining ultimate cooldown separately for a kill or assist. Assist credit follows the [simulator’s five-second window](../attack-chains.js).

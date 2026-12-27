@@ -50,15 +50,15 @@ The [green arrows](../lineup-view.js) show who received support. Each recipientâ
 | Fighter | What can change the result | Remaining assumption |
 | --- | --- | --- |
 | Grux | Double Pain applies two on-hits. Warlord steals power on basic hits and extends on full bleeds. | For ability-driven on-hits, percentage blessings use one unmodified basic hit as their basis, then apply the skill's on-hit factor. The base hit itself is never added again. |
-| Ikra | Time until the bubble pops changes damage. The Eternal can add healing, on-hit damage or cooldown reductions. | The model checks proximity to the bubble. It does not trace a ray through water. |
+| Ikra | Time until the bubble pops changes damage. [Sovereigns shorten Hydroclasm and Harbinger hits refund Brine](hero-refunds.md#ikra--herald). | The model checks proximity to the bubble. It does not trace a ray through water. |
 | Kaelen | Razorstorm continues through control. Frostbite empowers the next dash and enables a root. | Rimeglass is sampled as a zone, without a terrain trail. |
 | Kallari | Death Mark samples missing health when it detonates. Shadow Dance checks the mark on impact. | The base uses the [archived scaling row](scaling.json), which differs from the export. Critical Override subtracts 35 percentage points from the critical multiplier. |
 | Kira | Mercy and Purge can crit and lifesteal. Mercy applies [on-hit effects](fight-items.md#ashbringer-and-solaris). Nevermore, Vengeance, Shadow Glide and takedowns affect follow-ups. | Kira starts Purge with an enemy inside its estimated 800-unit radius. It uses ten pulses over 2.5 seconds. Kira holds position while an enemy remains inside. The model omits Shadow Glide during Purge. |
-| Kwang | A planted blade replaces the held shield with true damage. Basic hits spend energy on cooldown refunds. | A short root represents the tether. |
+| Kwang | A planted blade replaces the held shield with true damage. [Energized stacks refund Strike of the Heavens](hero-refunds.md#kwang--strike-of-the-heavens) when a bolt damages health. | A short root represents the tether. |
 | Legion | Repeated mine hits have reduced damage. The standard checks distance. Orbital Beam follows nearby enemies. | Mine spread and beam tracking speed are estimates. |
 | [Lt. Belica](combos.md) | Void Drone punishes casts and Seismic Assault can hold enemies for Void Bomb. | Estimated wave travel and drone radius. Only immediate finisher kills reset the ultimate. |
 | Neon | Threads and System Overdrive change orb and bomb behavior. The dash empowers a later basic. | The model assumes a return path and automatic recast. |
-| Rampage | Behemoth grants temporary health and scales recovery with nearby enemies. | The number of nearby heroes is sampled each second. |
+| Rampage | Behemoth grants temporary health, scales recovery with nearby enemies and [shortens Rumble](hero-refunds.md#rampage--rumble). | The number of nearby heroes is sampled each second. |
 | Renna | Soul Orb pulses can execute wounded heroes or heal allies with Communion. Control can interrupt her ultimate. | The model uses a fixed orb center and does not simulate picking up Essence. |
 | Revenant | Scar directs missiles. Four mark triggers root. Every fourth shot crits. Reckoning transfers power. | The model groups the reload into regular attack timing and omits realm isolation. |
 | Riktor | Riplash moves a target. Skewer suppresses enemies in front, then hits again after the channel. | The chosen aid target receives Wardenâ€™s Leash. Facing uses the direction to the attack target. |

@@ -1,21 +1,41 @@
 import { isCandidate, suggestItems } from './advice.js'
 import { synergyPairs } from './build-synergies.js'
-import { fightRanks } from './fight-profile.js'
+import { basicCritRate, critChance, critDamage, imperatorPoints } from './critical.js'
+import { ashRefund } from './fight-items.js'
+import { fightRanks, profileFor } from './fight-profile.js'
 import { itemFit } from './item-fit.js'
 import { newMatch } from './match.js'
 
 const contains = (player, pair) => pair.items.every((id) => player.items.includes(id))
 
+const percent = (fraction) => `${Number((fraction * 100).toFixed(1))}%`
+
+// Show the marginal benefit of Precision at the proposed build's crit
+// chance, separate from the item's power and 20 points of chance.
 export function interactions(db, player) {
   const shown = new Set()
-  return synergyPairs(db, player)
-    .filter((pair) => {
-      if (!contains(player, pair) || shown.has(pair.items[0])) return false
-      shown.add(pair.items[0])
-      return true
-    })
-    .slice(0, 3)
-    .map((pair) => pair.reason)
+  const reasons = []
+  if (player.items.includes('imperator') || player.items.includes('ashbringer')) {
+    const profile = profileFor(db, { ...player, level: 18 })
+    const rate = basicCritRate(profile.p, critChance(profile))
+    if (player.items.includes('imperator') && rate > 0) {
+      const damage = critDamage(profile.p)
+      reasons.push(
+        `Imperator raises crit damage from ${damage - imperatorPoints}% to ${damage}%. With ${percent(rate)} basic crits, Precision alone adds ${percent((rate * imperatorPoints) / 100)} of a normal hit on average before armor.`,
+      )
+      shown.add('imperator')
+    }
+    if (player.items.includes('ashbringer') && profile.spells.some((s) => s.slot !== 'ultimate'))
+      reasons.push(
+        `Ashbringer refunds ${percent(ashRefund(0))} of remaining basic cooldowns on a hit and ${percent(ashRefund(1))} on a crit. With ${percent(rate)} basic crits, that averages ${percent(ashRefund(rate))} per full-strength hit.`,
+      )
+  }
+  for (const pair of synergyPairs(db, player)) {
+    if (!contains(player, pair) || shown.has(pair.items[0])) continue
+    shown.add(pair.items[0])
+    reasons.push(pair.reason)
+  }
+  return reasons.slice(0, 4)
 }
 
 // Insert a whole interaction at once. Enumerate the outgoing slots, not the

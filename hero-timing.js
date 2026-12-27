@@ -1,3 +1,4 @@
+import { rollAbilityCrit } from './critical.js'
 import { applyControl } from './cc.js'
 import { hitValue } from './fight-profile.js'
 import { gap } from './position.js'
@@ -65,14 +66,21 @@ export function context(a, b, s, t, rng, aim, allies, enemies, effects) {
   const roll = () => rng() < aim
   const area = (origin, radius, time = t) =>
     enemies.filter((x) => active(x, time) && gap(origin, x) <= radius)
-  function strike(target, time, row = s.rows[0], factor = 1, extra = 0, kind = row?.kind) {
+  function strike(target, time, row = s.rows[0], factor = 1, extra = 0, kind = row?.kind, critical = false) {
     if (!row || !target.hp || target.buff.stasis) return 0
-    const damage = effects.hit(a, target, hitValue(row, a, target) * factor + extra, kind, time, s.slot)
+    const raw = hitValue(row, a, target) * factor + extra
+    const damage = effects.hit(a, target, raw, kind, time, s.slot, critical)
     if (damage && !procs.has(target)) {
       procs.add(target)
       effects.spellEffects(a, target, s, time)
     }
     return damage
+  }
+  function criticalHit(target, time, row = s.rows[0], factor = 1) {
+    const multiplier = rollAbilityCrit(a, s.slot, time, rng)
+    const critical = multiplier > 1
+    const damage = strike(target, time, row, factor * multiplier, 0, row?.kind, critical)
+    return { damage, critical }
   }
   function lock(target, time, skill = s) {
     if (!target.hp || effects.blocked(target, time)) return
@@ -98,6 +106,7 @@ export function context(a, b, s, t, rng, aim, allies, enemies, effects) {
     roll,
     area,
     strike,
+    criticalHit,
     lock,
     repeat,
   }

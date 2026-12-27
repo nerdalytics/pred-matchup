@@ -1,3 +1,4 @@
+import { circuitReset, spendCharge } from './cooldowns.js'
 import { creditAid } from './aid.js'
 import { immobilized } from './cc.js'
 import { blessingPower } from './fight-blessings.js'
@@ -108,10 +109,7 @@ function zinx({ a, b, t, slot, r, rows, allies, recipient, area, strike, effects
   if (slot === 'primary') return false // preserve the existing ricochet and refund chain
   if (slot === 'alternative') {
     if (a.p.augment === 'heal-matrix') {
-      if (!(a.infuseRecharge > t)) {
-        a.infuseRecharge = a.cd.alternative
-        a.cd.alternative = t
-      } else a.cd.alternative = a.infuseRecharge
+      spendCharge(a, t, 'alternative')
       log(a, 'Heal Matrix · Infuse charge')
     }
     if (recipient) {
@@ -246,8 +244,7 @@ function muriel(ctx) {
     effects.protect(x, hitValue(rows[0], a, x), t + 4, a, t)
     sentinel(a, x, t)
     decay(x, t, 0.125 + r * 0.025, 4)
-    if (a.p.augment === 'circuit-reset')
-      for (const key of Object.keys(x.cd)) x.cd[key] = Math.max(t, x.cd[key] - 1.5)
+    if (a.p.augment === 'circuit-reset') circuitReset(x, t)
     log(a, 'Alacrity · shield and speed')
   } else if (slot === 'alternative') {
     const charged = gap(a, b) > 500

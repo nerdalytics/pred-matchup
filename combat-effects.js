@@ -1,3 +1,4 @@
+import { critChance, critMultiplier, imperatorPoints, rollAbilityCrit } from './critical.js'
 import { wukong } from './wukong.js'
 import { shiftEden, edenContact, edenHeat, edenOnHit } from './eden.js'
 import { shieldBlocks } from './steel.js'
@@ -21,6 +22,7 @@ import { auroraBasic, auroraCast, auroraTick } from './aurora.js'
 import { applyControl, cleanse, immobilized, thresholdCleanse } from './cc.js'
 import { activateCrest, crestHit, crestTick } from './crest-combat.js'
 import * as gear from './fight-items.js'
+import { circuitReset, refundSlot } from './cooldowns.js'
 import { triggerItems } from './fight-items.js'
 import * as blessings from './fight-blessings.js'
 import { basicHit, drainRatio, hitsPerCast, hitValue } from './fight-profile.js'
@@ -44,7 +46,13 @@ const itemEffects = { hit, heal, protect, burn }
 const repeatedHit = { ...itemEffects, repeatOnHit: true }
 const heroEffects = { ...itemEffects, immobilize, onHit: extraOnHit }
 function extraOnHit(a, b, t, factor = 1, crit = false, effects = itemEffects) {
-  if (!b.hp) return
+  if (!b.hp) {
+    if (!effects.repeatOnHit) {
+      mechadrive(a, t, factor)
+      gear.hitRefunds(a, t, factor, crit, effects)
+    }
+    return
+  }
   const raw = (a.buff.onHit ?? 0) + gear.basicItemBonus(a, b)
   const damage = hit(a, b, raw * factor, 'physical', t)
   onBasic(a, b, t, damage, crit, factor)
@@ -141,7 +149,7 @@ function multiplier(a, b, t, kind, slot) {
   return factor
 }
 
-function targetArmor(a, b, kind, slot, t) {
+function targetArmor(a, b, kind, slot, t, critical) {
   let armor =
     (b.stats[`${kind}Armor`] + blessings.blessingArmor(b, kind, t) + (b.mosh ?? 0)) *
     (1 + (b.buff.armor ?? 0))
@@ -167,25 +175,23 @@ function targetArmor(a, b, kind, slot, t) {
     if (b.whirlUntil > t) armor *= 1 - b.whirlShred
     if (b.rendUntil > t) armor *= 1 - b.rend
   } else if (b.teslaUntil > t) armor *= 1 - 0.04 * b.tesla
-  return gear.itemArmor(a, b, t, kind, armor, slot)
+  return gear.itemArmor(a, b, t, kind, armor, slot, critical)
 }
 
-function mitigation(a, b, kind, slot, t) {
+function mitigation(a, b, kind, slot, t, critical) {
   if (kind === 'true' || (a.p.hero === 'murdock' && slot === 'ultimate')) return 1
-  const armor = targetArmor(a, b, kind, slot, t)
+  const armor = targetArmor(a, b, kind, slot, t, critical)
   const net = effectiveArmor(a.p, a.build, kind, slot, { [`${kind}Armor`]: armor })
   return 100 / (100 + Math.max(0, net - blessings.blessingPenetration(a, kind)))
 }
 
-function hit(a, b, raw, kind, t, slot = 'effect', hide) {
+function hit(a, b, raw, kind, t, slot = 'effect', critical = false, hide) {
   if (!raw || b.stoneUntil > t || b.hp <= 0 || b.buff.stasis) return 0
-  if (
-    a.p.augment === 'critical-override' &&
-    slot !== 'basic' &&
-    slot !== 'effect' &&
-    a.rng() * 100 < (a.stats.critChance ?? 0)
-  )
-    raw *= item(a, 'imperator') ? 1.45 : 1.15
+  if (a.p.augment === 'critical-override' && slot !== 'basic' && slot !== 'effect') {
+    const factor = rollAbilityCrit(a, slot, t, a.rng)
+    raw *= factor
+    critical = factor > 1
+  }
   if (minor(b, 'brace') && b.braceUntil == null) b.braceUntil = t + 2.5
   let power = raw * blessings.blessingFactor(a, b, t, kind, slot) * multiplier(a, b, t, kind, slot)
   if (slot !== 'effect' && minor(b, 'thick-hide')) {
@@ -196,7 +202,8 @@ function hit(a, b, raw, kind, t, slot = 'effect', hide) {
     hide?.set(b, remaining - blocked)
     power -= blocked
   }
-  const incoming = gear.itemImpact(a, b, t, kind, slot, power * mitigation(a, b, kind, slot, t))
+  const mitigated = power * mitigation(a, b, kind, slot, t, critical)
+  const incoming = gear.itemImpact(a, b, t, kind, slot, mitigated, critical)
   if (incoming > 0 && a.tower) towerAggro(a, b, t)
   if (incoming > 0 && b.p.hero === 'steel') b.steelAt = t + 10 - Math.floor((b.p.level - 1) / 5)
   const lost = healthLoss(b, blessings.blessingDelay(a, b, incoming, t, slot))
@@ -256,6 +263,11 @@ function proc(a, b, t) {
   }
 }
 
+function mechadrive(a, t, onHit) {
+  if (minor(a, 'mechadrive') && refundSlot(a, t, 'secondary', null, 0.1 * onHit))
+    a.refunds = (a.refunds ?? 0) + 1
+}
+
 function onBasic(a, b, t, damage, crit, onHit) {
   if (eternal(a, 'vermis')) {
     a.combo = a.combo.filter((r) => r.time >= t - 2.5 && r.target === b)
@@ -278,10 +290,7 @@ function onBasic(a, b, t, damage, crit, onHit) {
     a.ready.set(b, t + 8 - (4 * (a.p.level - 1)) / 17)
   }
   if (minor(a, 'iron-will')) heal(a, damage * (crit ? 0.06 : 0.03), t)
-  if (minor(a, 'mechadrive') && a.cd.secondary > t) {
-    a.cd.secondary -= 0.1 * onHit * (a.cd.secondary - t)
-    a.refunds++
-  }
+  mechadrive(a, t, onHit)
   if (item(a, 'tainted-rounds')) b.blight = t + 3
   if (item(b, 'tainted-guard')) {
     a.blight = t + 3
@@ -307,38 +316,33 @@ function burn(target, owner, key, total, t, duration, kind, limit = 1) {
 export function basic(a, b, t, random, enemies = []) {
   a.now = t
   a.rng ??= random
+  if (!b.hp || b.buff.stasis || b.stoneUntil > t) return
   if (!a.melee && (shieldBlocks(a, b, t, enemies, 'basic') || windBarrier(a, b, t, hit))) return
   if (hero.deflect(b, t)) return
+  gear.itemBasicReceived(b, t)
   a.shots++
   const beam = a.beam?.until > t
   const fourth = a.p.hero === 'revenant' && a.shots % 4 === 0
-  const crit =
-    !beam &&
-    gear.itemCrit(
-      a,
-      b,
-      t,
-      fourth ||
-        random() * 100 <
-          Math.min(
-            100,
-            ((a.stats.critChance ?? 0) + (a.stackUntil > t ? a.plasma * 4 : 0)) *
-              (a.melee && item(a, 'onixian-quiver') ? 1.25 : 1),
-          ),
-    )
+  const crit = !beam && gear.itemCrit(a, b, t, fourth || random() < critChance(a, t))
   const unleashed = unleashing(a, t)
   const triple = a.burstUntil > t
   const onHit = triple ? 0.6 : unleashed ? 0.65 : beam ? 0.14 : a.p.hero === 'eden' ? edenOnHit(a) : 1
   const base = unleashed ? hitValue(a.unleash.row, a, b) : basicHit(a, b)
-  const critFactor = crit
-    ? (item(a, 'imperator') ? 1.8 : 1.5) - (a.p.augment === 'critical-override' ? 0.35 : 0)
-    : 1
+  const critFactor = crit ? critMultiplier(a.p) : 1
   const hellfireRank = a.p.ranks.alternative ?? 0
-  const roundCrit =
-    a.p.hero === 'revenant' && crit
-      ? 1.4 + 0.02 * hellfireRank + (item(a, 'imperator') ? 0.3 : 0)
-      : critFactor
-  let raw = base * roundCrit * (triple ? 1.425 : 1)
+  const core = base * (triple ? 1.425 : 1)
+  let raw = core * critFactor
+  if (!beam) {
+    a.combatCritAttempts = (a.combatCritAttempts ?? 0) + 1
+    if (crit) {
+      a.combatCritHits = (a.combatCritHits ?? 0) + 1
+      // Precision alone on basic damage, before armor, on-hits and flat riders.
+      if (item(a, 'imperator')) {
+        const boost = fourth && a.p.augment === 'hellfire-blast' ? 1.07 : 1
+        a.imperatorBonus = (a.imperatorBonus ?? 0) + (core * imperatorPoints * boost) / 100
+      }
+    }
+  }
   if (fourth) {
     raw += (b.max - b.hp) * (0.05 + 0.01 * hellfireRank + 0.0002 * (a.stats.magicalPower ?? 0))
     if (a.p.augment === 'hellfire-blast') raw *= 1.07
@@ -359,7 +363,7 @@ export function basic(a, b, t, random, enemies = []) {
   }
   if (a.buff.onHit) raw += a.buff.onHit * onHit
   raw += gear.basicItemBonus(a, b) * onHit
-  const damage = hit(a, b, raw, a.p.hero === 'grim-exe' ? 'magical' : 'physical', t, 'basic')
+  const damage = hit(a, b, raw, a.p.hero === 'grim-exe' ? 'magical' : 'physical', t, 'basic', crit)
   if (a.p.hero === 'grim-exe' && damage) pulsefire(a, b, t, hit)
   if (a.p.hero === 'skylar' && damage) missile(a, b, t, hit)
   if (a.p.hero === 'aurora') auroraBasic(a, b, t, damage, enemies, hit)
@@ -405,6 +409,9 @@ export function crest(a, b, t, allies, enemies = [b]) {
 
 function resetSkills(a, t) {
   for (const key of ['primary', 'secondary', 'alternative']) a.cd[key] = t
+  a.doubleCharges = undefined
+  a.restock = undefined
+  a.grenades = undefined
   a.resets++
 }
 
@@ -537,9 +544,7 @@ function aid(a, recipient, row, value, t) {
             : 4
           : 3
     protect(recipient, value, t + duration, a, t)
-    if (a.p.augment === 'circuit-reset' && row.slot === 'secondary') {
-      for (const key of Object.keys(recipient.cd)) recipient.cd[key] = Math.max(t, recipient.cd[key] - 1.5)
-    }
+    if (a.p.augment === 'circuit-reset' && row.slot === 'secondary') circuitReset(recipient, t)
   }
   if (a !== recipient && item(a, 'everbloom')) recipient.everbloomUntil = t + 2
 }
@@ -601,9 +606,9 @@ function castEffects(minute) {
     },
     effect: hit,
     blocked,
-    hit(a, b, raw, kind, t, slot) {
+    hit(a, b, raw, kind, t, slot, critical) {
       if (slot && blocked(b, t)) return 0
-      const damage = hit(a, b, raw, kind, t, slot, hide)
+      const damage = hit(a, b, raw, kind, t, slot, critical, hide)
       if (damage && slot && slot !== 'effect' && slot !== 'basic') {
         if (first && a.p.hero === 'gadget') hero.gainFDA(a, 5)
         blessings.blessingSpell(a, b, t, first, heal)
@@ -647,6 +652,7 @@ export function cast(a, b, spell, t, rng, accuracy, allies, minute, enemies) {
   const duration = a.p.augment === 'natural-infusion' ? infusionCooldown(a, spell, t) : cooldown
   a.cd[slot] = t + duration * (waltz ? 0.7 : 1)
   a.casts++
+  if (a.castsBySlot) a.castsBySlot[slot] = (a.castsBySlot[slot] ?? 0) + 1
   if (a.openingCasts?.length < 4) {
     const event = { slot, time: t - a.arrival }
     if (a.p.hero === 'eden') event.form = (slot === 'secondary' ? !a.melee : a.melee) ? 'Melee' : 'Ranged'

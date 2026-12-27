@@ -1,5 +1,5 @@
+import { critMultiplier, expectedCrit } from './critical.js'
 import {
-  basicSlots,
   bonusHealth,
   bonusPower,
   has,
@@ -7,18 +7,34 @@ import {
   magic,
   near,
   physical,
-  refund,
   shield,
   slow,
   stack,
   tracked,
 } from './item-helpers.js'
+import { basicSlots, refund } from './cooldowns.js'
 import { gap } from './position.js'
 
 export const solarCooldown = 1.5
-export const solarDamage = (a, chance) =>
-  (45 + 0.35 * bonusPower(a)) * (1 + chance * (has(a, 'imperator') ? 0.8 : 0.5))
+export const solarDamage = (a, chance) => (45 + 0.35 * bonusPower(a)) * expectedCrit(a.p, chance)
 export const ashRefund = (chance) => 0.08 + 0.04 * chance
+
+// A successful hit can be lethal. These effects change the attacker
+// even when there is no target left for damage riders to strike.
+export function hitRefunds(a, t, onHit, crit, effects) {
+  if (has(a, 'ashbringer') && !effects.repeatOnHit)
+    refund(a, t, 'Ashbringer refunded cooldowns', ashRefund(Number(crit)) * onHit)
+  if (!(has(a, 'rapid-rapier') || has(a, 'omen') || has(a, 'lightning-hawk') || has(a, 'storm-breaker')))
+    return false
+  const charges = a.momentum ?? a.p.conditions?.momentum ?? 0
+  const charged = charges === 100
+  a.momentum = Math.min(100, (charged ? 0 : charges) + 12 * onHit)
+  if (charged) {
+    tracked(a, 'Momentum empowered a basic attack')
+    if (has(a, 'omen')) refund(a, t, 'Omen shortened cooldowns', 0.2)
+  }
+  return charged
+}
 
 export function triggerItems(
   a,
@@ -33,11 +49,14 @@ export function triggerItems(
   enemies = a.foes ?? [b],
   slot,
 ) {
-  if (!b.hp || b.buff.stasis) return
+  if (b.buff.stasis || b.stoneUntil > t) return
+  const charged = source === 'basic' && hitRefunds(a, t, onHit, crit, effects)
+  if (!b.hp) return
   const scale = (a.itemFactor ?? 1) * onHit
-  const strike = (value, kind = 'physical', target = b) => hit(a, target, value * scale, kind, t)
+  const strike = (value, kind = 'physical', target = b, critical = false) =>
+    hit(a, target, value * scale, kind, t, 'effect', critical)
   const area = (origin, radius) => near(origin, enemies.length ? enemies : [b], radius)
-  if (source === 'basic') basicEffects(a, b, t, onHit, crit, strike, area, effects)
+  if (source === 'basic') basicEffects(a, b, t, onHit, crit, strike, area, effects, charged)
   else spellTriggers(a, b, t, slot, strike, area, burn)
   if (!b.hp) return
   if (has(a, 'vyzar-carapace') && !(a.smashReady > t)) {
@@ -77,6 +96,7 @@ export function triggerItems(
 export { itemCoverage } from './item-coverage.js'
 export {
   itemAid,
+  itemBasicReceived,
   itemCast,
   itemControl,
   itemDamage,
@@ -127,7 +147,7 @@ function secondaryHits(a, b, t, strike, ratio) {
   if (has(a, 'resolution')) rider(0.025 * (a.stats.mana ?? 0))
 }
 
-function basicEffects(a, b, t, onHit, crit, strike, area, effects) {
+function basicEffects(a, b, t, onHit, crit, strike, area, effects, charged) {
   const heal = (amount) => effects.heal?.(a, amount, t)
   const ad = physical(a)
   const ap = magic(a)
@@ -140,35 +160,22 @@ function basicEffects(a, b, t, onHit, crit, strike, area, effects) {
       tracked(a, 'Gaia Greaves spent Tremor charges')
     }
   }
-  if (has(a, 'rapid-rapier') || has(a, 'omen') || has(a, 'lightning-hawk') || has(a, 'storm-breaker')) {
-    a.momentum ??= a.p.conditions?.momentum ?? 0
-    if (a.momentum === 100) {
-      a.momentum = 0
-      tracked(a, 'Momentum empowered a basic attack')
-      if (has(a, 'rapid-rapier')) strike(30)
-      if (has(a, 'omen')) {
-        strike(30 + 0.2 * bonusPower(a))
-        refund(a, t, 0.2)
-      }
-      if (has(a, 'lightning-hawk')) {
-        strike(40 + 0.2 * bonusPower(a), 'magical')
-        slow(b, t, 0.2, 0.75)
-      }
-      if (has(a, 'storm-breaker')) {
-        const targets = area(b, 700)
-          .filter((c) => c !== b)
-          .sort((x, y) => gap(x, b) - gap(y, b))
-        for (const c of [b, ...targets.slice(0, 6)]) {
-          strike(70 + 0.2 * ad, 'magical', c)
-          secondaryHits(a, c, t, strike, 1)
-        }
+  if (charged) {
+    if (has(a, 'rapid-rapier')) strike(30)
+    if (has(a, 'omen')) strike(30 + 0.2 * bonusPower(a))
+    if (has(a, 'lightning-hawk')) {
+      strike(40 + 0.2 * bonusPower(a), 'magical')
+      slow(b, t, 0.2, 0.75)
+    }
+    if (has(a, 'storm-breaker')) {
+      const targets = area(b, 700)
+        .filter((c) => c !== b)
+        .sort((x, y) => gap(x, b) - gap(y, b))
+      for (const c of [b, ...targets.slice(0, 6)]) {
+        strike(70 + 0.2 * ad, 'magical', c)
+        secondaryHits(a, c, t, strike, 1)
       }
     }
-    a.momentum = Math.min(100, (a.momentum ?? 0) + 12 * onHit)
-  }
-  if (has(a, 'ashbringer') && !effects.repeatOnHit) {
-    refund(a, t, ashRefund(Number(crit)) * onHit)
-    tracked(a, 'Ashbringer refunded cooldowns')
   }
   if (has(a, 'kingsbane')) {
     const n = a.regicideUntil > t ? Math.min(80, a.regicide + 4) : 25
@@ -219,7 +226,7 @@ function basicEffects(a, b, t, onHit, crit, strike, area, effects) {
     if (has(a, 'crescelia')) strike(50 + 0.2 * ap, 'magical')
     if (has(a, 'spell-slasher')) strike(45)
     if (has(a, 'oathkeeper')) strike(65 + 0.35 * ap, 'magical')
-    if (has(a, 'solaris')) heal(0.5 * strike(solarDamage(a, Number(crit))))
+    if (has(a, 'solaris')) heal(0.5 * strike(solarDamage(a, Number(crit)), 'physical', b, crit))
     if (has(a, 'elafrost')) {
       for (const c of area(b, 350)) {
         strike(50 + 0.02 * bonusHealth(a), 'magical', c)
@@ -267,7 +274,7 @@ function basicEffects(a, b, t, onHit, crit, strike, area, effects) {
     if (nearby.length) {
       a.scatterReady = t + 0.65
       for (const c of nearby) {
-        strike(0.4 * ad * (crit ? (has(a, 'imperator') ? 1.8 : 1.5) : 1), 'physical', c)
+        strike(0.4 * ad * (crit ? critMultiplier(a.p) : 1), 'physical', c, crit)
         secondaryHits(a, c, t, strike, 0.5)
       }
     }

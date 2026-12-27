@@ -130,6 +130,7 @@ export function towerRetreat(a, t, pace, onRetreatCast) {
     a.castReady = t + 0.75
     a.next = Math.max(a.next ?? 0, t + 0.25)
     a.casts++
+    if (a.castsBySlot) a.castsBySlot.alternative = (a.castsBySlot.alternative ?? 0) + 1
     if (a.openingCasts?.length < 4) a.openingCasts.push({ slot: 'alternative', time: t - a.arrival })
     onRetreatCast?.(a, dash, t)
     log(a, 'Reaping Dash · tower retreat')

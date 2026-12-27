@@ -152,7 +152,12 @@ test('Kira can discover Mercy combinations outside the quick plan, then add a se
   const { pairs, candidates } = pairOptions(db, p, plan)
   const variations = candidates.filter(hasLoop)
   assert.ok(variations.length >= 2)
-  const extra = extendPairs(db, p, variations[0], pairs)
+  // A fresh build around the pair can already buy Imperator. Exercise
+  // extension on the alternative that still needs to discover it.
+  assert.ok(variations.some((v) => v.player.items.includes('imperator')))
+  const without = variations.find((v) => !v.player.items.includes('imperator'))
+  assert.ok(without)
+  const extra = extendPairs(db, p, without, pairs)
   assert.ok(extra.some((variant) => hasLoop(variant) && variant.player.items.includes('imperator')))
   for (const { player } of [...extra, ...candidates]) {
     assert.equal(new Set(player.items).size, 6)
@@ -199,6 +204,8 @@ test('profiles can produce distinct plans, preserve purchases and keep the selec
   assert.equal(core.community.url, 'https://pred.gg/heroes/kira')
   for (const id of core.community.items) assert.ok(core.player.items.includes(id))
   assert.equal(core.player.items[3], 'ashbringer')
+  assert.ok(core.gear.hits >= core.gear.crits && core.gear.bonus > 0)
+  assert.ok(core.gear.refunds.alternative > 0 && core.gear.casts.alternative > 0)
   assert.ok(core.wins + core.draws <= search.trials)
   for (const { items } of pairOptions(db, p, plan, undefined, m, 0).pairs)
     assert.ok(

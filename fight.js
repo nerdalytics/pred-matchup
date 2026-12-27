@@ -473,7 +473,7 @@ function readyAt(actor, t, rng) {
   actor.castReady = t + step * Math.floor(rng() * 5)
 }
 
-export function skirmish(profiles, settings, seed, group, { split = false, reverse = false } = {}) {
+export function skirmish(profiles, settings, seed, group, { split = false, reverse = false, track } = {}) {
   const rng = sequence(seed)
   const lineup = group?.seats ?? profiles.map((_, i) => i)
   const boundary = group ? 5 : profiles.length / 2
@@ -487,6 +487,7 @@ export function skirmish(profiles, settings, seed, group, { split = false, rever
     const side = Number(i >= boundary)
     const actor = combatant(profiles[i], i, side, settings.sides[side], group?.plans[i])
     if (tower) actor.tower = tower
+    if (group || i === track) actor.castsBySlot = {}
     if (group) {
       actor.interactions = new Set()
       actor.openingCasts = []
@@ -561,6 +562,7 @@ export function skirmish(profiles, settings, seed, group, { split = false, rever
         aid: Object.values(a.given ?? {}),
         interactions: [...a.interactions],
         openingCasts: a.openingCasts,
+        gear: gearResult(a),
         towerShots: a.towerShots ?? 0,
         towerDamage: a.towerDamage ?? 0,
         replicaShots: a.replicaShots ?? 0,
@@ -571,10 +573,42 @@ export function skirmish(profiles, settings, seed, group, { split = false, rever
     ours,
     theirs,
     fighters,
+    gear: track == null ? undefined : gearResult(roster.find((a) => a.index === track)),
     split: splitTargets,
     score: 0.5 + 0.5 * outcome,
     elimination: !ours.alive || !theirs.alive,
   }
+}
+
+function gearResult(a) {
+  if (!a?.castsBySlot) return
+  return {
+    eligible: !!(a.stats.critChance > 0 || a.combatCritHits || a.imperatorBonus),
+    hits: a.combatCritAttempts ?? 0,
+    crits: a.combatCritHits ?? 0,
+    bonus: a.imperatorBonus ?? 0,
+    refunds: a.itemRefunds ?? {},
+    casts: a.castsBySlot,
+  }
+}
+
+// Include trials with no procs or an early death in the denominator.
+// Keep each timer separate. Parallel cooldowns cannot be added into one
+// measure of how much longer the hero could act.
+export function gearMeans(trials) {
+  const crits = trials.some((row) => row?.eligible && row.hits)
+  if (!crits && !trials.some((row) => row && Object.keys(row.refunds).length)) return
+  const total = { hits: 0, crits: 0, bonus: 0, refunds: {}, casts: {} }
+  for (const result of trials) {
+    if (!result) continue
+    for (const key of ['hits', 'crits', 'bonus']) total[key] += result[key] / trials.length
+    for (const key of ['refunds', 'casts']) {
+      for (const [slot, value] of Object.entries(result[key]))
+        total[key][slot] = (total[key][slot] ?? 0) + value / trials.length
+    }
+  }
+  if (!crits) total.hits = 0
+  return total
 }
 
 function fighterMeans(results) {
@@ -592,6 +626,8 @@ function fighterMeans(results) {
       damage: 0,
       healing: 0,
     }
+    const gear = gearMeans(results.map((trial) => trial.fighters[i].gear))
+    if (gear) total.gear = gear
     const counts = Array(10).fill(0)
     const events = new Map()
     const openings = new Map()

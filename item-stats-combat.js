@@ -18,11 +18,10 @@ export function itemCrit(a, b, t, rolled) {
     }
     rolled = true
   }
-  a.criticalBasic = rolled
   return rolled
 }
 
-export function itemArmor(a, b, t, kind, armor, slot) {
+export function itemArmor(a, b, t, kind, armor, slot, critical = false) {
   const c = b.p.conditions ?? {}
   const physical = kind === 'physical'
   if (b.guardianAura) armor += 15
@@ -36,7 +35,7 @@ export function itemArmor(a, b, t, kind, armor, slot) {
       (hasEnemy(b, 'citadel') || (has(a, 'citadel') && inRange(a, b, 550)))
     )
       armor *= 0.8
-    if (slot === 'basic' && has(a, 'demolisher'))
+    if ((slot === 'basic' || critical) && has(a, 'demolisher'))
       armor -= 0.3 * Math.max(0, armor - (b.base.physicalArmor ?? 0))
     armor -= 2 * stacks(a.splice, t) + (a.echoPenUntil > t ? 8 : 0)
   } else {
@@ -55,7 +54,7 @@ export function itemArmor(a, b, t, kind, armor, slot) {
   return Math.max(0, armor)
 }
 
-export function itemImpact(a, b, t, kind, slot, value) {
+export function itemImpact(a, b, t, kind, slot, value, critical = false) {
   if (kind === 'true') return value
   const physical = kind === 'physical'
   const skill = activeAbility(slot)
@@ -84,7 +83,7 @@ export function itemImpact(a, b, t, kind, slot, value) {
   if (b.giantUntil > t) value *= 0.92
   if (has(b, 'tainted-bastion')) value *= a.blight > t ? 0.93 : 0.965
   if (b.melee && has(b, 'onixian-quiver')) value *= 1 - 0.01 * Math.floor(10 * missing(b))
-  if (slot === 'basic' && a.criticalBasic && !(a.beam?.until > t) && has(b, 'wardens-faith')) value *= 0.8
+  if (critical && has(b, 'wardens-faith')) value *= 0.8
   if (slot === 'basic' && has(b, 'hexbound-bracers')) value = Math.max(0, value - 8 - b.p.level)
   if (physical) {
     if (has(b, 'stonewall'))

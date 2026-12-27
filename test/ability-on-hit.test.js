@@ -33,7 +33,7 @@ test('Mercy shares one crit roll with Solarblade and Chrono Strikes, without an 
     // Mercy adds three Vengeance stacks before the on-hit damage lands.
     const solar = (45 + 0.35 * 95) * multiplier * (1 + 3 * 0.0075)
     close(a.healing, solar / 2)
-    close(a.damage, mercy.rows[0].value * multiplier + solar)
+    close(a.damage, mercy.rows[0].value * (crit ? 1.325 : 1) + solar)
     assert.equal(a.shots, 0)
     close(a.bladeReady, 3.5)
   }

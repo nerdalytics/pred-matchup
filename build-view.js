@@ -1,3 +1,4 @@
+import { gearReport } from './gear-view.js'
 import { art, esc } from './ui.js'
 import { icon } from './icons.js'
 import { choiceButton } from './choices.js'
@@ -242,6 +243,7 @@ export function previewPlan(db, context, plan, original, fresh = false, goal = p
     }</div>
     ${!fresh && !openKeys.length ? '<p class="tip">All picks are recorded. Compare a fresh build or choose a swap in the item list.</p>' : ''}
     ${synergyPanel(showing)}
+    ${gearReport(db, p.hero, showing.gear, match.explain, true)}
     <div class="plan-items">${list}</div>
     ${display('crest', names.crest)}
     ${status ? `<p class="next-crest">Evolve toward <b>${esc(db.items.get(status.id)?.name)}</b><span class="tip">${esc(status.reason)}</span></p>` : ''}

@@ -12,7 +12,7 @@ import { activateCrest, crestHit, crestTick } from './crest-combat.js'
 import * as gear from './fight-items.js'
 import { triggerItems } from './fight-items.js'
 import * as blessings from './fight-blessings.js'
-import { basicHit, hitsPerCast, hitValue } from './fight-profile.js'
+import { basicHit, drainRatio, hitsPerCast, hitValue } from './fight-profile.js'
 import { howitzerBasic, howitzerCast, howitzerUpkeep } from './howitzer.js'
 import { khaimeraBasic, khaimeraCast, khaimeraUpkeep, unleashing } from './khaimera.js'
 import { xyrisFactor } from './kills.js'
@@ -199,23 +199,7 @@ function hit(a, b, raw, kind, t, slot = 'effect', hide) {
   }
   if ((lost || !b.hp) && !b.revivalAt) contribution(a, b, t, heal)
   if (lost || slot === 'basic') crestHit(a, b, t, kind, slot, lost, hit, heal, hide)
-  const marrow = blessings.marrowRatio(a, slot, t)
-  const vamp =
-    (a.stats.omnivamp ?? 0) +
-    (a.howl?.until > t ? a.howl.vamp : 0) +
-    (a.buff.omnivamp ?? 0) +
-    (slot === 'basic' || (a.p.hero === 'kira' && (slot === 'ultimate' || slot === 'alternative'))
-      ? blessings.blessingLifesteal(a, t)
-      : 0) +
-    (kind === 'magical' ? (a.stats.magicalLifesteal ?? 0) + (a.buff.magicalLifesteal ?? 0) : 0)
-  heal(
-    a,
-    lost *
-      (vamp / 100 +
-        marrow +
-        (a.p.hero === 'eden' && a.melee && a.p.ranks.secondary ? 0.02 + 0.04 * a.p.ranks.secondary : 0)),
-    t,
-  )
+  heal(a, lost * drainRatio(a, kind, slot, t), t)
   if (a.p.hero === 'eden' && slot !== 'ultimate' && slot !== 'effect' && lost) {
     const bonus = [0, 0.125, 0.3, 0.475, 0.65][Math.min(4, a.p.ranks.ultimate ?? 0)]
     a.heat = Math.min(300, a.heat + lost * (1 + bonus))

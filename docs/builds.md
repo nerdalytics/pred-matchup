@@ -27,7 +27,9 @@ The [comparison](../item-goals.js) uses a preferred attack target, then a select
 
 The [swap rules](../advice.js) require a gain of at least 1% in damage or durability, or 1 HP/s for Sustain. Losing a unique counter, an evolved item or a stacked Overlord keeps a swap in **Compare only**. Switch to **Hero fit** in the shop or **Best match** in suggestions to leave goal sorting.
 
-These are quick estimates. They hold target health fixed, use the strongest damage row per trained skill and assume uninterrupted attacks. They include selected on-hit effects, critical hits and armor, but omit misses, mana limits, crowd control, combo timing and many conditional effects. Sustain excludes healing given to teammates. Use **Simulate builds** for a fight comparison. The [goal tests](../test/item-goals.test.js) include Murdock against Akeron.
+These are quick estimates. They hold target health fixed, use the strongest damage row per trained skill and assume uninterrupted attacks. They include selected on-hit effects, critical hits and armor, but omit misses, mana limits, crowd control, combo timing and many conditional effects.
+
+Sustain measures potential recovery before the full-health cap. For example, Marrow converts some extra damage into healing, and that fraction grows as the attacker loses health. The estimate uses the entered health percentage, assumes modeled sources of Blight stay active and excludes healing given to teammates. Use **Simulate builds** for a fight comparison. The [goal tests](../test/item-goals.test.js) include Murdock against Akeron.
 
 ## Comparing builds
 

@@ -99,6 +99,32 @@ test('goals value damage, personal recovery and burst resistance separately for 
   assert.deepEqual(sortedPicks(db, mage, { order: 'burst' }), mage)
 })
 
+test('Sustain credits damage healed by Marrow and discounts it against Blight', () => {
+  const m = matchup()
+  const a = player('murdock')
+  m.players[0] = a
+  a.level = 18
+  const recovery = () => delta(itemGoal(db, m, 0, 'sustain'), 'imperator').gain
+  assert.equal(recovery(), 0)
+  a.eternal = 'marrow'
+  const full = recovery()
+  assert.ok(full > 0)
+  a.hp = 30
+  const low = recovery()
+  assert.ok(low > full)
+  m.players[5].items[0] = 'tainted-rounds'
+  assert.ok(Math.abs(recovery() - low * 0.55) < 1e-8)
+})
+
+test('calculated Overlord stacks protect the slot even when selling improves damage', () => {
+  const m = matchup()
+  m.players[0].items[1] = 'overlord'
+  m.players[0].conditions.devourerLeaders = 3
+  const options = suggestItems(db, m, 0, 'overpower').flatMap((p) => p.swaps.filter((s) => s.slot === 1))
+  assert.ok(options.some((s) => s.goal.gain >= 1))
+  assert.ok(options.every((s) => s.protectedItem && !s.recommend))
+})
+
 test('lane, focus, selected seats, peak, opponent gear and health change the scoring snapshot', () => {
   const m = matchup()
   const current = () => itemGoal(db, m, 0, 'overpower')

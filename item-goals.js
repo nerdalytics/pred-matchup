@@ -1,6 +1,12 @@
-import { blessingFactor, blessingPenetration } from './fight-blessings.js'
+import {
+  blessingAid,
+  blessingArmor,
+  blessingFactor,
+  blessingPenetration,
+  blessingRegen,
+} from './fight-blessings.js'
 import { xyrisFactor } from './kills.js'
-import { basicHit, hitValue, hitsPerCast, profileFor } from './fight-profile.js'
+import { basicHit, drainRatio, hitValue, hitsPerCast, profileFor } from './fight-profile.js'
 import { basicItemBonus, repeatableHits } from './fight-items.js'
 import { itemArmor, itemHealing, itemImpact } from './item-stats-combat.js'
 import { thresholdShield } from './item-events.js'
@@ -71,32 +77,35 @@ function averageBasic(a, b) {
 // Compare the same uninterrupted rotation before and after each purchase.
 // A single target is held at the selected health. Damage therefore measures
 // pressure, not health actually removed or the probability of winning.
-function rotation(source, target, seconds, targetHp) {
+function rotation(source, target, seconds, targetHp, recovery = false) {
   const a = actor(source, 0)
   const b = actor(target, a.melee ? 200 : Math.min(1500, a.range))
   b.hp = (b.max * targetHp) / 100
+  a.foes = [b]
+  b.foes = [a]
   const { stats, p } = a
   const has = (id) => p.items.includes(id)
   const override = p.augment === 'critical-override'
   const chance = Math.min(1, ((stats.critChance ?? 0) / 100) * (a.melee && has('onixian-quiver') ? 1.25 : 1))
   let damage = 0,
-    healing = 0
+    healing = 0,
+    magicalHit = false
   function hit(value, kind, slot, count) {
     if (!(value > 0 && count > 0)) return
-    const base = kind === 'true' ? 0 : itemArmor(a, b, 0, kind, b.stats[`${kind}Armor`], slot)
+    const defense = (b.stats[`${kind}Armor`] ?? 0) + blessingArmor(b, kind, 0)
+    const base = kind === 'true' ? 0 : itemArmor(a, b, 0, kind, defense, slot)
     const armor = effectiveArmor(p, a.build, kind, slot, { [`${kind}Armor`]: base })
     const power = value * blessingFactor(a, b, 0, kind, slot) * (kind === 'true' ? 1 : xyrisFactor(p))
     const net = Math.max(0, armor - blessingPenetration(a, kind))
     const amount = itemImpact(a, b, 0, kind, slot, (power * 100) / (100 + net)) * count
     damage += amount
-    let drain = stats.omnivamp ?? 0
-    if (kind === 'magical') drain += stats.magicalLifesteal ?? 0
-    if (slot === 'basic' || (p.hero === 'kira' && ['ultimate', 'alternative'].includes(slot)))
-      drain += stats.lifesteal ?? 0
-    if (slot === 'basic' && p.minors.includes('iron-will')) drain += a.criticalBasic ? 6 : 3
-    if (slot !== 'basic' && slot !== 'effect' && has('nightfall')) drain += 6
-    if (slot === 'ultimate' && has('overseer')) drain += 25
-    healing += (amount * drain) / 100
+    if (!recovery) return
+    if (kind === 'magical' && amount > 0) magicalHit = true
+    let drain = drainRatio(a, kind, slot, 0)
+    if (slot === 'basic' && p.minors.includes('iron-will')) drain += a.criticalBasic ? 0.06 : 0.03
+    if (slot !== 'basic' && slot !== 'effect' && has('nightfall')) drain += 0.06
+    if (slot === 'ultimate' && has('overseer')) drain += 0.25
+    healing += amount * drain
   }
   let casts = 0
   for (const spell of a.spells) {
@@ -148,12 +157,24 @@ function rotation(source, target, seconds, targetHp) {
   const shields = shieldPool(b)
   if (has('demon-edge') || has('astral-catalyst'))
     damage += Math.min(shields, damage * (has('demon-edge') ? 0.45 : 0.4))
-  const regen = stats.healthRegen ?? 0
+  if (!recovery) return { damage }
+  const regen = (stats.healthRegen ?? 0) + blessingRegen(a)
   // Assume repeated attacks keep a known source of Blight active.
-  const blight = b.p.items.some((id) =>
-    ['tainted-rounds', 'tainted-blade', 'tainted-trident', 'tainted-scepter', 'tainted-totem'].includes(id),
-  )
-  const restored = itemHealing(a, regen + healing / seconds, 0) * (blight ? 0.55 : 1)
+  const blight =
+    b.p.minors?.includes('festering-wounds') ||
+    (magicalHit && b.p.items.includes('tainted-bastion')) ||
+    b.p.items.some((id) =>
+      [
+        'tainted-rounds',
+        'tainted-blade',
+        'tainted-trident',
+        'tainted-scepter',
+        'tainted-totem',
+        'tainted-guard',
+      ].includes(id),
+    )
+  const restored =
+    itemHealing(a, regen + healing / seconds, 0) * blessingAid(undefined, a, 0) * (blight ? 0.55 : 1)
   return { damage, recovery: restored - strain / seconds }
 }
 
@@ -217,7 +238,7 @@ export function itemGoal(db, input, seat, order) {
           : 50 / (100 + physicalArmor) + 50 / (100 + magicalArmor)
         total += (health + shieldPool(actor(hero, 0))) / Math.max(0.01, incoming)
       } else {
-        const result = rotation(hero, enemy, seconds, player.targetHp)
+        const result = rotation(hero, enemy, seconds, player.targetHp, recovery)
         total += recovery ? result.recovery : result.damage
       }
     }

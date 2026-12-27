@@ -33,7 +33,7 @@ export function bindPickDrag(root, swap, move) {
     if (!drag.active) {
       if (Math.hypot(dx, dy) < 9) return
       suppressClick = true
-      if (!lane && Math.abs(dx) < 9) return
+      if (drag.tapOnly || (!lane && Math.abs(dx) < 9)) return
       drag.active = true
       row.classList.add('swapping')
       source.classList.add('swap-origin')
@@ -79,8 +79,12 @@ export function bindPickDrag(root, swap, move) {
     const source = button?.closest(card)
     if (!source) return
     const lane = source.dataset.lane
-    if (lane && !event.target.closest('[data-drag-face]')) return
+    // A name tap needs the same pointerup fallback as a portrait tap after
+    // a swipe. Leave the name scrollable and never start a lane drag there.
+    const tapOnly = lane && !event.target.closest('[data-drag-face]')
+    if (tapOnly && event.pointerType !== 'touch') return
     drag = {
+      tapOnly,
       lane,
       button,
       source,

@@ -1,5 +1,5 @@
 import {abilityText,keycap,layoutPicker,mouseKeys} from './controls.js'
-import {rankLimit} from './skill-points.js'
+import {rankLimit, startingRank} from './skill-points.js'
 import {fightRanks, orderFor} from './skill-order.js'
 import {choiceButton,numbers} from './choices.js'
 import {movementChanges,skillTravel} from './movement.js'
@@ -93,6 +93,7 @@ function skill(db,p,slot,rows,total,layout,ranks) {
   return `<article class="skill" data-ability="${slot}">
     <div class="skill-title">${art(info)}<div><div class="skill-slot"><small>${abilities[slot]}</small>${keycap(slot,layout)}</div><h3>${esc(info.name)}</h3></div>${select}</div>
     ${count && !ranks[slot] ? '<span class="rank-preview">Unlearned · Rank 1 preview</span>' : ''}
+    ${startingRank(p.hero,slot) ? '<span class="rank-preview">Free at level 1 · Requires 300 Heat</span>' : ''}
     <p class="reason">${esc(info.hint)}</p>
     ${cooldown || cost ? `<div class="timing">
       ${cooldown ? `<span>Cooldown ${cooldown.start !== cooldown.value ? `${number(cooldown.start)} → ` : ''}${number(cooldown.value)}s ${cooldown.conflict ? link(cooldown.source,'1.19.1 estimate') : sourceLink(db,cooldown.source)}</span>` : ''}
@@ -112,6 +113,7 @@ function leveling(db,p,layout) {
   const url = `https://pred.gg/heroes/${p.hero}?role=${source.toUpperCase()}`
   const skills = [...new Set(steps)].map(slot => {
     const levels = steps.flatMap((s,i) => s===slot ? [i+1] : [])
+    if (startingRank(p.hero,slot)) levels.unshift('1 (free)')
     return `<div>${keycap(slot,layout)}<span>${esc(db.abilities[p.hero][slot].name)}</span><b>${levels.join(' · ')}</b></div>`
   })
   return `<details class="skill-order" data-effect="order">

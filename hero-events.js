@@ -31,6 +31,7 @@ export function transfer(a, b, t, physical, magical, duration) {
 }
 export function canStart(a, s, t) {
   if (s.slot !== 'ultimate') return true
+  if (a.p.hero === 'eden') return a.heat >= s.cost
   if (a.p.hero === 'shinbi') return a.track === 8 && a.trackUntil > t
   if (a.p.hero === 'crunch') return !!a.lastCombo
   return true

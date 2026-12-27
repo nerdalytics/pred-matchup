@@ -609,6 +609,7 @@ export function cast(a, b, spell, t, rng, accuracy, allies, minute, enemies) {
   a.casts++
   if (a.p.hero === 'eden' && slot === 'ultimate') {
     a.heat = 0
+    log(a, 'Limit Break · 300 Heat')
     if (a.p.augment === 'limit-break-echo') {
       resetSkills(a, t)
       log(a, 'Limit Break reset basic cooldowns')

@@ -33,7 +33,7 @@ test('every hero and role has a legal point at every level, including six-rank W
         reviewed.push({ hero, role, tab: row.tab, order: row.order, rate: row.rate, matches: row.matches })
       assert.equal(row.adjusted ?? row.order, legalOrder(hero, row.order))
       assert.equal(steps.length, 18)
-      let previous = {}
+      let previous = hero === 'eden' ? { ultimate: 1 } : {}
       for (let level = 1; level <= 18; level++) {
         const ranks = fightRanks({ ...current, level })
         const slot = steps[level - 1]
@@ -42,14 +42,17 @@ test('every hero and role has a legal point at every level, including six-rank W
           const limit = hero === 'wukong' && level >= 10 ? 6 : Math.min(5, Math.ceil(level / 2))
           assert.ok((ranks[key] ?? 0) <= limit)
         }
-        assert.ok((ranks.ultimate ?? 0) <= (hero === 'wukong' ? 0 : Math.floor((level - 1) / 5)))
+        assert.ok(
+          (ranks.ultimate ?? 0) <=
+            (hero === 'wukong' ? 0 : Math.floor((level - 1) / 5) + Number(hero === 'eden')),
+        )
         previous = ranks
       }
       assert.deepEqual(
         previous,
         hero === 'wukong'
           ? { primary: 6, secondary: 6, alternative: 6 }
-          : { primary: 5, secondary: 5, alternative: 5, ultimate: 3 },
+          : { primary: 5, secondary: 5, alternative: 5, ultimate: hero === 'eden' ? 4 : 3 },
       )
       assert.deepEqual(current.ranks, {})
     }

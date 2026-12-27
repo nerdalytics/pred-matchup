@@ -19,7 +19,7 @@ export const heroCoverage = {
   crunch: partial('Re-Crunch repeats a cast with Turbo tracking. Punches use one selected target.'),
   dekker: partial('Stasis Bomb control depends on range. Rocket Boots and vertical travel are omitted.'),
   drongo: partial('Old Rusty can detonate Rad Rounds. Its return path uses the same target.'),
-  eden: partial('Stance changes the attack and spell formulas. Aerial strikes use a flat battlefield.'),
+  eden: partial('Limit Break needs 300 Heat from level 1. Heat gain and decay are estimates. Stance stays fixed and the battlefield is flat.'),
   faith: partial('Kindred Light channels into one ally. Book Buddy chases misses without wall bounces.'),
   'feng-mao': partial(
     'Hamstring checks isolation. Earth Shatter checks the execute threshold in an estimated area.',

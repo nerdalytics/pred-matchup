@@ -8,7 +8,7 @@ import heroes from '../data/heroes.json' with { type: 'json' }
 import abilities from '../data/abilities.json' with { type: 'json' }
 import archive from '../data/archive.json' with { type: 'json' }
 import { lanes } from '../lanes.js'
-import { rankLimit } from '../skill-points.js'
+import { pointLimit } from '../skill-points.js'
 import supplement from './skill-tabs.json' with { type: 'json' }
 
 const patch = archive[0].version.split('.').slice(0, 2).join('.')
@@ -27,7 +27,7 @@ export function legalOrder(hero, chart) {
     if (seen.has(key)) return seen.get(key)
     let winner
     for (const [i, skill] of skills.entries()) {
-      if (counts[i] >= rankLimit(hero, skill, level)) continue
+      if (counts[i] >= pointLimit(hero, skill, level)) continue
       const next = best(level + 1, counts.with(i, counts[i] + 1))
       const keep = skill[0] === chart[level - 1]
       const score = next.score + (keep ? 2 ** 18 + 2 ** (18 - level) : 0)

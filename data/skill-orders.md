@@ -18,6 +18,8 @@ For example, [Midlane Wraith](https://pred.gg/heroes/wraith?role=MIDLANE) had a 
 
 The [point model](../skill-points.js) allows a point per level. Ordinary skills unlock ranks at levels 1, 3, 5, 7 and 9, with ultimates at 6, 11 and 16. These are modeling limits inferred from the charts. [Wukong](https://pred.gg/heroes/wukong?role=JUNGLE) has six points in each non-ultimate skill and no paid ultimate. His observed sixth rank can arrive at 10. The [hero export](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L5931-L5940) gives clone caps of 2/3/4/5. The simulation assumes those change at levels 1/6/11/16.
 
+[Eden](https://pred.gg/heroes/eden?role=CARRY) starts with rank 1 of Limit Break in addition to the chart’s first point. The three ultimate points at levels 6, 11 and 16 raise it to ranks 2, 3 and 4. Both stances use the [four damage and Heat tiers](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L11140-L11177). Casting requires 300 Heat at every rank. Locking rank 1 costs no points, and locking rank 4 costs three.
+
 [Manual ranks](../skill-order.js) spend points first. Even an early unlock that exceeds the budget stays in place. Auto skips every locked slot and spends remaining points in chart order within the level limits. Surplus points stay unused if nothing else can be raised. Changing levels, swapping roles, comparing at level 18, planning builds and opening shared matches all preserve locks. Selecting **Auto** clears only that skill’s lock. The suggested ranks never become saved choices.
 
 ## Refreshing the snapshot

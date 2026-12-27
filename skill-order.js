@@ -1,5 +1,5 @@
 import { orders, patch } from './leveling-charts.js'
-import { rankLimit } from './skill-points.js'
+import { rankLimit, startingRank } from './skill-points.js'
 
 const slots = { p: 'primary', s: 'secondary', a: 'alternative', u: 'ultimate' }
 
@@ -21,9 +21,13 @@ export function orderFor({ hero, role }) {
 export function fightRanks(player, peak = false) {
   const level = peak ? 18 : player.level
   const ranks = { ...player.ranks }
+  const initial = startingRank(player.hero, 'ultimate')
+  if (initial) ranks.ultimate ??= initial
   // Manual choices are locks, even when testing a deliberately impossible
   // early unlock. Only distribute remaining points into unreported skills.
-  let free = level - Object.values(ranks).reduce((sum, rank) => sum + rank, 0)
+  let free = level
+  for (const [slot, rank] of Object.entries(ranks))
+    free -= Math.max(0, rank - startingRank(player.hero, slot))
   if (free <= 0) return ranks
   for (const slot of orderFor(player).steps) {
     if (free <= 0) break

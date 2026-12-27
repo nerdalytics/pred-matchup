@@ -221,9 +221,8 @@ function canCast(a, spell, b, t, distance, team) {
   if (a.p.hero === 'zinx' && spell.slot === 'ultimate')
     return a.mana >= spell.cost && team.some((x) => x.hp > 0 && x.hp < x.max * 0.4)
   if (a.p.hero === 'feng-mao' && spell.slot === 'ultimate' && a.shatterUntil > t) return distance <= 550
-  if (a.p.hero === 'eden' && spell.slot === 'ultimate') {
-    if (a.heat < 300) return false
-  } else if (a.mana < spell.cost && a.stats.mana) return false
+  const usesHeat = a.p.hero === 'eden' && spell.slot === 'ultimate'
+  if (!usesHeat && a.mana < spell.cost && a.stats.mana) return false
   if (a.p.hero === 'phase') return phaseReady(a, spell, b, t, team)
   if (a.p.hero === 'wraith') return wraithReady(a, spell, b, t, distance)
   if (outOfReach(a, b, t) && !spell.healOnly && spell.type !== 'RANGED') {

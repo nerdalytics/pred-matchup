@@ -2201,6 +2201,14 @@ test('Icons follows nested recipe components and restores the filtered grid on m
   const detail=page.locator('main .icon-detail')
   const parts=detail.locator('[data-recipe-item]')
   const scroll=(selector)=>page.locator(selector).evaluate(el=>el.scrollTop)
+  // Center the tap target inside its own scroll area before measuring.
+  // Chromium scrolls a partially clipped button into view just before tap().
+  const center=target=>target.evaluate(el=>{
+    const scroller=el.closest('.icon-results,.icon-info')
+    const box=scroller.getBoundingClientRect()
+    const item=el.getBoundingClientRect()
+    scroller.scrollTop+=item.top-box.top+(item.height-box.height)/2
+  })
   const inspect=async name=>{
     await detail.locator('.icon-title').getByText(name,{exact:true}).waitFor()
     assert.equal(await page.locator('dialog[open]').count(),0)
@@ -2216,7 +2224,7 @@ test('Icons follows nested recipe components and restores the filtered grid on m
   await page.locator('[data-option=item]').tap()
   await search.fill('tier 3')
   await page.evaluate(()=>document.fonts.ready)
-  await result.evaluate(el=>el.scrollIntoView({block:'center'}))
+  await center(result)
   const gridTop=await scroll('.icon-results')
   assert.ok(gridTop>0)
   await result.tap()
@@ -2225,7 +2233,7 @@ test('Icons follows nested recipe components and restores the filtered grid on m
     ['honed-kris','pendant','honed-kris'])
   assert.match(await detail.innerText(),/550/)
   // Neither component matches Tier 3. A repeated component is its own tap target.
-  await detail.locator('.icon-info').evaluate(el=>{el.scrollTop=el.scrollHeight})
+  await center(parts.last())
   const partTop=await scroll('.icon-info')
   assert.ok(partTop>0)
   if(process.env.SNAPSHOTS)await page.screenshot({path:join(process.env.SNAPSHOTS,'icons-recipe.png')})

@@ -173,7 +173,11 @@ function ability(p, slot, source, rows, build) {
 
 export function combatBuild(db, player, objectives, seat, minute = 0) {
   const p = { ...player, ranks: fightRanks(player) }
-  const build = buildStats(db, p)
+  // A fixed mark changes incoming damage and item hits too. Use the same
+  // impact multiplier as a live mark, leaving the ability preview independent.
+  const key = 'augment-feng-mao-imperial-duelist-active'
+  const fixedDuel = p.augment === 'imperial-duelist' && !!p.conditions[key]
+  const build = buildStats(db, fixedDuel ? { ...p, conditions: { ...p.conditions, [key]: 0 } } : p)
   if (objectives) applyObjectives(build, objectives, seat, minute)
   const stats = build.total
   // Conflicting range sources for two melee heroes. See data/hero-stats.md.
@@ -181,11 +185,11 @@ export function combatBuild(db, player, objectives, seat, minute = 0) {
   const melee = p.hero === 'eden' ? !!p.conditions.melee : range < 1000
   if (p.hero === 'eden' && melee && p.ranks.secondary) stats.movementSpeed += 30
   if (p.hero === 'eden' && !melee && p.ranks.secondary) stats.physicalPower += 5 + 7 * (p.ranks.secondary - 1)
-  return { p, build, stats, range, melee }
+  return { p, build, stats, range, melee, fixedDuel }
 }
 
 export function profileFor(db, player, objectives, seat, minute = 0) {
-  const { p, build, stats, range, melee } = combatBuild(db, player, objectives, seat, minute)
+  const { p, build, stats, range, melee, fixedDuel } = combatBuild(db, player, objectives, seat, minute)
   const rows = calculate(db, { ...p, targetMax: 0 }, build, p.ranks)
   // Readiness and follow-ups are checked again every tick in fight.js.
   const order = castOrder[p.hero] ?? rotation
@@ -195,6 +199,10 @@ export function profileFor(db, player, objectives, seat, minute = 0) {
   const extra = specialEffects(build).reduce((sum, r) => sum + (r.amount ?? 0), 0)
   const profile = {
     p,
+    fixedDuel,
+    fixedSpeed: ['sniper-shells', 'combo-crunch'].includes(p.augment)
+      ? build.effects.find((r) => r.stat === 'attackSpeed' && r.multiplierPerStack)?.multiplier
+      : undefined,
     formulas: rows,
     finishedItems: p.items.filter((id) => db.items?.get(id)?.tier === 'complete').length,
     primal: !!objectives && hasPrimal(objectives, seat),
@@ -332,6 +340,7 @@ export function drainRatio(a, kind, slot, t) {
   const vamp =
     (a.stats.omnivamp ?? 0) +
     (a.howl?.until > t ? a.howl.vamp : 0) +
+    (a.shellsUntil > t ? 1.5 * a.shells : 0) +
     (a.buff.omnivamp ?? 0) +
     (life ? blessingLifesteal(a, t) : 0) +
     (kind === 'magical' ? (a.stats.magicalLifesteal ?? 0) + (a.buff.magicalLifesteal ?? 0) : 0)

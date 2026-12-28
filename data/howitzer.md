@@ -9,3 +9,11 @@
 - **Make It Rain.** The model spaces [four salvos over four seconds](https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes). Each rolls aim independently for eight missiles. The hits in a salvo resolve together within [200 units](https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes) of the target. When that target becomes unavailable, aim switches to the nearest visible opponent to that location. Movement uses [80% speed](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.18.2) plus the Combat Thrusters bonus. A stun, silence, death or stasis interrupts the barrage or a charging rocket.
 
 Each damaging cast triggers spell effects once per victim on the first damaging hit. The simulator omits mine placement on misses, projectile collisions along the flight path and exact hover altitude.
+
+## Sniper Shells
+
+[Sniper Shells](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L29571-L29575) grants [4% total attack speed per stack, up to five stacks](https://www.predecessorgame.com/en-US/news/patch-notes/1.13.2_Patch_Notes), and [1.5% omnivamp per stack](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15). The [attack interval](../combat-effects.js) applies the speed bonus before the attack rate cap. [Omnivamp](../fight-profile.js) heals from damage dealt by basics, spells and effects.
+
+The [timed fight](../hero-events.js) assumes each landed Cannon shot refreshes all stacks for [4.5 seconds](https://www.predecessorgame.com/en-US/news/patch-notes/v1-6-patch-notes), including at the cap. A shielded hit counts. A miss or deflection does not. The stack begins after the shot and Armed Salvo have resolved, so neither benefits from the new stack. Splash hits grant no additional stacks. The [fight loop](../fight.js) uses the bonus when it next schedules an attack interval. These timing and hit rules remain unverified in game.
+
+Entering a positive **Active attack stacks** count fixes that count throughout the fight. Leaving it at zero allows stacks to build during combat. The [tests](../test/sniper-shells.test.js) check both modes, the attack rate cap, healing, refresh and expiry.

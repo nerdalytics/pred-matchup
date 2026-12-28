@@ -21,7 +21,9 @@ export const heroCoverage = {
     'Feast heals on bleeding targets. Its magical power unit is unverified. Shadow Slip returns at low health.',
   ),
   crunch: partial('Re-Crunch repeats a cast with Turbo tracking. Punches use one selected target.'),
-  dekker: partial('Stasis Bomb control depends on range. Rocket Boots and vertical travel are omitted.'),
+  dekker: uncertain(
+    'Stasis Bomb uses 110 base damage at rank 3 from patch 1.12. The 1.19.1 export lists 120. Stun duration depends on range. Rocket Boots and vertical travel are omitted.',
+  ),
   drongo: partial('Old Rusty can detonate Rad Rounds. Its return path uses the same target.'),
   eden: partial(
     'Limit Break needs 300 Heat from level 1. Auto can switch stances. Ranged basic Heat, decay and switching decisions are estimates.',

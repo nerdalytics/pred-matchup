@@ -2,7 +2,7 @@ import { makeTower, towerTick, towerRetreat } from './tower.js'
 import { chooseWukong, wukongReady, wukongEngageDistance } from './wukong.js'
 import { prepareEden } from './eden.js'
 import { belicaReady } from './belica.js'
-import { argusReady } from './argus.js'
+import { arcaneMoveSpeed, argusReady } from './argus.js'
 import { steelReady, steelEngageDistance } from './steel.js'
 import { addAid } from './aid.js'
 import { combatMatch, scoreboardMatch } from './lanes.js'
@@ -207,7 +207,8 @@ function move(a, b, t, terrain) {
     travel(a, b, -350)
     return
   }
-  let pace = step * a.stats.movementSpeed * (a.braveryUntil > t ? 1.4 : 1) * (a.waltzUntil > t ? 1.35 : 1)
+  const speed = a.stats.movementSpeed + arcaneMoveSpeed(a, t)
+  let pace = step * speed * (a.braveryUntil > t ? 1.4 : 1) * (a.waltzUntil > t ? 1.35 : 1)
   pace *= itemMovement(a, t) * supportMove(a, t) * (1 + (a.strideUntil > t ? a.stride : 0))
   pace *= 1 + (a.buff.crestMove ?? 0) + (a.bootsUntil > t ? 0.1 * (a.bootsUntil - t) : 0)
   pace *= blessingMove(a, t)

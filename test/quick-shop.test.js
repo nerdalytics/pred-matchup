@@ -4,7 +4,17 @@ import heroes from '../data/heroes.json' with { type: 'json' }
 import items from '../data/items.json' with { type: 'json' }
 import { prune } from '../loadout.js'
 import { catalog, newMatch, player } from '../match.js'
-import { nextEmpty, quickEdit, quickHeader, quickTile, syncTiles, teamSeat, undoEdit } from '../quick-shop.js'
+import {
+  nextEmpty,
+  quickEdit,
+  quickMove,
+  quickRecord,
+  quickHeader,
+  quickTile,
+  syncTiles,
+  teamSeat,
+  undoEdit,
+} from '../quick-shop.js'
 import { replaced } from '../stats.js'
 
 const db = catalog(heroes, items, [], {})
@@ -146,4 +156,33 @@ test('tiles update ownership and availability in place for the next slot', () =>
   assert.ok(disabled().every((value) => !value))
   assert.equal(tiles[0].classList.owned, false)
   assert.equal(tiles[0]['aria-label'], 'Tunic')
+})
+
+test('movement, confirmation and replacement each have their own undo step in the quick shop', () => {
+  const match = newMatch()
+  const p = player('faith')
+  p.items = ['tunic', 'xenia', 'timewarp', '', '', '']
+  p.planned = { 1: 'xenia', 2: 'timewarp', crest: 'tranquility' }
+  p.crest = 'tranquility'
+  match.players[8] = p
+  const original = structuredClone(p)
+  const target = { seat: 8, slot: 0, session: {} }
+  assert.equal(quickRecord(db, match, target), false)
+  assert.equal(quickMove(db, match, target, 5, 1), false)
+  assert.equal(undoEdit(match, target), false)
+  assert.ok(quickMove(db, match, target, 2, 0))
+  const moved = structuredClone(p)
+  assert.equal(target.slot, 0)
+  assert.match(quickHeader(db, match, target), /Undo · Move Timewarp to slot 1/)
+  assert.match(quickHeader(db, match, target), /Proposed Timewarp/)
+  assert.ok(quickRecord(db, match, target))
+  assert.equal(p.planned[0], undefined)
+  const confirmed = structuredClone(p)
+  assert.ok(quickEdit(db, match, target, 'magnify', equip))
+  for (const snapshot of [confirmed, moved, original]) {
+    assert.ok(undoEdit(match, target))
+    assert.deepEqual(p, snapshot)
+    assert.equal(target.slot, 0)
+  }
+  assert.equal(undoEdit(match, target), false)
 })

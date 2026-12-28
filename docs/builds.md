@@ -12,9 +12,17 @@ The [quick planner](../build-plan.js) chooses an augment, an Eternal, its two bl
 
 [Stacking purchases](early-items.md) get more time to grow in the first few slots. Check **Stacking opportunities** in the player editor for the exact triggers. Enter earned stacks separately.
 
+## Change purchase order
+
+Drag an item in the player editor, Heroes inventory or quick shop. An occupied destination shifts the intervening items one slot. An empty destination leaves a gap at the starting slot. Use the left and right arrow keys on a focused item for one step at a time. **Undo** restores the previous order.
+
+[Reordering](../item-order.js) keeps dashed suggestions, confirmed items and recorded counters intact. [Progression](build-progression.md) uses confirmed purchases first, then proposed purchases. Moving a proposed stacking item earlier among the other proposals can give it more stacking time. A measured count always wins.
+
 ## Sort items by goal
 
 Open **Plan build → Build profile**. Keep **Hero fit** for the usual matchup recommendations or choose a specific goal. Changing the profile stops an active search and rebuilds the preview around recorded purchases. Apply it when you want to update the scoreboard.
+
+The [fit labels](profile-fit.md) show how well the hero’s abilities, stat scaling, confirmed augment and lane suit each goal. For example, Carry Murdock gets **Good fit** for Anti-tank and **Poor fit** for Tank. **Neutral** leaves room for a matchup-specific choice. Select a goal to read the reason. You can try every profile.
 
 The profile follows the selected hero and game mode. The same goals are available in **Sort items** and **Sort suggestions**. The shop compares each item with the gear in the selected slot. With all six slots full, suggestions check each eligible slot and name the item to sell. Sorting an item list never changes equipped gear.
 

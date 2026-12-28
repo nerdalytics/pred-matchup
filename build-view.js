@@ -3,6 +3,7 @@ import { gearReport } from './gear-view.js'
 import { art, esc } from './ui.js'
 import { icon } from './icons.js'
 import { choiceButton } from './choices.js'
+import { profileGuide, profileHint } from './profile-guide.js'
 import { goalLabels } from './item-goals.js'
 import { choices } from './loadout.js'
 import { buildKeys, draftKeys, itemKeys, pickValue } from './planned.js'
@@ -221,6 +222,7 @@ function choiceNames(db, p) {
 export function previewPlan(db, context, plan, original, fresh = false, goal = plan.goal, preview) {
   const { match, seat } = context
   const saved = match.players[seat]
+  const guide = profileGuide(db, context)
   const showing = preview ?? plan.search?.comparisons.find((row) => row.recommended) ?? plan
   const p = showing.player
   const openKeys = buildKeys.filter((k) => !pickValue(saved, k) && pickValue(p, k))
@@ -283,9 +285,10 @@ export function previewPlan(db, context, plan, original, fresh = false, goal = p
         <b class="cost">${icon('coin', 15)}${cost.toLocaleString('en')} gold</b></span>
     </div>
     <div class="plan-config">
-      ${choiceButton('Build profile', 'data-plan-profile', { fit: 'Hero fit', ...goalLabels }, goal)}
+      ${choiceButton('Build profile', 'data-plan-profile', { fit: 'Hero fit', ...goalLabels }, goal, undefined, guide)}
       ${canTest ? `<button class="simulate-plan" data-plan-action="search">${icon('In game', 16)}Find best build</button>` : ''}
     </div>
+    ${profileHint(guide, goal)}
     ${locked || fresh ? `<div class="plan-manage plan-scope"><span>${locked ? 'Six items fixed' : 'Preview only'}</span>${compareButton}</div>` : ''}
     ${profileTips[goal] ? `<p class="tip profile-tip">${profileTips[goal]}</p>` : ''}
     ${plan.search ? scorePanel(db, match, seat, plan, start, showing, goal) : ''}

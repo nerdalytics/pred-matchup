@@ -1,6 +1,8 @@
 import { icon } from './icons.js'
 import { lanes, laneSeats } from './lanes.js'
 import { conflicts } from './match.js'
+import { reorderItems, slotAttributes } from './item-order.js'
+import { syncPlanned } from './planned.js'
 import { who } from './profile.js'
 import { goalDelta } from './shop.js'
 import { art, esc, selected } from './ui.js'
@@ -20,8 +22,36 @@ export function teamSeat(match, side) {
   return enemy === -1 ? 5 : enemy
 }
 
-// Only the open session needs undo history. Inventory and conditions are replaced,
-// never mutated by equip(), so their old references preserve stack counts too.
+// The quick shop has a separate undo stack per player. Purchases, moves
+// and confirmations replace their data, so the old references stay valid.
+function snapshot(p, slot) {
+  return { items: p.items, conditions: p.conditions, planned: p.planned, slot }
+}
+
+export function quickMove(db, match, target, from, to) {
+  const { seat, slot, session } = target
+  const p = match.players[seat]
+  const previous = snapshot(p, slot)
+  if (!reorderItems(p, from, to)) return false
+  session[seat] ??= []
+  session[seat].push({ previous, label: `Move ${db.items.get(p.items[to]).name} to slot ${to + 1}` })
+  target.slot = to
+  return true
+}
+
+export function quickRecord(db, match, target) {
+  const { seat, slot, session } = target
+  const p = match.players[seat]
+  if (!p.planned?.[slot]) return false
+  const previous = snapshot(p, slot)
+  const remaining = { ...p.planned }
+  delete remaining[slot]
+  syncPlanned(p, remaining)
+  session[seat] ??= []
+  session[seat].push({ previous, label: `Record ${db.items.get(p.items[slot]).name}` })
+  return true
+}
+
 export function quickEdit(db, match, target, id, equip) {
   const { seat, slot, session } = target
   const p = match.players[seat]
@@ -30,9 +60,9 @@ export function quickEdit(db, match, target, id, equip) {
   if (id !== '' && (!entry || entry.tier === 'crest' || conflicts(db, p, entry, slot))) return false
   session[seat] ??= []
   const history = session[seat]
-  const previous = { items: p.items, conditions: p.conditions, planned:p.planned, slot }
+  const previous = snapshot(p, slot)
   const recent = equip(p, slot, id)
-  history.push({ previous, recent })
+  history.push({ previous, recent, label: recent.label })
   target.slot = id ? nextEmpty(p.items, slot) : slot
   return true
 }
@@ -42,7 +72,8 @@ export function undoEdit(match, target) {
   if (!change) return false
   const { items, conditions, slot } = change.previous
   Object.assign(match.players[target.seat], { items, conditions })
-  if(change.previous.planned) match.players[target.seat].planned=change.previous.planned
+  if (change.previous.planned) match.players[target.seat].planned = change.previous.planned
+  else delete match.players[target.seat].planned
   target.slot = slot
   return true
 }
@@ -54,12 +85,12 @@ export function quickStatus(db, m, target) {
   const current = db.items.get(p.items[slot])
   const action =
     slot === -1 ? 'Full · Select a slot' : current ? `Replace #${slot + 1}` : `Item ${slot + 1} of 6`
-  const undo = session[seat]?.at(-1)?.recent
+  const undo = session[seat]?.at(-1)
   const slots = p.items
     .map((id, i) => {
       const entry = db.items.get(id)
       const label = `Slot ${i + 1} · ${entry?.name ?? 'Empty'}`
-      return `<button data-quick-slot="${i}" ${p.planned?.[i]?'data-planned aria-description="Proposed"':''} ${selected(i === slot)} aria-label="${esc(label)}" title="${esc(label)}">
+      return `<button data-quick-slot="${i}" ${slotAttributes(p, i)} ${selected(i === slot)} aria-label="${esc(label)}" title="${esc(label)}">
       ${entry ? art(entry) : icon('plus', 18)}</button>`
     })
     .join('')

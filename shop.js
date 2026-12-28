@@ -84,7 +84,7 @@ function filterOptions(db, type, hasHero = true) {
   return { order: sorts, bonus, ...group }
 }
 
-export function shopFilters(db, type, state = {}, hasHero = true) {
+export function shopFilters(db, type, state = {}, hasHero = true, guide) {
   const noun = type === 'suggested' ? 'suggestions' : type === 'crest' ? 'crests' : 'items'
   const { order, bonus, kind, build } = filterOptions(db, type, hasHero)
   const fields = Object.keys(bonus)
@@ -94,7 +94,7 @@ export function shopFilters(db, type, state = {}, hasHero = true) {
   if (stat) groups[stat] = 'Stat'
   if (tag) groups[tag] = 'Effect'
   const field = (key, label, values, headings) =>
-    choiceButton(label, `data-shop="${key}"`, values, state[key], headings)
+    choiceButton(label, `data-shop="${key}"`, values, state[key], headings, key === 'order' ? guide : undefined)
   return `<div class="shop-filters" data-shop-for="${type}">
     ${field('order', `Sort ${noun}`, order)}
     ${field('bonus', `Filter ${noun} by stat or effect`, bonus, groups)}

@@ -61,5 +61,5 @@ export function scoreboard(db, m) {
       .join('')}
   </section>
   ${m.players.some(p=>p.planned)?'<div class="planned-note">Dashed border · Proposed gear counts in fights</div>':''}
-  <div class="lane-help"><span class="tip">Drag portraits to swap lanes. Tap an item row to add an item.</span>${suggested ? ' <span class="tip">Fights use suggested lanes (<b>?</b>) too.</span> <button data-confirm-lanes>Confirm lanes</button>' : ''}</div>`
+  <div class="lane-help"><span class="tip">Drag portraits to swap lanes. Tap an item row to shop. Drag items in the editor or shop to reorder.</span>${suggested ? ' <span class="tip">Fights use suggested lanes (<b>?</b>) too.</span> <button data-confirm-lanes>Confirm lanes</button>' : ''}</div>`
 }

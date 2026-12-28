@@ -6,10 +6,10 @@ export const numbers = (count) =>
 export const names = (values) => Object.fromEntries(values.map((value) => [value, value]))
 
 // Keep the selected caption and accessible description in sync with the stored value.
-export function choiceButton(label, attrs, options, current, groups = {}) {
+export function choiceButton(label, attrs, options, current, groups = {}, guide) {
   const value = Object.hasOwn(options, current) ? String(current) : Object.keys(options)[0]
   const caption = esc(options[value])
   return `<button type="button" class="pick-field" ${attrs} aria-label="${esc(label)}" aria-description="${caption}"
-    value="${esc(value)}" aria-haspopup="dialog" data-options="${esc(JSON.stringify({ options, groups }))}">
+    value="${esc(value)}" aria-haspopup="dialog" data-options="${esc(JSON.stringify({ options, groups, guide }))}">
     <span>${caption}</span>${icon('down', 15)}</button>`
 }

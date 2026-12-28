@@ -1,6 +1,7 @@
 import {stackNote} from './stacking.js'
 import {abilityText} from './controls.js'
 import {adviceSeat,buildContext} from './build-context.js'
+import {profileGuide} from './profile-guide.js'
 import {buildTools} from './build-view.js'
 import {owner} from './match.js'
 import {scoreboard} from './scoreboard.js'
@@ -150,7 +151,7 @@ export function itemPicks(db, m) {
     ${seat && m.view!=='Heroes' ? control('Your build', 'mine') : ''}</div>
     ${full && picks.length ? `<p class="note" data-full-build ${recommended.length?'':'data-keep'}>${guidance}</p>` : ''}
     <details class="advice-filters" ${shop.bonus || shop.kind && shop.kind!=='all' || shop.order && shop.order!=='best' ? 'open':''}>
-      <summary>${icon('filters',14)} Sort & filter</summary>${shopFilters(db,'suggested',shop,!!name)}
+      <summary>${icon('filters',14)} Sort & filter</summary>${shopFilters(db,'suggested',shop,!!name,profileGuide(db,context))}
     </details>
     ${goalContext(shop.order,picks[0]?.goal)}
     ${!picks.length ? '<p class="reason">No suggestions match. Clear the filters or choose an inventory slot to browse all items.</p>' : ''}
@@ -233,6 +234,7 @@ export function picker(db, m, target) {
   const prefix = isHero ? '' : `${hero?.name || (seat === 0 ? 'You' : seat < 5 ? `Ally ${seat}` : `Enemy ${seat - 4}`)} · `
   const menu = isHero ? ['All', ...roles] : type === 'item' ? tiers : []
   const shop = gear ? shopFor(m,type,seat) : {}
+  const guide = type==='item' && hero ? profileGuide(db,buildContext(db,m,seat)) : undefined
   const active = type==='item' ? shop.tier ?? defaultTier : 'All'
   const placeholder = isHero ? 'Search heroes' : type === 'eternal' ? 'Search Eternals' : type === 'crest' ? 'Search crests' : 'Search items or effects'
   const search = `<label class="search">${icon('search')}<input type="search" autocapitalize="off" autocomplete="off" spellcheck="false"
@@ -247,7 +249,7 @@ export function picker(db, m, target) {
             <button data-quick-filter aria-label="Filters" aria-expanded="${!!target.filters}" aria-controls="quick-filters" class="${filtered?'filtered':''}">${icon('filters',16)} Filters</button>
             <button data-quick-mode ${slot<0?'disabled':''}>Details</button>
           </div>
-          <div id="quick-filters" ${target.filters?'':'hidden'}>${shopFilters(db,type,shop,!!hero)}</div>
+          <div id="quick-filters" ${target.filters?'':'hidden'}>${shopFilters(db,type,shop,!!hero,guide)}</div>
           ${chips}
         </div>
       </div>
@@ -264,7 +266,7 @@ export function picker(db, m, target) {
       <button class="remove" data-value="">Remove</button>
       ${gear ? `<span class="removal">If removed${comparison(db,p,m.layout,slot ?? type,'')}</span>` : ''}</div>` : '') +
     `<div class="filters">${search}
-    ${gear ? shopFilters(db,type,shop,!!hero) : ''}
+    ${gear ? shopFilters(db,type,shop,!!hero,guide) : ''}
     ${chips}
     </div></div><div id="options" class="${isHero ? 'tiles' : 'list'}"></div>`
 }

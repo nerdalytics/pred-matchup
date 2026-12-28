@@ -1868,7 +1868,7 @@ test('selected hero plans stay separate from confirmed gear and other players',a
   await role('Find best build').tap()
   await profile.tap()
   const choices=page.locator('dialog.choice-sheet[open]')
-  assert.deepEqual(await choices.locator('[data-option]').allTextContents(),
+  assert.deepEqual(await choices.locator('[data-option] > span:first-child').allTextContents(),
     ['Hero fit','Overpower enemy','Burst damage','Sustain','Survive burst','Anti-tank','Tank','Support','Utility'])
   if(process.env.SNAPSHOTS) await page.screenshot({path:join(process.env.SNAPSHOTS,'plan-profiles.png')})
   for(const [key,metric] of [['frontline','% effective HP'],['support','aid/s'],['utility','utility pts']]){
@@ -2291,4 +2291,133 @@ test('Icons follows nested recipe components and restores the filtered grid on m
   assert.equal(await search.inputValue(),'Orb Of Enlightenment')
   assert.equal(await saved(),before)
   assert.deepEqual(errors,[])
+})
+
+test('profile grades follow the hero and role across plans, shops and suggestions',async t=>{
+  const {newMatch,player}=await import('../match.js')
+  const {encodeMatch}=await import('../share.js')
+  const m=newMatch()
+  m.view='In game'
+  m.role='Carry'
+  m.players[0]=player('murdock')
+  m.players[3]={...player('faith'),role:'Support'}
+  const browser=await driver.launch()
+  t.after(()=>browser.close())
+  const errors=[]
+  const page=await fixturePage(browser,errors,{hasTouch:true,isMobile:true,viewport:{width:353,height:768}})
+  await page.goto(`${base}?m=${await encodeMatch(m)}`)
+  const sheet=page.locator('dialog.choice-sheet[open]')
+  const button=name=>page.getByRole('button',{name,exact:true})
+  const read=async(subject,expected)=>{
+    assert.equal(await sheet.locator('.profile-subject').innerText(),subject)
+    assert.equal(await sheet.locator('[data-fit]').count(),8)
+    for (const [id,grade] of Object.entries(expected)){
+      const option=sheet.locator(`[data-option="${id}"]`)
+      assert.equal(await option.locator('[data-fit]').getAttribute('data-fit'),grade)
+      assert.ok(await option.isEnabled())
+      assert.ok((await option.getAttribute('aria-description')).includes(' · '))
+    }
+    assert.ok(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth))
+  }
+  const murdock=()=>read('Murdock · Carry',{frontline:'poor',tank:'good',overpower:'good',defend:'neutral'})
+  await page.locator('[data-do=plan]').tap()
+  await button('Build profile').tap()
+  await murdock()
+  if(process.env.SNAPSHOTS)await page.screenshot({path:join(process.env.SNAPSHOTS,'murdock-profiles.png')})
+  await sheet.locator('[data-option=frontline]').tap()
+  const hint=page.locator('.profile-hint')
+  await hint.waitFor()
+  assert.match(await hint.innerText(),/Poor fit.*defensive scaling/)
+  assert.match(await page.locator('.plan-item').first().innerText(),/effective HP/)
+  await page.locator('#dialog [data-do=close]').tap()
+  if(!await button('Sort suggestions').isVisible())await page.locator('.advice-filters summary').tap()
+  await button('Sort suggestions').tap()
+  await murdock()
+  await sheet.locator('[aria-label=Cancel]').tap()
+  await page.locator('[data-slot="0"]').tap()
+  await page.locator('[data-quick-filter]').tap()
+  await button('Sort items').tap()
+  await murdock()
+  await sheet.locator('[aria-label=Cancel]').tap()
+  await page.locator('[data-quick-seat="3"]').tap()
+  await button('Sort items').tap()
+  await read('Faith · Support',{support:'good',utility:'good',frontline:'poor'})
+  assert.deepEqual(errors,[])
+})
+
+test('drag items in the hero editor and quick shop without losing purchases, markers or counters',async t=>{
+  const {newMatch,player}=await import('../match.js')
+  const {encodeMatch}=await import('../share.js')
+  const m=newMatch()
+  m.view='In game'
+  m.active=3
+  const p={...player('faith'),role:'Support'}
+  p.items=['lifecore','xenia','timewarp','spellbreaker','soulbinder','lunaria']
+  p.planned={0:p.items[0],2:p.items[2],5:p.items[5]}
+  p.conditions={unitKills:12}
+  m.players[3]=p
+  m.players[0]=player('murdock')
+  const browser=await driver.launch()
+  t.after(()=>browser.close())
+  const errors=[]
+  const page=await fixturePage(browser,errors,{hasTouch:true,isMobile:true,viewport:{width:393,height:852}})
+  await page.goto(`${base}?m=${await encodeMatch(m)}`)
+  const slot=i=>page.locator(`.gear [data-slot="${i}"]`)
+  const quick=i=>page.locator(`[data-quick-slot="${i}"]`)
+  const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('pred-matchup-v1')).players[3])
+  const check=async(items,markers)=>{
+    const hero=await state()
+    assert.deepEqual(hero.items,items)
+    assert.deepEqual(hero.planned,markers)
+    assert.deepEqual(hero.conditions,p.conditions)
+    assert.equal(await page.locator('.item-ghost,.item-moving').count(),0)
+    assert.deepEqual(errors,[])
+  }
+  const swipe=engine==='chromium'?await touchSwipe(page):null
+  const move=async (from,to,cancel=false)=>{
+    await from.evaluate(el=>el.scrollIntoView({block:'center'}))
+    const a=await midpoint(from)
+    const b=await midpoint(to)
+    if(swipe)return swipe(a,b,cancel)
+    await page.mouse.move(a.x,a.y)
+    await page.mouse.down()
+    await page.mouse.move(b.x,b.y,{steps:10})
+    assert.equal(await page.locator('.item-destination').count(),1)
+    if(cancel)await page.keyboard.press('Escape')
+    await page.mouse.up()
+  }
+  const [a,b,c,d,e,f]=p.items
+  await slot(5).waitFor()
+  await move(slot(5),slot(1),true)
+  assert.equal(await slot(5).getAttribute('aria-label'),'Item 6 · Lunaria')
+  assert.equal(await page.locator('dialog[open]').count(),0)
+  await move(slot(5),slot(1))
+  await check([a,f,b,c,d,e],{0:a,1:f,3:c})
+  assert.equal(await page.locator('dialog[open]').count(),0)
+  await page.locator('#status button').tap()
+  await check(p.items,p.planned)
+  await slot(2).press('ArrowRight')
+  assert.ok(await slot(3).evaluate(el=>el===document.activeElement))
+  await check([a,b,d,c,e,f],{0:a,3:c,5:f})
+  await slot(3).tap()
+  await quick(3).waitFor()
+  await move(quick(3),quick(0))
+  await check([c,a,b,d,e,f],{0:c,1:a,5:f})
+  assert.equal(await quick(0).getAttribute('aria-pressed'),'true')
+  assert.match(await page.locator('.quick-current').innerText(),/Proposed Timewarp/)
+  await page.locator('[data-confirm-item]').tap()
+  await check([c,a,b,d,e,f],{1:a,5:f})
+  await page.locator('[data-undo-item]').tap()
+  await check([c,a,b,d,e,f],{0:c,1:a,5:f})
+  await page.locator('[data-undo-item]').tap()
+  await check([a,b,d,c,e,f],{0:a,3:c,5:f})
+  assert.equal(await quick(3).getAttribute('aria-pressed'),'true')
+  await move(quick(1),quick(4))
+  await page.locator('.quick-done').tap()
+  await check([a,d,c,e,b,f],{0:a,2:c,5:f})
+  await page.reload()
+  await slot(0).waitFor()
+  assert.equal(await slot(4).getAttribute('aria-label'),'Item 5 · Xenia')
+  assert.equal(await page.locator('.gear [data-planned]').count(),3)
+  await check([a,d,c,e,b,f],{0:a,2:c,5:f})
 })

@@ -1,0 +1,37 @@
+:is(.gear,.quick-slots) > button[data-movable] {
+  touch-action:pan-y pinch-zoom;
+  user-select:none;
+  -webkit-user-select:none;
+  -webkit-touch-callout:none;
+  cursor:grab;
+}
+[data-movable] > .art {
+  pointer-events:none;
+}
+.item-moving,.item-moving > button[data-movable],.item-moving > button {
+  cursor:grabbing;
+}
+.item-origin .art {
+  opacity:.35;
+}
+.item-moving > button.item-destination {
+  outline:2px solid var(--blue);
+  outline-offset:-2px;
+  background:#173951;
+}
+.item-destination .art {
+  opacity:.55;
+}
+.art.item-ghost {
+  position:fixed;
+  top:0;
+  left:0;
+  z-index:20;
+  pointer-events:none;
+  width:3.25rem;
+  aspect-ratio:1;
+  border:2px solid var(--blue);
+  border-radius:.6rem;
+  box-shadow:0 .25rem .8rem #000b;
+}
+.art.item-ghost img { object-fit:contain }

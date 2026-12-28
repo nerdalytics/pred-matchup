@@ -1,7 +1,7 @@
 import { applyObjectives, hasPrimal } from './objectives.js'
 import { blessingLifesteal, blessingPower, marrowRatio } from './fight-blessings.js'
 import { buildStats } from './stats.js'
-import { calculate, cooldownTiming, specialEffects } from './scaling.js'
+import { abilityCost, calculate, cooldownTiming, specialEffects } from './scaling.js'
 import { roles } from './match.js'
 import { combatMatch, scoreboardMatch } from './lanes.js'
 import { stanceSource } from './stance-timing.js'
@@ -122,10 +122,7 @@ function ability(p, slot, source, rows, build) {
     (at(change?.cooldownBase ?? source.cooldown, rank) + (change?.cooldownFlat ?? 0)) *
     (change?.cooldownMultiplier ?? 1)
   const cooldown = cooldownTiming(build.total, slot, start).value
-  const cost = Math.max(
-    0,
-    at(source.cost, rank) - (p.augment === 'bringer-of-mercy' && slot === 'alternative' ? 10 : 0),
-  )
+  const { value: cost } = abilityCost(build, slot, at(source.cost, rank))
   const spell = variants(
     p,
     slot,

@@ -70,6 +70,7 @@ export function controls(db,p) {
   if (stance) fields.set(stance.id,{id:stance.id,name:'Combat stance',max:1,stance:true})
   if (p.hero === 'sevarog') count('souls','Souls',9999)
   if (p.hero === 'narbash') count('nearby','Nearby heroes',9)
+  if (p.augment === 'master-of-spears') toggle('augment-zarus-master-of-spears-active','Preview thrown Spear of Nyr')
   if (p.hero === 'gadget') count('fda','FDA stacks')
   if (p.hero === 'rampage') toggle('jungle','In jungle')
   if (p.hero === 'rampage') toggle('behemoth','Behemoth active')

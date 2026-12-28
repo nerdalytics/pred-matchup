@@ -62,10 +62,23 @@ test('The Fey traps multiple targets after the delay and refunds mana on consecu
   close(c.ccUntil, 2.25)
   const mana = a.mana
   fire(a, b, 'secondary', 1)
-  close(a.mana, mana - 15)
+  close(a.mana, mana - 36)
   const health = b.hp
   fire(a, b, 'secondary', 4)
+  close(a.mana, mana - 72)
   close(health - b.hp, 220 * 1.2)
+})
+
+test('Rank-one Harvest Nettles spends 40 on a miss and refunds 16 once on a lethal hero hit', () => {
+  const a = fighter(0, 0, 'the-fey', { level: 1, ranks: { secondary: 1 } })
+  const b = enemy()
+  a.mana = 80
+  fire(a, b, 'secondary', 0, [a], [b], () => 1)
+  close(a.mana, 40)
+  b.hp = 1
+  fire(a, b, 'secondary', 5)
+  close(b.hp, 0)
+  close(a.mana, 16)
 })
 
 test('TwinBlast fires piercing rounds and refunds Rocket Dash on successful hits', () => {

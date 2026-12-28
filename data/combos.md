@@ -19,7 +19,9 @@ A cast can miss. Look for an effect such as **Void Bomb hit during Seismic Assau
 
 Bramble Patch slows the first time each enemy enters. Untamed Growth spends two seconds dealing half its damage in four pulses. Fly Trap aims to pull enemies onto the plant for the other half. The model checks attachment, movement, immunity and whether the target is still held at detonation. The 400-unit plant radius and 450-unit attachment radius are estimates. A takedown grants 30% movement speed for three seconds and spawns another plant if Untamed Growth is learned.
 
-[Harvest Nettles](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L28752-L28890) refunds 75% of mana on a damaging hero hit. Hitting the same hero again within eight seconds adds 20% damage per stack, up to 80%. Each target has its own timer.
+Harvest Nettles refunds 40% of its mana cost once per damaging hero hit, including a killing blow. [Patch 1.4](https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes) reduced the refund from 75% to 40%. The [1.19.1 game description](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L28803-L28823) agrees, though the menu still lists 75%. At rank five, a hit costs 36 mana after the refund and a miss costs 60. The [fight tests](../test/hero-rotations.test.js) cover both rank one and rank five. The simulation has no minions or monsters to trigger the unit-kill refund.
+
+Hitting the same hero again within eight seconds adds 20% damage per stack, up to 80%. Each target has its own timer.
 
 With [Natural Infusion](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L28899), a damaging hero hit also gives The Fey 10 ability haste for six seconds without a stated cap. The [simulation](../hero-rotations.js) assumes each success refreshes all haste stacks, including manually entered starting stacks. A miss does not refresh either timer. Haste affects subsequent casts. Existing cooldown deadlines stay in place.
 
@@ -32,3 +34,7 @@ With [Natural Infusion](https://github.com/kingoofoooo/predecessor-patch-data_1.
 - [Steel](steel.md) aims his push and blocks selected projectiles with Force Shield.
 - [Eden](eden.md) and [Wukong](wukong.md) can switch forms or stay in a chosen stance.
 - [Outer towers](tower.md) change how Terra, Aurora and Feng Mao can dive.
+
+## Kwang
+
+Light of the Heavens deals true damage within 375 units of the planted blade per [patch 1.4](https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes). The [held version](../hero-combos.js) keeps its estimated 550-unit radius around Kwang and grants a shield. [Tests](../test/hero-combos.test.js) check the planted boundary and the [mana cost discrepancy](scaling.md).

@@ -322,6 +322,7 @@ function canCast(a, spell, b, t, distance, team) {
   if (a.p.hero === 'kira' && spell.slot === 'primary') return b.hp > 0 && vengeance(a, b, t) > 0
   if (a.p.hero === 'kira' && spell.slot === 'ultimate') return purgeInRange(a, t)
   if (a.p.hero === 'yurei' && spell.slot === 'alternative') return distance <= 1580 && b.hp > 0
+  if (a.p.hero === 'zarus' && spell.slot === 'alternative') return distance <= 2100 && b.hp > 0
   if (a.p.hero === 'murdock' && spell.slot === 'alternative') return distance <= buckshotRange && b.hp > 0
   const aug = a.p.augment
   if (spell.slot === 'primary' && aug === 'wild-growth') return distance <= 1.3 * Math.max(a.range, 1200)

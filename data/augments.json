@@ -120,7 +120,7 @@
     {"id":"lane-lurker","name":"Lane Lurker","text":"Minions can feed Ancestral Fury. Rage regenerates 25/15/5/0% less health at levels 1/6/11/16.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes"}
   ],
   "kira": [
-    {"id":"bringer-of-mercy","name":"Bringer Of Mercy","text":"Mercy costs 10 less mana and refunds 0.75s of current ability cooldowns when it deals damage.","url":"https://crimsonlegion.app/knowledge/heroes/kira"},
+    {"id":"bringer-of-mercy","name":"Bringer Of Mercy","text":"Mercy costs 10 less mana and refunds 0.75s of current ability cooldowns when it deals damage.","url":"https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L19698-L19703","rules":[{"scope":"alternative","costFlat":-10}]},
     {"id":"siphoning-purge","name":"Siphoning Purge","text":"Purge restores 25% of the damage it deals to heroes as health.","url":"https://crimsonlegion.app/knowledge/heroes/kira"},
     {"id":"lenore","name":"Lenore","text":"Shadow Glide refreshes Nevermore. Its raven deals extra physical damage based on total physical power.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes"}
   ],
@@ -181,7 +181,7 @@
   ],
   "rampage": [
     {"id":"rock-awe","name":"Rock & Awe","text":"Boulder Throw deals up to double damage with distance. Maximum bonus at 4,000 units.","url":"https://crimsonlegion.app/knowledge/heroes/rampage"},
-    {"id":"the-rumbling","name":"The Rumbling","text":"Rumble refunds its cooldown on damage. Each cast costs 5 extra mana, deals 35% less damage and slows Rampage by 60%.","url":"https://crimsonlegion.app/knowledge/heroes/rampage","rules":[{"scope":"secondary","multiplier":0.65}]},
+    {"id":"the-rumbling","name":"The Rumbling","text":"Rumble refunds its cooldown on damage. Each cast costs 5 extra mana, deals 35% less damage and slows Rampage by 60% for 0.8s.","url":"https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L22972-L22976","rules":[{"scope":"secondary","multiplier":0.65,"costFlat":5}]},
     {"id":"tiny-titan","name":"Tiny Titan","text":"Behemoth shrinks Rampage and grants 25/27.5/30% total attack speed. Incoming damage rises by 45%.","url":"https://crimsonlegion.app/knowledge/heroes/rampage","rules":[{"scope":"ultimate","extra":{"label":"Total attack speed bonus (%)","kind":"buff","base":[25,27.5,30],"terms":{},"source":"https://crimsonlegion.app/knowledge/heroes/rampage"}}]}
   ],
   "renna": [
@@ -276,7 +276,7 @@
   ],
   "zarus": [
     {"id":"flow-state","name":"Flow State","text":"Evade has a 15% shorter cooldown and resets on takedowns.","url":"https://crimsonlegion.app/knowledge/heroes/zarus","rules":[{"scope":"secondary","cooldownMultiplier":0.85}]},
-    {"id":"master-of-spears","name":"Master Of Spears","text":"A thrown Spear of Nyr takes 50% longer to recharge than a thrust. Enable for the thrown version.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes","rules":[{"scope":"alternative","cooldownMultiplier":1.5,"conditional":true}]},
+    {"id":"master-of-spears","name":"Master Of Spears","text":"A thrown Spear of Nyr takes 50% longer to recharge than a thrust. The fight chooses by range.","url":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes","rules":[{"scope":"alternative","cooldownMultiplier":0.6}]},
     {"id":"the-ascended","name":"The Ascended","text":"Each completed minute adds 5 max health and 1 physical power.","url":"https://crimsonlegion.app/knowledge/heroes/zarus","rules":[{"stat":"health","perStack":5},{"stat":"physicalPower","perStack":1}],"stackLabel":"Completed minutes"}
   ],
   "zinx": [

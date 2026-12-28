@@ -241,7 +241,7 @@ function fey(ctx) {
     const prior = a.nettles.get(b)
     const stacks = prior?.until > t ? prior.stacks : 0
     if (strike(b, t, rows[0], 1 + 0.2 * stacks)) {
-      a.mana = Math.min(a.stats.mana, a.mana + s.cost * 0.75)
+      a.mana = Math.min(a.stats.mana, a.mana + s.cost * 0.4)
       a.nettles.set(b, { until: t + 8, stacks: Math.min(stacks + 1, 4) })
       if (a.p.augment === 'natural-infusion') {
         a.infusionStacks = infusionCount(a, t) + 1
@@ -515,7 +515,7 @@ function yin({ a, b, t, slot, rows, effects, area, roll, strike, repeat }) {
   return true
 }
 
-function zarus({ a, b, t, s, slot, rows, area, repeat, roll, strike, lock, effects }) {
+function zarus({ a, b, t, slot, rows, area, repeat, roll, strike, lock, effects }) {
   if (slot === 'primary') {
     a.guardUntil = t + 1.5
     repeat(
@@ -533,7 +533,8 @@ function zarus({ a, b, t, s, slot, rows, area, repeat, roll, strike, lock, effec
     )
   } else if (slot === 'alternative') {
     const thrust = gap(a, b) <= 550
-    if (thrust) a.cd.alternative = Math.max(t, a.cd.alternative - 0.6 * s.cooldown)
+    // Master of Spears already starts at 1.5 times the thrust duration.
+    if (thrust) refund(a, slot, t, a.p.augment === 'master-of-spears' ? 1 / 3 : 0.6)
     if (gap(a, b) <= 2100 && roll()) strike(b, t, rows[0], (thrust ? 0.85 : 1) * (ratio(b) < 0.2 ? 1.8 : 1))
   } else if (slot === 'secondary') {
     travel(a, b, 400)

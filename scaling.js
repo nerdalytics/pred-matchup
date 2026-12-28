@@ -36,6 +36,11 @@ export function cooldownTiming(total, slot, start) {
   return {haste, value:start * 100 / (100 + haste)}
 }
 
+export function abilityCost(build, slot, base) {
+  const rule = build.effects.find(r=>r.scope === slot && r.costFlat)
+  return {value:Math.max(0,base + (rule?.costFlat ?? 0)), rule}
+}
+
 export function maxRank(db, hero, slot) {
   if (slot === 'basic' || slot === 'passive') return 1
   const rows = db.scaling[hero]?.[slot] ?? []
@@ -61,7 +66,7 @@ const active = ['primary','secondary','alternative','ultimate']
 // Only resolve reviewed conflicts between the combat export and these specific
 // patch records. A later patch must be checked again. See data/scaling.md.
 const reviewed = {73199:'1.14', 73282:'1.13', 73329:'1.14'}
-const exportSource = 'https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json'
+export const exportSource = 'https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json'
 
 function baseCooldown(db, hero, slot, rank, time, change) {
   if (change?.cooldownBase) return {seconds:at(change.cooldownBase,rank), source:change.url}
@@ -122,7 +127,8 @@ export function calculate(db, p, build = buildStats(db,p), ranks = fightRanks(p)
     const cd = changes.find(r=>r.cooldownBase || r.cooldownFlat || r.cooldownMultiplier)
     if ((time || cd?.cooldownBase) && active.includes(slot)) {
       const {seconds, source, conflict} = baseCooldown(db,p.hero,slot,rank,time,cd)
-      const start = Math.max(0,(seconds + (cd?.cooldownFlat ?? 0)) * (cd?.cooldownMultiplier ?? 1))
+      const thrust = slot==='alternative' && p.augment==='master-of-spears' && !p.conditions?.['augment-zarus-master-of-spears-active']
+      const start = Math.max(0,(seconds + (cd?.cooldownFlat ?? 0)) * (thrust ? 0.4 : cd?.cooldownMultiplier ?? 1))
       rows.push({slot, rank, kind:'cooldown', label:'Cooldown', start,
         ...cooldownTiming(total,slot,start), source:cd?.url ?? source, conflict})
     }

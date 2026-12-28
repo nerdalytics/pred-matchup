@@ -1,6 +1,6 @@
 import { critMultiplier } from './critical.js'
 import { disintegrate } from './argus.js'
-import { mercyRefund, refund as refundBasics } from './cooldowns.js'
+import { energizedRefund, mercyRefund, refund as refundBasics, refundSlot } from './cooldowns.js'
 import { basicHit, hitValue } from './fight-profile.js'
 import { control, log, refund, schedule, slow, tier, value } from './hero-timing.js'
 import { physical } from './item-helpers.js'
@@ -350,14 +350,14 @@ export function heroBasic(a, b, t, crit, damage, e, enemies) {
     }
   }
   if (h === 'kwang' && a.energyUntil > t) {
-    const base = [10, 12, 14, 16, 18, 21, 24, 27, 30, 33, 37, 41, 45, 49, 53, 57, 62, 67][a.p.level - 1]
     let damaged = false
     for (const x of enemies.length ? enemies : [b]) {
       if (gap(b, x) > 300) continue
-      if (e.hit(a, x, base + value(a, x, 'Energized strike'), 'magical', t) > 0) damaged = true
+      if (e.hit(a, x, hitValue(a.passive, a, x), 'magical', t) > 0) damaged = true
     }
     a.energyUntil = 0
-    if (damaged && refundBasics(a, t, null, 0, a.energy * 0.5)) log(a, 'Energized strike refunded cooldowns')
+    if (damaged && refundBasics(a, t, null, 0, a.energy * energizedRefund(a.p)))
+      log(a, 'Energized strike refunded cooldowns')
   }
   if (h === 'neon' && a.followUp > t) {
     a.followUp = 0
@@ -507,6 +507,10 @@ export function heroTakedown(a, b, t) {
 
   const h = a.p.hero
   if (a.p.augment === 'execution-mandate') for (const s of skills) refund(a, s, t, 0.4)
+  if (a.p.augment === 'flow-state' && refundSlot(a, t, 'secondary', null, 1)) {
+    a.resets++
+    log(a, 'Flow State reset Evade')
+  }
   if (a.p.augment === 'endless-hunt') {
     if (refundBasics(a, t, null, 1)) a.resets++
     // Both stat readers share the entered total. Keep new stacks local to this trial.

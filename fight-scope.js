@@ -45,12 +45,20 @@ const timedNotes = {
     'Ranged Tachyon Lance refunds cooldown and refreshes a single 4s armor cut on damage. Auto can switch between stances.',
   'limit-break-echo':
     'Limit Break resets basic abilities in the selected stance. The other stance keeps its remaining cooldowns.',
+  'smog-therapy':
+    'Allies still in the estimated 350-unit gas cloud receive one tenth of the heal every 0.3s for 3s.',
+  libellus:
+    'Each cast stores a tome for 5s. The model assumes one tome per landed basic, oldest first, up to two stored. Hero hits refund 1s on running basic abilities.',
   'book-buddy':
     'A miss starts 300 units beyond the aim point. The tome chases at Faith’s base speed. Reveal and wall bounces are omitted.',
   'ichorous-glaive':
     'Earth Shatter executions restore 35% of missing health. The fight omits the 4% heal on ordinary kills.',
   'auto-lock-amp':
     'The droid moves 20% faster and checks for a nearby target every 0.5s. Its starting speed is estimated from Gadget’s movement speed.',
+  'event-horizon':
+    'The aimed hero gets Cosmic Rift’s center bonus. Other enemies in the area take the ordinary hit.',
+  'badlands-belch':
+    'The final Inferno blast adds missing-health damage to enemies still in range. The extra knockback is omitted.',
   'blast-zone':
     'Sticky Mine uses a 35% larger blast and grants three FDA stacks on empowerment. The model assumes a 350-unit base radius.',
   'abyssal-mantle':
@@ -109,6 +117,12 @@ const timedNotes = {
     'Rally Points boost attack speed instead of healing on casts and takedowns. The model checks a 1,500-unit radius every 0.25s.',
   'devastating-bombs':
     'Void Bomb checks for one enemy hero within 420 units at each explosion. Minions never affect isolation.',
+  'slayer-of-the-heavens':
+    'Energized bolts gain 25% damage. A bolt that damages hero health refunds 0.625s per stack, once across all targets.',
+  'ferocious-flight':
+    'Each hero hit by Maco Fly grants extra shielding and removes 1.5s from the cooldown. Non-hero hits are outside the fight.',
+  shatterbloom:
+    'After the charged explosion, allies in the estimated 400-unit field receive a heal every 0.25s for 5s.',
   longshot:
     'Maco Sparkle scales with distance at cast time, reaching double damage at 2,000 units. The model omits projectile travel.',
   'cursed-infestation':
@@ -148,7 +162,7 @@ const timedNotes = {
   'rock-awe':
     'The bonus uses distance at cast time. Rampage normally casts within 550 units, far short of the 4,000 needed for double damage.',
   'the-rumbling':
-    'Two pulses check a 500-unit radius. Either can reset Rumble on HP damage. The model assumes a half-second self-slow.',
+    'Each cast costs 5 extra mana and slows Rampage by 60% for 0.8s. Either pulse can reset Rumble on HP damage within an estimated 500 units.',
   'tiny-titan':
     'The attack speed and damage vulnerability last 10s. Shrinking has no effect on collision or aim.',
   communion:
@@ -191,6 +205,8 @@ const timedNotes = {
     'Wild Rush reduces incoming damage for a fixed 1.25s charge. Early release is omitted and true damage bypasses the reduction.',
   'hersirs-will':
     'Terra starts the ultimate at five stacks and gains one every 0.5s. Extra stacks at the cap are lost.',
+  'verdant-embrace':
+    'Untamed Growth heals allies in the estimated 400-unit patch every 0.5s and repeats the heal on explosion.',
   'natural-infusion':
     'Harvest Nettles adds 10 haste per hero hit. The model refreshes all stacks for 6s. The next cast uses the new haste.',
   'wild-growth':
@@ -223,6 +239,10 @@ const timedNotes = {
     'Ricochet bounces to the nearest new hero in one tick. Hits share the first aim roll and each refunds 12% of the remaining cooldown.',
   'heal-matrix':
     'The first reduced Infuse leaves a second cast ready. Both charges use the first cast’s recharge timer.',
+  'master-of-spears':
+    'At up to 550 units Zarus thrusts. Throwing takes 50% longer to recharge than a thrust. The manual choice only changes the preview.',
+  'flow-state':
+    'Evade starts with a 15% shorter cooldown and resets on a takedown. The model counts damage assists within 5s.',
   'terminal-treatment':
     'Refibrillator uses missing HP just after the basic hit. The bonus stays fixed over the 3s burn.',
 }
@@ -242,6 +262,8 @@ const excluded = {
 // These notes also identify conflicting or incomplete source values. Keep
 // the review with the rule, even when it only affects a build calculation.
 const sourceIssues = new Set([
+  'axe-retrieval',
+  'libellus',
   'court-of-roses',
   'roar-of-torment',
   'apex-hunter',
@@ -259,6 +281,8 @@ const sourceIssues = new Set([
 ])
 
 const buildNotes = {
+  'axe-retrieval':
+    'Highland Hurl deals 20% more damage. The fight omits the axe pickup. The 45% refund could use the full or remaining cooldown.',
   'heavy-metal': 'Uses 8% of both total armors. Patch 1.19 specifies bonus physical armor instead.',
   crescendo:
     'The build adds 35% magical power and 25% bonus physical power on the final strike. The tooltip lists 30% for the physical ratio. The fight omits the extra strike damage.',

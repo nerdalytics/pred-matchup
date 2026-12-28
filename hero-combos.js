@@ -243,7 +243,7 @@ function kwang({ a, b, t, slot, r, area, roll, strike, effects, rows }) {
   } else if (slot === 'alternative') {
     const placed = !!a.blade
     if (!placed) effects.protect(a, value(a, a, 'Shield'), t + 2.5, a, t)
-    for (const x of area(a.blade ?? a, 550))
+    for (const x of area(a.blade ?? a, placed ? 375 : 550))
       if (strike(x, t, placed ? field(a, 'Blade placed') : rows[0]) && placed)
         log(a, 'Planted blade dealt true damage')
   } else if (slot === 'secondary') {
@@ -353,8 +353,7 @@ function rampage({ a, b, t, slot, r, repeat, area, effects, roll, strike, lock, 
   if (slot === 'secondary' && a.behemothUntil > t && !a.p.conditions.behemoth)
     refund(a, slot, t, rumbleReduction)
   if (slot === 'secondary' && a.p.augment === 'the-rumbling') {
-    a.mana = Math.max(0, a.mana - 5)
-    slow(a, t, 0.6, 0.5)
+    slow(a, t, 0.6, 0.8)
     repeat(2, 0.25, (time) => {
       for (const x of area(a, 500, time))
         if (strike(x, time, rows[0], 0.5)) {

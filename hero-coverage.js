@@ -113,8 +113,8 @@ export const heroCoverage = {
   terra: partial(
     'Unstoppable Force cleanses and changes defenses. Suppression needs enemy tower terrain. The model estimates tower placement.',
   ),
-  'the-fey': partial(
-    'Fly Trap pulls toward a plant when possible. Takedowns can spawn more plants. Plant reach and placement are estimates.',
+  'the-fey': uncertain(
+    'Nettles refunds 40% of its mana cost per patch 1.4 and the in-game text. The menu still says 75%. Natural Infusion assumes a shared 6s expiry. Plant reach and placement are estimates.',
   ),
   twinblast: partial(
     'Vaporize applies on-hit effects and Rocket Dash repositions. Ventilate spread and basic attack growth are estimates.',

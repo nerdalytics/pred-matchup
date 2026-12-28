@@ -1,6 +1,13 @@
 import { isCandidate, suggestItems } from './advice.js'
 import { synergyPairs } from './build-synergies.js'
-import { basicCritRate, critChance, critDamage, imperatorPoints } from './critical.js'
+import {
+  basicCritRate,
+  critChance,
+  critDamage,
+  imperatorPoints,
+  plasmaStacks,
+  plasmaDuration,
+} from './critical.js'
 import { ashRefund } from './fight-items.js'
 import { fightRanks, profileFor } from './fight-profile.js'
 import { itemFit } from './item-fit.js'
@@ -15,19 +22,34 @@ const percent = (fraction) => `${Number((fraction * 100).toFixed(1))}%`
 export function interactions(db, player) {
   const shown = new Set()
   const reasons = []
-  if (player.items.includes('imperator') || player.items.includes('ashbringer')) {
+  const plasma = player.items.includes('plasma-blade') && !player.minors.includes('cursed-corrupted')
+  if (plasma || player.items.includes('imperator') || player.items.includes('ashbringer')) {
     const profile = profileFor(db, { ...player, level: 18 })
     const rate = basicCritRate(profile.p, critChance(profile))
+    const opening = plasma ? 'opening ' : ''
+    if (plasma) {
+      const full = basicCritRate(
+        profile.p,
+        critChance({ ...profile, plasma: plasmaStacks, stackUntil: plasmaDuration }),
+      )
+      const ramp =
+        rate < full
+          ? `Plasma Blade raises basic crit chance from ${percent(rate)} to ${percent(full)} after ${plasmaStacks} hero hits. Keep hitting within ${plasmaDuration}s to maintain stacks.`
+          : 'Basic crit chance is already capped before Plasma Blade gains stacks.'
+      const grim =
+        player.hero === 'grim-exe' ? ' Assault scales with both power stats and its bonus can crit.' : ''
+      reasons.push(ramp + grim)
+    }
     if (player.items.includes('imperator') && rate > 0) {
       const damage = critDamage(profile.p)
       reasons.push(
-        `Imperator raises crit damage from ${damage - imperatorPoints}% to ${damage}%. With ${percent(rate)} basic crits, Precision alone adds ${percent((rate * imperatorPoints) / 100)} of a normal hit on average before armor.`,
+        `Imperator raises crit damage from ${damage - imperatorPoints}% to ${damage}%. With ${percent(rate)} ${opening}basic crits, Precision alone adds ${percent((rate * imperatorPoints) / 100)} of a normal hit on average before armor.`,
       )
       shown.add('imperator')
     }
     if (player.items.includes('ashbringer') && profile.spells.some((s) => s.slot !== 'ultimate'))
       reasons.push(
-        `Ashbringer refunds ${percent(ashRefund(0))} of remaining basic cooldowns on a hit and ${percent(ashRefund(1))} on a crit. With ${percent(rate)} basic crits, that averages ${percent(ashRefund(rate))} per full-strength hit.`,
+        `Ashbringer refunds ${percent(ashRefund(0))} of remaining basic cooldowns on a hit and ${percent(ashRefund(1))} on a crit. With ${percent(rate)} ${opening}basic crits, that averages ${percent(ashRefund(rate))} per full-strength hit.`,
       )
   }
   for (const pair of synergyPairs(db, player)) {

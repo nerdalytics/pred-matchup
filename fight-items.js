@@ -1,4 +1,4 @@
-import { critMultiplier, expectedCrit } from './critical.js'
+import { critMultiplier, critPoints, expectedCrit } from './critical.js'
 import {
   bonusHealth,
   bonusPower,
@@ -156,7 +156,7 @@ export function repeatableHits(a, b, t, strike) {
     if (a.coldSteelUntil > t) slow(b, t, a.melee ? 0.25 : 0.125, 1.25)
   }
   if (has(a, 'tainted-rounds'))
-    strike((0.1 * bonusPower(a) + 0.2 * (a.stats.critChance ?? 0)) * (2 - b.hp / b.max), 'magical')
+    strike((0.1 * bonusPower(a) + 0.2 * critPoints(a, t)) * (2 - b.hp / b.max), 'magical')
   if (has(a, 'rapture') && gap(a, b) <= 475) strike(20 + 0.025 * bonusHealth(a) + 0.15 * bonusPower(a))
 }
 

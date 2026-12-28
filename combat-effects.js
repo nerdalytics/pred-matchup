@@ -1,4 +1,11 @@
-import { critChance, critMultiplier, imperatorPoints, rollAbilityCrit } from './critical.js'
+import {
+  critChance,
+  critMultiplier,
+  imperatorPoints,
+  plasmaDuration,
+  plasmaStacks,
+  rollAbilityCrit,
+} from './critical.js'
 import { wukong } from './wukong.js'
 import { shiftEden, edenContact, edenHeat, edenOnHit } from './eden.js'
 import { releaseTome, storeTome } from './faith.js'
@@ -18,7 +25,7 @@ import { context, tickTimeline, log } from './hero-timing.js'
 import * as hero from './hero-events.js'
 import * as support from './hero-support.js'
 import { towerArmor, towerAggro, suppressTower } from './tower.js'
-import { blockSpell, contribution, inverter, pierce, pulsefire } from './attack-chains.js'
+import { blockSpell, contribution, inverter, pierce, pulsefire, sentrySpeed } from './attack-chains.js'
 import { auroraBasic, auroraCast, auroraTick } from './aurora.js'
 import { applyControl, cleanse, immobilized, thresholdCleanse } from './cc.js'
 import { activateCrest, crestHit, crestTick } from './crest-combat.js'
@@ -58,6 +65,7 @@ function extraOnHit(a, b, t, factor = 1, crit = false, effects = itemEffects) {
   const damage = hit(a, b, raw * factor, 'physical', t)
   onBasic(a, b, t, damage, crit, factor)
   triggerItems(a, b, t, 'basic', hit, burn, factor, crit, effects, a.foes ?? [b])
+  stackAttackItems(a, t, crit)
   // Use one unmodified basic as the basis for percentage on-hit effects.
   // The skill has already dealt its own damage.
   blessings.blessingBasic(a, b, t, basicHit(a, b), factor, a.rng, hit, heal)
@@ -312,15 +320,19 @@ function onBasic(a, b, t, damage, crit, onHit) {
     a.blight = t + 3
     burn(a, b, 'thorns', 30 + 0.3 * b.stats.physicalArmor, t, 3, 'physical')
   }
-  if (item(a, 'dust-devil')) {
-    a.dust = Math.min(5, (a.stackUntil > t ? a.dust : 0) + (crit ? 2 : 1))
-  }
-  if (item(a, 'plasma-blade')) a.plasma = Math.min(5, (a.stackUntil > t ? a.plasma : 0) + 1)
-  a.stackUntil = t + 3
   if (a.p.hero === 'grux') burn(b, a, 'bleed', hitValue(a.passive, a, b), t, 5, 'physical', 6)
   if (a.p.hero === 'sparrow') relentless(a, b, t, hit)
   a.last = b
   proc(a, b, t)
+}
+
+// A hit and its damage riders see the same pre-hit crit chance. Dust Devil
+// and Plasma Blade both refresh a three-second timer on hero contact.
+function stackAttackItems(a, t, crit) {
+  const active = a.stackUntil > t
+  if (item(a, 'dust-devil')) a.dust = Math.min(5, (active ? a.dust : 0) + (crit ? 2 : 1))
+  if (item(a, 'plasma-blade')) a.plasma = Math.min(plasmaStacks, (active ? a.plasma : 0) + 1)
+  a.stackUntil = t + plasmaDuration
 }
 
 function burn(target, owner, key, total, t, duration, kind, limit = 1) {
@@ -365,7 +377,8 @@ export function basic(a, b, t, random, enemies = []) {
     log(a, 'Fourth round critically struck')
   }
   if (a.p.hero === 'skylar') raw = starfire(a, b, t, raw)
-  if (a.p.hero === 'grim-exe') raw = inverter(a, b, t, raw, critFactor, enemies, hit)
+  const grim = a.p.hero === 'grim-exe'
+  if (grim) raw = inverter(a, b, t, raw, critFactor, enemies, hit)
   const empowered = a.hallowed > 0
   if (empowered) {
     a.hallowed--
@@ -378,16 +391,21 @@ export function basic(a, b, t, random, enemies = []) {
     if (a.p.augment === 'justices-reach') pierce(a, b, t, raw, enemies, hit)
   }
   if (a.buff.onHit) raw += a.buff.onHit * onHit
-  raw += gear.basicItemBonus(a, b) * onHit
-  const damage = hit(a, b, raw, a.p.hero === 'grim-exe' ? 'magical' : 'physical', t, 'basic', crit)
+  // Snapshot current health before the hit. Pulsefire converts The Inverter,
+  // while Sky Splitter and Resolution still face physical armor.
+  const rider = gear.basicItemBonus(a, b) * onHit
+  if (!grim) raw += rider
+  const damage = hit(a, b, raw, grim ? 'magical' : 'physical', t, 'basic', crit)
+  if (grim && rider) hit(a, b, rider, 'physical', t)
   if (a.libellus?.length) releaseTome(a, b, t, hit)
-  if (a.p.hero === 'grim-exe' && damage) pulsefire(a, b, t, hit)
+  if (grim && damage) pulsefire(a, b, t, hit)
   if (a.p.hero === 'skylar' && damage) missile(a, b, t, hit)
   if (a.p.hero === 'aurora') auroraBasic(a, b, t, damage, enemies, hit)
   if (a.p.hero === 'howitzer') howitzerBasic(a, b, t, enemies, hit)
   if (a.p.hero === 'morigesh' && damage) dagger(a, b, t)
   onBasic(a, b, t, damage, crit, onHit)
   triggerItems(a, b, t, 'basic', hit, burn, onHit, crit, itemEffects, enemies)
+  stackAttackItems(a, t, crit)
   if (a.p.hero === 'khaimera') khaimeraBasic(a, b, t, enemies, bounceDamage, hit)
   blessings.blessingBasic(a, b, t, raw, onHit, random, hit, heal)
   if (triple) {
@@ -843,6 +861,12 @@ function spellEffects(a, b, spell, t, waltz) {
   }
   proc(a, b, t)
   triggerItems(a, b, t, 'ability', hit, burn, 1, false, itemEffects, a.foes ?? [b], slot)
+  // Instant Reload also counts kills from the orb's immediate effects
+  // (including Combustion). The execute threshold applies to GTFO itself.
+  if (a.p.augment === 'instant-reload' && slot === 'ultimate' && !b.hp && b.takedownAt === t) {
+    a.reloadUntil = t + 8
+    log(a, 'GTFO kill unlocked a recast')
+  }
 }
 
 export function attackInterval(a, t) {
@@ -858,7 +882,7 @@ export function attackInterval(a, t) {
     (a.hasteUntil > t ? a.haste : 0) +
     (a.stackUntil > t ? 3 * a.dust : 0)
   if (a.flux?.until > t) speed += a.flux.speed
-  if (a.sentry) speed += a.sentry.filter((until) => until > t).length * (3.5 + 2.5 * a.p.ranks.secondary)
+  if (a.sentry) speed += sentrySpeed(a, t)
   if (
     a.frost?.until > t &&
     a.p.augment === 'frozen-fury' &&

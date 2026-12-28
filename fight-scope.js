@@ -86,7 +86,7 @@ const timedNotes = {
   'system-restore':
     'The first spell blocked by Energy Shield grants a missing-health heal and 20% movement speed that fades over 2s. A miss does not trigger it.',
   'instant-reload':
-    'GTFO checks the 5% execute threshold when it damages a hero and grants an 8s recast window. The fight omits projectile interception.',
+    'GTFO executes below 5% health. Killing its target with the orb or an immediate effect such as Combustion opens an 8s recast window. The fight omits projectile interception.',
   'reboot-exe':
     'Pulsefire detonations refund 25% of remaining basic ability cooldowns. There are no non-hero targets for the smaller refund.',
   'red-mist':

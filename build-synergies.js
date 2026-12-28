@@ -111,6 +111,14 @@ export function synergyPairs(db, player) {
     const key = left < right ? `${left}|${right}` : `${right}|${left}`
     if (score > (pairs.get(key)?.score ?? 0)) pairs.set(key, { items: [left, right], score, reason })
   }
+  if (hero.id === 'grim-exe' && !player.minors.includes('cursed-corrupted')) {
+    add(
+      'plasma-blade',
+      'imperator',
+      2.2 * attack,
+      'Plasma Blade powers both parts of Assault’s bonus. Imperator amplifies critical hits on the basic attack and the bonus.',
+    )
+  }
   castPairs(db, profile, attack, add)
   triggerPairs(db, profile, attack, front, add)
   statPairs(db, profile, attack, front, items, add)

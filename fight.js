@@ -285,6 +285,7 @@ function canCast(a, spell, b, t, distance, team) {
   if (a.p.hero === 'skylar' && spell.slot === 'alternative' && a.beam?.until > t) return false
   if (a.p.hero === 'skylar' && spell.slot === 'secondary') return distance <= a.range + 100
   if (a.p.hero === 'murdock' && spell.slot === 'secondary') return distance <= gunRange(a, t)
+  if (a.p.hero === 'grim-exe' && spell.slot === 'alternative') return distance <= gunRange(a, t)
   if (a.p.hero === 'howitzer' && spell.slot === 'primary') return distance <= 2000
   if (a.p.hero === 'sevarog' && spell.slot === 'ultimate') return distance <= 425 && b.hp > 0
   if (a.p.hero === 'narbash') {
@@ -422,11 +423,13 @@ export function shoot(a, b, t, rng, accuracy, enemies) {
   // Lost contact, stuns and casts never bank extra shots.
   if (a.next <= t - step) a.next = interval < step ? t : t - step
   do {
-    a.next += interval
+    const sentry = a.sentry
     a.attempts++
     a.targets[b.index]++
     if (rng() < accuracy - (dodging ? 0.1 : 0)) basic(a, b, t, rng, enemies)
     else if (a.hallowed > 0) a.hallowed--
+    // A landed Sentry shot speeds up the wait for the very next attack.
+    a.next += a.sentry === sentry ? interval : attackInterval(a, t)
   } while (interval > 0 && interval < step && a.next <= t && a.hp && b.hp && !b.buff.stasis)
 }
 

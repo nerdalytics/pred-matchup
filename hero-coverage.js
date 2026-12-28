@@ -42,7 +42,7 @@ export const heroCoverage = {
     'Make Way stacks armor shred. Stone Forged Soul uses a timed recovery and nearby impact.',
   ),
   'grim-exe': partial(
-    'Pulsefire counts hits and Energy Shield can block a spell. Tracking shots ignore terrain.',
+    'Pulsefire makes both modes magical. Assault adds range, cleave and bonus damage that can crit. Below 30 mana, Sentry restores mana and builds attack speed. A charged Lightning Hawk hit can slow. GTFO interception is omitted.',
   ),
   grux: partial('Double Pain applies on-hit effects twice. Pulls and charges omit wall collisions.'),
   howitzer: partial(

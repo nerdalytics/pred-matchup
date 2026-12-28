@@ -50,7 +50,7 @@ Changing your profile gives you a **Quick plan** immediately. **Find best build*
 
 Open [**Progression**](build-progression.md) for purchase times, starting stacks and evolutions under three farming scenarios. Both teams follow the same rules. Recorded counts, including zero, take precedence. Clear a counter to resume estimation. Applying a suggestion leaves the estimates out of the match.
 
-Open **Compare builds** to see the finalists. Tap one to inspect its items, crest, Eternal, blessings, augment and interactions. The apply buttons use the build you are viewing. **Back to best** restores the recommendation. To compare six purchases you’ve already entered against alternatives, choose **Compare from scratch** and run the search. This preview keeps your current gear in the comparison and leaves the match unchanged.
+The counts under **5v5 wins** show how many distinct Eternals, blessing pairs, augments and crests the search tried. Open **Compare builds** to see the finalists. Each row lists the crest, augment, Eternal and both blessings under the item icons. Tap one to inspect its items, crest, Eternal, blessings, augment and interactions. The apply buttons use the build you are viewing. **Back to best** restores the recommendation. To compare six purchases you’ve already entered against alternatives, choose **Compare from scratch** and run the search. This preview keeps your current gear in the comparison and leaves the match unchanged.
 
 ### Which combinations get tested?
 
@@ -63,7 +63,17 @@ The [search](../build-search.js) considers items from different classes and chec
 - [Alternator](https://pred.gg/items/alternator) increases alternate ability damage by 15%. For Wraith, that applies to Knock, Knock! with either damage type. Physical penetration helps the physical shot. Mystic Marksman converts the shot to magical damage. Peekaboo!’s mark remains a separate effect. The [item ranking](../item-fit.js) estimates the extra damage per cooldown and skips non-damaging skills.
 - The item set count ignores purchase order. The build count includes variations in the crest, Eternal, blessings, augment and purchase orders that change projected progress. A single build can contain several pairs. Its record cannot tell you how many wins one pair caused.
 
+### How draft choices interact with gear
+
+The [loadout search](../build-loadouts.js) uses the leading eligible item set to compare every open Eternal, hero augment and available final crest. Non-support heroes skip the two support quests unless you recorded one. Recording a starter or intermediate crest restricts the search to that path. The winning upgrade appears under **Evolve toward**. **Fill gaps** leaves your current stage equipped.
+
+For each of the two leading Eternals the search tests all compatible pairs of blessings. It combines the strongest pair for each Eternal with the two leading augments and two leading crests. It then tries the strongest combinations on other promising item sets, including a community build when available. It can also rebuild the shopping list for a new draft. For example, an augment that removes the trigger for Lunaria gets a chance with different purchases. Each recorded pick stays fixed.
+
+A low-ranked choice in the first round can miss a stronger combination later. Use **Compare from scratch** to release recorded picks for a preview. To investigate a particular synergy, enter the item or draft choice and leave the other slots open.
+
 ### How attack estimates work
+
+[Grim.EXE and Plasma Blade estimates](../data/grim-estimates.md) account for repeated Assault shots, Sentry recovery and crit stacks earned on earlier hits. The [pair search](../build-synergies.js) tests Plasma Blade with Imperator when compatible. Their benefit depends on available mana, time on target and the rest of the build.
 
 The [candidate search](../rotation-estimate.js) compares one rotation plus one or four seconds of attacks against each opponent’s armor. It uses both TwinBlast bullets, three rounds per Lt. Belica burst, Steel’s alternating punches and the selected Eden stance. Melee Eden uses the [fight’s estimate](../combat-effects.js) of one attack per second. The comparison averages her four light strikes and one heavy strike. A timed fight can change stance or interrupt the chain.
 
@@ -82,9 +92,9 @@ At patch review, run `node scripts/build-cores.mjs` to refresh the snapshot or p
 Every build faces the same opposing lineups and seeds in each round. The planner fills missing gear and draft choices for other heroes. [Unknown heroes](../fight-profile.js) are sampled for each pair of trials. Reversing which team gets the first random draws reduces side bias.
 
 1. Test each candidate in six opening trials per matchup. Use the strongest distinct item sets for another round of combinations. For an explicit profile with a positive starting estimate, a recommendation must retain at least 80% of that estimate under typical progression. Builds below this threshold can still appear in the comparison.
-2. Run 16 fresh trials per matchup for the starting build, up to three leading challengers, a changed item set when available, a representative for each tested pair, compatible community builds and any six-item reference. Each side gets four conservative, eight typical and four strong trials. Identical builds share a result. Rank by 5v5 wins, then draws.
+2. Run 16 fresh trials per matchup for the starting build, up to three leading challengers, a changed item set when available, the strongest eligible alternatives for each draft field and crest, a representative for each tested pair, compatible community builds and any six-item reference. Each side gets four conservative, eight typical and four strong trials. Identical builds share a result. Rank by 5v5 wins, then draws.
 3. On a tie, weight the 5v5 score three times as much as the selected fight. A change must improve that average by more than one point and improve a majority of trial pairs without reducing the 5v5 score. If the selected hero is outside the chosen fight, use an automatic duel.
 
 The [fight score](../fight.js) gives half its weight to the result and the rest to surviving heroes and remaining health. A complete tie scores 50 out of 100. Leads at the time limit count as wins. These results describe a small sample of team fights. They cannot establish a full-match win probability or the best possible build.
 
-The search covers a limited set of combinations. Missing gear, [partial effects](../data/combat.md) and player decisions can change the outcome. The same inputs and software version use fixed seeds. Run the [regression tests](../test/build-search.test.js) with `node --test test/build-search.test.js test/build-synergies.test.js test/ability-on-hit.test.js`.
+The search covers a limited set of combinations. Missing gear, [partial effects](../data/combat.md) and player decisions can change the outcome. The same inputs and software version use fixed seeds. Run the [regression tests](../test/build-search.test.js) with `node --test test/build-search.test.js test/build-loadouts.test.js test/build-synergies.test.js test/ability-on-hit.test.js`.

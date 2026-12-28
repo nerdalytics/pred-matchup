@@ -1,3 +1,4 @@
+import { critPoints } from './critical.js'
 import { activeAbility, has, hasEnemy, inRange, missing, shielded, stacks, tracked } from './item-helpers.js'
 import { gap } from './position.js'
 
@@ -76,7 +77,7 @@ export function itemImpact(a, b, t, kind, slot, value, critical = false) {
   }
   if (skill) {
     value *= 1 + 0.0125 * stacks(a.battleborn, t)
-    if (has(a, 'nuclear-rounds')) value *= 1.1 + Math.min(100, a.stats.critChance ?? 0) / 1000
+    if (has(a, 'nuclear-rounds')) value *= 1.1 + Math.min(100, critPoints(a, t)) / 1000
     if (has(a, 'claw-of-hermes') && b.stats.mana) value *= 1 + 0.12 * (1 - b.mana / b.stats.mana)
     if (has(a, 'caustica') && b.hp > b.max * 0.5)
       value *= 1 + 0.002 * Math.max(0, (b.stats.magicalArmor ?? 0) - (b.base.magicalArmor ?? 0))

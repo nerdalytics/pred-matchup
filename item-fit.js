@@ -113,7 +113,8 @@ export function itemFit(db, player) {
   const support = player.role === 'Support'
   const spellBuild = (support || role === 'mage') && weights.magicalPower > 0 && !tank
   if (attacks) add('attackSpeed', role === 'marksman' ? 3 : 2)
-  if (tags.has('crit')) add('critChance', 1.5)
+  // Assault Mode's bonus shares the basic attack's critical roll.
+  if (tags.has('crit') || player.hero === 'grim-exe') add('critChance', 1.5)
   if (tags.has('allyHeal')) add('healShieldPower', 1.5)
   if (tank || build === 'fighter') add('health', tank ? 2 : 1)
   if (tank) {

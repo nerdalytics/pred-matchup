@@ -4,6 +4,7 @@ import { heroTakedown } from './hero-events.js'
 import { itemTakedown } from './fight-items.js'
 import { blessingTakedown } from './fight-blessings.js'
 import { hitValue } from './fight-profile.js'
+import { refund } from './cooldowns.js'
 import { gap } from './position.js'
 
 // Grant a reset once per defeat. The five-second damage-assist window is a
@@ -52,10 +53,14 @@ export function charged(a) {
   return a.p.hero === 'murdock' && a.shots % 6 === 5
 }
 
+export const assaultCost = 30
+export const pulsefireDuration = 4
+export const pulsefireCooldown = 8
+
 export function gunRange(a, t) {
   if (charged(a)) return a.range + (a.p.augment === 'justices-reach' ? 650 : 400)
   if (a.airAssault && a.hoverUntil > t) return a.range + 100
-  if (a.assault && a.mana >= 30) return 1650
+  if (a.assault && a.mana >= assaultCost) return 1650
   return a.range
 }
 
@@ -83,32 +88,47 @@ export function pulsefire(a, b, t, hit) {
   const mark = a.pulsefire.get(b)
   if (mark?.ready > t) return
   if (!(mark?.until > t)) {
-    a.pulsefire.set(b, { until: t + 4 })
+    a.pulsefire.set(b, { until: t + pulsefireDuration })
     return
   }
-  a.pulsefire.set(b, { ready: t + 8 })
+  a.pulsefire.set(b, { ready: t + pulsefireCooldown })
   hit(a, b, hitValue(a.passive, a, b), 'true', t)
   a.interactions?.add('Pulsefire detonated')
-  if (a.p.augment === 'reboot-exe') {
-    for (const slot of ['primary', 'secondary', 'alternative'])
-      if (a.cd[slot] > t) a.cd[slot] -= 0.25 * (a.cd[slot] - t)
+  if (a.p.augment === 'reboot-exe' && refund(a, t, null, 0.25))
+    a.interactions?.add('Reboot.exe shortened basic cooldowns')
+}
+
+// Both the shortlist and the fight prefer Assault for range and damage.
+// Only landed attacks spend mana or earn Sentry stacks. Neither mode casts
+// a second spell or grants item procs for toggling.
+export function assaultShot(a, t) {
+  if (!a.assault) return false
+  if (a.mana >= assaultCost) {
+    a.mana -= assaultCost
+    return true
   }
+  a.mana = Math.min(a.stats.mana, a.mana + 8)
+  a.sentry = (a.sentry ?? []).filter((until) => until > t).slice(-3)
+  a.sentry.push(t + 3)
+  return false
+}
+
+export function sentrySpeed(a, t) {
+  if (!a.sentry) return 0
+  return a.sentry.filter((until) => until > t).length * (3.5 + 2.5 * a.p.ranks.secondary)
 }
 
 export function inverter(a, b, t, base, critFactor, enemies, hit) {
-  if (!a.assault) return base
-  const rank = a.p.ranks.secondary
-  if (a.mana < 30) {
-    a.mana = Math.min(a.stats.mana, a.mana + 8)
-    a.sentry = (a.sentry ?? []).filter((until) => until > t).slice(-3)
-    a.sentry.push(t + 3)
+  if (!assaultShot(a, t)) {
+    if (a.assault) a.interactions?.add('Sentry restored mana and gained attack speed')
     return base
   }
-  a.mana -= 30
+  a.interactions?.add('Assault empowered magical basic attacks')
+  const rank = a.p.ranks.secondary
   const shot = base + hitValue(a.assault, a, b) * critFactor
   for (const other of enemies) {
     if (other !== b && other.hp && !(other.hidden > t) && gap(b, other) <= 360)
-      hit(a, other, shot * rank * 0.2, 'magical', t)
+      hit(a, other, shot * rank * 0.2, 'magical', t, 'effect', critFactor > 1)
   }
   return shot
 }

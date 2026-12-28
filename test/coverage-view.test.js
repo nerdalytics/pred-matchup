@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { coverageDialog, coverageFor, coverageLabels, scalingGaps, timingGaps } from '../coverage-view.js'
+import { questions, questionsFor } from '../coverage-questions.js'
+import {
+  coverageDialog,
+  coverageFor,
+  coverageLabels,
+  heroGaps,
+  scalingGaps,
+  timingGaps,
+} from '../coverage-view.js'
 import { db } from '../qa/fight-fixture.js'
 
 test('simulation coverage lists each catalog entry with its owner and review', () => {
@@ -75,14 +83,75 @@ test('partial scaling names the component, keeps missing bases distinct from zer
 
 test('source gaps surface conflicting base cooldowns and costs without changing combat values', () => {
   const gaps = [...db.heroes.keys()].flatMap((id) => timingGaps(db, id))
-  assert.equal(gaps.length, 5)
+  assert.equal(gaps.length, 4)
+  assert.deepEqual(timingGaps(db, 'wukong'), [])
   assert.match(timingGaps(db, 'adele')[0], /Queen’s Garden.*120\/100\/80s.*1\.14.*120\/95\/75s/)
   assert.match(timingGaps(db, 'kwang')[0], /Base cost.*75.*1\.13.*70/)
   assert.deepEqual(timingGaps({}, 'adele'), [])
   const html = coverageDialog(db)
-  const flagged = Array.from(html.matchAll(/<li [^>]*data-source-gap>([\s\S]*?)<\/li>/g), ([, row]) =>
-    row.match(/<strong>([^<]+)<\/strong>/)?.[1],
+  const flagged = Array.from(
+    html.matchAll(/<li [^>]*data-source-gap>([\s\S]*?)<\/li>/g),
+    ([, row]) => row.match(/<strong>([^<]+)<\/strong>/)?.[1],
   )
   for (const name of ['Court of Roses', 'Countess', 'Heavy Metal', 'Solaris', 'Kira', 'Endless Hunt'])
     assert.ok(flagged.includes(name), name)
+})
+
+test('numbered questions stay attached to the same mechanics across catalogue orders and resolutions', () => {
+  const keys = new Set()
+  const rendered = coverageDialog({ ...db, heroes: new Map([...db.heroes].reverse()) })
+  const refs = new Set(Array.from(rendered.matchAll(/data-question="(\d+)"/g), (m) => Number(m[1])))
+  for (const { number, title, detail, sources, kind } of questions) {
+    assert.ok(Number.isSafeInteger(number) && number > 0 && !keys.has(number), number)
+    assert.ok(title.endsWith('?') && detail.length > 20, number)
+    assert.ok(['resolved', 'estimate', 'source'].includes(kind), number)
+    if (kind === 'resolved') {
+      assert.ok(sources.length, number)
+      for (const [label, url] of sources) {
+        assert.ok(label, number)
+        assert.equal(new URL(url).protocol, 'https:')
+      }
+    }
+    keys.add(number)
+  }
+  assert.deepEqual(refs, keys)
+  for (const id of db.heroes.keys()) {
+    for (const warning of heroGaps(db, id)) {
+      assert.match(warning, /^#\d+ /)
+      for (const [, number] of warning.matchAll(/#(\d+)/g))
+        assert.ok(
+          questionsFor('hero', id).some((q) => q.number === Number(number) && q.kind === 'source'),
+          warning,
+        )
+    }
+  }
+  const ids = (type, id) => questionsFor(type, id).map((q) => q.number)
+  assert.deepEqual(ids('hero', 'adele'), [1, 2, 3, 4, 169])
+  assert.deepEqual(ids('augment', 'court-of-roses'), [5])
+  assert.deepEqual(ids('item', 'adele'), [])
+  assert.ok(ids('item', 'solaris').includes(14) && ids('hero', 'kira').includes(14))
+  for (const [, attributes, body] of rendered.matchAll(/<li data-coverage-row([^>]*)>([\s\S]*?)<\/li>/g)) {
+    assert.equal(
+      attributes.includes('data-source-gap'),
+      body.includes('data-kind="source"'),
+      body.match(/<strong>([^<]*)/)?.[1],
+    )
+  }
+})
+
+test('resolved documentation stays separate from missing combat rules and open measurements', () => {
+  const questionsOf = (type, id, kind) =>
+    questionsFor(type, id)
+      .filter((q) => q.kind === kind)
+      .map((q) => q.number)
+  assert.deepEqual(questionsOf('hero', 'wukong', 'source'), [])
+  assert.deepEqual(questionsOf('hero', 'wukong', 'resolved'), [6])
+  assert.deepEqual(questionsOf('hero', 'the-fey', 'resolved'), [7])
+  assert.ok(questionsOf('hero', 'the-fey', 'source').includes(23))
+  assert.deepEqual(questionsOf('augment', 'roar-of-torment', 'source'), [])
+  assert.deepEqual(questionsOf('augment', 'tyrant-of-thorns', 'resolved'), [10, 69])
+  assert.equal(coverageFor('augment', { id: 'tyrant-of-thorns' }).status, 'partial')
+  assert.deepEqual(questionsOf('minor', 'mending', 'source'), [54])
+  assert.ok(questionsOf('item', 'frosted-lure', 'estimate').includes(114))
+  assert.deepEqual(questionsOf('item', 'frosted-lure', 'resolved'), [148])
 })

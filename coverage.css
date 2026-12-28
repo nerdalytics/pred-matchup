@@ -38,3 +38,33 @@
 .coverage-list :is([data-status=unmodeled],[data-status=unreviewed]) .coverage-copy b { color:#ff9890 }
 .coverage-copy > span { color:var(--blue); font-size:.76rem }
 .coverage-list p { color:#ced9e7; font-size:.85rem; margin-top:.3rem }
+.coverage-question, .coverage-evidence { margin-top:.4rem; border-top:1px solid var(--line) }
+.coverage-question summary, .coverage-evidence summary {
+  cursor:pointer;
+  min-height:var(--tap);
+  padding-block:.6rem;
+  font-size:.86rem;
+  line-height:1.45;
+  font-weight:600;
+}
+.coverage-question summary::marker, .coverage-question summary span, .coverage-question p strong { color:var(--gold) }
+.coverage-question[data-kind=resolved] :is(summary span, p strong), .coverage-question[data-kind=resolved] summary::marker { color:#84e2cf }
+.coverage-question[data-kind=estimate] :is(summary span, p strong), .coverage-question[data-kind=estimate] summary::marker { color:var(--blue) }
+.coverage-question[open] { background:#142236; border-radius:.6rem; padding:0 .6rem .4rem; border:1px solid var(--line) }
+.coverage-question[open] p { margin:0 }
+.coverage-evidence summary { color:var(--muted); font-size:.8rem }
+.question-actions { display:flex; flex-wrap:wrap; align-items:center; gap:0 .65rem; margin-top:.25rem }
+.question-actions :is(a,button), button.question-link {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:var(--tap);
+  padding:.2rem;
+  color:var(--gold);
+  font-size:.8rem;
+}
+button.question-link { min-width:var(--tap); background:#ffd0800d; margin-top:.25rem; border:1px solid var(--line); vertical-align:middle }
+.coverage-question [role=status] { color:var(--blue); font-size:.8rem }
+.coverage-question input { min-width:0; width:100% }
+/* WebKit can leave the matching row unpainted after filtering a long list. */
+.coverage-list.specific-question li { content-visibility:visible }

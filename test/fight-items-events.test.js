@@ -147,18 +147,70 @@ test('on-hit mana drain cannot remove more mana than remains', () => {
 test('Marshal and Vanguardian auras include nearby allies, then end out of range', () => {
   const { a, b } = pair()
   const caster = unit(1, 'marshal', 'vanguardian')
+  caster.x = 850
   a.allies.push(caster)
   tick(a, 0)
   close(itemSpeed(a, 0, 0), 15)
   close(itemArmor(b, a, 0, 'physical', 0, 'basic'), 15)
   strike(a, b, 0)
   close(a.damage, 20 + 10 + a.p.level)
-  caster.x = 2000
+  for (const [t, distance] of [
+    [0.25, 851],
+    [0.5, 1100],
+  ]) {
+    caster.x = distance
+    tick(a, t)
+    close(itemSpeed(a, t, 0), 15)
+    close(itemArmor(b, a, t, 'physical', 0, 'basic'), 0)
+  }
+  caster.x = 1101
   tick(a, 1)
   close(itemSpeed(a, 1, 0), 0)
   close(itemArmor(b, a, 1, 'physical', 0, 'basic'), 0)
   strike(a, b, 1)
   close(a.damage, 40 + 10 + a.p.level)
+})
+
+test('Void Conduit shares its aura in both directions up to 1,100 units', () => {
+  const { a } = pair('void-conduit')
+  const ally = unit(1)
+  ally.foes = a.foes
+  ally.allies = a.allies
+  a.allies.push(ally)
+  for (const distance of [1100, 1101]) {
+    ally.x = distance
+    for (const target of [a, ally]) {
+      tick(target, distance - 1100)
+      assert.equal(target.conduit, distance === 1100)
+    }
+  }
+})
+
+test('Tainted Charm and Frostguard use separate ranges even before any basic hits', () => {
+  for (const distance of [750, 751, 850, 851]) {
+    const { a, b } = pair('tainted-charm', 'frostguard')
+    b.x = distance
+    tick(a, 0)
+    tick(b, 0)
+    assert.equal(b.charmed, distance <= 750)
+    assert.equal(b.blight > 0, distance <= 750)
+    close(itemSpeed(b, 0, 0), distance <= 850 ? -3.5 : 0)
+  }
+})
+
+test('Frostwave hits through 650 units and shields for damage dealt to heroes in range', () => {
+  const { a, b } = pair('frosted-lure')
+  const other = unit(6)
+  b.x = 650
+  other.x = 651
+  a.foes.push(other)
+  tick(a, 0)
+  tick(a, 4)
+  const dealt = 80 + 0.04 * a.max
+  close(b.max - b.hp, dealt)
+  close(b.slowUntil, 5.5)
+  close(other.hp, other.max)
+  close(a.shields[0].amount, 1.5 * dealt)
 })
 
 test('Lunaria stores dealt damage then shares healing, speed and blight once', () => {
@@ -294,6 +346,10 @@ test('Tremor charges provide movement, decay under control and are spent once', 
 
 test('Gaussian Greaves waits for landing and cannot fire twice in the cooldown', () => {
   const { a, b } = pair('gaussian-greaves')
+  const other = unit(6)
+  b.x = 350
+  other.x = 351
+  a.foes.push(other)
   a.airborne = 1
   itemJump(a, 0)
   tick(a, 0.5)
@@ -301,6 +357,7 @@ test('Gaussian Greaves waits for landing and cannot fire twice in the cooldown',
   tick(a, 1)
   close(a.damage, 120 + 0.7 * (a.stats.magicalPower ?? 0))
   close(b.slowUntil, 2.75)
+  close(other.hp, other.max)
   itemJump(a, 4)
   tick(a, 4.125)
   close(a.damage, 120 + 0.7 * (a.stats.magicalPower ?? 0))

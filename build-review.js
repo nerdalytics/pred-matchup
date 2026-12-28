@@ -1,4 +1,5 @@
 import { choiceButton, setValue } from './choices.js'
+import { questionsFor } from './coverage-questions.js'
 import { coverageFor, coverageLabels } from './coverage-view.js'
 import { goalLabels } from './item-goals.js'
 import { who } from './profile.js'
@@ -31,8 +32,14 @@ function effects(db, player) {
       const item = db.items.get(id)
       if (!item) return ''
       const review = coverageFor('item', item)
+      const links = questionsFor('item', id)
+        .map(
+          ({ number, title }) =>
+            ` <a href="./#coverage/${number}" target="_blank" rel="noopener" aria-label="Question #${number} · ${esc(title)}">#${number}</a>`,
+        )
+        .join('')
       return `<div class="rated-effect">${art(item, 'item')}<div><b>${esc(item.name)}</b>
-      <p>${esc(item.hint)}</p><p class="tip">Fight model · ${coverageLabels[review.status]} · ${esc(review.note)}</p>
+      <p>${esc(item.hint)}</p><p class="tip">Fight model · ${coverageLabels[review.status]} · ${esc(review.note)}${links}</p>
     </div></div>`
     })
     .join('')

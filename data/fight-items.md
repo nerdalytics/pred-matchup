@@ -4,8 +4,8 @@ The [item audit](../item-coverage.js) covers all 219 non-crest entries in the [s
 
 | Status | Count | Interpretation |
 | --- | ---: | --- |
-| Modeled | 91 | The listed combat interaction has a rule in the simulation. The rule still shares the limitations below. |
-| Partial | 64 | At least one effect uses an approximation or is missing. |
+| Modeled | 96 | The listed combat interaction has a rule in the simulation. The rule still shares the limitations below. |
+| Partial | 59 | At least one effect uses an approximation or is missing. |
 | Stats | 61 | Base stats, permanent conversions, penetration or recorded farm stacks apply. |
 | Outside | 3 | The special effect needs minions, monsters or an economy. Equipped stats still apply. |
 
@@ -41,6 +41,12 @@ The **Terrain** choice applies to the whole encounter. Spirit of Amir uses magic
 Set **Starting Momentum charges** or **Starting Tremor charges** in a hero’s conditions. Blank counts start at zero. [Momentum gains 12 charges per basic hit](https://www.predecessorgame.com/en-US/news/patch-notes/1.13.2_Patch_Notes). A hit at full charge spends the stored effect. Slows and immobilization drain Tremor. A full Tremor attack adds 40 damage plus [60% base physical power](https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes) and [4% bonus health](https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19). The model interpolates partial charges linearly. The reviewed data do not establish movement charge rates. Neither effect gains charges from distance traveled.
 
 Unspecified radii use 350 game units for splash, 550 for nearby enemy effects, 700 for secondary projectile searches and 1,000 for ally auras. Explicit ranges such as Xenia's 200 units take precedence. Linear curves connect published scaling endpoints where intermediate values are missing. Travel bonuses outside combat stop at the first exchange of damage. The encounter has no return to base and no minions, monsters or ward kills. Stage changes and pre-fight stacks use the [recorded inputs](../kills.js).
+
+The [range tests](../test/fight-items-events.test.js) check both sides of these boundaries.
+
+- [Patch 1.4](https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes) gives Marshal 1,100 units, Tainted Charm 750 and Vanguardian 850. The [archive](evidence.json) identifies the items by their banner filenames.
+- [Patch 1.10](https://www.predecessorgame.com/en-US/news/patch-notes/v1-10-echoes-of-immortals-patch-notes) gives Gaussian Greaves a 350-unit landing wave. [Patch 1.13.2](https://www.predecessorgame.com/en-US/news/patch-notes/1.13.2_Patch_Notes) gives Frostguard an 850-unit pulse and Void Conduit a 1,100-unit aura.
+- [Patch 1.15.3](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15.3) sets Frosted Lure’s damage radius to 650 units. The model assumes that radius also starts the four-second timer.
 
 These are estimates of a short fight. The simulation samples player actions, groups some multi-hit spells, refreshes some repeated burns and uses discrete ticks. These choices affect outcomes for shields, cooldowns and stacks. Identical item hits do not have separate replay logs. [Demiurge](blessings.json) scales item damage. When a named passive already has a fixed input in the build, the simulator avoids adding those same stacks again.
 

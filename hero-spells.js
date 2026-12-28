@@ -632,10 +632,12 @@ function greystone({ a, b, t, r, slot, rows, area, repeat, strike, effects, roll
   } else if (slot === 'ultimate') {
     const missing = 1 - a.hp / a.max
     const amount = (0.12 + 0.02 * r) * a.max * (1 + 1.5 * missing)
+    // 1.4.5 cleanses on cast. 1.19 protects the heal even if Tainted Charm reapplies Blight.
+    effects.clearAntiHeal(a)
     a.stoneUntil = t + 2.5
     a.hidden = a.stoneUntil
     repeat(1, 2.5, (time) => {
-      effects.heal(a, amount, time, a)
+      effects.heal(a, amount, time, a, { ignoreAntiHeal: true })
       for (const x of area(a, 550 * (a.p.augment === 'imperial-soul' ? 1.2 : 1), time)) strike(x, time)
       log(a, 'Stone form restored health')
     })

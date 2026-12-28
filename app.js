@@ -599,7 +599,7 @@ function chooseLayout(layout) {
   save()
 }
 
-function action(name) {
+function action(name, reference) {
   switch (name) {
     case 'controls': {
       const p=owner(match,adviceSeat(match))
@@ -611,7 +611,7 @@ function action(name) {
     case 'stacks': return openIcons({push:true, stacks:true})
     case 'coverage':
       open(coverageDialog(db), true)
-      return bindCoverage(dialog)
+      return bindCoverage(dialog, reference)
     case 'copy': return shareLink(false)
     case 'share': return shareLink(true)
     case 'close': return dialog.close()
@@ -905,7 +905,7 @@ app.addEventListener('click', event => {
     return
   }
   if (data.layout) return chooseLayout(data.layout)
-  if (data.do) return action(data.do)
+  if (data.do) return action(data.do,data.coverageNumber)
   if (data.fighter!=null || data.groupPreset) {
     const toggle=data.fighter!=null
     if(!changeGroup(match,duelSeats(match,db),toggle?'toggle':'preset',data.fighter??data.groupPreset))return notify('Keep one fighter per side. Add another first.')
@@ -1021,7 +1021,7 @@ dialog.addEventListener('click', event => {
   if (!button || button.disabled) return
   const data = button.dataset
   if (data.layout) return chooseLayout(data.layout)
-  if (data.do) return action(data.do)
+  if (data.do) return action(data.do,data.coverageNumber)
   if (data.clearShop) {
     savePickerFilters()
     showPicker()
@@ -1105,10 +1105,8 @@ async function start() {
     // Older history entries can predate a purchase. Keep the current match.
     if (revision) writeLink(revision)
   })
-  if (location.hash === '#coverage' || location.hash === '#coverage/source') {
-    action('coverage')
-    if (location.hash === '#coverage/source') dialog.querySelector('[data-coverage-status="source"]').click()
-  }
+  const coverage = location.hash.match(/^#coverage(?:\/(source|resolved|open|estimate|\d+))?$/)
+  if (coverage) action('coverage',coverage[1])
   if (value==null && (saved || location.hash)) writeLink(revision)
   builds.disabled=false
   share.disabled=false

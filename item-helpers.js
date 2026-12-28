@@ -23,8 +23,9 @@ export const missing = (a) => 1 - a.hp / a.max
 export const levelScale = (a, min, max) => min + ((max - min) * (a.p.level - 1)) / 17
 export const inRange = (a, b, r = 1000) => b.hp > 0 && gap(a, b) <= r
 export const near = (a, list, r = 550) => list.filter((b) => inRange(a, b, r) && !b.buff.stasis)
-export const hasAlly = (a, id) => a.allies?.some((c) => c !== a && has(c, id) && inRange(a, c))
-export const hasEnemy = (a, id) => a.foes?.some((c) => has(c, id) && inRange(a, c, 550))
+export const hasAlly = (a, id, radius) =>
+  a.allies?.some((c) => c !== a && has(c, id) && inRange(a, c, radius))
+export const hasEnemy = (a, id, radius = 550) => a.foes?.some((c) => has(c, id) && inRange(a, c, radius))
 export const shielded = (a, t) => a.shields.some((s) => s.until > t && s.amount > 0)
 export const activeAbility = (slot) => slot === 'ultimate' || basicSlots.includes(slot)
 export const tracked = (a, label) => a.interactions?.add(label)

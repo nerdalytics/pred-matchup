@@ -76,12 +76,19 @@ const item = (a, id) => a.p.items.includes(id)
 const eternal = (a, id) => a.p.eternal === id
 const low = (a, b) => (fraction(a) < fraction(b) ? a : b)
 
-export function heal(a, n, t, source) {
+function clearAntiHeal(target) {
+  target.blight = target.smallBlight = target.oathUntil = target.nullifiedUntil = 0
+  return target
+}
+
+export function heal(a, n, t, source, options) {
   if (a.hp <= 0 || !n) return
-  n *= support.supportHealing(a, t)
-  n = gear.itemHealing(a, n, t, source)
+  // A protected heal still receives bonuses. Keep active debuffs for subsequent heals.
+  const target = options?.ignoreAntiHeal ? clearAntiHeal({ ...a }) : a
+  n *= support.supportHealing(target, t)
+  n = gear.itemHealing(target, n, t, source === a ? target : source)
   n *= blessings.blessingAid(source, a, t)
-  const restored = Math.min(a.max - a.hp, n * (a.oathUntil > t ? 0.5 : a.blight > t ? 0.55 : 1))
+  const restored = Math.min(a.max - a.hp, n * (target.oathUntil > t ? 0.5 : target.blight > t ? 0.55 : 1))
   a.hp += restored
   a.healing += restored
   creditAid(source, a, 'healing', restored)
@@ -661,6 +668,7 @@ function castEffects(minute) {
     },
     healthLoss,
     heal,
+    clearAntiHeal,
     spellEffects,
     immobilize,
   }

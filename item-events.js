@@ -386,12 +386,13 @@ function powers(a, t) {
 }
 
 function auras(a, t, enemies, { hit, protect }) {
-  a.marshalAura = hasAlly(a, 'marshal')
-  a.guardianAura = hasAlly(a, 'vanguardian')
+  a.marshalAura = hasAlly(a, 'marshal', 1100)
+  a.guardianAura = hasAlly(a, 'vanguardian', 850)
   a.conduit =
-    hasAlly(a, 'void-conduit') || (has(a, 'void-conduit') && a.allies?.some((c) => c !== a && inRange(a, c)))
+    hasAlly(a, 'void-conduit', 1100) ||
+    (has(a, 'void-conduit') && a.allies?.some((c) => c !== a && inRange(a, c, 1100)))
   a.matrixAura = hasEnemy(a, 'flux-matrix')
-  a.charmed = hasEnemy(a, 'tainted-charm')
+  a.charmed = hasEnemy(a, 'tainted-charm', 750)
   if (a.charmed) a.blight = Math.max(a.blight ?? 0, t + 0.25)
   if (has(a, 'xenia')) {
     a.xenia ??= new Map()
@@ -404,7 +405,8 @@ function auras(a, t, enemies, { hit, protect }) {
     }
   }
   if (has(a, 'frosted-lure') && !(a.lureReady > t)) {
-    const targets = near(a, enemies)
+    // Patch 1.15.3 gives the damage radius. Assume the charge checks the same area.
+    const targets = near(a, enemies, 650)
     if (!targets.length) a.lureAt = undefined
     else a.lureAt ??= t + 4
     if (a.lureAt <= t) {
@@ -424,7 +426,7 @@ function auras(a, t, enemies, { hit, protect }) {
   }
   if (has(a, 'frostguard') && !(a.stifleNext > t)) {
     a.stifleNext = t + 1
-    for (const c of near(a, enemies)) {
+    for (const c of near(a, enemies, 850)) {
       stack(c, 'stifled', t, 5, 2.5)
       c.stifled.rate = 3.5
     }
@@ -519,7 +521,7 @@ export function itemTick(a, t, dt, enemies, fx) {
   }
   if (a.systemShock && !(a.airborne > t)) {
     a.systemShock = false
-    for (const c of near(a, enemies)) {
+    for (const c of near(a, enemies, 350)) {
       fx.hit(a, c, (120 + 0.7 * magic(a)) * itemDamageScale(a), 'magical', t)
       slow(c, t, 0.5, 1.75)
       tracked(a, 'Gaussian Greaves released System Shock')

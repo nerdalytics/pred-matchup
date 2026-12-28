@@ -6,7 +6,7 @@ const uncertain = (note) => ({ ...partial(note), sourceGap: true })
 
 export const heroCoverage = {
   adele: uncertain(
-    'Iron Rose tracks tethers and pulses. Court of Roses requires a learned secondary and an ally. Acacia estimates noncritical true damage from bonus physical power. Attack range sources disagree. The fight assumes 250 units.',
+    'Iron Rose tracks tethers and pulses. Court of Roses requires a learned secondary and an ally. The fight uses 250 units for Acacia’s reach.',
   ),
   akeron: partial('Consume uses the base execute threshold. Hunger and terrain dives are omitted.'),
   argus: partial(
@@ -39,7 +39,7 @@ export const heroCoverage = {
     'Black Hole pulls over time. Torn Space moves the caster without simulating allied portal routes.',
   ),
   greystone: partial(
-    'Make Way stacks armor shred. Stone Forged Soul uses a timed recovery and nearby impact.',
+    'Make Way stacks armor shred. Stone Forged Soul clears anti-heal and restores health after 2.5s. The heal omits magical power scaling.',
   ),
   'grim-exe': partial(
     'Pulsefire makes both modes magical. Assault adds range, cleave and bonus damage that can crit. Below 30 mana, Sentry restores mana and builds attack speed. A charged Lightning Hawk hit can slow. GTFO interception is omitted.',
@@ -116,7 +116,7 @@ export const heroCoverage = {
     'Unstoppable Force cleanses and changes defenses. Suppression needs enemy tower terrain. The model estimates tower placement.',
   ),
   'the-fey': uncertain(
-    'Nettles refunds 40% of its mana cost per patch 1.4 and the in-game text. The menu still says 75%. Natural Infusion assumes a shared 6s expiry. Plant reach and placement are estimates.',
+    'Harvest Nettles refunds 40% of its mana cost. Natural Infusion assumes a shared 6s expiry. Plant reach and placement are estimates.',
   ),
   twinblast: partial(
     'Vaporize applies on-hit effects and Rocket Dash repositions. Ventilate spread and basic attack growth are estimates.',

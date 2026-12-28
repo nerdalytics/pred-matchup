@@ -10,7 +10,7 @@ const timedNotes = {
   'seeds-of-dominion':
     'A landed Imperial Lash refunds 10% of its cooldown. The fight omits the thornbush slow and movement damage.',
   'roar-of-torment':
-    'Consume pushes without biting. The fight reads the tooltip as +275% per tick (3.75×). Patch 1.15.3 calls 275% a modifier.',
+    'Consume pushes without biting. Roar adds 275% to each tick for 3.75× normal damage.',
   'mana-catalyst':
     'Mana returns from hero HP lost, capped at maximum mana. Damage absorbed by shields gives no refund.',
   'arcane-engine':
@@ -285,7 +285,6 @@ const sourceIssues = new Set([
   'axe-retrieval',
   'libellus',
   'court-of-roses',
-  'roar-of-torment',
   'apex-hunter',
   'lust-for-blood',
   'deadly-finesse',

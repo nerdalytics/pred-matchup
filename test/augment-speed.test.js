@@ -82,3 +82,19 @@ test('Arcane Engine ignores absorbed damage and respects a fixed stack count', (
   assert.ok(!fixed.arcaneEngine)
   close(fixed.stats.movementSpeed, a.stats.movementSpeed * 1.0525)
 })
+
+test('fixed and earned attack speed stacks include the same temporary flat and percentage bonuses', () => {
+  for (const hero of ['crunch', 'howitzer']) {
+    const augment = hero === 'crunch' ? 'combo-crunch' : 'sniper-shells'
+    const make = (count) => fighter(0, 0, hero, {
+      augment, conditions: { [`augment-${hero}-${augment}`]: count },
+      minors: ['furor'],
+    })
+    const earned = make(0)
+    const fixed = make(1)
+    earned.buff.speed = fixed.buff.speed = 40
+    punch(earned, target(), 0)
+    punch(fixed, target(), 0)
+    close(attackInterval(earned, 1), attackInterval(fixed, 1))
+  }
+})

@@ -320,7 +320,7 @@ export function heroBasic(a, b, t, crit, damage, e, enemies) {
   }
   if (
     a.p.augment === 'imperial-duelist' &&
-    !a.p.conditions['augment-feng-mao-imperial-duelist-active'] &&
+    !a.fixedDuel &&
     b.p.hero && b.hp > 0
   ) {
     b.duelists ??= new Map()

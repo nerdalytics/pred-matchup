@@ -125,11 +125,8 @@ export function vengeance(a, b, t) {
 function multiplier(a, b, t, kind, slot) {
   if (kind === 'true') return 1
   let factor = (1 - (a.debuff.weaken ?? 0)) * (1 - (b.buff.reduction ?? 0))
-  // The forced preview already multiplies Feng Mao's outgoing formulas.
-  if (b.duelists?.get(a) > t) factor *= 1.05
-  if (a.duelists?.get(b) > t ||
-    (a.p.hero && b.p.augment === 'imperial-duelist' && b.p.conditions['augment-feng-mao-imperial-duelist-active']))
-    factor *= 0.95
+  if (a.fixedDuel || b.duelists?.get(a) > t) factor *= 1.05
+  if ((b.fixedDuel && a.p.hero) || a.duelists?.get(b) > t) factor *= 0.95
   factor *= support.supportReduction(b, t)
   if (b.cycleUntil > t && b.channelUntil > t) factor *= 1 - b.cycleGuard
   if (a.tomeUntil > t) factor *= 1 - a.tome
@@ -156,17 +153,14 @@ function multiplier(a, b, t, kind, slot) {
 }
 
 function targetArmor(a, b, kind, slot, t, critical) {
-  let armor =
-    (b.stats[`${kind}Armor`] + blessings.blessingArmor(b, kind, t) + (b.mosh ?? 0)) *
-    (1 + (b.buff.armor ?? 0))
+  // The preview already multiplied starting armor. Fold in armor gained
+  // after loading the build before scaling the total in either mode.
+  const bolster = b.p.augment === 'bolster-bearicade'
+  const fixed = bolster && b.p.conditions['augment-boris-bolster-bearicade-active']
+  const start = b.stats[`${kind}Armor`] / (fixed ? 1.15 : 1)
+  let armor = (start + blessings.blessingArmor(b, kind, t) + (b.mosh ?? 0)) * (1 + (b.buff.armor ?? 0))
   if (b.tower) armor *= towerArmor(b)
-  if (
-    b.p.augment === 'bolster-bearicade' &&
-    b.cells === 4 &&
-    b.cellsUntil > t &&
-    !b.p.conditions['augment-boris-bolster-bearicade-active']
-  )
-    armor *= 1.15
+  if (fixed || (bolster && b.cells === 4 && b.cellsUntil > t)) armor *= 1.15
   if (b.tearUntil > t && !a.p.conditions['augment-narbash-percussive-tear']) armor *= 1 - 0.025 * b.tearStacks
   if (b.chilledUntil > t && !a.p.conditions['augment-aurora-hypothermia-active']) armor *= 0.85
   if (b.undyingUntil > t && !b.p.conditions.undying) armor *= 1.25
@@ -855,6 +849,10 @@ function spellEffects(a, b, spell, t, waltz) {
 export function attackInterval(a, t) {
   if (a.beam?.until > t) return 0.1
   if (unleashing(a, t)) return 1 / (item(a, 'cursed-ring') ? 4 : 3)
+  // Undo the preview multiplier locally so live bonuses enter the same
+  // calculation as earned stacks. The shared loadout stays untouched.
+  if (a.fixedSpeed > 1)
+    a = { ...a, stats: { ...a.stats, attackSpeed: a.stats.attackSpeed / a.fixedSpeed } }
   let speed =
     (a.cycloneSpeed ?? 0) +
     (a.buff.speed ?? 0) +
@@ -874,14 +872,14 @@ export function attackInterval(a, t) {
   if (['eden', 'revenant', 'legion'].includes(a.p.hero))
     return 1 / (a.stats.attackRate ?? 1) / (a.rallySelf && a.rallyUntil > t ? 1 + a.rallySpeed / 100 : 1)
   speed = gear.itemSpeed(a, t, speed) + hero.heroSpeed(a, t)
-  if (a.crossUntil > t) speed += 0.075 * a.crossStacks * (a.stats.attackSpeed + speed)
-  if (a.shellsUntil > t) speed += 0.04 * a.shells * (a.stats.attackSpeed + speed)
+  const stacks = a.crossUntil > t ? 0.075 * a.crossStacks : a.shellsUntil > t ? 0.04 * a.shells : 0
+  const total = (a.stats.attackSpeed + speed) * (a.fixedSpeed > 1 ? a.fixedSpeed : 1 + stacks)
   const chill = a.chilledUntil > t ? 0.8 : 1
   return (
     1 /
     Math.min(
       item(a, 'cursed-ring') ? 4 : 3,
-      ((a.stats.attackSpeed + speed) * blessings.blessingSpeed(a, t) * support.supportSpeed(a, t) * chill) /
+      (total * blessings.blessingSpeed(a, t) * support.supportSpeed(a, t) * chill) /
         100 /
         a.stats.basicAttackTime,
     )

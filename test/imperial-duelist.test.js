@@ -1,8 +1,11 @@
 import { strict as assert } from 'node:assert'
+import { itemGoal } from '../item-goals.js'
+import { newMatch, player } from '../match.js'
+import { candidateRotation } from '../rotation-estimate.js'
 import test from 'node:test'
 import { cleanse } from '../cc.js'
 import { basic } from '../combat-effects.js'
-import { close, fighter, fire } from '../qa/fight-fixture.js'
+import { close, db, fighter, fire } from '../qa/fight-fixture.js'
 
 function feng(seat = 0, fixed = false) {
   return fighter(seat, 0, 'feng-mao', {
@@ -59,4 +62,37 @@ test('a fixed Imperial Duelist preview applies once, including protection before
   close(hit(b, a, 0), incoming * 0.95)
   close(hit(a, b, 1), outgoing * 1.05)
   close(hit(a, b, 2), outgoing * 1.05)
+})
+
+test('a forced mark matches an earned mark on item and ability damage', () => {
+  for (const id of ['prophecy', 'overlord', 'mutilator', 'cursed-ring']) {
+    function compare(fixed) {
+      const a = fighter(0, 0, 'feng-mao', {
+        items: [id], augment: 'imperial-duelist',
+        conditions: { 'augment-feng-mao-imperial-duelist-active': Number(fixed) },
+      })
+      const b = enemy()
+      hit(a, b, 0)
+      b.hp = b.max
+      const basicDamage = hit(a, b, 1)
+      const before = b.hp
+      fire(a, b, 'secondary', 2)
+      return [basicDamage, before - b.hp]
+    }
+    const automatic = compare(false)
+    const forced = compare(true)
+    close(automatic[0], forced[0])
+    close(automatic[1], forced[1])
+  }
+})
+
+test('fixed Imperial Duelist still boosts both build rankings after moving its trigger to impact', () => {
+  const m = newMatch()
+  const p = { ...player('feng-mao'), level: 18, augment: 'imperial-duelist' }
+  m.players[0] = p
+  const forced = { ...p, conditions: { 'augment-feng-mao-imperial-duelist-active': 1 } }
+  const quick = itemGoal(db, m, 0, 'burst').value
+  close(quick(forced), 1.05 * quick(p))
+  const rank = (x) => candidateRotation(db, x, [{ physicalArmor: 90, magicalArmor: 40 }], false)
+  close(rank(forced), 1.05 * rank(p))
 })

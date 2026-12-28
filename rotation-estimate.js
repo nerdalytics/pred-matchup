@@ -21,7 +21,7 @@ function basicWeight(p, row) {
 // them. A stationary target receives one rotation and one or four seconds of
 // attacks. Exclusive forms compete within each slot. Extra hits add separately.
 export function candidateRotation(db, player, opponents, trade) {
-  const { p, build } = combatBuild(db, player)
+  const { p, build, fixedDuel } = combatBuild(db, player)
   const { health, physicalArmor, magicalArmor, attackRate } = build.total
   const rows = calculate(db, p, build, p.ranks)
   const chance = critChance({ p, stats: build.total })
@@ -36,7 +36,7 @@ export function candidateRotation(db, player, opponents, trade) {
     for (const row of rows) {
       if (!['physical', 'magical', 'true'].includes(row.kind) || !(row.value > 0)) continue
       const armor = Math.max(0, effectiveArmor(p, build, row.kind, row.slot, target))
-      const value = (row.value * 100) / (100 + armor)
+      const value = (row.value * (fixedDuel && row.kind !== 'true' ? 105 : 100)) / (100 + armor)
       if (row.label === 'Small tome' || row.label === 'Energized strike') {
         followUp = value
       } else if (row.slot === 'basic') {

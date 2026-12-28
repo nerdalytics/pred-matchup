@@ -102,3 +102,17 @@ test('Bolster Bearicade protects both armor types only at four active canisters'
     checkArmor(a, 9, physicalArmor * initial, magicalArmor * initial)
   }
 })
+
+test('Bolster protects armor gained in combat equally with four canisters or the preview switch', () => {
+  function taken(manual) {
+    const a = boris('bolster-bearicade', manual)
+    const b = target()
+    for (let i = 0; i < 8; i++) basic(a, b, i * 0.375, noCrit)
+    assert.equal(a.cells, 4)
+    a.mosh = 30
+    const before = a.hp
+    basic(target(6), a, 3, noCrit)
+    return before - a.hp
+  }
+  close(taken(true), taken(false))
+})

@@ -147,6 +147,7 @@ function rotation(source, target, seconds, targetHp, recovery = false) {
   b.foes = [a]
   const { stats, p } = a
   const has = (id) => p.items.includes(id)
+  const duel = (a.fixedDuel ? 1.05 : 1) * (b.fixedDuel ? 0.95 : 1)
   const chance = critChance(a)
   const rate = basicCritRate(p, chance)
   let damage = 0,
@@ -157,7 +158,7 @@ function rotation(source, target, seconds, targetHp, recovery = false) {
     const defense = (b.stats[`${kind}Armor`] ?? 0) + blessingArmor(b, kind, 0)
     const base = kind === 'true' ? 0 : itemArmor(a, b, 0, kind, defense, slot, critical)
     const armor = effectiveArmor(p, a.build, kind, slot, { [`${kind}Armor`]: base })
-    const power = value * blessingFactor(a, b, 0, kind, slot) * (kind === 'true' ? 1 : xyrisFactor(p))
+    const power = value * blessingFactor(a, b, 0, kind, slot) * (kind === 'true' ? 1 : xyrisFactor(p) * duel)
     const net = Math.max(0, armor - blessingPenetration(a, kind))
     const amount = itemImpact(a, b, 0, kind, slot, (power * 100) / (100 + net), critical) * count
     damage += amount

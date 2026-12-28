@@ -49,7 +49,7 @@ function extraOnHit(a, b, t, factor = 1, crit = false, effects = itemEffects) {
   if (!b.hp) {
     if (!effects.repeatOnHit) {
       mechadrive(a, t, factor)
-      gear.hitRefunds(a, t, factor, crit, effects)
+      triggerItems(a, b, t, 'basic', hit, burn, factor, crit, effects)
     }
     return
   }

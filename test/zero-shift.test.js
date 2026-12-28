@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { trackControl } from '../cc.js'
-import { attackInterval, cast } from '../combat-effects.js'
+import { attackInterval, basic, cast } from '../combat-effects.js'
 import { prepareEden } from '../eden.js'
 import { skirmish } from '../fight.js'
 import { basicHit } from '../fight-profile.js'
@@ -125,6 +125,26 @@ test('Ability haste is applied once and a cooldown pause reaches active and park
   switchForm(a, b, 1.5)
   close(a.cd.primary, 5 / 1.1 + 0.125)
   close(a.cd.alternative, 20.125)
+})
+
+test('Ashbringer follows the active stance while the parked timer keeps its own deadline', () => {
+  const a = eden({ items: ['ashbringer'] })
+  const b = opponent()
+  a.cd = { primary: 12, alternative: 18, ultimate: 30 }
+  switchForm(a, b, 1)
+  a.cd.primary = 12
+  a.cd.alternative = 18
+  b.x = 200
+  basic(a, b, 2, () => 0, [b])
+  close(a.itemRefunds.primary, 10 * 0.12 * 0.32)
+  close(a.itemRefunds.alternative, 16 * 0.12 * 0.32)
+  close(a.cd.primary, 12 - a.itemRefunds.primary)
+  switchForm(a, b, 3)
+  close(a.cd.primary, 12)
+  close(a.cd.alternative, 18)
+  close(a.edenRest.primary, 12 - a.itemRefunds.primary)
+  close(a.edenRest.alternative, 18 - a.itemRefunds.alternative)
+  close(a.cd.ultimate, 30)
 })
 
 test('Echo only refreshes current form skills and never creates a second free ultimate', () => {

@@ -1,6 +1,8 @@
 export const timewarpPeriod = 8
 export const timewarpSeconds = 1
 export const alternataRefund = 0.12
+export const mercyRefund = (p, slot) =>
+  slot === 'alternative' && p.augment === 'bringer-of-mercy' ? 0.75 : 0
 export const volcanicaRefund = (hero, slot) =>
   (slot === 'ultimate' ? 1.5 : 0.5) * (hero === 'eden' || hero === 'wukong' ? 0.4 : 1)
 

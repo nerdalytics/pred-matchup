@@ -3,8 +3,9 @@ import test from 'node:test'
 import { suggestItems } from '../advice.js'
 import { buildContext } from '../build-context.js'
 import { goalLabels, itemGoal } from '../item-goals.js'
-import { newMatch, player } from '../match.js'
-import { db } from '../qa/fight-fixture.js'
+import { skirmish } from '../fight.js'
+import { fightSettings, newMatch, player } from '../match.js'
+import { close, db, fighter } from '../qa/fight-fixture.js'
 import { decodeMatch, encodeMatch } from '../share.js'
 import { rememberShop, shopFor, shopFilters, sortedPicks } from '../shop.js'
 
@@ -203,4 +204,44 @@ test('Sustain counts Solarblade recovery, including more charges from shorter ba
   assert.ok(gear('solaris', 'ashbringer') > gear('solaris'))
   const basicOnly = { ...p, ranks: { primary: 0, secondary: 0, alternative: 0, ultimate: 0 } }
   assert.equal(recovery.value({ ...basicOnly, items: ['solaris'] }), recovery.value(basicOnly))
+})
+
+test('Bringer of Mercy shortens the wait before Ashbringer and only helps when Mercy is trained', () => {
+  const m = newMatch()
+  const p = { ...player('kira'), level: 18, items: ['ashbringer', 'solaris', 'imperator'] }
+  m.players[0] = p
+  const sustain = itemGoal(db, m, 0, 'sustain').value
+  const untrained = { ...p, ranks: { primary: 0, secondary: 0, alternative: 0, ultimate: 0 } }
+  const augment = 'bringer-of-mercy'
+  close(sustain({ ...untrained, augment }), sustain(untrained))
+  const mercyOnly = { ...untrained, ranks: { ...untrained.ranks, alternative: 5 } }
+  const rate = fighter(0, 0, 'kira', p).stats.attackRate * 0.104
+  const interval = Math.log1p(rate * (3.75 - 0.75) * (1 - 0.104)) / rate
+  const healing = ((45 + 0.35 * 160) * 1.48) / 2
+  close(sustain({ ...mercyOnly, augment }) - sustain(untrained), healing / interval)
+})
+
+test('quick comparisons and a fixed 20s fight both credit additional damaging Mercy casts', () => {
+  const match = newMatch()
+  const p = { ...player('kira'), level: 18, items: ['ashbringer', 'solaris', 'imperator'] }
+  match.players[0] = p
+  const augmented = { ...p, augment: 'bringer-of-mercy' }
+  const fight = fightSettings({ seconds: 20, sides: [{ aim: 100, blink: 'off' }, { blink: 'off' }] })
+  function run(build) {
+    const a = fighter(0, 0, 'kira', { ...build, hp: 30 })
+    const b = fighter(5, 100, 'murdock')
+    b.hp = b.max = b.stats.health = 120000
+    b.stats.physicalArmor = 0
+    b.spells = []
+    return skirmish([a, b], fight, 7, undefined, { track: 0 })
+  }
+  const baseline = run(p)
+  const boosted = run(augmented)
+  assert.ok(boosted.gear.casts.alternative > baseline.gear.casts.alternative)
+  assert.ok(boosted.ours.damage > baseline.ours.damage)
+  assert.ok(boosted.ours.healing > baseline.ours.healing)
+  for (const goal of ['overpower', 'sustain']) {
+    const { value } = itemGoal(db, match, 0, goal)
+    assert.ok(value(augmented) > value(p), goal)
+  }
 })

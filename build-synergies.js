@@ -1,4 +1,5 @@
 import { isCandidate } from './advice.js'
+import { mercyRefund } from './cooldowns.js'
 import { profileFor } from './fight-profile.js'
 import { thresholdShield } from './item-events.js'
 import { alternateFit, itemFit } from './item-fit.js'
@@ -47,10 +48,11 @@ function castPairs(db, profile, attack, add) {
       `${alternate.reason} The Perforator lets the hit ignore 30% of physical armor.`,
     )
   }
-  const fast = profile.spells.filter((s) => s.slot !== 'ultimate').sort((a, b) => a.cooldown - b.cooldown)[0]
+  const wait = (s) => s.cooldown - mercyRefund(profile.p, s.slot)
+  const fast = profile.spells.filter((s) => s.slot !== 'ultimate').sort((a, b) => wait(a) - wait(b))[0]
   if (!fast) return
   const spell = db.abilities[profile.p.hero][fast.slot].name
-  const cadence = Math.min(1, 4 / fast.cooldown)
+  const cadence = Math.min(1, 4 / wait(fast))
   if (!profile.p.minors?.includes('cursed-corrupted'))
     add(
       'imperator',

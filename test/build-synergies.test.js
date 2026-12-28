@@ -15,6 +15,7 @@ test('short trained cooldowns bring the cast and on-hit loop into consideration'
   assert.ok(fast.slice(0, 6).includes(pair))
   assert.match(pair.reason, /Ashbringer.*Mercy.*Solaris/)
   assert.ok(pair.score > loop({ ...kira, ranks: { alternative: 1 } }).score)
+  assert.ok(loop({ ...kira, augment: 'bringer-of-mercy' }).score > pair.score)
   assert.doesNotMatch(loop({ ...kira, ranks: { alternative: 0 } }).reason, /Mercy/)
   assert.match(loop(player('wraith')).reason, /Knock, Knock!/)
   assert.deepEqual(synergyPairs(db, player()), [])

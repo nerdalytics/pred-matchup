@@ -27,7 +27,7 @@ test('each augment has a fight rule, a build calculation or a documented omissio
     if (scope.status === 'partial') notes.add(scope.note)
     counts[scope.status] = (counts[scope.status] ?? 0) + 1
   }
-  assert.deepEqual(counts, { partial: 110, stats: 53, unmodeled: 8 })
+  assert.deepEqual(counts, { partial: 111, stats: 52, unmodeled: 8 })
   assert.equal(notes.size, timedAugments.size)
   for (const id of timedAugments)
     assert.ok(

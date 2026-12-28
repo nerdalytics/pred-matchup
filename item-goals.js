@@ -5,7 +5,13 @@ import {
   blessingPenetration,
   blessingRegen,
 } from './fight-blessings.js'
-import { alternataRefund, timewarpPeriod, timewarpSeconds, volcanicaRefund } from './cooldowns.js'
+import {
+  alternataRefund,
+  mercyRefund,
+  timewarpPeriod,
+  timewarpSeconds,
+  volcanicaRefund,
+} from './cooldowns.js'
 import { abilityCritEffect, basicCritRate, critChance, critMultiplier } from './critical.js'
 import { edenOnHit } from './eden.js'
 import { xyrisFactor } from './kills.js'
@@ -88,18 +94,29 @@ function cooldownEstimate(a, seconds, rate) {
     ? (Math.floor((seconds - 0.001) / timewarpPeriod) * timewarpSeconds) / seconds
     : 0
   const otherCasts = has('volcanica') || has('alternata') ? a.spells.filter((s) => s.cooldown >= 1) : []
-  return ({ slot, cooldown }, mercy) => {
-    if (slot === 'ultimate' || cooldown < 1) return cooldown
-    let flat = pulse
-    let fraction = basics
+  const mercy = a.p.hero === 'kira' && a.spells.find((s) => s.slot === 'alternative')
+  const refund = mercy ? mercyRefund(a.p, mercy.slot) : 0
+  function interval(spell, mercyRate) {
+    const { slot, cooldown } = spell
+    if (cooldown < 1) return cooldown
+    if (slot === 'ultimate') return cooldown / (1 + refund * mercyRate)
+    let flat = pulse + refund * mercyRate
+    let fraction = basics + ash * mercyRate
     for (const other of otherCasts) {
       if (other.slot === slot) continue
-      if (has('volcanica')) flat += volcanicaRefund(a.p.hero, other.slot) / other.cooldown
-      if (has('alternata') && other.slot === 'alternative') fraction += alternataRefund / other.cooldown
+      const castsPerSecond = other === mercy ? mercyRate : 1 / other.cooldown
+      if (has('volcanica')) flat += volcanicaRefund(a.p.hero, other.slot) * castsPerSecond
+      if (has('alternata') && other.slot === 'alternative') fraction += alternataRefund * castsPerSecond
     }
-    const wait = (cooldown * (mercy ? 1 - ash : 1)) / (1 + flat)
+    // Mercy deals damage before its on-hit effects. Apply the flat refund
+    // first, then take Ashbringer's share of the remaining wait.
+    const wait = (spell === mercy ? (cooldown - refund) * (1 - ash) : cooldown) / (1 + flat)
     return fraction ? Math.log1p(fraction * wait) / fraction : wait
   }
+  // Only other timers see Mercy as a stream of hits. Its own timer has
+  // already received both refunds on the cast that started it.
+  const mercyInterval = mercy ? interval(mercy, 0) : Infinity
+  return (spell) => (spell === mercy ? mercyInterval : interval(spell, 1 / mercyInterval))
 }
 
 // Hold the target at the selected health to compare uninterrupted pressure.
@@ -153,7 +170,7 @@ function rotation(source, target, seconds, targetHp, recovery = false) {
     }
     if (!best) continue
     const mercy = p.hero === 'kira' && slot === 'alternative'
-    const interval = intervalFor(spell, mercy)
+    const interval = intervalFor(spell)
     const count = cooldown >= 1 ? Math.max(1, seconds / interval) : 1
     if (mercy) mercyHits += count
     casts += count

@@ -7,6 +7,8 @@ import {lanes,laneSeats,placeInLane} from './lanes.js'
 import {assignLink,changeGroup} from './lineup.js'
 import {boardContents,lineupSize,nameAt} from './lineup-view.js'
 import {bindAim} from './aim.js'
+import {bindItemDrag} from './item-drag.js'
+import {reorderItems} from './item-order.js'
 import {bindPickDrag} from './pick-drag.js'
 import {swapPicks} from './ranked.js'
 import {fetchForm, currentForm} from './ranked-form.js'
@@ -19,7 +21,7 @@ import {watchForUpdates} from './update.js'
 import {refreshFight,changeFight} from './fight-client.js'
 import './choice-sheet.js'
 import {assembly} from './recipes.js'
-import {nextEmpty,quickStatus,quickEdit,syncTiles,teamSeat,undoEdit} from './quick-shop.js'
+import {nextEmpty,quickStatus,quickEdit,quickMove,quickRecord,syncTiles,teamSeat,undoEdit} from './quick-shop.js'
 import {against} from './targets.js'
 import {changeChoice,prune} from './loadout.js'
 import {catalog, newMatch, restore, roles, mirrors, player, owner, selectedSeat, conflicts} from './match.js'
@@ -353,12 +355,8 @@ function quickAction(data) {
     return syncQuick(`[data-quick-slot="${target.slot}"]`)
   }
   if (data.confirmItem != null) {
-    const {seat,slot}=target
-    const p=match.players[seat]
-    if(!p.planned?.[slot]) return
-    const remaining={...p.planned}
-    delete remaining[slot]
-    syncPlanned(p,remaining)
+    const {slot}=target
+    if(!quickRecord(db,match,target)) return
     if(target.single) return update('Item recorded',focusAfterClose)
     target.dirty=true
     save()
@@ -473,6 +471,8 @@ function help() {
     <h3>Icons</h3>
     <p>Search Icons by name, hero or effect. Names adds labels. Choose Stacking to find stack sources. Tap a recipe component to inspect it. Tap the parent item to go back one level, or Results to return to the same spot in your search.</p>
     <h3>Build plans</h3>
+    <p>Build profiles show how well each goal fits your hero’s abilities, scaling and role. You can try any profile.</p>
+    <p>Drag an item left or right to change its purchase order. You can also focus an item and use the arrow keys. A dashed item stays proposed until you record it.</p>
     <p>Select any hero and tap Plan build. Proposals use that hero’s team, opponents, lane and scaling. Fill gaps keeps recorded choices. Dashed borders mark proposed gear. It affects fights. Tap a proposed item to replace or record it. Review plan lets you clear suggestions or mark them all as recorded.</p>
     <p>Choose a Build profile to guide the starting plan and the combinations tested. The profile also sets your item goal for this hero and game mode. Quick plan suggests items without running fights. Select Find best build to test level 18 combinations against the same opponents. The planner ranks builds by 5v5 wins, then draws and fight scores. If none improve your plan, you keep it.</p>
     <p>Open Progression to see when each item starts stacking and which evolutions the fight uses. Both teams get estimates for a 30-minute game or the entered minute if later. Record a count, including 0, to use it in every trial. Clear the count to restore estimates.</p>
@@ -647,6 +647,28 @@ function moveHero(seat,lane) {
   refreshBuild(`[data-seat="${seat}"]`)
 }
 bindPickDrag(app,swapOrder,moveHero)
+bindItemDrag(document,(from,to,quick)=>{
+  if (quick) {
+    if (!target?.fast || !quickMove(db,match,target,from,to)) return
+    target.dirty = true
+    save()
+    return syncQuick(`[data-quick-slot="${to}"]`)
+  }
+  const seat = selectedSeat(match)
+  const p = owner(match,seat)
+  const {items,planned} = p
+  if (!reorderItems(p,from,to)) return
+  refreshBuild(`[data-slot="${to}"]`)
+  const moved = revision
+  offerUndo(`${db.items.get(p.items[to]).name} moved to slot ${to+1}`,()=>{
+    if (revision!==moved || p!==owner(match,seat)) return notify('Build has changed')
+    p.items = items
+    if (planned) p.planned = planned
+    else delete p.planned
+    refreshBuild(`[data-slot="${from}"]`)
+    notify('Item order restored')
+  })
+})
 app.addEventListener('keydown',event=>{
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
   const person = event.target.closest('.lane-person')

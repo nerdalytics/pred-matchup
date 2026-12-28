@@ -1,0 +1,14 @@
+# Build profile fit
+
+The [fit labels](../profile-fit.js) help you choose a goal before buying gear. **Good fit** marks up to two natural strengths. **Neutral** means a goal may suit a particular matchup or a secondary strength. **Poor fit** means the kit or role offers little support for that goal. Every choice stays available. A label says nothing about your chance of winning.
+
+For example, Carry Murdock gets **Good fit** for Overpower enemy and Anti-tank. His repeated attacks help against durable enemies. Tank gets **Poor fit** because his ranged kit gains little from health and armor. Survive burst stays **Neutral**. You could still choose it against an assassin.
+
+## What changes a label
+
+- **Role.** A selected lane takes priority. For automatic assignments the guide uses the predicted lane, with the hero’s first listed role as a fallback. Carry favors sustained attacks. Support gives more weight to ally protection and utility. Offlane favors personal recovery, Jungle favors diving burst and Midlane favors control and spell damage.
+- **Abilities.** The model reads [hero classes and tags](../data/heroes.json) and [full-rank formulas](../fight-profile.js) at level 18. It keeps the confirmed augment and stance. A dashed augment does not change fit until you record it. Current purchases, levels and recorded stacks do not determine the rating. Buying six defensive items cannot make the model endorse that choice.
+- **Scaling.** Following the [shop comparison](../item-fit.js), the model checks gains from 350 health, 45 armor, 45 physical power or 80 magical power. For each stat group it takes one strongest gain per ability slot, capped at 40. A total of 20 for health or armor favors Tank. A total of 80 for either power type across damaging spells and passives favors offensive profiles. Anti-tank counts damage tied to enemy maximum or current health. Missing-health finishers alone do not qualify.
+- **Ally protection.** The model checks [aid to a nearby teammate](support-profile.md) over 20 seconds without items, plus [conditional ally abilities](../item-impact.js). For example, Court of Roses lets Support Adele prevent damage to a teammate and improves her Support rating. Grim.EXE’s System Restore helps his own Sustain. To avoid crediting an ally effect twice, the rating leaves dual-use heals and shields on ally-protecting kits to the fight simulation.
+
+The [rules](../profile-fit.js) use ranking weights. A score of four or more can earn Good, with ties settled in rule order. Remaining positive scores earn Neutral. Zero or lower earns Poor. Survive burst is always at least Neutral because a dangerous matchup can justify personal defense. An unusual role can have no Good ratings. The weights are planning assumptions. [Regression tests](../test/profile-fit.test.js) check the roster, role switches, augment effects and distinct scaling inputs.

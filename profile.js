@@ -1,3 +1,4 @@
+import {slotAttributes} from './item-order.js'
 import {buildTools} from './build-view.js'
 import {choiceButton,numbers} from './choices.js'
 import {attackTiming,movementPanel} from './movement.js'
@@ -27,7 +28,7 @@ export function inventory(db, p, showEternal = true) {
       <div class="gear">${p.items.map((id, i) => {
         const item = db.items.get(id)
         const label = `Item ${i + 1}${item ? ` · ${item.name}` : ''}`
-        return `<button data-slot="${i}" ${p.planned?.[i]?'data-planned aria-description="Proposed"':''} title="${esc(label)}" aria-label="${esc(label)}">${item ? art(item) : icon('plus')}</button>`
+        return `<button data-slot="${i}" ${slotAttributes(p,i)} title="${esc(label)}" aria-label="${esc(label)}">${item ? art(item) : icon('plus')}</button>`
       }).join('')}</div>
     </div>`
 }

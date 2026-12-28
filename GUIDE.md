@@ -81,6 +81,8 @@ For one purchase, tap the item strip under a hero, then tap the item. The scoreb
 
 For several purchases, tap **Items** beside either team or tap an inventory slot in the player editor. Tap one item after another. Each tap saves the item and selects the next empty slot. Tap another portrait to switch players without closing the grid. **Undo** reverses the selected player’s last change while the grid is open. When all six slots are full, tap the slot to replace or remove.
 
+[Drag items to reorder them](docs/builds.md#change-purchase-order) in the editor or the six slots at the top of the shop. Dropping onto another item shifts it over. Dropping into a gap moves just the dragged item. You can also use the left and right arrow keys. Dashed suggestions remain dashed, and recorded stacks stay with the item.
+
 The shop starts on **Tier 3**. **Hero fit** sorts items using [ability scaling, basic attack traits, class and role](item-fit.js). It gives [early stacking items](docs/early-items.md) a boost before the third completed purchase or minute 30. The quick grid holds its order while you tap. Reopen it to update the ranking. Use **Filters** to sort by name or price or narrow the list by class, stat or effect. **Clear filters** restores Hero fit and Tier 3.
 
 Tap **Hero fit** to [compare purchases by goal](docs/builds.md#sort-items-by-goal). Choose **Tank** for health, armor and regeneration, **Support** for ally healing and shields, or **Utility** for haste, spell shields and matchup counters. For damage and personal survival, try **Overpower enemy**, **Burst damage**, **Sustain**, **Survive burst** or **Anti-tank**. Each change includes what you give up in the selected slot. The same goal applies to suggestions and swaps for this hero and game mode.
@@ -113,7 +115,7 @@ Estimates combine [base stats](data/hero-stats.md), [gear](data/item-stats.md), 
 
 ## Recommendations
 
-Open **Plan build** and choose a **Build profile**. The [quick plan](item-impact.js) considers the hero’s scaling, role and gear across item classes. The profile also sets the item goal for this hero and game mode. Recorded purchases stay in place.
+Open **Plan build** and choose a **Build profile**. [Good fit, Neutral and Poor fit](docs/profile-fit.md) reflect your hero’s abilities, scaling, role and confirmed augment. Select any profile to see the reasoning. The [quick plan](item-impact.js) considers the hero’s scaling, role and gear across item classes. The profile also sets the item goal for this hero and game mode. Recorded purchases stay in place.
 
 If you play the **Support role**, the planner assumes you leave farm to teammates. It considers [Manta Scythe](docs/early-items.md#manta-scythe) after five confirmed finished items. You can still add it yourself and enter the kills you earned.
 

@@ -21,3 +21,21 @@
 .choice-list button[aria-pressed=true] { border-color:var(--gold); color:var(--gold); background:#ffd08016 }
 .choice-list button svg { flex:none }
 .choice-list.numeric button { font-size:1.05rem; font-variant-numeric:tabular-nums }
+.choice-list button > span:first-child { display:inline-flex; align-items:center; justify-content:center; gap:.3rem; min-width:0 }
+.profile-subject {
+  display:block; font:500 .84rem/1.35 system-ui,sans-serif;
+  letter-spacing:normal; text-transform:none; color:var(--blue); margin-top:.15rem
+}
+.choice-list.profile-options { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.profile-options :is([data-option=fit],[data-option=best]) { grid-column:1/-1 }
+.profile-options button:has([data-fit]) { flex-direction:column; gap:.2rem; padding:.52rem .22rem }
+[data-fit] { color:#b5c5d6; font-size:.75rem; font-weight:600 }
+[data-fit=good] { color:#86e6bb }
+[data-fit=poor] { color:#ff9e99 }
+.profile-options [data-fit] { display:inline-flex; align-items:center; gap:.3rem }
+.profile-options [data-fit]::before { content:''; width:.4rem; height:.4rem; border-radius:50%; background:currentColor }
+.profile-options button:has([data-fit=good])[aria-pressed=false] { background:#102a2b; border-color:#69d4aa70 }
+.profile-hint { color:#d5e0ec; font-size:.8rem; margin:.6rem 0; line-height:1.4 }
+.profile-hint b { margin-right:.28rem }
+.choice-sheet .dialog-head:has(.profile-subject) { flex-wrap:nowrap }
+.choice-sheet h2:has(.profile-subject) { flex-wrap:wrap; row-gap:.15rem; overflow-wrap:anywhere }

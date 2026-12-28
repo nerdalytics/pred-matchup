@@ -3407,14 +3407,6 @@
           ],
           "version": "1.12"
         }
-      },
-      "alternative": {
-        "cost": {
-          "values": [
-            50
-          ],
-          "version": "1.12"
-        }
       }
     },
     "yin": {

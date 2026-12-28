@@ -65,6 +65,14 @@ Open [**? → Simulation coverage**](https://nerdalytics.github.io/pred-matchup/
 
 [**Source gaps**](https://nerdalytics.github.io/pred-matchup/#coverage/source) is a separate filter across those labels. It groups [incomplete ability formulas](scaling.md), conflicting base cooldowns and costs, and explicitly flagged [hero](hero-stats.md) and [augment](augments.md#sources-and-discrepancies) data. The [comparison](../coverage-view.js) checks [combat values](combat.json) against [recorded patch values](timings.json) before modifiers. A single patch value applies across ranks. Missing patch rows cannot establish agreement. The fight starts from the combat values. See [the catalogue tests](../test/coverage-view.test.js) and [the Court of Roses scenario](../test/ally-protection.test.js).
 
+### Numbered questions
+
+[Open questions](https://nerdalytics.github.io/pred-matchup/#coverage/open) combines source gaps and [measurements](https://nerdalytics.github.io/pred-matchup/#coverage/estimate). Each question identifies one uncertainty and describes evidence that would settle it. A question shared across several entries counts once. For example, [#14](https://nerdalytics.github.io/pred-matchup/#coverage/14) appears under Kira and Solaris. Search by number or copy the link without any draft or match data.
+
+[Resolved](https://nerdalytics.github.io/pred-matchup/#coverage/resolved) means the cited evidence answers the question for the modeled patch. The implementation label is independent. For instance, [#10](https://nerdalytics.github.io/pred-matchup/#coverage/10) documents Adele’s own Thorns trigger while the fight still omits it.
+
+When adding a [question](../coverage-questions.js) or [measurement](../coverage-measurements.js), assign a new number and use the stable type and catalog ID. Reuse an existing number only for the same mechanic. To resolve a question, keep its number and add the conclusion and source links. Keep the implementation note accurate and add a regression test for any change to combat.
+
 These are known gaps. A missing warning does not prove that a mechanic is accurate. The separate [patch archive](patch-history.md) tracks gaps in article extraction and change history.
 
 The review records live alongside the model in [heroes](../hero-coverage.js), [augments](../fight-scope.js), [items](../item-coverage.js), [crests](../crest-coverage.js) and [Eternals and minor blessings](../blessing-catalog.js).

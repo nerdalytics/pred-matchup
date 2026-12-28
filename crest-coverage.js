@@ -76,6 +76,6 @@ export const crestCoverage = {
   'rift-walkers': partial('Dash and pull. Estimated dash length and pull endpoint.'),
   sanctification: partial('Shield grants tenacity while intact. Estimated team radius.'),
   florescence: partial(
-    'Jump pad for nearby heroes at low health. Estimated bounce, contact and escape timing.',
+    'The model bounces low-health heroes within 110 units on placement. Later contact, airtime and travel are estimates.',
   ),
 }

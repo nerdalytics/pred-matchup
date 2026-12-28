@@ -8,7 +8,7 @@ The [catalog](blessings.json) links individual values to Omeda patch notes. The 
 
 | Blessing | Applied rule | Differing export text |
 | --- | --- | --- |
-| [Mending](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.18.2) | Recover over 3 seconds | Perk 23170 says 8 seconds |
+| [Mending](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14) | Recover over 3 seconds | Perk 23170 says 8 seconds. [1.18.2](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.18.2) changes the percentages only. |
 | [Hellfire Strikes](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17) | Base 1.5 plus 1.25 per level | Perk 23211 lists a base of 3 |
 | [Masterpiece](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16) | Takedowns include damage assists | Perk 23187 refers to kills |
 

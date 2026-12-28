@@ -1,5 +1,5 @@
 import { choiceButton } from './choices.js'
-import { coverageFor, coverageLabels } from './coverage-view.js'
+import { coverageFor, coverageLabels, questionLinks } from './coverage-view.js'
 import { categoryIcon, icon } from './icons.js'
 import { stackNote, campLeaders, perkNote } from './stacking.js'
 import { searchText } from './match.js'
@@ -123,7 +123,7 @@ export function iconDetails(row) {
     ${entry.cost ? `<span class="cost">${icon('coin', 15)}${entry.cost.toLocaleString('en')} gold</span>` : ''}</div></div>
     ${description && description !== note ? `<p${effects?.length ? ' class="tip"' : ''}>${esc(description)}</p>` : ''}
     ${note ? `<p class="icon-growth"><strong>Stacking</strong> · ${esc(note)}</p>` : ''}
-    ${review ? `<p class="tip icon-review"><strong>${icon('help', 16)}Fight model · ${coverageLabels[review.status]}</strong>${esc(review.note)}</p>` : ''}
+    ${review ? `<p class="tip icon-review"><strong>${icon('help', 16)}Fight model · ${coverageLabels[review.status]}</strong>${esc(review.note)}${questionLinks(row.kind,entry.id)}</p>` : ''}
     ${row.extra ? `<p>${esc(row.extra)}</p>` : ''}
     ${lines ? `<dl>${lines}</dl>` : ''}
     ${recipeLinks(row)}

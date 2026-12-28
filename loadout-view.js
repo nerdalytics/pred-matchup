@@ -1,6 +1,6 @@
 import { stackSources, campLeaders } from './stacking.js'
 import { abilityText } from './controls.js'
-import { choiceCoverage, coverageLabels } from './coverage-view.js'
+import { choiceCoverage, coverageLabels, questionLinks } from './coverage-view.js'
 import { art, esc, selected } from './ui.js'
 import { choiceButton } from './choices.js'
 import { choices, progress, controls, stances } from './loadout.js'
@@ -14,7 +14,7 @@ function effect(entry, type, hero, layout) {
   return `<div class="draft-effect"><div>${abilityText(entry.text,layout)}
     <details class="effect-note" data-effect="${esc(entry.id)}">
       <summary><span class="scope ${timed ? 'timed' : ''}">${status === 'partial' ? 'Fight model · partial' : coverageLabels[status]}</span></summary>
-      <p>${esc(note)}</p>
+      <p>${esc(note)}${questionLinks(type,entry.id)}</p>
     </details></div>
     <a href="${esc(entry.url)}" target="_blank" rel="noopener" aria-label="Source for ${esc(entry.name)}">${icon('external', 15)}</a>
   </div>`

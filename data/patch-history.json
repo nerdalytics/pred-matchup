@@ -3980,8 +3980,8 @@
       {"version":"1.12","slot":"basic","stat":"Bonus Physical Power Scaling","before":"75%","after":"80%"},
       {"version":"1.12","slot":"primary","stat":"Cost","before":"40","after":"50"},
       {"version":"1.12","slot":"secondary","stat":"Cost","before":"50","after":"40"},
-      {"version":"1.12","slot":"alternative","stat":"Bonus Physical Power Scaling","before":"110%","after":"100%"},
-      {"version":"1.12","slot":"alternative","stat":"Cost","before":"55/60/65/70/75/80","after":"50"}
+      {"version":"1.12","slot":"alternative","stat":"Spirit · Bonus Physical Power Scaling","before":"110%","after":"100%"},
+      {"version":"1.12","slot":"alternative","stat":"Spirit · Cost","before":"55/60/65/70/75/80","after":"50"}
     ],
     "yin":[
       {"version":"1.19.1","slot":"alternative","stat":"Total Physical Power Scaling","before":"120%","after":"110%"},

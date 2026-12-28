@@ -298,6 +298,19 @@ test('Florescence bounce requires proximity, low health and a per-hero cooldown'
   assert.equal(a.airborne, 6)
 })
 
+test('Florescence uses 110 units on placement and checks later jumps separately', () => {
+  const a = actor('florescence')
+  const edge = foe(110)
+  const outside = foe(111, 6)
+  for (const hero of [a, edge, outside]) hero.hp *= 0.25
+  crest(a, edge, 0, [a], [edge, outside])
+  assert.equal(edge.airborne, 1)
+  assert.ok(!outside.airborne)
+  outside.x = 300
+  upkeep(a, 1, 0.125)
+  assert.equal(outside.airborne, 2)
+})
+
 test('Time-Flux Band remembers cast position and restores missing mana after four seconds', () => {
   const a = actor('time-flux-band'),
     b = foe()

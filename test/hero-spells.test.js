@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import test from 'node:test'
-import { basic } from '../combat-effects.js'
+import { basic, heal } from '../combat-effects.js'
 import { abilities } from '../hero-spells.js'
 import { advance, close, fighter, fire, spell } from '../qa/fight-fixture.js'
 
@@ -266,6 +266,39 @@ test('Greystone stops stacking the armor debuff at four and recovers after 2.5 s
   advance(a, 6.375, 6.5)
   assert.ok(a.hp > hp)
   assert.ok(b.hp < victim)
+})
+
+test('Stone Forged Soul cleanses anti-heal on cast and keeps healing bonuses under Tainted Charm', () => {
+  const [a, b] = pair('greystone', { items: ['void-helm'] })
+  b.p.items = ['tainted-charm']
+  a.hp = a.max / 4
+  Object.assign(a, { blight: 3, smallBlight: 3, oathUntil: 4.5, nullifiedUntil: 4, nullified: 0.45 })
+  fire(a, b, 'ultimate', 0)
+  for (const key of ['blight', 'smallBlight', 'oathUntil', 'nullifiedUntil']) assert.ok(!(a[key] > 0), key)
+  advance(a, 0, 2.5)
+  assert.ok(a.charmed && a.blight > 2.5)
+  const recovery = a.max * 0.18 * (1 + 1.5 * 0.75) * 1.2
+  close(a.healing, recovery)
+  heal(a, 100, 2.5, a)
+  close(a.healing, recovery + 100 * 1.2 * 0.55)
+})
+
+test('Stone Forged Soul ignores newly applied anti-heal only for its own recovery', () => {
+  for (const [debuff, factor] of [
+    [{ oathUntil: 4.5 }, 0.5],
+    [{ smallBlight: 3 }, 0.65],
+    [{ nullifiedUntil: 4, nullified: 0.45 }, 0.55],
+  ]) {
+    const [a, b] = pair('greystone')
+    a.hp = a.max / 4
+    fire(a, b, 'ultimate', 0)
+    Object.assign(a, debuff)
+    advance(a, 0, 2.5)
+    const recovery = a.max * 0.18 * (1 + 1.5 * 0.75)
+    close(a.healing, recovery)
+    heal(a, 100, 2.5, a)
+    close(a.healing, recovery + 100 * factor)
+  }
 })
 
 test('Iggy and Scorch ignite an oil pool once and stop damaging enemies who escape it', () => {

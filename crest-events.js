@@ -121,11 +121,13 @@ export function crestFields(a, t, allies, enemies, action, { hit, heal }) {
   } else {
     let expires = t + 150
     const bounce = (actors, opponents, time) => {
+      // Patch 1.12.6 specifies placement only. Later jumps use estimated contact.
+      const radius = time === t ? 110 : 300
       for (const actor of actors) {
         if (
           actor.hp > 0.4 * actor.max ||
           !living(actor, time) ||
-          gap(origin, actor) > 300 ||
+          gap(origin, actor) > radius ||
           pinned(actor, time) ||
           actor.ccUntil > time ||
           actor.sporeReady > time

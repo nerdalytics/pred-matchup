@@ -141,8 +141,6 @@ function augmentHit(a, b, t, slot, lost, e) {
   if (id === 'instant-reload' && slot === 'ultimate' && b.hp / b.max < 0.05) {
     a.damage += b.hp
     b.hp = 0
-    a.reloadUntil = t + 8
-    log(a, 'GTFO execution unlocked a recast')
   }
 }
 export function heroDamage(a, b, t, slot, lost, e) {

@@ -145,8 +145,11 @@ function ability(p, slot, source, rows, build) {
     (p.hero === 'aurora' && slot === 'primary') ||
     (['phase', 'grim-exe'].includes(p.hero) && slot === 'alternative')
   if (!rank || !active || (cooldown < 1 && p.hero !== 'eden')) return null
+  // System Restore heals the wearer only after a block. It must not turn
+  // Energy Shield into an ally heal or wait for an injured ally.
   const sustain =
-    (p.hero === 'zinx' && slot === 'ultimate') || spell.some((r) => r.kind === 'heal' || r.kind === 'shield')
+    (p.hero === 'zinx' && slot === 'ultimate') ||
+    (p.hero !== 'grim-exe' && spell.some((r) => r.kind === 'heal' || r.kind === 'shield'))
   const healOnly = sustain && !spell.some((r) => ['physical', 'true', 'magical'].includes(r.kind))
   return {
     slot,

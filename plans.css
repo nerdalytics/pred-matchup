@@ -110,6 +110,7 @@
 .plan-caption,.plan-showing {display:flex; align-items:center; justify-content:space-between; gap:.35rem; flex-wrap:wrap}
 .plan-icons {display:grid; grid-template-columns:repeat(6,1fr); gap:.25rem; max-width:17rem}
 .plan-icons .art {width:100%; aspect-ratio:1; border-radius:.25rem}
+.plan-loadout {font-size:.8rem; line-height:1.35; overflow-wrap:anywhere; color:var(--gold)}
 .plan-diff,.plan-pairs {font-size:.76rem; line-height:1.32; color:#ccd7e5}
 .plan-pairs {color:var(--blue)}
 .plan-showing {margin-top:.55rem; font-size:.86rem; color:#8cdfc1}

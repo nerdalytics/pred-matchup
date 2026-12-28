@@ -34,7 +34,9 @@ test('the search compares legal builds in matched fights without overwriting pur
   const { player: p, search: s } = result
   assert.equal(p.level, 12)
   assert.equal(p.crest, m.players[0].crest)
-  assert.deepEqual(result.futureCrest, plan.futureCrest)
+  const path = db.crestPaths.find((branch) => branch.start === p.crest)
+  assert.ok(path.finals.includes(result.futureCrest.id))
+  assert.deepEqual(s.loadouts, { eternal: 1, blessings: 3, augment: 3, crest: path.finals.length })
   assert.equal(p.eternal, 'krix')
   assert.equal(p.minors[0], 'bulk')
   assert.equal(progress(db, p), 4)
@@ -45,7 +47,10 @@ test('the search compares legal builds in matched fights without overwriting pur
     assert.ok(result.reasons[slot])
   }
   assert.ok(s.itemSets > 8 && s.itemSets <= s.tested)
-  assert.ok(s.tested > 18 && s.tested <= 41)
+  // Separate inventory growth from the new search over the four finals,
+  // two open draft fields and purchase timing.
+  assert.ok(s.itemSets <= 34)
+  assert.ok(s.tested > 18 && s.tested - s.itemSets <= 21)
   assert.equal(s.trials, 16)
   assert.equal(s.comparisons.filter((r) => r.recommended).length, 1)
   assert.deepEqual(s.comparisons.find((r) => r.recommended).player, p)
@@ -55,6 +60,9 @@ test('the search compares legal builds in matched fights without overwriting pur
     assert.equal(row.player.items[2], 'sky-splitter')
     assert.equal(row.player.minors[0], 'bulk')
     assert.equal(row.player.crest, 'marksman-crest')
+    assert.ok(path.finals.includes(row.futureCrest.id))
+    const quest = row.progression.rows.find((entry) => entry.name === 'Marksman Crest')
+    assert.ok(quest.values.every((value) => value.includes(db.items.get(row.futureCrest.id).name)))
     assert.ok(row.wins + row.draws <= s.trials)
     if (row.eligible) assert.ok(row.wins <= s.after.wins)
   }

@@ -3,6 +3,8 @@ import { fightRanks } from './skill-order.js'
 // Damage and stored chance are percentages. Probability arguments and
 // multipliers are fractions. Sources and assumptions in data/critical-damage.md.
 export const imperatorPoints = 30
+export const plasmaStacks = 5
+export const plasmaDuration = 3
 
 export function baseCritDamage(p) {
   if (p.hero !== 'revenant') return 150
@@ -22,11 +24,15 @@ export function critMultiplier(p, effectiveness = 1) {
 
 const probability = (chance) => Math.min(1, Math.max(0, chance))
 
+export function critPoints(a, t = 0) {
+  if (a.p.minors?.includes('cursed-corrupted')) return 0
+  return (a.stats.critChance ?? 0) + (a.stackUntil > t ? (a.plasma ?? 0) * 4 : 0)
+}
+
 // Consume chance at the roll. Other formulas can use more than 100 points.
 export function critChance(a, t = 0) {
   const { p, stats } = a
-  if (p.minors?.includes('cursed-corrupted')) return 0
-  const chance = (stats.critChance ?? 0) + (a.stackUntil > t ? (a.plasma ?? 0) * 4 : 0)
+  const chance = critPoints(a, t)
   const melee =
     a.melee ??
     (p.hero === 'eden'
@@ -37,6 +43,23 @@ export function critChance(a, t = 0) {
 
 export function basicCritRate(p, chance) {
   return p.hero === 'revenant' ? 0.25 + 0.75 * probability(chance) : probability(chance)
+}
+
+// Shortlist estimates begin without temporary stacks. Only a previous hero
+// hit can grant chance. Cap each roll independently, including a partial shot.
+export function basicSequence(a, shots, seconds) {
+  const { p, stats, melee } = a
+  if (shots <= 1 || seconds / shots >= plasmaDuration || !p.items?.includes('plasma-blade'))
+    return { rate: basicCritRate(p, critChance(a)), plasma: 0 }
+  let rolls = 0,
+    stacks = 0
+  for (let plasma = 0; plasma <= plasmaStacks && plasma < shots; plasma++) {
+    const count = plasma === plasmaStacks ? shots - plasma : Math.min(1, shots - plasma)
+    const chance = critChance({ p, stats, melee, plasma, stackUntil: plasmaDuration })
+    rolls += count * basicCritRate(p, chance)
+    stacks += count * plasma
+  }
+  return { rate: rolls / shots, plasma: stacks / shots }
 }
 
 export function expectedCrit(p, chance, effectiveness = 1) {

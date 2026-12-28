@@ -14,11 +14,12 @@ import {
   timewarpSeconds,
   volcanicaRefund,
 } from './cooldowns.js'
-import { abilityCritEffect, basicCritRate, critChance, critMultiplier } from './critical.js'
+import { abilityCritEffect, basicSequence, critChance, critMultiplier, plasmaDuration } from './critical.js'
 import { libellusSeconds } from './faith.js'
 import { edenOnHit } from './eden.js'
 import { xyrisFactor } from './kills.js'
 import { basicHit, drainRatio, hitValue, hitsPerCast, profileFor } from './fight-profile.js'
+import { grimSequence, pulsefireCount } from './grim-estimates.js'
 import {
   basicItemBonus,
   repeatableHits,
@@ -138,10 +139,12 @@ function averageOnHit(a) {
 
 // Each hit removes a fraction of the remaining wait. For fractional
 // reductions k and flat reductions f per second, dR/dt = -(1 + f) - kR.
-function cooldownEstimate(a, seconds, rate, followUp, attackRate) {
+function cooldownEstimate(a, seconds, followUp, attackRate) {
   const has = (id) => a.p.items.includes(id)
-  const ash = has('ashbringer') ? ashRefund(rate) : 0
+  const ash = has('ashbringer') ? ashRefund(basicSequence(a, seconds * attackRate, seconds).rate) : 0
   const basics = ash * averageOnHit(a) * attackRate
+  const reboot =
+    a.p.augment === 'reboot-exe' ? (0.25 * pulsefireCount(attackRate * seconds, seconds)) / seconds : 0
   const pulse = has('timewarp')
     ? (Math.floor((seconds - 0.001) / timewarpPeriod) * timewarpSeconds) / seconds
     : 0
@@ -159,7 +162,7 @@ function cooldownEstimate(a, seconds, rate, followUp, attackRate) {
     if (cooldown < 1) return cooldown
     if (slot === 'ultimate') return cooldown / (1 + refund * mercyRate)
     let flat = pulse + followUpRate + refund * mercyRate
-    let fraction = basics + ash * mercyRate
+    let fraction = basics + ash * mercyRate + reboot
     for (const other of otherCasts) {
       if (other.slot === slot) continue
       const castsPerSecond = other === mercy ? mercyRate : 1 / other.cooldown
@@ -253,7 +256,6 @@ function rotation(source, target, seconds, targetHp, recovery = false, tank = fa
   const has = (id) => p.items.includes(id)
   const duel = (a.fixedDuel ? 1.05 : 1) * (b.fixedDuel ? 0.95 : 1)
   const chance = critChance(a)
-  const rate = basicCritRate(p, chance)
   let damage = 0,
     healing = 0,
     magicalHit = false
@@ -278,9 +280,10 @@ function rotation(source, target, seconds, targetHp, recovery = false, tank = fa
   // individual hits, misses, cast order, charges and actual proc timing.
   const followUp = castFollowUp(a)
   const attackRate = (stats.attackRate ?? 1) * (tank ? tank.contact : 1)
-  const intervalFor = cooldownEstimate(a, seconds, rate, followUp, attackRate)
+  const intervalFor = cooldownEstimate(a, seconds, followUp, attackRate)
   const attacks = []
   let casts = 0,
+    spent = 0,
     mercyHits = 0
   for (const spell of a.spells) {
     const { slot, cooldown } = spell
@@ -305,11 +308,15 @@ function rotation(source, target, seconds, targetHp, recovery = false, tank = fa
     const count = cooldown >= 1 ? Math.max(1, seconds / interval) : 1
     if (mercy) mercyHits += count
     casts += count
+    spent += count * spell.cost
     attacks.push({ best, kind, slot, count, interval: cooldown >= 1 ? interval : seconds, ready: 0 })
   }
   // Allow a short cast animation before resuming fire. The simulator handles
   // actual interruptions, movement and combo timing separately.
-  const shots = attackRate * Math.max(seconds * 0.25, seconds - 0.4 * casts)
+  const expected = attackRate * Math.max(seconds * 0.25, seconds - 0.4 * casts)
+  const grim = p.hero === 'grim-exe' && grimSequence(a, expected, seconds, casts, spent)
+  const shots = grim ? grim.shots : expected
+  const { rate, plasma } = grim || basicSequence(a, shots, seconds)
   if (tank) attacker = shredEstimate(p, shots + mercyHits, casts, seconds)
   for (const { best, kind, slot, count } of attacks) {
     const effect = abilityCritEffect(p, slot)
@@ -323,10 +330,25 @@ function rotation(source, target, seconds, targetHp, recovery = false, tank = fa
   const onHit = tank ? averageOnHit(a) : 1
   const base = averageBasic(a, b)
   const multiplier = critMultiplier(p)
-  const kind = p.hero === 'grim-exe' ? 'magical' : 'physical'
+  const kind = grim ? 'magical' : 'physical'
   const rider = basicItemBonus(a, b) * onHit
-  hit(base + rider, kind, 'basic', shots * (1 - rate))
-  hit(base * multiplier + rider, kind, 'basic', shots * rate, true)
+  if (grim) {
+    // Both modes use magical basics. The bonus shares the basic's crit
+    // and mitigation, while Sky Splitter and Resolution stay physical.
+    const sentryCrits = shots * rate - grim.crits
+    hit(base, kind, 'basic', shots - grim.empowered - sentryCrits)
+    hit(base * multiplier, kind, 'basic', sentryCrits, true)
+    if (grim.empowered) {
+      const combined = base + hitValue(a.assault, a, b)
+      hit(combined, kind, 'basic', grim.empowered - grim.crits)
+      hit(combined * multiplier, kind, 'basic', grim.crits, true)
+    }
+    hit(rider, 'physical', 'effect', shots)
+    hit(hitValue(a.passive, a, b), 'true', 'effect', grim.pulses)
+  } else {
+    hit(base + rider, kind, 'basic', shots * (1 - rate))
+    hit(base * multiplier + rider, kind, 'basic', shots * rate, true)
+  }
   if (followUp) hit(hitValue(followUp.row, a, b), 'magical', 'effect', Math.min(casts, shots))
   if (p.hero === 'murdock') hit(hitValue(a.passive, a, b), kind, 'basic', Math.floor(shots / 6))
   if (p.hero === 'adele') {
@@ -342,6 +364,11 @@ function rotation(source, target, seconds, targetHp, recovery = false, tank = fa
   }
   const procs = shots * onHit + (tank ? mercyHits : 0)
   if (tank && mercyHits) hit(rider, 'physical', 'effect', mercyHits)
+  // Tainted Rounds scales with uncapped chance at the time of each hit.
+  if (plasma) {
+    a.plasma = plasma
+    a.stackUntil = plasmaDuration
+  }
   repeatableHits(a, b, 0, (amount, type = 'physical') => hit(amount * a.itemFactor, type, 'effect', procs))
   if (has('mutilator')) hit(b.max * 0.01 * a.itemFactor, 'physical', 'effect', procs)
   if (has('overlord')) hit(a.max * 0.01 * a.itemFactor, 'physical', 'effect', procs)

@@ -1,4 +1,4 @@
-import { basicCritRate, critChance, expectedCrit } from './critical.js'
+import { basicSequence, expectedCrit } from './critical.js'
 import { calculate } from './scaling.js'
 import { buildStats, format, replaced, stats } from './stats.js'
 
@@ -39,7 +39,9 @@ function affinities(db, p, build, basic) {
   const types = { physical: 0, magical: 0 }
   const seen = new Set()
   for (const row of calculate(db, p, build)) {
-    const weight = row.slot === 'basic' ? basic : 1
+    const assault = p.hero === 'grim-exe' && row.slot === 'secondary'
+    if (assault && !row.rank) continue
+    const weight = row.slot === 'basic' || assault ? basic : 1
     if (Object.hasOwn(types, row.kind) && !seen.has(row.kind + row.slot)) {
       types[row.kind] += weight
       seen.add(row.kind + row.slot)
@@ -69,19 +71,16 @@ export function itemImpact(db, p, enemy) {
     (p.role === 'Midlane' || support) && (hero.tags.includes('magical') || hero.tags.includes('poke'))
   const tank = hero.build === 'tank'
   const melee = p.hero === 'eden' ? !!p.conditions?.melee : db.heroStats[p.hero].base.attackRange < 1300
+  // Midlane Grim still converts repeated attacks and crits into magic damage.
+  const spellsFirst = caster && p.hero !== 'grim-exe'
+  const attacks = hero.tags.includes('attacks') || hero.build === 'marksman'
   // Melee fighters need time on target. Khaimera already attacks at maximum
   // speed during Unleash, but still benefits from on-hit effects.
-  const basic = caster
-    ? 0.35
-    : hero.tags.includes('attacks') || hero.build === 'marksman'
-      ? melee
-        ? 0.72
-        : 1
-      : 0.2
+  const basic = spellsFirst ? 0.35 : attacks ? (melee ? 0.72 : 1) : 0.2
   const before = buildStats(db, p)
   // Compare one rotation to several seconds of attacks. Legion fires five
   // small shots per second, so valuing one shot as a rotation is misleading.
-  const attackWindow = !caster && (hero.tags.includes('attacks') || hero.build === 'marksman') ? 4 : 1
+  const attackWindow = !spellsFirst && attacks ? 4 : 1
   const hits = basic * attackWindow * (before.total.attackRate ?? 1)
   const { scale, physical, magical } = affinities(db, p, before, hits)
   // Rates in percentage points. A typical full item's power times the
@@ -105,10 +104,10 @@ export function itemImpact(db, p, enemy) {
   const haste = hero.tags.includes('poke') || hero.tags.includes('cc') || support ? 1.4 : 0.9
   const defensive = (kind) => (kind === 'physicalArmor' ? mix : 1 - mix)
 
-  const currentRate = basicCritRate(p, critChance({ p, stats: old }))
+  const currentRate = basicSequence({ p, stats: old }, hits, attackWindow).rate
   const currentCrit = expectedCrit(p, currentRate)
   // Twenty points of ordinary crit chance yield 10% more base damage.
-  const critWeight = (basic * (hero.tags.includes('crit') ? 1.6 : 0.9)) / 0.1
+  const critWeight = (basic * (hero.tags.includes('crit') || p.hero === 'grim-exe' ? 1.6 : 0.9)) / 0.1
   function impact(entry) {
     const candidate = replaced(p, slot, entry.id)
     const after = buildStats(db, candidate).total
@@ -131,10 +130,11 @@ export function itemImpact(db, p, enemy) {
     add('magicalPower', offense * spell)
     add('abilityHaste', (haste * gain('abilityHaste')) / (20 + 0.2 * (old.abilityHaste ?? 0)))
     add('attackRate', basic * (p.hero === 'khaimera' ? 3.5 : 7) * gain('attackRate'))
-    const rate = basicCritRate(candidate, critChance({ p: candidate, stats: after }))
+    const shots = basic * attackWindow * (after.attackRate ?? 1)
+    const rate = basicSequence({ p: candidate, stats: after }, shots, attackWindow).rate
     const withChance = expectedCrit(p, rate)
     const withDamage = expectedCrit(candidate, rate)
-    add('critChance', critWeight * (withChance - currentCrit))
+    add(gain('critChance') ? 'critChance' : 'attackRate', critWeight * (withChance - currentCrit))
     add('critDamage', critWeight * (withDamage - withChance))
     add(
       'physicalPenetration',

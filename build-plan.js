@@ -46,7 +46,7 @@ function context(db, match, seat, player) {
   // A physical hit can still scale strongly with magical power (Vaporize).
   // Admit an Occult route without treating every physical carry as a mage.
   const primary = db.scaling[player.hero]?.primary ?? []
-  const hybrid = primary.some(row => row.kind === 'physical' && row.terms.magicalPower >= 100)
+  const hybrid = primary.some((row) => row.kind === 'physical' && row.terms.magicalPower >= 100)
   const tank = has('tank') || hero.build === 'tank'
   const jungle = role === 'Jungle' || (!role && hero.roles.length === 1 && hero.roles[0] === 'Jungle')
   const attacks =
@@ -63,6 +63,8 @@ function context(db, match, seat, player) {
     attacks,
     melee: !ranged,
     physical: has('physical'),
+    // Pulsefire changes the damage type, but Grim still scales with both powers.
+    physicalCarry: has('physical') || (hero.build === 'marksman' && uses('bonusPower')),
     poke: has('poke'),
     dive: has('dive'),
     burst: has('burst'),
@@ -193,10 +195,10 @@ function eternals(db, c) {
   const weights = {
     aion: c.hasMana && c.mage && c.poke ? 6 : 1,
     demiurge: c.gear >= 4 ? 8 : c.mage && c.physical ? 6 : 3,
-    exarch: c.allyHeal ? 8 + Math.min(c.carries, 2) : 0,
+    exarch: c.allyHeal ? 8 + Math.min(c.carries, 2) : c.search ? 1 : 0,
     idrisil: c.tank ? 6 + Math.min(c.spike, 2) : c.spike >= 2 ? 5 : 1,
     knell: c.armored ? 7 + Math.min(c.armored, 3) : 2,
-    satariel: c.attacks && !c.spike && !c.control ? 3 : 0,
+    satariel: c.attacks && !c.spike && !c.control ? 3 : c.search ? 1 : 0,
     krix: c.melee && (c.health || c.tank) ? 7 : 1,
     lotus: c.mage ? 4 : 1,
     marrow: c.melee && c.long ? 5 : 2,
@@ -247,7 +249,7 @@ function minors(db, c, id) {
     demiurge: {
       'tri-core': c.attacks ? 5 : 1,
       construct: 4,
-      'bio-mechanical-fusion': c.mage && c.physical ? 5 : 0,
+      'bio-mechanical-fusion': c.mage && c.physicalCarry ? 5 : 0,
       bloatware: 6,
       'memory-leak': c.hasMana ? 3 : 0,
     },
@@ -368,7 +370,7 @@ function minors(db, c, id) {
 // farm a support quest. An observed earlier crest locks in its own path.
 function crests(db, c, path) {
   const starts = {
-    'marksman-crest': c.physical && (c.ranged || c.attacks) ? (c.ranged ? 6 : 3) : 0,
+    'marksman-crest': c.physicalCarry && (c.ranged || c.attacks) ? (c.ranged ? 6 : 3) : 0,
     'rogue-crest': c.physical && (c.burst || c.poke) ? (c.attacks ? 4 : 6) : 0,
     'warrior-crest': c.physical && c.melee ? 6 : 0,
     'magician-crest': c.mage && c.hasMana ? (c.ranged ? 6 : 4) : 0,
@@ -414,7 +416,8 @@ function crests(db, c, path) {
   const options = []
   for (const branch of path ? [path] : db.crestPaths) {
     const base = starts[branch.start]
-    if (!base && !path) continue
+    const supportQuest = ['consort-crest', 'guardian-crest'].includes(branch.start)
+    if (!base && !path && (!c.search || supportQuest)) continue
     const stages = [branch.start, branch.middle].map((id) => db.items.get(id)?.name)
     if (!stages.every(Boolean)) continue
     for (const entry of rank(
@@ -496,19 +499,26 @@ export function planBuild(db, match, seat, goal) {
 
 // One candidate per field per round so a small simulation budget explores
 // different choices. Switching an Eternal is one atomic three-part change.
-export function buildAlternatives(db, match, seat, player) {
+export function buildAlternatives(db, match, seat, player, futureCrest) {
   const saved = match.players[seat]
   if (!db.heroes.has(player?.hero) || saved?.hero !== player.hero) return []
-  const c = context(db, match, seat, player)
+  // A low quick-plan weight must not hide a legal combination from combat.
+  const c = { ...context(db, match, seat, { ...player, level: 18 }), search: true }
   const [first, second] = minors(db, c, player.eternal)
   const fields = { crest: crests(db, c), augment: augments(db, c), eternal: eternals(db, c), first, second }
+  if (futureCrest) {
+    const path = db.crestPaths.find((b) => b.start === saved.crest || b.middle === saved.crest)
+    if (path) fields.futureCrest = crests(db, c, path)
+  }
   const alternatives = []
   for (const [key, entries] of Object.entries(fields)) {
     if (!entries || pickValue(saved, key) || (key === 'eternal' && saved.minors.some(Boolean))) continue
-    const others = entries.filter((option) => option.id !== pickValue(player, key)).slice(0, 3)
+    const current = key === 'futureCrest' ? futureCrest.id : pickValue(player, key)
+    const others = entries.filter((option) => option.id !== current)
     for (const [i, choice] of others.entries()) {
       const variant = { key, player: structuredClone(player), reasons: {}, reason: choice.reason }
-      apply(variant, key, choice)
+      if (key === 'futureCrest') variant.futureCrest = choice
+      else apply(variant, key, choice)
       if (key === 'eternal') {
         variant.player.minors = ['', '']
         fillMinors(db, c, variant)

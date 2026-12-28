@@ -7,7 +7,8 @@ import { cores, patch } from './community-cores.js'
 import { isCandidate, suggestItems } from './advice.js'
 import { extendPairs, interactions, pairOptions } from './build-combinations.js'
 import { itemGoal } from './item-goals.js'
-import { buildAlternatives, planBuild } from './build-plan.js'
+import { planBuild } from './build-plan.js'
+import { loadoutCounts, loadoutFields, refineLoadouts } from './build-loadouts.js'
 import { duelSeats, fightRanks, profileFor, sampleTeams } from './fight-profile.js'
 import { gearMeans, sequence, skirmish } from './fight.js'
 import { combatMatch, scoreboardMatch } from './lanes.js'
@@ -184,14 +185,6 @@ function itemOptions(db, match, seat, plan) {
   return options
 }
 
-function choices(db, match, seat, plan) {
-  return buildAlternatives(db, match, seat, plan.player).map((option) => ({
-    ...plan,
-    player: option.player,
-    reasons: { ...plan.reasons, [option.key]: option.reason, ...option.reasons },
-  }))
-}
-
 // Compare complete sets, including a direct response to projected gear.
 // Preserve every observed slot. Use the matchup ranker for eligibility and
 // as a tie-breaker, then let the same paired trials decide between strategies.
@@ -314,6 +307,12 @@ function shortlist(rows, initial, pairs, benchmarks, eligible) {
     const matches = rows.filter((row) => contains(row, pair))
     finalists.add(matches.find(eligible) ?? matches[0])
   }
+  // Keep the strongest alternative on each draft axis visible even when
+  // several item sets with the same draft lead the screen.
+  for (const read of Object.values(loadoutFields)) {
+    const other = contenders.find(({ plan }) => read(plan) !== read(initial.plan))
+    if (other) finalists.add(other)
+  }
   for (const row of benchmarks) finalists.add(row)
   return [...finalists]
 }
@@ -334,9 +333,15 @@ export function searchBuild(db, input, seat, plan, onProgress = () => {}, refere
     enteredPlan = planBuild(db, entered, seat, plan.goal)
     fromInventory = forecasts(db, entered, seat, enteredPlan.futureCrest)
   }
-  const forecast = (p, factor) => (p === enteredPlan?.player ? fromInventory : project)(p, factor)
+  // A recorded starter or intermediate crest stays equipped. Project each
+  // possible final on its own path without putting it into the saved build.
+  const paths = new WeakMap()
+  const forecast = (p, factor) =>
+    (p === enteredPlan?.player ? fromInventory : (paths.get(p) ?? project))(p, factor)
   const keys = new WeakMap()
-  const signature = ({ player }) => {
+  const signature = ({ player, futureCrest }) => {
+    if (futureCrest && futureCrest.id !== plan.futureCrest?.id && !paths.has(player))
+      paths.set(player, forecasts(db, match, seat, futureCrest, known))
     if (!keys.has(player)) keys.set(player, buildSignature(player, forecast))
     return keys.get(player)
   }
@@ -359,15 +364,18 @@ export function searchBuild(db, input, seat, plan, onProgress = () => {}, refere
     ...candidates,
     ...buildChallenges(db, projected, seat, plan),
     ...itemOptions(db, match, seat, plan),
-    ...choices(db, match, seat, plan).slice(0, 5),
   ]
   for (const [i, option] of options.entries()) {
     probe(option)
-    onProgress(Math.round(15 + (35 * (i + 1)) / options.length))
+    onProgress(Math.round(15 + (25 * (i + 1)) / options.length))
   }
 
-  // Retain winning sets, not just individual items. Try another interaction
-  // alongside each and test a different draft choice with the resulting gear.
+  // Let observed cores compete for refinement on the same terms as the
+  // other inventories. Retain the original benchmarks for validation.
+  const benchmarks = new Map()
+  for (const candidate of communityPlans(db, projected, seat, plan)) {
+    benchmarks.set(probe(candidate), { community: candidate.community })
+  }
   const ranked = () => [...results.values()].sort(rank)
   const sets = new Set()
   const leaders = ranked()
@@ -383,14 +391,23 @@ export function searchBuild(db, input, seat, plan, onProgress = () => {}, refere
     const extra = extendPairs(db, saved, lead.plan, pairs, value)
     const unseen = (option) => !results.has(signature(option))
     for (const variant of extra.filter(unseen).slice(0, 3)) probe(variant)
-    const draft = choices(db, match, seat, lead.plan).find(unseen)
-    if (draft) probe(draft)
-    onProgress(55 + i * 5)
+    onProgress(42 + i * 3)
   }
+
+  // Use the best eligible gear after extensions as the common control.
+  // Include a community challenger even if it missed the first cut.
+  const sorted = ranked()
+  const top = sorted.find(eligible)
+  const core = sorted.find((row) => benchmarks.has(row))
+  const gear = [...new Set([top, ...leaders, core].filter(Boolean).map((row) => row.plan))]
+  onProgress(50)
+  refineLoadouts(db, projected, seat, gear, probe, rank, (fraction) =>
+    onProgress(50 + Math.round(15 * fraction)),
+  )
+  onProgress(65)
 
   // Compare entered gear from scratch without disturbing the current match.
   // Never bring it into a search that must keep individual recorded picks.
-  const benchmarks = new Map()
   const reorder = alternateOrder(saved, plan)
   if (reorder) {
     const row = probe(reorder, true)
@@ -399,9 +416,6 @@ export function searchBuild(db, input, seat, plan, onProgress = () => {}, refere
   for (const { plan: lead } of leaders.slice(0, 2)) {
     const other = alternateOrder(saved, lead)
     if (other) probe(other, true)
-  }
-  for (const candidate of communityPlans(db, projected, seat, plan)) {
-    benchmarks.set(probe(candidate), { community: candidate.community })
   }
   if (enteredPlan) {
     const row = probe(enteredPlan, true)
@@ -460,6 +474,7 @@ export function searchBuild(db, input, seat, plan, onProgress = () => {}, refere
     synergies: recommended.synergies,
     search: {
       tested: results.size,
+      loadouts: loadoutCounts(rows),
       itemSets: new Set(rows.map(({ plan }) => plan.player.items.toSorted().join(','))).size,
       goalFloor: minimum > 0 ? goalFloor : undefined,
       comparisons,

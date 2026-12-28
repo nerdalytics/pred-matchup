@@ -1,6 +1,7 @@
 import { basicMagicScale, burnShare, terminalBonus } from './basic-on-hit.js'
-import { abilityCritEffect, basicCritRate, critChance, expectedCrit } from './critical.js'
-import { combatBuild, hitsPerCast } from './fight-profile.js'
+import { abilityCritEffect, basicSequence, critChance, critMultiplier, expectedCrit } from './critical.js'
+import { combatBuild, hitsPerCast, profileFor } from './fight-profile.js'
+import { grimSequence } from './grim-estimates.js'
 import { calculate } from './scaling.js'
 import { effectiveArmor } from './targets.js'
 
@@ -21,14 +22,26 @@ function basicWeight(p, row) {
 // them. A stationary target receives one rotation and one or four seconds of
 // attacks. Exclusive forms compete within each slot. Extra hits add separately.
 export function candidateRotation(db, player, opponents, trade) {
-  const { p, build, fixedDuel } = combatBuild(db, player)
+  const grim = player.hero === 'grim-exe' ? profileFor(db, player) : null
+  const { p, build, fixedDuel } = grim ?? combatBuild(db, player)
   const { health, physicalArmor, magicalArmor, attackRate } = build.total
-  const rows = calculate(db, p, build, p.ranks)
+  const rows = grim ? grim.formulas : calculate(db, p, build, p.ranks)
   const chance = critChance({ p, stats: build.total })
-  const crit = expectedCrit(p, basicCritRate(p, chance))
   const seconds = trade ? 4 : 1
   // Melee Eden has no published attack rate. Mirror the timed fight's fallback.
-  const shots = seconds * (attackRate ?? 1)
+  const attacks = seconds * (attackRate ?? 1)
+  const damageSpells = grim?.spells.filter((s) => s.rows.some((row) => row.damage))
+  const sequence = grim
+    ? grimSequence(
+        grim,
+        attacks,
+        seconds,
+        damageSpells.length,
+        damageSpells.reduce((sum, s) => sum + s.cost, 0),
+      )
+    : basicSequence({ p, stats: build.total }, attacks, seconds)
+  const shots = sequence.shots ?? attacks
+  const crit = expectedCrit(p, sequence.rate)
   let damage = 0
   for (const target of opponents) {
     const slots = {}
@@ -37,7 +50,11 @@ export function candidateRotation(db, player, opponents, trade) {
       if (!['physical', 'magical', 'true'].includes(row.kind) || !(row.value > 0)) continue
       const armor = Math.max(0, effectiveArmor(p, build, row.kind, row.slot, target))
       const value = (row.value * (fixedDuel && row.kind !== 'true' ? 105 : 100)) / (100 + armor)
-      if (row.label === 'Small tome' || row.label === 'Energized strike') {
+      if (grim && row.slot === 'secondary') {
+        damage += value * (sequence.empowered + sequence.crits * (critMultiplier(p) - 1))
+      } else if (grim && row.slot === 'passive') {
+        damage += value * sequence.pulses
+      } else if (row.label === 'Small tome' || row.label === 'Energized strike') {
         followUp = value
       } else if (row.slot === 'basic') {
         if (row.kind === 'true') damage += shots * value
@@ -50,7 +67,9 @@ export function candidateRotation(db, player, opponents, trade) {
         slots.secondary = (slots.secondary ?? 0) + value
       } else {
         const effect = abilityCritEffect(p, row.slot)
-        const hits = effect ? hitsPerCast({ p, stats: build.total }, row) * expectedCrit(p, chance, effect) : 1
+        const hits = effect
+          ? hitsPerCast({ p, stats: build.total }, row) * expectedCrit(p, chance, effect)
+          : 1
         slots[row.slot] = Math.max(slots[row.slot] ?? 0, hits * value)
       }
     }

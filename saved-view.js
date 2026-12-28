@@ -216,8 +216,10 @@ export function showSaves(db, match, dialog, open, head, load, scan, rate) {
       const rows = records.filter((r) => r.kind === kind)
       const pane = root.querySelector('.saved-list')
       pane.innerHTML = `${invalid ? '<p class="loss">Some saves could not be read.</p>' : ''}
-        ${rows.length ? `<label class="search">${icon('search', 17)}<input type="search" aria-label="Search saves" placeholder="Name, hero, role, item or notes" value="${esc(query)}"></label>` : ''}
+        ${rows.length ? `<label class="search">${icon('search', 17)}<input type="search" aria-label="Search saves" placeholder="Name, hero, role, item or notes"></label>` : ''}
         <div class="save-results"></div>`
+      const search = pane.querySelector('input')
+      if (search) search.value = query
       const results = pane.querySelector('.save-results')
       const filter = () => {
         const found = query ? rows.filter((r) => matches(db, r, query)) : rows

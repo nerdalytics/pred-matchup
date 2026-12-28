@@ -69,7 +69,9 @@ When you return to an open page, the [update check](update.js) can reload a new 
 
 ## [Icons](https://nerdalytics.github.io/pred-matchup/#icons)
 
-Open **Icons** next to Heroes without selecting a player. Search by name, owner, effect or ingredient. Turn on **Names** for captions. Tap a result to inspect it, then use the arrows or **All results** to return to the grid. Browsing leaves your match alone.
+Open **Icons** next to **Heroes** without selecting a player. Search by name, owner, effect or ingredient. Turn on **Names** for captions. Tap a result to inspect it. Use the arrows to move through the filtered list. Switching to your match and back restores your place.
+
+Tap any component in a recipe to inspect its stats and ingredients. For example, open [Malady](https://nerdalytics.github.io/pred-matchup/#icons/item/malady), then tap either **Honed Kris** and follow it to **Shortsword**. The parent button and browser Back take you up one level. **Results** or the active **Icons** tab takes you straight to the grid with your search, category and scroll position intact. Browsing a recipe never equips an item.
 
 Use [**Stacking**](https://nerdalytics.github.io/pred-matchup/#stacks) to find opportunities across items, crests, abilities, augments, Eternals and blessings. **Stacking items** narrows the list to purchases. In a build, open **Stacking opportunities** to see how to earn stacks with your current choices.
 

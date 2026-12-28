@@ -45,7 +45,9 @@ export function galleryEntries(db) {
       ...(fields.stats ?? []).map(([key]) => stats[key]),
       fields.note && 'stacking stacks',
       fields.note,
-      fields.recipe,
+      entry.evolvesFrom && 'evolves from',
+      ...(fields.components ?? []).map((part) => part.name),
+      fields.fee && `${fields.fee} gold`,
       fields.extra,
     ]
     const search = searchText(parts.filter(Boolean).join(' '))
@@ -55,15 +57,12 @@ export function galleryEntries(db) {
     const { id, tier, evolvesFrom } = entry
     const recipe = db.recipes[id]
     const rank = evolvesFrom ? 'Evolved' : recipe?.tier ? `Tier ${recipe.tier}` : ''
-    const parts = recipe?.parts?.map((part) => db.items.get(part)?.name).filter(Boolean)
-    const source = evolvesFrom && db.items.get(evolvesFrom)?.name
-    const components = parts?.length
-      ? [...parts, recipe.fee && `${recipe.fee} gold`].filter(Boolean).join(' + ')
-      : ''
+    const parts = evolvesFrom ? [evolvesFrom] : recipe?.parts
     add(tier === 'crest' ? 'crest' : 'item', entry, '', rank, {
       stats: Object.entries(db.itemStats[id] ?? {}),
       effects: db.modifiers[id],
-      recipe: source ? `Evolves from ${source}` : components,
+      components: parts?.map((part) => db.items.get(part)).filter(Boolean),
+      fee: parts?.length && recipe?.fee,
       note: stackNote(id),
       extra: id === 'manta-scythe' ? campLeaders : '',
     })
@@ -100,8 +99,22 @@ function artwork({ entry, kind }) {
   return art({ name: entry.name, image: perkImage(entry) }, kind)
 }
 
+function recipeLinks({ entry, components, fee }) {
+  if (!components?.length) return ''
+  const heading = entry.evolvesFrom ? 'Evolves from' : 'Recipe'
+  const combine = fee ? `<span class="cost">+ ${icon('coin', 14)}${fee.toLocaleString('en')} gold</span>` : ''
+  const buttons = components.map((part) => {
+    const price = part.cost.toLocaleString('en')
+    return `<button type="button" data-recipe-item="${esc(part.id)}" aria-label="${esc(part.name)}" aria-description="${price} gold">
+      ${art(part, 'item')}<span>${esc(part.name)}</span><span class="cost">${icon('coin', 13)}${price}</span>
+    </button>`
+  })
+  return `<h4 class="icon-recipe-title">${heading}${combine}</h4>
+    <div class="icon-recipe">${buttons.join('<span aria-hidden="true">+</span>')}</div>`
+}
+
 export function iconDetails(row) {
-  const { entry, type, description, effects, recipe, note } = row
+  const { entry, type, description, effects, note } = row
   const lines = row.stats
     ?.map(
       ([key, value]) =>
@@ -115,20 +128,26 @@ export function iconDetails(row) {
     ${note ? `<p class="icon-growth"><strong>Stacking</strong> · ${esc(note)}</p>` : ''}
     ${row.extra ? `<p>${esc(row.extra)}</p>` : ''}
     ${lines ? `<dl>${lines}</dl>` : ''}
-    ${(effects ?? []).map((effect) => `<h4>${esc(effect.name)}</h4><p>${esc(effect.text)}</p>`).join('')}
-    ${recipe ? `<h4>Recipe</h4><p>${esc(recipe)}</p>` : ''}`
+    ${recipeLinks(row)}
+    ${(effects ?? []).map((effect) => `<h4>${esc(effect.name)}</h4><p>${esc(effect.text)}</p>`).join('')}`
 }
 
-// All controls belong to the temporary sheet. No active seat or shop state
-// is needed, and closing it leaves draft picks, filters and equipment intact.
-export function openGallery(db, dialog, open, head, initial = 'all') {
+export function isIconRoute(hash) {
+  return /^#(?:icons(?:\/item\/[a-z0-9-]+)?|stacks)$/.test(hash)
+}
+
+// Navigation belongs to this tab, independent of the selected player and the
+// shareable match. Keep the grid mounted while inspecting a recipe.
+export function createGallery(db) {
   const catalog = galleryEntries(db)
-  open(
-    `${head('Icons')}
+  const items = new Map(catalog.filter((row) => row.kind === 'item').map((row) => [row.entry.id, row]))
+  const root = document.createElement('div')
+  root.className = 'icon-catalog'
+  root.innerHTML = `
     <div class="icon-browser">
       <div class="icon-tools">
-        <label class="search">${icon('search', 18)}<input type="search" aria-label="Search icons" placeholder="Search names, heroes or effects" autocomplete="off"></label>
-        <div>${choiceButton('Icon category', 'data-category', filters, initial)}
+        <label class="search">${icon('search', 18)}<input type="search" aria-label="Search icons" placeholder="Name, hero or effect" autocomplete="off"></label>
+        <div>${choiceButton('Icon category', 'data-category', filters, 'all')}
           <button type="button" class="icon-names" aria-pressed="false">Names</button>
           <output aria-live="polite"></output></div>
       </div>
@@ -136,26 +155,30 @@ export function openGallery(db, dialog, open, head, initial = 'all') {
     </div>
     <div class="icon-detail" hidden>
       <div class="icon-actions">
-        <button class="link" data-back>‹ All results</button>
-        <span></span>
-        <button aria-label="Previous icon" data-step="-1">${icon('arrow', 18)}</button>
-        <button aria-label="Next icon" data-step="1">${icon('arrow', 18)}</button>
+        <button class="link" data-back>${icon('grid', 17)} Results</button>
+        <button class="link" data-parent hidden>${icon('arrow', 18)}<span></span></button>
+        <div class="icon-steps">
+          <span></span>
+          <button aria-label="Previous icon" data-step="-1">${icon('arrow', 18)}</button>
+          <button aria-label="Next icon" data-step="1">${icon('arrow', 18)}</button>
+        </div>
       </div>
       <div class="icon-info" tabindex="-1" aria-live="polite"></div>
-    </div>`,
-    true,
-  )
-  const browser = dialog.querySelector('.icon-browser')
-  const detail = dialog.querySelector('.icon-detail')
+    </div>`
+  const browser = root.querySelector('.icon-browser')
+  const detail = root.querySelector('.icon-detail')
   const list = browser.querySelector('.icon-results')
   const field = browser.querySelector('input')
   const category = browser.querySelector('[data-category]')
   const names = browser.querySelector('.icon-names')
   const back = detail.querySelector('[data-back]')
+  const parent = detail.querySelector('[data-parent]')
+  const steps = detail.querySelector('.icon-steps')
   const info = detail.querySelector('.icon-info')
-  let rows, current, offset
+  const fresh = (kind = 'all') => ({ kind, query: '', labels: false, offset: 0, trail: [], depth: 0 })
+  let rows, state, pendingLink
   function render() {
-    rows = findIcons(catalog, category.value, field.value)
+    rows = findIcons(catalog, state.kind, state.query)
     browser.querySelector('output').textContent = rows.length.toLocaleString('en')
     let index = 0
     list.innerHTML =
@@ -173,37 +196,165 @@ export function openGallery(db, dialog, open, head, initial = 'all') {
         .join('') || '<p>No matching icons. Try another name or category.</p>'
     list.scrollTop = 0
   }
-  function inspect(index) {
-    current = index
-    info.innerHTML = iconDetails(rows[index])
-    detail.querySelector('.icon-actions span').textContent = `${index + 1} / ${rows.length}`
-    for (const button of detail.querySelectorAll('[data-step]')) button.disabled = rows.length < 2
-    info.scrollTop = 0
+
+  // A recipe can point outside the current filter. Store the result index
+  // separately from the trail of component IDs, including the exact button
+  // used when the same component occurs twice.
+  const rowFor = (page) => (page.id ? items.get(page.id) : rows[page.index])
+  function remember(push = false) {
+    clearTimeout(pendingLink)
+    const row = state.trail.length && rowFor(state.trail.at(-1))
+    const hash =
+      row?.kind === 'item' ? `#icons/item/${row.entry.id}` : state.kind === 'stacks' ? '#stacks' : '#icons'
+    if (push) history.pushState({ icons: state }, '', hash)
+    else history.replaceState({ icons: state }, '', hash)
   }
-  names.onclick = () => names.setAttribute('aria-pressed', String(list.classList.toggle('show-names')))
-  field.oninput = category.onchange = render
+
+  function capture() {
+    const current = state.trail.at(-1)
+    if (current) current.top = info.scrollTop
+    else state.offset = list.scrollTop
+    remember()
+  }
+
+  function show(focus = true) {
+    const current = state.trail.at(-1)
+    browser.hidden = !!current
+    detail.hidden = !current
+    if (!current) {
+      const selected = list.querySelector(`[data-index="${state.selected}"]`)
+      list.scrollTop = state.offset
+      if (state.center && selected) {
+        const item = selected.getBoundingClientRect()
+        list.scrollTop += item.top - list.getBoundingClientRect().top + (item.height - list.clientHeight) / 2
+        state.center = false
+      }
+      if (focus) selected?.focus({ preventScroll: true })
+      return
+    }
+    const previous = state.trail.at(-2)
+    parent.hidden = !previous
+    steps.hidden = !!previous
+    if (previous) {
+      const title = rowFor(previous).entry.name
+      parent.querySelector('span').textContent = title
+      parent.setAttribute('aria-label', `Back to ${title}`)
+    } else {
+      steps.querySelector('span').textContent = `${current.index + 1} / ${rows.length}`
+      for (const button of steps.querySelectorAll('button')) button.disabled = rows.length < 2
+    }
+    info.innerHTML = iconDetails(rowFor(current))
+    info.scrollTop = current.top
+    if (focus) {
+      const component = info.querySelectorAll('[data-recipe-item]')[current.part]
+      ;(component ?? (previous ? parent : back)).focus({ preventScroll: true })
+    }
+  }
+
+  function visit(page) {
+    capture()
+    state.trail.push({ ...page, top: 0 })
+    state.depth++
+    remember(true)
+    show()
+  }
+
+  function up(count) {
+    if (!count) return
+    // A cold deep link or a restored tab may have no browser entries for
+    // earlier levels. Never send the user off-site to reach the grid.
+    if (state.depth >= count) return history.go(-count)
+    state.trail.splice(-count)
+    state.depth = 0
+    remember()
+    show()
+  }
+
+  function step(delta) {
+    if (state.trail.length !== 1 || rows.length < 2) return
+    const index = (state.trail[0].index + rows.length + delta) % rows.length
+    state.trail[0] = { index, top: 0 }
+    // Holding an arrow key can exceed WebKit’s history write rate.
+    // Paint every step and update the link once navigation settles.
+    clearTimeout(pendingLink)
+    pendingLink = setTimeout(remember, 180)
+    show(false)
+  }
+  names.onclick = () => {
+    state.labels = list.classList.toggle('show-names')
+    names.setAttribute('aria-pressed', String(state.labels))
+  }
+  field.oninput = category.onchange = () => {
+    state.query = field.value
+    state.kind = category.value
+    state.offset = 0
+    state.selected = undefined
+    render()
+  }
+  category.addEventListener('change', () => remember())
   list.onclick = (event) => {
     const button = event.target.closest('[data-index]')
     if (!button) return
-    offset = list.scrollTop
-    browser.hidden = true
-    detail.hidden = false
-    inspect(Number(button.dataset.index))
-    back.focus({ preventScroll: true })
+    state.selected = Number(button.dataset.index)
+    visit({ index: state.selected })
   }
-  back.onclick = () => {
-    browser.hidden = false
-    detail.hidden = true
-    list.scrollTop = offset
-    list.querySelector(`[data-index="${current}"]`).focus()
+  info.onclick = (event) => {
+    const button = event.target.closest('[data-recipe-item]')
+    if (!button || !items.has(button.dataset.recipeItem)) return
+    state.trail.at(-1).part = [...info.querySelectorAll('[data-recipe-item]')].indexOf(button)
+    visit({ id: button.dataset.recipeItem })
   }
-  for (const button of detail.querySelectorAll('[data-step]'))
-    button.onclick = () => inspect((current + rows.length + Number(button.dataset.step)) % rows.length)
+  back.onclick = () => up(state.trail.length)
+  parent.onclick = () => up(1)
+  for (const button of steps.querySelectorAll('button'))
+    button.onclick = () => step(Number(button.dataset.step))
   detail.onkeydown = (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    if (event.key === 'Escape') return up(1)
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault()
-      inspect((current + rows.length + (event.key === 'ArrowLeft' ? -1 : 1)) % rows.length)
+      step(event.key === 'ArrowLeft' ? -1 : 1)
     }
   }
-  render()
+
+  function mount(main, { push = false, stacks = false, restore = false } = {}) {
+    clearTimeout(pendingLink)
+    const bookmark = restore ? history.state?.icons : undefined
+    const fromTab = push && !stacks && state
+    const next = fromTab
+      ? { ...state, depth: 0 }
+      : (bookmark ?? fresh(stacks || location.hash === '#stacks' ? 'stacks' : 'all'))
+    const refresh = !state || next.kind !== state.kind || next.query !== state.query
+    state = next
+    main.replaceChildren(root)
+    field.value = state.query
+    category.value = state.kind
+    category.querySelector('span').textContent = filters[state.kind]
+    category.setAttribute('aria-description', filters[state.kind])
+    names.setAttribute('aria-pressed', String(state.labels))
+    list.classList.toggle('show-names', state.labels)
+    if (refresh) render()
+    if (!push && !bookmark) {
+      const item = items.get(location.hash.split('/')[2])
+      if (item) {
+        state.center = true
+        state.selected = rows.indexOf(item)
+        state.trail = [{ index: state.selected, top: 0 }]
+      }
+    }
+    if (!state.trail.every(rowFor)) {
+      state.trail = []
+      state.depth = 0
+    }
+    if (!bookmark) remember(push)
+    show(!push)
+    window.scrollTo(0, 0)
+  }
+
+  function leave(push) {
+    clearTimeout(pendingLink)
+    if (push) capture()
+    root.remove()
+  }
+  return { root, mount, leave, results: () => up(state.trail.length) }
 }

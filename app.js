@@ -29,6 +29,7 @@ import {showHistory} from './history.js'
 import {preview,replaced} from './stats.js'
 import {readShop,rememberShop,shopFor,clearShopQuery,isGoal} from './shop.js'
 import {icon} from './icons.js'
+import {createGallery,isIconRoute} from './gallery.js'
 
 const app = document.querySelector('#app')
 const main = app.querySelector('main')
@@ -97,8 +98,48 @@ async function startScan() {
   }
 }
 
+// Icons has its own tab and navigation history. It never replaces the
+// active player or the view encoded in a shared match.
+let gallery, previousPage
+const inIcons = () => gallery?.root.isConnected
+function openIcons(options) {
+  if (!inIcons()) {
+    const content = document.createDocumentFragment()
+    previousPage = {content, top:window.scrollY, view:match.view}
+    content.append(...main.childNodes)
+  }
+  gallery ??= createGallery(db)
+  app.querySelector('.toolbar').innerHTML = toolbar(match, 'Icons')
+  gallery.mount(main,options)
+  if (options?.push) app.querySelector('[data-view="Icons"]').focus({preventScroll:true})
+}
+function leaveIcons(view, push) {
+  gallery.leave(push)
+  if (push) {
+    const url = new URL(location.href)
+    url.hash = match.view==='Heroes' ? 'heroes' : ''
+    history.pushState(null,'',url)
+  }
+  const previous = previousPage
+  previousPage = null
+  if (view!==match.view) return
+  if (previous?.view === view) {
+    app.querySelector('.toolbar').innerHTML = toolbar(match)
+    main.replaceChildren(previous.content)
+    refreshFight(db,match)
+    window.scrollTo(0,previous.top)
+  } else draw()
+  app.querySelector(`[data-view="${view}"]`).focus({preventScroll:true})
+}
+
 function draw(focus, recent) {
   explanationMode()
+  if (inIcons()) {
+    previousPage = null
+    app.querySelector('.toolbar').innerHTML = toolbar(match,'Icons')
+    if (focus) app.querySelector(focus)?.focus({preventScroll:true})
+    return
+  }
   // Simulation reports arrive asynchronously. Preserve their open state
   // across a complete redraw and any further edits before the worker replies.
   const reports = ['[data-selected-result]', '[data-fight-summary]'].filter(selector => {
@@ -114,11 +155,11 @@ function draw(focus, recent) {
   if (focus) app.querySelector(focus)?.focus({preventScroll: true})
 }
 
-function matchURL(value) {
+function matchURL(value, includeIcons = inIcons()) {
   const url=new URL(location.href)
   if (value) url.searchParams.set('m',value)
   else url.searchParams.delete('m')
-  url.hash=match.view==='Heroes'?'heroes':''
+  if (!includeIcons) url.hash=match.view==='Heroes'?'heroes':''
   return url.href
 }
 
@@ -134,7 +175,7 @@ function save() {
   clearTimeout(linkTimer)
   const pendingURL = matchURL()
   if (stored && location.href !== pendingURL) {
-    try { history.replaceState(null,'',pendingURL) }
+    try { history.replaceState(history.state,'',pendingURL) }
     catch { /* Retry once the input settles. */ }
   }
   linkTimer=setTimeout(()=>writeLink(current),180)
@@ -151,16 +192,16 @@ async function writeLink(current) {
 }
 
 function showURL(url) {
-  if (url!==location.href) history.replaceState(null,'',url)
+  if (url!==location.href) history.replaceState(history.state,'',url)
   ready=true
 }
 
 share.onclick=async()=>{
   const number=revision
   try{
-    const url=matchURL(await encodeMatch(match))
+    const url=matchURL(await encodeMatch(match),false)
     if (number!==revision) return
-    try { showURL(url) } catch { /* The full URL can still be copied. */ }
+    try { if (!inIcons()) showURL(url) } catch { /* The full URL can still be copied. */ }
     open(`${dialogHead('Share match')}<div class="info"><p>Bookmark this link or send it to someone. It captures the current match, test build and fight settings, including saved shop searches.</p>
     <input id="share-link" aria-label="Match link" type="url" readonly>
     <div class="share-action"><button class="primary" data-do="copy">Copy link</button>
@@ -430,7 +471,7 @@ function help() {
     <h3>Ability buttons</h3>
     <p>Pick a hero and open Controls next to Plan build. Choose PlayStation, Xbox or Keyboard to see the default buttons for that hero. The same buttons appear beside ability ranks and item comparisons. The game’s cast setting controls how an ability fires.</p>
     <h3>Icons</h3>
-    <p>Browse icons without selecting a hero. Filter by category, search a name or effect and tap an icon for details. Names adds labels. Choose Stacking to see what grants stacks across the whole catalogue.</p>
+    <p>Search Icons by name, hero or effect. Names adds labels. Choose Stacking to find stack sources. Tap a recipe component to inspect it. Tap the parent item to go back one level, or Results to return to the same spot in your search.</p>
     <h3>Build plans</h3>
     <p>Select any hero and tap Plan build. Proposals use that hero’s team, opponents, lane and scaling. Fill gaps keeps recorded choices. Dashed borders mark proposed gear. It affects fights. Tap a proposed item to replace or record it. Review plan lets you clear suggestions or mark them all as recorded.</p>
     <p>Choose a Build profile to guide the starting plan and the combinations tested. The profile also sets your item goal for this hero and game mode. Quick plan suggests items without running fights. Select Find best build to test level 18 combinations against the same opponents. The planner ranks builds by 5v5 wins, then draws and fight scores. If none improve your plan, you keep it.</p>
@@ -505,16 +546,7 @@ function action(name) {
       return open(dialogHead(`${db.heroes.get(p.hero).name} · Controls`)+controlsSheet(db,p,match.layout))
     }
     case 'plan': return planForSelection()
-    case 'stacks':
-    case 'icons':
-      target = null
-      open(`${dialogHead('Icons')}<div class="info" data-loading-icons>Loading icons…</div>`,true)
-      return import('./gallery.js').then(({openGallery})=>{
-        if (dialog.open && dialog.querySelector('[data-loading-icons]')) openGallery(db,dialog,open,dialogHead,name==='stacks'?'stacks':'all')
-      }).catch(()=>{
-        const message = dialog.querySelector('[data-loading-icons]')
-        if (message) message.textContent='Could not load icons. Check your connection and try again.'
-      })
+    case 'stacks': return openIcons({push:true, stacks:true})
     case 'coverage':
       open(coverageDialog(db), true)
       return bindCoverage(dialog)
@@ -802,6 +834,11 @@ app.addEventListener('click', event => {
     return refreshSuggestions('[data-shop="order"]')
   }
   if (data.view) {
+    if (data.view === 'Icons') {
+      if (inIcons()) return gallery.results()
+      return openIcons({push:true})
+    }
+    if (inIcons()) leaveIcons(data.view,true)
     if (match.view === data.view) return
     if (match.view === 'Draft') match.active = 0
     if (data.view === 'Heroes') match.trying = !match.players[match.active].hero
@@ -971,8 +1008,18 @@ async function start() {
       match.trial = player(hero)
     }
   }
-  draw()
-  if (location.hash === '#icons' || location.hash === '#stacks') action(location.hash.slice(1))
+  if (isIconRoute(location.hash)) {
+    explanationMode()
+    openIcons()
+    previousPage = null
+  } else draw()
+  window.addEventListener('popstate',()=>{
+    if (isIconRoute(location.hash)) openIcons({restore:true})
+    else if (inIcons()) leaveIcons(match.view,false)
+    else return
+    // Older history entries can predate a purchase. Keep the current match.
+    if (revision) writeLink(revision)
+  })
   if (location.hash === '#coverage' || location.hash === '#coverage/source') {
     action('coverage')
     if (location.hash === '#coverage/source') dialog.querySelector('[data-coverage-status="source"]').click()

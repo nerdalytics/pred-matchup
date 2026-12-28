@@ -33,10 +33,10 @@ import {profile, changes, inventory, levelSelect, recentChanges, who, estimate} 
 
 const roleButton = (role, current) => `<button data-role="${role}" ${selected(role === current)}>${icon(role, 26)}<span>${role}</span></button>`
 
-export function toolbar(m) {
+export function toolbar(m, active = m.view) {
   return `<nav aria-label="Sections">${['Draft', 'In game', 'Heroes'].map(v =>
-      `<button data-view="${v}" ${selected(m.view === v)}>${icon(v === 'Heroes' ? 'user' : v, 21)}${v}</button>`).join('')}
-      <button data-do="icons" aria-haspopup="dialog">${icon('grid',21)}Icons</button></nav>
+      `<button data-view="${v}" ${selected(active === v)}>${icon(v === 'Heroes' ? 'user' : v, 21)}${v}</button>`).join('')}
+      <button data-view="Icons" ${selected(active === 'Icons')}>${icon('grid',21)}Icons</button></nav>
     <label class="mode">
       ${choiceButton('Game mode','id="mode"',names(modes),m.mode)}
     </label>`

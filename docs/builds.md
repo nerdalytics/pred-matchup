@@ -24,13 +24,20 @@ The profile follows the selected hero and game mode. The same goals are availabl
 | **Overpower enemy** | Damage over the selected fight duration, including basic attacks between casts |
 | **Burst damage** | Damage in the first three seconds |
 | **Sustain** | Personal HP recovered per second through regeneration and damage dealt, less modeled self-damage |
+| **Tank** | Effective HP over the selected fight duration from health, both armor types and health regeneration |
+| [**Support**](support-profile.md) | Healing, shielding and damage prevented per second for one nearby wounded teammate |
+| [**Utility**](utility-profile.md) | Points for ability haste, cooldown refunds, spell shields and answers to known threats |
 | **Survive burst** | How much more or less of the opponent’s three-second attack you can withstand, using maximum health, modeled shields and damage mitigation |
 
 For example, a swap that loses damage can still improve durability. Check the opponent and time above the list. A positive damage change of 10% means the estimated rotation deals 10% more damage against that target. It says nothing about your odds of winning.
 
-[Anti-tank](anti-tank.md) has its own target selection. The other [comparisons](../item-goals.js) use a preferred attack target, then a selected duel opponent, a named ability target or the opposing hero in the same lane. Otherwise it averages the known opponents. With no opponents entered it uses the target health setting and zero armor for attacks, or an even physical and magical damage mix for defense. Build profiles and Draft use level 18. The in-game and test-build shops use the entered levels unless you choose the level 18 comparison.
+[Tank](../item-goals.js) estimates how much incoming damage would exhaust your health plus in-combat regeneration. It weights physical and magical armor by the known enemies’ estimated damage against an unarmored target. True damage bypasses both. With no damage estimate, the split is half physical and half magical. A longer fight gives regeneration more time to help. The estimate excludes personal shields and healing from attacks.
 
-The [swap rules](../advice.js) require a gain of at least 1% in damage or durability, or 1 HP/s for Sustain. Losing a unique counter, an evolved item or recorded item stacks keeps a swap in **Compare only**. Switch to **Hero fit** in the shop or **Best match** in suggestions to leave goal sorting.
+Tank, Support and Utility consider the whole opposing team, even when you selected a duel. Support is a goal any hero can use. The **Support role** determines [farm and purchase assumptions](build-progression.md#opportunity-assumptions) independently of the selected goal.
+
+[Anti-tank](anti-tank.md) has its own target selection. The remaining [comparisons](../item-goals.js) use a preferred attack target, then a selected duel opponent, a named ability target or the opposing hero in the same lane. Otherwise it averages the known opponents. With no opponents entered it uses the target health setting and zero armor for attacks, or an even physical and magical damage mix for defense. Build profiles and Draft use level 18. The in-game and test-build shops use the entered levels unless you choose the level 18 comparison.
+
+The [swap rules](../advice.js) require at least a 1% gain in damage or durability, 1 HP/s for Sustain, 1 aid/s for Support or 1 point for Utility. Losing a unique counter, an evolved item or recorded item stacks keeps a swap in **Compare only**. Switch to **Hero fit** in the shop or **Best match** in suggestions to leave goal sorting.
 
 These are quick estimates. They hold target health fixed, use the strongest damage row per trained skill and assume uninterrupted attacks. They include selected on-hit effects, critical hits and armor, but omit misses, mana limits, crowd control, combo timing and many conditional effects.
 

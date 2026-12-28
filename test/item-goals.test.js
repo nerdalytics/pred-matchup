@@ -169,7 +169,13 @@ test('goals remain finite across the roster and work with empty opponent seats',
     for (const order of Object.keys(goalLabels)) {
       const goal = itemGoal(db, m, 0, order)
       assert.ok(Number.isFinite(delta(goal, 'sky-splitter').gain), id)
-      assert.match(goal.context, order === 'tank' ? /example tank.*Steel.*HP/ : /mixed damage|no armor/)
+      const expected = {
+        tank: /example tank.*Steel.*HP/,
+        frontline: /mixed damage/,
+        support: /Nearby ally/,
+        utility: /No enemies entered/,
+      }
+      assert.match(goal.context, expected[order] ?? /mixed damage|no armor/)
     }
   }
 })
@@ -247,7 +253,10 @@ test('quick comparisons and a fixed 20s fight both credit additional damaging Me
 })
 
 test('Libellus and Energized need trained casts to improve the quick attack comparison', () => {
-  for (const [hero, augment] of [['kwang', 'slayer-of-the-heavens'], ['faith', 'libellus']]) {
+  for (const [hero, augment] of [
+    ['kwang', 'slayer-of-the-heavens'],
+    ['faith', 'libellus'],
+  ]) {
     const m = newMatch()
     const base = { ...player(hero), level: 18 }
     m.players[0] = base

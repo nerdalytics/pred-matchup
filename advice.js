@@ -3,7 +3,7 @@ import {scoreboardMatch} from './lanes.js'
 import {canProtectAlly, itemImpact} from './item-impact.js'
 import {alternateFit} from './item-fit.js'
 import {itemGoal} from './item-goals.js'
-import {earlyPurchases, losesProgress} from './item-growth.js'
+import {deferManta, earlyPurchases, losesProgress} from './item-growth.js'
 import {draftTurn} from './ranked.js'
 import {currentForm, winBonus} from './ranked-form.js'
 
@@ -325,7 +325,7 @@ function byGoal(picks, goal, free) {
     if (free>=0) return {...pick,goal:goal.evaluate(free,pick.entry)}
     const swaps=pick.swaps.map(option=>{
       const delta=goal.evaluate(option.slot,pick.entry)
-      // Small fluctuations below one percent (or one HP/s) are comparisons.
+      // Changes below one displayed unit stay comparisons.
       const recommend=delta.gain>=1 && !option.protectedItem && !option.lost.length
       return {...option,goal:delta,recommend}
     }).sort((a,b)=>priority(a,b) || a.slot-b.slot)
@@ -334,17 +334,20 @@ function byGoal(picks, goal, free) {
   }).sort((a,b)=>Number(!!b.swap)-Number(!!a.swap) || b.goal.gain-a.goal.gain || rank(a,b))
 }
 
-export function suggestItems(db, match, seat = 0, goalOrder) {
+export function suggestItems(db, match, seat = 0, goalOrder, recorded = match.players[seat]) {
   if (!Number.isInteger(seat) || !match.players[seat]) return []
   const goal = goalOrder && itemGoal(db,match,seat,goalOrder)
-  if (goal) return byGoal(suggestItems(db,match,seat),goal,match.players[seat].items.indexOf(''))
-  const key = JSON.stringify([seat,match.view,match.role,match.players,match.fight?.minute])
+  if (goal) return byGoal(suggestItems(db,match,seat,undefined,recorded),goal,match.players[seat].items.indexOf(''))
+  const role = seat === 0 ? match.role : scoreboardMatch(db,match).players[seat].role
+  const deferred = deferManta(db,recorded,role)
+  const key = JSON.stringify([seat,match.view,match.role,match.players,match.fight?.minute,deferred])
   if (!shortlists.has(db)) shortlists.set(db,new Map())
   const recent = shortlists.get(db)
   if (recent.has(key)) return recent.get(key).slice()
   const team = perspective(db,match,seat)
   const full = team.owner.items.every(Boolean)
-  const candidates = full ? swapOptions(db,team) : evaluateItems(db,team)
+  const pool = full ? swapOptions(db,team) : evaluateItems(db,team)
+  const candidates = deferred ? pool.filter(pick=>pick.entry.id!=='manta-scythe') : pool
   if (!full) {
     const early = earlyPurchases(db, team.owner, match.fight?.minute)
     for (const pick of candidates) {

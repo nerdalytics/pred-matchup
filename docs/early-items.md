@@ -24,6 +24,8 @@ Enter observed kills under **Unit kills** and other earned counts under **Stats 
 
 ## Manta Scythe
 
+On either team, the [Support role](../item-growth.js) leaves last hits to teammates. Automatic plans and suggestions consider Manta once you have **five confirmed finished items**. This is a late-game planning rule. Components and dashed suggestions do not count. You can equip Manta at any time and record qualifying kills. Choosing another build profile leaves this role rule in place.
+
 The [item text](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L39412-L39418) covers siege minions and camp leaders. [Omeda’s camp leader definition](https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-18-technical-details) includes the largest monster in an ordinary camp, Red, Blue, Gold, Cyan, river buffs, Fangtooth, Primal Fangtooth, Mini Prime and Orb Prime. Record your own qualifying kills after buying Manta. A team objective or a change in CS alone gives no proof of a stack.
 
 The [pit Seedling, Shaper and lane Seedlings](https://www.predecessorgame.com/en-US/news/patch-notes/v1-8-patch-notes) arrived after that definition. Count those only if the game awards a stack. For a solo check, record the passive count immediately before and after a basic-attack last hit on a pit Seedling. Record the killing blow too if testing a spell or Hunt. This isolates the eligibility question.

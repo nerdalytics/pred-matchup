@@ -39,16 +39,23 @@ import { prune } from './loadout.js'
 import { player as newPlayer } from './match.js'
 import { replaced } from './stats.js'
 import { effectiveArmor } from './targets.js'
+import { supportValue } from './support-goal.js'
+import { utilityValue } from './utility-goal.js'
 
 export const goalLabels = {
   overpower: 'Overpower enemy',
   burst: 'Burst damage',
   sustain: 'Sustain',
   defend: 'Survive burst',
+  // Published match links already use 'tank' for Anti-tank.
   tank: 'Anti-tank',
+  frontline: 'Tank',
+  support: 'Support',
+  utility: 'Utility',
 }
 
-function opponents(db, match, seat, tank) {
+function opponents(db, match, seat, order) {
+  const tank = order === 'tank'
   const { players, fight } = match
   const p = players[seat]
   const role = (i) => (i === 0 ? match.role : players[i].role)
@@ -56,6 +63,7 @@ function opponents(db, match, seat, tank) {
   const foes = players.flatMap((other, i) =>
     Math.floor(i / 5) !== side && db.combat?.[other.hero] ? [i] : [],
   )
+  if (['frontline', 'support', 'utility'].includes(order)) return foes
   const group = fight.group
   const focus = group?.seats.includes(seat) ? group.plans[seat]?.target : undefined
   const duel = group ? undefined : seat < 5 ? fight.enemy : fight.ally
@@ -243,12 +251,12 @@ function pressureItems(a, b, attacks, shots, seconds, hit) {
 }
 
 // Hold the target at one health fraction to compare uninterrupted pressure.
-function rotation(source, target, seconds, targetHp, recovery = false, tank = false) {
+function rotation(source, target, seconds, targetHp, recovery = false, frontline) {
   const a = actor(source, 0)
   const b = actor(target, a.melee ? 200 : Math.min(1500, a.range))
   b.hp = (b.max * targetHp) / 100
   // Do not assume a frontline target is isolated for Manta Scythe.
-  if (tank) b.frontline = true
+  if (frontline) b.frontline = true
   a.foes = [b]
   b.foes = [a]
   const { stats, p } = a
@@ -268,6 +276,7 @@ function rotation(source, target, seconds, targetHp, recovery = false, tank = fa
     const net = Math.max(0, armor - blessingPenetration(a, kind))
     const amount = itemImpact(a, b, 0, kind, slot, (power * 100) / (100 + net), critical) * count
     damage += amount
+    if (frontline?.mix) frontline.mix[kind] += amount
     if (!recovery) return
     if (kind === 'magical' && amount > 0) magicalHit = true
     let drain = drainRatio(a, kind, slot, 0)
@@ -279,7 +288,7 @@ function rotation(source, target, seconds, targetHp, recovery = false, tank = fa
   // Approximate repeat casts for the quick sort. The fight model handles
   // individual hits, misses, cast order, charges and actual proc timing.
   const followUp = castFollowUp(a)
-  const attackRate = (stats.attackRate ?? 1) * (tank ? tank.contact : 1)
+  const attackRate = (stats.attackRate ?? 1) * (frontline?.contact ?? 1)
   const intervalFor = cooldownEstimate(a, seconds, followUp, attackRate)
   const attacks = []
   let casts = 0,
@@ -317,7 +326,7 @@ function rotation(source, target, seconds, targetHp, recovery = false, tank = fa
   const grim = p.hero === 'grim-exe' && grimSequence(a, expected, seconds, casts, spent)
   const shots = grim ? grim.shots : expected
   const { rate, plasma } = grim || basicSequence(a, shots, seconds)
-  if (tank) attacker = shredEstimate(p, shots + mercyHits, casts, seconds)
+  if (frontline) attacker = shredEstimate(p, shots + mercyHits, casts, seconds)
   for (const { best, kind, slot, count } of attacks) {
     const effect = abilityCritEffect(p, slot)
     const probability = effect ? chance : 0
@@ -326,8 +335,8 @@ function rotation(source, target, seconds, targetHp, recovery = false, tank = fa
     hit(a.extra, 'magical', 'effect', count)
     if (has('mutilator')) hit(b.max * 0.035 * a.itemFactor, 'physical', 'effect', count)
   }
-  if (tank) pressureItems(a, b, attacks, shots, seconds, hit)
-  const onHit = tank ? averageOnHit(a) : 1
+  if (frontline) pressureItems(a, b, attacks, shots, seconds, hit)
+  const onHit = frontline ? averageOnHit(a) : 1
   const base = averageBasic(a, b)
   const multiplier = critMultiplier(p)
   const kind = grim ? 'magical' : 'physical'
@@ -362,8 +371,8 @@ function rotation(source, target, seconds, targetHp, recovery = false, tank = fa
     const burn = hitValue(a.basics[1], a, b) * (1 + terminalBonus(p, targetHp / 100))
     hit(burn, 'magical', 'effect', shots * burnShare(seconds))
   }
-  const procs = shots * onHit + (tank ? mercyHits : 0)
-  if (tank && mercyHits) hit(rider, 'physical', 'effect', mercyHits)
+  const procs = shots * onHit + (frontline ? mercyHits : 0)
+  if (frontline && mercyHits) hit(rider, 'physical', 'effect', mercyHits)
   // Tainted Rounds scales with uncapped chance at the time of each hit.
   if (plasma) {
     a.plasma = plasma
@@ -412,6 +421,43 @@ function neutralTarget(p) {
   return { p: { items: [], hp: 100, conditions: {} }, base: stats, stats }
 }
 
+// A caster spends less time in basic-attack range. Use the same contact
+// assumption for Anti-tank pressure and the incoming mix for Tank.
+function contact(db, p) {
+  const build = db.heroes.get(p.hero).build
+  return build === 'mage' || build === 'enchanter' ? 0.35 : 1
+}
+
+// Estimate a fixed mix from the enemy team's rotations against one
+// unarmored target. Changing the candidate cannot change the weighting.
+function teamPressure(db, p, targets, seconds) {
+  const mix = { physical: 0, magical: 0, true: 0 }
+  const target = neutralTarget(p)
+  for (const enemy of targets)
+    rotation(enemy, target, seconds, 100, false, { mix, contact: contact(db, enemy.p) })
+  const total = mix.physical + mix.magical + mix.true
+  if (!(total > 0)) return { physical: 0.5, magical: 0.5, true: 0 }
+  return { physical: mix.physical / total, magical: mix.magical / total, true: mix.true / total }
+}
+
+function tankValue(hero, seconds, mix) {
+  const { stats, base, p } = hero
+  const fraction =
+    (mix.physical * 100) / (100 + stats.physicalArmor) +
+    (mix.magical * 100) / (100 + stats.magicalArmor) +
+    mix.true
+  // Count regeneration that persists while under fire. Raiment's extra
+  // out-of-combat recovery, one-off shields and attack healing stay out.
+  let regen = stats.healthRegen ?? 0
+  if (p.items.includes('raiment-of-renewal')) regen += (base.healthRegen ?? 0) * 0.05 * p.level
+  const restored = itemHealing(actor(hero, 0), regen, 0)
+  return (stats.health + seconds * restored) / fraction
+}
+
+function cooldowns(source, seconds) {
+  return cooldownEstimate(source, seconds, castFollowUp(source), source.stats.attackRate ?? 1)
+}
+
 // Bound the cache while the player types a search, changes slots or goes
 // back to the same hero. The state key excludes filters and presentation.
 const cache = new WeakMap()
@@ -423,7 +469,7 @@ export function itemGoal(db, input, seat, order) {
   if (!db.combat?.[p?.hero] || !db.scaling?.[p.hero] || !db.heroStats?.[p.hero]) return null
   const peak = (match.view === 'Draft' && input.players[0] !== input.trial) || fight.peak
   const seconds = order === 'burst' || order === 'defend' ? 3 : fight.seconds
-  const foes = opponents(db, scoreboardMatch(db, input), seat, order === 'tank')
+  const foes = opponents(db, scoreboardMatch(db, input), seat, order)
   const key = JSON.stringify([
     order,
     seat,
@@ -445,27 +491,33 @@ export function itemGoal(db, input, seat, order) {
   const saved = structuredClone(p)
   const targets = foes.map((i) => profile(structuredClone(players[i]), i))
   const tank = order === 'tank' ? tankTarget(db, p, targets) : null
-  // Follow item-impact.js for casters who poke from outside basic
-  // attack range. An uninterrupted basic stream overvalues physical items.
-  if (tank) {
-    const build = db.heroes.get(p.hero).build
-    tank.contact = build === 'mage' || build === 'enchanter' ? 0.35 : 1
-  }
+  if (tank) tank.contact = contact(db, p)
+  const mix = order === 'frontline' ? teamPressure(db, p, targets, seconds) : null
   const versus = tank
     ? `${tank.name} · ${Math.round(tank.target.stats.health)} HP`
     : foes.length === 1
       ? db.heroes.get(players[foes[0]].hero).name
       : foes.length
         ? `${foes.length} enemies`
-        : order === 'defend'
+        : order === 'defend' || mix
           ? 'mixed damage'
           : 'no armor'
-  const context = `${seconds}s vs ${versus}${peak ? ' · Lv 18' : tank?.example ? ' · target Lv 18' : ''}`
+  const focus =
+    order === 'support'
+      ? ' · Nearby ally'
+      : order === 'utility' && !foes.length
+        ? ' · No enemies entered'
+        : ` vs ${versus}`
+  const context = `${seconds}s${focus}${peak ? ' · Lv 18' : tank?.example ? ' · target Lv 18' : ''}`
   const recovery = order === 'sustain'
   const defense = order === 'defend'
-  if (!tank && !targets.length) targets.push(neutralTarget(p))
+  const unit = { sustain: ' HP/s', support: ' aid/s', utility: ' utility pts' }[order]
+  if (!tank && !targets.length && order !== 'support' && order !== 'utility') targets.push(neutralTarget(p))
   function value(player) {
     const hero = profile(player, seat)
+    if (mix) return tankValue(hero, seconds, mix)
+    if (order === 'support') return supportValue(db, hero, targets, seconds)
+    if (order === 'utility') return utilityValue(db, hero, targets, seconds, cooldowns)
     if (tank) {
       // Sample both halves of the HP bar. A current-health rider cannot
       // keep dealing its opening damage for the entire fight.
@@ -496,12 +548,12 @@ export function itemGoal(db, input, seat, order) {
     const next = replaced(saved, slot, entry.id)
     if (Object.keys(saved.conditions).length) prune(db, next)
     const change = value(next) - baseline
-    const gain = recovery ? change : (100 * change) / Math.max(0.01, baseline)
+    const gain = unit ? change : (100 * change) / Math.max(0.01, baseline)
     const n = Number(gain.toFixed(1))
     const label =
       (n > 0 ? '+' : n < 0 ? '−' : '') +
       Math.abs(n) +
-      (recovery ? ' HP/s' : defense ? '% durability' : '% damage')
+      (unit ?? (mix ? '% effective HP' : defense ? '% durability' : '% damage'))
     const result = { gain, label, context }
     memo.set(id, result)
     return result

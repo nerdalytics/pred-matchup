@@ -23,6 +23,22 @@ const growth = {
 const upgrades = { 'alchemical-rod': 'azure-core', 'soul-chalice': 'resolution' }
 export const planningMinutes = 30
 
+// Only actual finished purchases signal that a support is shopping for
+// the last item. A proposed sixth slot can still be a minute-zero plan.
+export function deferManta(db, buyer, role = buyer.role) {
+  if (role !== 'Support') return false
+  const confirmed = buyer.items.filter(
+    (id, i) => db.items.get(id)?.tier === 'complete' && buyer.planned?.[i] !== id,
+  )
+  return confirmed.length < 5
+}
+
+// An old plan can predate a role change. Never invalidate a confirmed purchase.
+export function staleMantaSlot(db, buyer, role) {
+  const slot = buyer.items.indexOf('manta-scythe')
+  return slot >= 0 && buyer.planned?.[slot] === 'manta-scythe' && deferManta(db, buyer, role) ? slot : -1
+}
+
 export function growthNote(id) {
   if (id === 'alchemical-rod') return 'Carry up to 400 earned mana into Azure Core.'
   if (id === 'soul-chalice') return 'Carry up to 400 earned mana into Resolution.'

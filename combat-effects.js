@@ -125,6 +125,11 @@ export function vengeance(a, b, t) {
 function multiplier(a, b, t, kind, slot) {
   if (kind === 'true') return 1
   let factor = (1 - (a.debuff.weaken ?? 0)) * (1 - (b.buff.reduction ?? 0))
+  // The forced preview already multiplies Feng Mao's outgoing formulas.
+  if (b.duelists?.get(a) > t) factor *= 1.05
+  if (a.duelists?.get(b) > t ||
+    (a.p.hero && b.p.augment === 'imperial-duelist' && b.p.conditions['augment-feng-mao-imperial-duelist-active']))
+    factor *= 0.95
   factor *= support.supportReduction(b, t)
   if (b.cycleUntil > t && b.channelUntil > t) factor *= 1 - b.cycleGuard
   if (a.tomeUntil > t) factor *= 1 - a.tome
@@ -155,6 +160,13 @@ function targetArmor(a, b, kind, slot, t, critical) {
     (b.stats[`${kind}Armor`] + blessings.blessingArmor(b, kind, t) + (b.mosh ?? 0)) *
     (1 + (b.buff.armor ?? 0))
   if (b.tower) armor *= towerArmor(b)
+  if (
+    b.p.augment === 'bolster-bearicade' &&
+    b.cells === 4 &&
+    b.cellsUntil > t &&
+    !b.p.conditions['augment-boris-bolster-bearicade-active']
+  )
+    armor *= 1.15
   if (b.tearUntil > t && !a.p.conditions['augment-narbash-percussive-tear']) armor *= 1 - 0.025 * b.tearStacks
   if (b.chilledUntil > t && !a.p.conditions['augment-aurora-hypothermia-active']) armor *= 0.85
   if (b.undyingUntil > t && !b.p.conditions.undying) armor *= 1.25
@@ -176,7 +188,12 @@ function targetArmor(a, b, kind, slot, t, critical) {
     if (b.whirlUntil > t) armor *= 1 - b.whirlShred
     if (b.rendUntil > t) armor *= 1 - b.rend
   } else if (b.teslaUntil > t) armor *= 1 - 0.04 * b.tesla
-  return gear.itemArmor(a, b, t, kind, armor, slot, critical)
+  armor = gear.itemArmor(a, b, t, kind, armor, slot, critical)
+  // A manual target modifier already applies in effectiveArmor for Boris.
+  // His allies still need the reduction on the marked enemy.
+  if (kind === 'physical' && b.savageShredUntil > t && !a.p.conditions['augment-boris-savage-shred-active'])
+    armor *= 0.65
+  return armor
 }
 
 function mitigation(a, b, kind, slot, t, critical) {
@@ -857,6 +874,8 @@ export function attackInterval(a, t) {
   if (['eden', 'revenant', 'legion'].includes(a.p.hero))
     return 1 / (a.stats.attackRate ?? 1) / (a.rallySelf && a.rallyUntil > t ? 1 + a.rallySpeed / 100 : 1)
   speed = gear.itemSpeed(a, t, speed) + hero.heroSpeed(a, t)
+  if (a.crossUntil > t) speed += 0.075 * a.crossStacks * (a.stats.attackSpeed + speed)
+  if (a.shellsUntil > t) speed += 0.04 * a.shells * (a.stats.attackSpeed + speed)
   const chill = a.chilledUntil > t ? 0.8 : 1
   return (
     1 /

@@ -3,7 +3,7 @@ import { disintegrate } from './argus.js'
 import { basicMagicOnHit } from './basic-on-hit.js'
 import { energizedRefund, mercyRefund, refund as refundBasics, refundSlot } from './cooldowns.js'
 import { basicHit, hitValue } from './fight-profile.js'
-import { control, log, refund, schedule, slow, tier, value } from './hero-timing.js'
+import { control, field, log, refund, schedule, slow, tier, value } from './hero-timing.js'
 import { physical } from './item-helpers.js'
 import { gap } from './position.js'
 
@@ -169,6 +169,13 @@ export function heroDamage(a, b, t, slot, lost, e) {
   if (h === 'bayle' && slot === 'alternative') rend(b, t, 0.175 + 0.025 * a.p.ranks.alternative, 4)
   if (h === 'boris' && a.scent === b && a.scentUntil > t) {
     a.scent = null
+    // A later allied movement buff can replace the trail before contact.
+    if (a.strideUntil === a.scentUntil && a.stride === field(a, 'Trail movement speed (%)').value / 100)
+      a.strideUntil = t
+    if (a.p.augment === 'savage-shred') {
+      b.savageShredUntil = t + 5
+      log(a, 'Savage Shred reduced physical armor')
+    }
     canister(a, t)
     slow(b, t, 0.4, 1.5)
   }
@@ -298,13 +305,27 @@ export function heroBasic(a, b, t, crit, damage, e, enemies) {
   }
   if (h === 'crunch' && a.punch) {
     a.punch = false
-    e.hit(a, b, hitValue(a.passive, a, b), 'magical', t)
+    const lost = e.hit(a, b, hitValue(a.passive, a, b), 'magical', t)
+    if (lost && a.p.augment === 'combo-crunch' && !a.p.conditions['augment-crunch-combo-crunch']) {
+      a.crossStacks = Math.min(4, (a.crossUntil > t ? a.crossStacks : 0) + 1)
+      a.crossUntil = t + 3
+      log(a, 'Combo Crunch increased attack speed')
+    }
     reduce(a, t, 1, [...skills, 'ultimate'])
     log(a, 'Empowered punch refunded cooldowns')
   }
   if (h === 'drongo') {
     if (crit) e.burn(b, a, 'drongo', hitValue(a.passive, a, b), t, 3, 'physical')
     if (a.radsUntil > t) rads(a, b, t, e)
+  }
+  if (
+    a.p.augment === 'imperial-duelist' &&
+    !a.p.conditions['augment-feng-mao-imperial-duelist-active'] &&
+    b.p.hero && b.hp > 0
+  ) {
+    b.duelists ??= new Map()
+    b.duelists.set(a, t + 3)
+    log(a, 'Imperial Duelist marked a hero')
   }
   if (h === 'gadget' && a.mine?.target === b && !a.mine.boosted) {
     a.mine.boosted = true
@@ -334,6 +355,17 @@ export function heroBasic(a, b, t, crit, damage, e, enemies) {
     transfer(a, b, t, power, 0, 4)
     if (b.burns.filter((x) => x.key === 'bleed' && x.owner === a).length >= 6) a.hasteUntil += 0.5
     log(a, 'Warlord stole physical power')
+  }
+  // A positive entered count is already included in the build. Otherwise
+  // assume each landed shot refreshes the group after its damage resolves.
+  if (
+    h === 'howitzer' &&
+    a.p.augment === 'sniper-shells' &&
+    !a.p.conditions['augment-howitzer-sniper-shells']
+  ) {
+    a.shells = Math.min(5, (a.shellsUntil > t ? a.shells : 0) + 1)
+    a.shellsUntil = t + 4.5
+    log(a, 'Sniper Shells increased attack speed and omnivamp')
   }
   if (h === 'iggy-scorch') {
     a.slick ??= new Map()
@@ -455,7 +487,7 @@ export function heroTick(a, t, dt, e) {
   }
   if (a.expiries?.length) a.expiries = a.expiries.filter((x) => x.at > t)
   a.heroPower = (a.howl?.power ?? 0) + (a.coliseum ?? 0)
-  a.heroMagic = a.fdaPower ?? 0
+  a.heroMagic = (a.fdaPower ?? 0) + (a.stasisPower ?? 0)
   if (a.expiries)
     for (const x of a.expiries) {
       a.heroPower += x.power
@@ -495,7 +527,7 @@ export function rally(a, center, t, allies) {
   schedule(a, t + 0.25, boost, 31, 0.25)
   log(a, 'Rally Point increased fire rate')
 }
-export function heroTakedown(a, b, t) {
+export function heroTakedown(a, b, t, heal) {
   if (a.p.hero === 'gadget') gainFDA(a, 20)
   if (a.p.hero === 'the-fey') {
     a.stride = 0.3
@@ -537,5 +569,12 @@ export function heroTakedown(a, b, t) {
     log(a, 'Coliseum granted permanent power')
   }
   if (h === 'scarlett') a.mana = Math.min(a.stats.mana ?? 100, a.mana + 100)
-  if (h === 'serath') for (const s of skills) refund(a, s, t, a.passive.value / 100)
+  if (h === 'serath') {
+    // Both effects assume the same immediate Fallen Grace pickup.
+    for (const s of skills) refund(a, s, t, a.passive.value / 100)
+    if (a.p.augment === 'vital-resonance' && a.hp < a.max && heal) {
+      heal(a, value(a, a, 'Healing per visage'), t, a)
+      log(a, 'Vital Resonance · visage collected')
+    }
+  }
 }

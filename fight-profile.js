@@ -332,6 +332,7 @@ export function drainRatio(a, kind, slot, t) {
   const vamp =
     (a.stats.omnivamp ?? 0) +
     (a.howl?.until > t ? a.howl.vamp : 0) +
+    (a.shellsUntil > t ? 1.5 * a.shells : 0) +
     (a.buff.omnivamp ?? 0) +
     (life ? blessingLifesteal(a, t) : 0) +
     (kind === 'magical' ? (a.stats.magicalLifesteal ?? 0) + (a.buff.magicalLifesteal ?? 0) : 0)

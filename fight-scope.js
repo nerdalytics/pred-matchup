@@ -13,6 +13,8 @@ const timedNotes = {
     'Consume pushes without biting. The fight reads the tooltip as +275% per tick (3.75×). Patch 1.15.3 calls 275% a modifier.',
   'mana-catalyst':
     'Mana returns from hero HP lost, capped at maximum mana. Damage absorbed by shields gives no refund.',
+  'arcane-engine':
+    'Ability damage grants 1.75% movement speed per stack. One 0.15s timer covers all targets. The model refreshes all stacks for 1.5s unless a count is entered.',
   'infinite-obliteration':
     'The ultimate ignores the normal range limit and slows for 1.5s. It rolls each shot against one target without modeling the faster projectile.',
   'glacial-thorns':
@@ -25,14 +27,22 @@ const timedNotes = {
     'Below 35% health, Berserk refreshes every simulation step. Its bonuses can linger for 7s after Bayle recovers.',
   'apex-hunter':
     'Each swipe checks for health below 20% unless the bonus is forced on. The tooltip gives +70% damage, while patch 1.6.2 lists +80%.',
+  'bolster-bearicade':
+    'Both armors rise by 15% at four live canisters. The model shares their 5s expiry. The manual switch forces the bonus.',
+  'savage-shred':
+    'After a hit consumes the mark, physical armor falls 35% for 5s against the team. A full shield prevents consumption. The manual preview applies to Boris from the start.',
   'shadow-echo':
     'The return repeats damage within 350 units of the departure point. Countess only tries to return at 35% health or less.',
   'sanguine-slash':
     'Blade Siphon boosts damage and healing when exactly one enemy hero is within 550 units of Countess. Minions never affect isolation.',
+  'combo-crunch':
+    'Cross Crunch must damage health. Each empowered hit grants 7.5% total attack speed, up to four stacks. The model refreshes all stacks for 3s unless a count is entered.',
   'lunge-crunch':
     'Forward Crunch can reach 1,035 units. The dash follows a straight line to one target and ignores obstacles.',
   'falcon-crunch':
     'Empowered Right Crunch hits 20% harder. The cooldown penalty requires an airborne cast, which normal fight decisions skip. Launch height is omitted.',
+  'nothin-but-net':
+    'Stasis Bomb adds 2 magical power per hero who loses health, after the explosion. Earlier hits can be entered separately. Gold spending is omitted.',
   'photon-efficiency':
     'Photon Disruptor gets bonus damage and one cooldown refund per damaging cast. All targets along the line share one aim roll.',
   'polarity-strike':
@@ -69,8 +79,12 @@ const timedNotes = {
     'The empowered attack halves healing for 4.5s on its main target. Nearby enemies take splash damage without the healing penalty.',
   'imperial-soul':
     'Stone Forged Soul gains damage and a 660-unit radius. The model checks nearby heroes once after 2.5s in stone form.',
+  'imperial-duelist':
+    'A basic marks its target for 3s after impact. Feng Mao deals 5% more and takes 5% less against that hero. The model excludes true damage. The preview switch forces the mark.',
   'close-cut':
     'Make Way checks the nearest enemy within 550 units every 0.5s. A manually enabled damage bonus overrides that check.',
+  'system-restore':
+    'The first spell blocked by Energy Shield grants a missing-health heal and 20% movement speed that fades over 2s. A miss does not trigger it.',
   'instant-reload':
     'GTFO checks the 5% execute threshold when it damages a hero and grants an 8s recast window. The fight omits projectile interception.',
   'reboot-exe':
@@ -79,6 +93,8 @@ const timedNotes = {
     'Each bleeding enemy hero within 1,800 units adds attack speed unless a count is entered. The fight has no camp leaders.',
   'lust-for-blood':
     'At six active bleeds, healing follows patch 1.13.2’s 5–13.5% range. The community tooltip caps it at 11.3%.',
+  'sniper-shells':
+    'Each connected shot grants 4% total attack speed and 1.5% omnivamp after impact. The model refreshes all five possible stacks for 4.5s unless a count is entered.',
   'blast-off':
     'Land Mine uses the shorter cooldown and pushes targets 715 units. Travel ignores walls and vertical drops.',
   'combat-thrusters':
@@ -181,6 +197,8 @@ const timedNotes = {
     'Qualifying hits refund part of the remaining cooldown. Each Minueta stab can trigger a refund. Camp leaders are absent.',
   'crushing-descent':
     'Ascend checks the stun on a landed cast against one target, before checking HP damage. Landing height and splash are omitted.',
+  'vital-resonance':
+    'The model assumes immediate Fallen Grace pickup on a credited takedown. It heals for 170% of physical power and omits the free Heresy cast.',
   'unholy-pursuit':
     'Phantom Rush adds one Soul and 2 HP on hero damage. Colossal Blow refreshes the dash on damage. New Souls affect tiers but do not rebuild all stats.',
   gravebreaker:

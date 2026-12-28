@@ -926,3 +926,27 @@ test('retargeting refreshes the selected fight and reuses only an unchanged 5v5 
     previous = result.team
   }
 })
+
+test('every augment can replay the same team fight without leaking stacks or mutating the lineup', () => {
+  const settings = fightSettings({ seconds: 8 })
+  const group = { seats: [0, 1, 5, 6], plans: {} }
+  const profiles = []
+  profiles[1] = build('dekker', { augment: 'nothin-but-net' })
+  profiles[5] = build('boris', { augment: 'savage-shred' })
+  profiles[6] = build('howitzer', { augment: 'sniper-shells' })
+  for (const [hero, entries] of Object.entries(db.augments)) {
+    for (const { id } of entries) {
+      profiles[0] = build(hero, { augment: id, items: ['ashbringer', 'imperator'] })
+      const before = profiles.map((profile) => JSON.stringify([profile.p, profile.stats]))
+      const first = skirmish(profiles, settings, 344, group)
+      for (const side of [first.ours, first.theirs])
+        assert.ok(Object.values(side).every(Number.isFinite), id)
+      for (const actor of first.fighters) {
+        assert.ok(actor.joined, id)
+        assert.ok([actor.damage, actor.healing, actor.disabled].every((n) => Number.isFinite(n) && n >= 0), id)
+      }
+      assert.deepEqual(skirmish(profiles, settings, 344, group), first, id)
+      assert.deepEqual(profiles.map((profile) => JSON.stringify([profile.p, profile.stats])), before, id)
+    }
+  }
+})

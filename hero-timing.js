@@ -125,6 +125,9 @@ export function cancelCasts(a, t) {
   a.rushUntil = 0
   a.blooms = a.growth = a.pulled = a.waveHits = null
   a.infusionUntil = 0
-  a.libellus = null
+  a.libellus = a.arcaneEngine = null
+  a.crossUntil = a.shellsUntil = 0
+  a.punch = false
+  a.duelists?.clear()
   a.turrets = []
 }

@@ -7,9 +7,25 @@ const shredderRange = 1550
 const shotPeriod = 0.25
 const tick = 0.125
 
+// Movement speed percentages in the loadout are relative to base speed.
+// A positive manual count already contributes to the starting stats.
+export function arcaneMoveSpeed(a, t) {
+  return a.arcaneEngine?.until > t ? a.base.movementSpeed * 0.0175 * a.arcaneEngine.stacks : 0
+}
+
+function arcaneEngine(a, b, t) {
+  if (a.p.augment !== 'arcane-engine' || !b.p.hero || a.p.conditions['augment-argus-arcane-engine']) return
+  const prior = a.arcaneEngine
+  if (prior?.ready > t) return
+  const stacks = prior?.until > t ? prior.stacks + 1 : 1
+  a.arcaneEngine = { ready: t + 0.15, until: t + 1.5, stacks }
+  log(a, 'Arcane Engine increased movement speed')
+}
+
 // One caster can hit several heroes with Nova or Crystal between projectiles.
 // Bonus damage uses the previous stacks and cannot itself apply another stack.
 export function disintegrate(a, b, t, effects) {
+  arcaneEngine(a, b, t)
   a.disintegration ??= new Map()
   const mark = a.disintegration.get(b)
   const stacks = mark?.until > t ? mark.stacks : 0

@@ -405,9 +405,18 @@ function dekker(ctx) {
     if (hit && a.p.augment === 'photon-efficiency') a.cd.primary -= s.cooldown * 0.15
   } else if (slot === 'alternative') {
     if (!roll()) return true
+    let damaged = 0
     for (const x of area(b, 325)) {
-      strike(x, t)
+      if (strike(x, t)) damaged++
       lock(x, t)
+    }
+    if (damaged && a.p.augment === 'nothin-but-net') {
+      // Entered hits already contribute to the build. New power starts after
+      // every target in this explosion has taken damage from the same bomb.
+      const gain = 2 * damaged
+      a.stasisPower = (a.stasisPower ?? 0) + gain
+      a.heroMagic = (a.heroMagic ?? 0) + gain
+      log(a, 'Nothin’ But Net · gained magical power')
     }
   } else if (slot === 'secondary') {
     const ring = { ...point(b), radius: 450, until: t + rows[0].value }

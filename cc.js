@@ -84,7 +84,8 @@ function clearControl(a, t) {
 export function cleanse(a, t) {
   clearControl(a, t)
   a.debuff = {}
-  a.buckshotUntil = a.shredUntil = a.chilledUntil = a.tearUntil = 0
+  a.duelists?.clear()
+  a.buckshotUntil = a.shredUntil = a.savageShredUntil = a.chilledUntil = a.tearUntil = 0
   a.blight = a.breach = a.rustUntil = a.corrodeUntil = a.magnifyUntil = a.lens = a.dynamoUntil = 0
 }
 

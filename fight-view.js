@@ -3,7 +3,7 @@ import { objectivePanel } from './objectives.js'
 import { combatMatch, scoreboardMatch } from './lanes.js'
 import { choiceButton } from './choices.js'
 import { icon } from './icons.js'
-import { esc } from './ui.js'
+import { art, esc } from './ui.js'
 import { assumedLevel } from './fight-profile.js'
 import { choices } from './loadout.js'
 import { choiceCoverage, coverageLabels, heroGaps } from './coverage-view.js'
@@ -137,7 +137,7 @@ function limitations(db, p, seat) {
   if (!entries.length) return ''
   const rows = entries.map(([type, entry]) => {
     const { status, note, sourceGap } = choiceCoverage(type, entry, p.hero)
-    return `<p><b>${esc(entry.name)}</b> · <strong data-scope="${status}">${coverageLabels[status]}</strong>${sourceGap ? ' · Source gap' : ''}<br>${esc(note)}</p>`
+    return `<p class="fight-entry">${art(entry, type)}<span><b>${esc(entry.name)}</b> · <strong data-scope="${status}">${coverageLabels[status]}</strong>${sourceGap ? ' · Source gap' : ''}<br>${esc(note)}</span></p>`
   })
   const gaps = heroGaps(db, p.hero).map((gap) => `<p>${esc(gap)}</p>`)
   return `<details class="rules"><summary>${who} · ${esc(hero?.name ?? 'Sampled hero')}</summary>

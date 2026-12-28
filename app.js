@@ -473,7 +473,7 @@ function help() {
     <h3>Ability buttons</h3>
     <p>Pick a hero and open Controls next to Plan build. Choose PlayStation, Xbox or Keyboard to see the default buttons for that hero. The same buttons appear beside ability ranks and item comparisons. The game’s cast setting controls how an ability fires.</p>
     <h3>Icons</h3>
-    <p>Search Icons by name, hero or effect. Names adds labels. Choose Stacking to find stack sources. Tap a recipe component to inspect it. Tap the parent item to go back one level, or Results to return to the same spot in your search.</p>
+    <p>Search Icons by name, hero or effect. Use the tag button to show names, even with explanations off. Choose Stacking to find stack sources. Tap a recipe component to inspect it. Tap the parent item to go back one level, or Results to return to the same spot in your search.</p>
     <h3>Build plans</h3>
     <p>Build profiles show how well each goal fits your hero’s abilities, scaling and role. You can try any profile.</p>
     <p>Drag an item left or right to change its purchase order. You can also focus an item and use the arrow keys. A dashed item stays proposed until you record it.</p>
@@ -869,6 +869,7 @@ app.addEventListener('click', event => {
     if (match.view === 'Draft') match.active = 0
     if (data.view === 'Heroes') match.trying = !match.players[match.active].hero
     match.view = data.view
+    window.scrollTo(0,0)
     return update('', `[data-view="${data.view}"]`)
   }
   if (data.member != null) {

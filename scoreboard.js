@@ -1,5 +1,6 @@
 import { icon } from './icons.js'
 import { lanes, laneSeats } from './lanes.js'
+import { choices } from './loadout.js'
 import { who } from './profile.js'
 import { art, esc, selected } from './ui.js'
 
@@ -14,21 +15,29 @@ function participant(db, m, seat, lane) {
   const label = [who(seat), hero?.name, `${count} item${count === 1 ? '' : 's'}`].filter(Boolean).join(' · ')
   const crest = db.items.get(p.crest)
   const eternal = db.eternals.get(p.eternal)
+  const { augment } = choices(db, p)
+  const picks = Object.entries({ eternal, crest, augment }).filter(([, entry]) => entry)
+  const emblems = picks.map(([key, entry]) => art(entry, p.planned?.[key] ? `${key} proposal` : key)).join('')
+  const details = [
+    `${lane}${confirmed ? '' : ' suggested'}`,
+    ...picks.map(([key, entry]) => `${p.planned?.[key] ? 'Proposed ' : ''}${key} · ${entry.name}`),
+    hero && 'Drag the portrait or use the up and down arrow keys to swap lanes.',
+  ].filter(Boolean).join('. ')
   const inventory = items
     .map((item, i) =>
       item ? art(item, p.planned?.[i] ? 'proposal' : '') : `<span class="space">${i === p.items.indexOf('') ? icon('plus', 15) : ''}</span>`,
     )
     .join('')
-  const description = [eternal?.name, crest?.name, ...items.map((entry) => entry?.name)]
+  const description = [...picks.map(([, entry]) => entry.name), ...items.map((entry) => entry?.name)]
     .filter(Boolean)
     .join(', ')
   return `<div class="lane-player ${seat < 5 ? 'allies' : 'enemy'}" data-side="${Math.floor(seat / 5)}" data-lane="${lane}">
     <button class="lane-person" data-seat="${seat}" ${selected(m.active === seat)}
-      aria-label="${esc(label)}" aria-description="${lane}${confirmed ? '' : ' suggested'}${hero ? '. Drag the portrait or use the up and down arrow keys to swap lanes.' : ''}">
+      aria-label="${esc(label)}" aria-description="${esc(details)}">
       <span class="lane-face" ${hero ? 'data-drag-face' : ''}>${hero ? art(hero) : icon('plus', 19)}${hero ? `<b>${p.level}</b>` : ''}</span>
       <span class="lane-copy"><strong>${esc(name)}</strong>
         <span class="lane-meta">${!seat && hero ? '<b>You</b>' : ''}${hero && !confirmed ? '<b class="guessed">?</b>' : ''}
-          ${eternal ? art(eternal, p.planned?.eternal?'eternal proposal':'eternal') : ''}${crest ? art(crest,p.planned?.crest?'proposal':'') : ''}
+          ${emblems}
           <span class="lane-role">${lane}</span>
         </span>
       </span>

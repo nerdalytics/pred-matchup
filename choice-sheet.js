@@ -1,4 +1,4 @@
-import { icon } from './icons.js'
+import { categoryIcon, icon } from './icons.js'
 
 function setValue(field, value, caption) {
   field.value = value
@@ -21,6 +21,9 @@ document.addEventListener('click', (event) => {
     <div class="choice-list"></div>`
   sheet.querySelector('h2').textContent = field.getAttribute('aria-label')
   const list = sheet.querySelector('.choice-list')
+  const categories = field.hasAttribute('data-category')
+  const roles = field.hasAttribute('data-score-role')
+  list.classList.toggle('category-options', categories)
   list.classList.toggle('numeric', numeric)
   if (guide) {
     const subject = document.createElement('span')
@@ -42,6 +45,8 @@ document.addEventListener('click', (event) => {
     const rating = guide?.ratings[id]
     const caption = document.createElement('span')
     caption.textContent = name
+    if (categories) caption.insertAdjacentHTML('afterbegin', categoryIcon(id))
+    if (roles && id) caption.insertAdjacentHTML('afterbegin', icon(id, 17))
     if (active && !numeric) caption.insertAdjacentHTML('beforeend', icon('check', 16))
     option.append(caption)
     if (rating) {

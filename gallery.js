@@ -1,8 +1,8 @@
 import { choiceButton } from './choices.js'
-import { icon } from './icons.js'
+import { coverageFor, coverageLabels } from './coverage-view.js'
+import { categoryIcon, icon } from './icons.js'
 import { stackNote, campLeaders, perkNote } from './stacking.js'
 import { searchText } from './match.js'
-import { perkImage } from './perk-images.js'
 import { abilities, format, stats } from './stats.js'
 import { art, esc } from './ui.js'
 
@@ -95,10 +95,6 @@ export function findIcons(rows, kind, query) {
   )
 }
 
-function artwork({ entry, kind }) {
-  return art({ name: entry.name, image: perkImage(entry) }, kind)
-}
-
 function recipeLinks({ entry, components, fee }) {
   if (!components?.length) return ''
   const heading = entry.evolvesFrom ? 'Evolves from' : 'Recipe'
@@ -115,17 +111,19 @@ function recipeLinks({ entry, components, fee }) {
 
 export function iconDetails(row) {
   const { entry, type, description, effects, note } = row
+  const review = ['augment', 'minor', 'eternal'].includes(row.kind) && coverageFor(row.kind, entry)
   const lines = row.stats
     ?.map(
       ([key, value]) =>
         `<div><dt>${esc(stats[key] ?? key)}</dt><dd>${esc(format(key, value, true))}</dd></div>`,
     )
     .join('')
-  return `<div class="icon-title">${artwork(row)}<div><small>${esc(type)}</small>
+  return `<div class="icon-title">${art(entry, row.kind)}<div><small>${esc(type)}</small>
     <h3>${esc(entry.name)}</h3>
     ${entry.cost ? `<span class="cost">${icon('coin', 15)}${entry.cost.toLocaleString('en')} gold</span>` : ''}</div></div>
-    ${description && description !== note ? `<p>${esc(description)}</p>` : ''}
+    ${description && description !== note ? `<p${effects?.length ? ' class="tip"' : ''}>${esc(description)}</p>` : ''}
     ${note ? `<p class="icon-growth"><strong>Stacking</strong> · ${esc(note)}</p>` : ''}
+    ${review ? `<p class="tip icon-review"><strong>${icon('help', 16)}Fight model · ${coverageLabels[review.status]}</strong>${esc(review.note)}</p>` : ''}
     ${row.extra ? `<p>${esc(row.extra)}</p>` : ''}
     ${lines ? `<dl>${lines}</dl>` : ''}
     ${recipeLinks(row)}
@@ -148,7 +146,7 @@ export function createGallery(db) {
       <div class="icon-tools">
         <label class="search">${icon('search', 18)}<input type="search" aria-label="Search icons" placeholder="Name, hero or effect" autocomplete="off"></label>
         <div>${choiceButton('Icon category', 'data-category', filters, 'all')}
-          <button type="button" class="icon-names" aria-pressed="false">Names</button>
+          <button type="button" class="icon-names" aria-label="Names" title="Toggle icon names" aria-pressed="false">${icon('label', 16)}<span>Names</span></button>
           <output aria-live="polite"></output></div>
       </div>
       <div class="icon-results" aria-label="Matching icons"><div class="icon-groups"></div></div>
@@ -179,6 +177,8 @@ export function createGallery(db) {
   let rows, state, pendingLink
   function render() {
     rows = findIcons(catalog, state.kind, state.query)
+    category.querySelector('svg:first-child')?.remove()
+    category.insertAdjacentHTML('afterbegin', categoryIcon(state.kind, 17))
     browser.querySelector('output').textContent = rows.length.toLocaleString('en')
     let index = 0
     list.querySelector('.icon-groups').innerHTML =
@@ -189,9 +189,9 @@ export function createGallery(db) {
           const buttons = group.map((row) => {
             const name = esc(row.entry.name)
             return `<button data-index="${index++}" title="${name}" aria-label="${name} · ${esc(row.type)}">
-          ${artwork(row)}<span class="icon-name">${name}</span></button>`
+          ${art(row.entry, row.kind)}<span class="icon-name">${name}</span></button>`
           })
-          return `<section><h3>${heading} <small>${group.length}</small></h3><div class="icon-grid">${buttons.join('')}</div></section>`
+          return `<section><h3>${categoryIcon(kind, 16)}${heading} <small>${group.length}</small></h3><div class="icon-grid">${buttons.join('')}</div></section>`
         })
         .join('') || '<p>No matching icons. Try another name or category.</p>'
     list.scrollTop = 0

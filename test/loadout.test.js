@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {catalog, newMatch, player, restore} from '../match.js'
 import {changeChoice, choices, controls, progress, prune, sources} from '../loadout.js'
 import {loadout} from '../loadout-view.js'
+import {perkImage} from '../perk-images.js'
 import {buildStats, stats} from '../stats.js'
 import {calculate, specialEffects} from '../scaling.js'
 import heroes from '../data/heroes.json' with {type:'json'}
@@ -266,6 +267,18 @@ test('hero augments affect only the intended skills and leave the shared skill d
   assert.equal(hit(player('wraith')).kind,'physical')
 })
 
+test('every augment and minor blessing button uses the corresponding gallery artwork', () => {
+  function checkButtons(p, options) {
+    const panel = loadout(db,p,0,true)
+    for (const entry of options) {
+      const button = panel.split(`value="${entry.id}"`)[1]?.split('</button>')[0]
+      assert.ok(button?.includes(`src="${perkImage(entry)}"`), entry.name)
+    }
+  }
+  for (const [hero, entries] of Object.entries(augments)) checkButtons(player(hero), entries)
+  for (const [id, deity] of Object.entries(blessings.eternals)) checkButtons(equipped('murdock',id), deity.minor.flat())
+})
+
 test('draft choices expose direct buttons, active effects and one selection per group', () => {
   const p = equipped('murdock','xyris','iron-will','bone-collector','justices-reach')
   const panel = loadout(db,p,0,true)
@@ -273,6 +286,11 @@ test('draft choices expose direct buttons, active effects and one selection per 
   assert.match(panel, /Murdock · Draft choices/)
   assert.match(panel, /data-choice="eternal" aria-haspopup="dialog"/)
   assert.match(panel, />Ready</)
+  const {minors,augment} = choices(db,p)
+  const summary = panel.split('</summary>')[0]
+  for (const pick of [db.eternals.get(p.eternal),...minors,augment]) {
+    assert.ok(summary.includes(`src="${perkImage(pick)}"`),pick.name)
+  }
   for(const [key,value] of [['first',p.minors[0]],['second',p.minors[1]],['augment',p.augment]]) {
     const buttons = panel.split(`data-choice="${key}"`).slice(1).map(text=>text.split('>')[0])
     assert.equal(buttons.length,3)

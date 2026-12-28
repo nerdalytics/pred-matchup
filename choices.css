@@ -22,6 +22,11 @@
 .choice-list button svg { flex:none }
 .choice-list.numeric button { font-size:1.05rem; font-variant-numeric:tabular-nums }
 .choice-list button > span:first-child { display:inline-flex; align-items:center; justify-content:center; gap:.3rem; min-width:0 }
+.choice-list.category-options { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.category-options button { text-align:left; font-size:clamp(.79rem,3.8svmin,.9rem) }
+.category-options button > span:first-child { width:100%; justify-content:flex-start; text-wrap:balance }
+.category-options button svg:first-child { color:var(--gold) }
+.category-options button svg + svg { margin-left:auto }
 .profile-subject {
   display:block; font:500 .84rem/1.35 system-ui,sans-serif;
   letter-spacing:normal; text-transform:none; color:var(--blue); margin-top:.15rem

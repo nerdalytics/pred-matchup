@@ -1,4 +1,9 @@
 const paths = {
+  stacks: '<path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/>',
+  growth: '<path d="M3 19V9m5 10v-6m5 6V9m5 10V5M3 8l5 3 10-8m-5 0h5v5"/>',
+  bolt: '<path d="M14 2 4 14h7l-1 8 10-12h-7z"/>',
+  sun: '<circle cx="12" cy="12" r="4.5"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',
+  label: '<path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="8" cy="8" r="1.25"/>',
   controller: '<path d="M7 5h10c2 0 3 2 3.5 4l1.5 8a2.3 2.3 0 0 1-4 1.8L15 15H9l-3 3.8A2.3 2.3 0 0 1 2 17l1.5-8C4 7 5 5 7 5Z"/><path d="M6 10h4M8 8v4M15 11h.3M17.5 9h.3"/>',
   camera: '<path d="M4 6h4l2-3h4l2 3h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/>',
   undo: '<path d="M9 4 3 10l6 6M3 10h12a6 6 0 0 1 0 12h-2"/>',
@@ -35,4 +40,13 @@ const paths = {
 
 export function icon(name, size = 20) {
   return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[name] ?? ''}</svg>`
+}
+
+const categoryMarks = {
+  all: 'grid', stacks: 'stacks', item: 'shop', crest: 'crest', hero: 'user', ability: 'bolt',
+  augment: 'spark', eternal: 'crystal', minor: 'sun', growth: 'growth',
+}
+
+export function categoryIcon(kind, size = 18) {
+  return icon(categoryMarks[kind] ?? 'grid', size)
 }

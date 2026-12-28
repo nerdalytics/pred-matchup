@@ -69,7 +69,9 @@ When you return to an open page, the [update check](update.js) can reload a new 
 
 ## [Icons](https://nerdalytics.github.io/pred-matchup/#icons)
 
-Open **Icons** next to **Heroes** without selecting a player. Search by name, owner, effect or ingredient. Turn on **Names** for captions. Tap a result to inspect it. Use the arrows to move through the filtered list. Switching to your match and back restores your place.
+Open **Icons** next to **Heroes** without selecting a player. Search by name, owner, effect or ingredient. Tap the tag button (**Names**) for captions. Tap a result to inspect it. Use the arrows to move through the filtered list. Switching to your match and back restores your place.
+
+The **?** button stays in the header across all four tabs. Turn it on to see what the fight model uses when viewing an augment, Eternal or blessing. Turn it off for a compact view. Your choices, their icons and the **Names** setting stay intact.
 
 Tap any component in a recipe to inspect its stats and ingredients. For example, open [Malady](https://nerdalytics.github.io/pred-matchup/#icons/item/malady), then tap either **Honed Kris** and follow it to **Shortsword**. The parent button and browser Back take you up one level. **Results** or the active **Icons** tab takes you straight to the grid with your search, category and scroll position intact. Browsing a recipe never equips an item.
 

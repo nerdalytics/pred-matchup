@@ -2,6 +2,16 @@
 .loadout[open] > summary > :first-child, .loadout[open] > summary .reason { display: none }
 .loadout > summary > span:not(.art, .progress) { min-width: 0; overflow-wrap: anywhere }
 .loadout > summary .progress { flex: none }
+.draft-picks {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: .18rem;
+  max-width: clamp(3.75rem, 100vw - 19rem, 8rem);
+}
+.loadout .draft-picks .art { width: 1.75rem; font-size: .75rem }
+.loadout .draft-picks .art:only-child { width: 2.25rem }
+.draft-options .art, .draft-picks .art:not(.eternal) { border-radius: .4rem }
 .draft-fields {
   display: flex;
   flex-wrap: wrap;
@@ -51,9 +61,15 @@
   min-inline-size: min-content;
   max-inline-size: 100%;
   flex: 1 1 4.8rem;
-  padding: .5rem .4rem;
-  font-size: clamp(.8rem, 3.65vw, .9rem);
+  flex-wrap: wrap;
+  align-content: center;
+  gap: .2rem .4rem;
+  padding: .35rem .3rem;
+  font-size: clamp(.8rem, 3.65svmin, .9rem);
 }
+.draft-options .draft-name { flex: 0 1 7rem; max-width: 100% }
+.draft-options button .art { width: clamp(1.875rem, 8svmin, 2.375rem) }
+.compact .draft-options button { padding-block: .2rem }
 .draft-options button[aria-pressed=true] {
   border-color: var(--gold);
   color: var(--gold);
@@ -94,3 +110,7 @@
 .effect-note p { font-size:.8rem; color:#d5e0eb; padding-bottom:.4rem }
 .effect-note summary .scope::after { content:' ▸' }
 .effect-note[open] summary .scope::after { content:' ▾' }
+.stacking h3, .kill-group small { display: flex; align-items: center; gap: .5rem }
+.stacking .art, .kill-group .art { width: 1.75rem; aspect-ratio: 1; font-size: .75rem }
+.stacking .art:not(.eternal), .kill-group .art { border-radius: .4rem }
+.stacking .art:is(.item,.crest) img, .kill-group .art img { object-fit: contain }

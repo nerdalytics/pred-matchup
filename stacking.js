@@ -74,17 +74,18 @@ export function magicRatios(db, hero) {
 
 export function stackSources(db, p) {
   const sources = []
-  const add = (name, note) => {
-    if (name && note) sources.push({ name, note })
+  const add = (entry, kind, note) => {
+    if (entry && note) sources.push({ entry, kind, note })
   }
   for (const [slot, ability] of Object.entries(db.abilities?.[p.hero] ?? {}))
-    add(ability.name, stackNote(`${p.hero}.${slot}`))
+    add(ability, 'ability', stackNote(`${p.hero}.${slot}`))
   for (const id of [p.crest, ...p.items]) {
     const note = stackNote(id)
-    if (note) add(db.items.get(id)?.name, note)
+    if (note) add(db.items.get(id), id === p.crest ? 'crest' : 'item', note)
   }
   const { minors, augment, deity } = choices(db, p)
-  for (const entry of [augment, ...minors]) add(entry?.name, perkNote(entry))
-  if (deity) add(db.eternals.get(p.eternal).name, perkNote({ ...deity, id: p.eternal }))
+  add(augment, 'augment', perkNote(augment))
+  for (const entry of minors) add(entry, 'minor', perkNote(entry))
+  if (deity) add(db.eternals.get(p.eternal), 'eternal', perkNote({ ...deity, id: p.eternal }))
   return sources
 }

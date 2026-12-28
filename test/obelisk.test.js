@@ -91,6 +91,9 @@ test('the editor lists the triggers belonging to the current build', () => {
   p.items[0] = 'soulbinder'
   const html = conditions(db, p)
   assert.match(html, /Stacking opportunities · 3/)
+  for (const source of [db.abilities.gadget.passive, db.items.get('obelisk'), db.items.get('soulbinder')]) {
+    assert.ok(html.includes(`src="${source.image}"`), source.name)
+  }
   assert.match(html, /FDA stack/)
   assert.match(html, /12s.*3s/)
   assert.match(html, /1,450\+ units/)

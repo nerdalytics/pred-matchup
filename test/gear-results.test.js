@@ -69,9 +69,14 @@ test('average time saved uses every trial and counts casts even if an item never
     refunds: { alternative: 0.8 },
     casts: { alternative: 1.5 },
   })
-  const report = gearReport(db, 'kira', mean, true, true)
+  const report = gearReport(db, 'kira', mean, true)
   assert.match(report, /5v5.*Crits & cooldowns.*Imperator.*\+45.*Mercy.*0.8s · 1.5 casts/s)
-  assert.doesNotMatch(gearReport(db, 'kira', mean, false), /<p>/)
+  for (const entry of [db.abilities.kira.basic, db.items.get('imperator'), db.abilities.kira.alternative])
+    assert.ok(report.includes(`src="${entry.image}"`), entry.name)
+  const duel = gearReport(db, 'kira', mean)
+  assert.doesNotMatch(duel, /5v5/)
+  assert.match(duel, /<p class="tip">Seconds removed/)
+  assert.match(duel, /<p class="tip">Imperator/)
   assert.equal(gearReport(db, '', mean, true), '')
 })
 

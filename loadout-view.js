@@ -21,6 +21,7 @@ function effect(entry, type, hero, layout) {
 }
 
 function optionGroup(label, key, options, active, {hero, planned}, layout) {
+  const kind = key === 'augment' ? 'augment' : 'minor'
   return `<div class="draft-group" role="group" aria-label="${label}">
     <small>${label}</small>
     <div class="draft-options">
@@ -29,12 +30,12 @@ function optionGroup(label, key, options, active, {hero, planned}, layout) {
           const picked = row.id === active?.id
           return `<button type="button" data-choice="${key}" value="${esc(row.id)}" ${selected(picked)}
           ${picked && planned?.[key]?'data-planned':''} aria-description="${picked && planned?.[key]?'Proposed. ':''}${esc(row.text)}" title="${esc(row.text)}">
-          ${esc(row.name)}${picked ? icon('check', 15) : ''}
+          ${art(row, kind)}<span class="draft-name">${esc(row.name)}</span>${picked ? icon('check', 15) : ''}
         </button>`
         })
         .join('')}
     </div>
-    ${effect(active, key === 'augment' ? 'augment' : 'minor', hero, layout)}
+    ${effect(active, kind, hero, layout)}
   </div>`
 }
 
@@ -51,12 +52,15 @@ export function loadout(db, p, seat, expanded = false, inGame = false, layout) {
   const { deity, minors, augment } = choices(db, p)
   const eternal = db.eternals.get(p.eternal)
   const n = progress(db, p)
-  const summary = [eternal?.name, ...minors.map((e) => e?.name), augment?.name].filter(Boolean).join(' · ')
+  const picks = [[eternal, 'eternal'], ...minors.map(entry => [entry, 'minor']), [augment, 'augment']].filter(([entry]) => entry)
+  const summary = esc(picks.map(([entry]) => entry.name).join(' · '))
   return `${combatStance(p)}<details class="loadout" data-loadout="${seat}" ${expanded ? 'open' : ''}>
     <summary>
-      ${eternal ? art(eternal, 'eternal') : icon('crystal', 22)}
+      ${summary ? `<span class="draft-picks" role="img" aria-label="${summary}" title="${summary}">
+        ${picks.map(([entry, kind]) => art(entry, kind)).join('')}
+      </span>` : icon('crystal', 22)}
       <span><strong>${inGame?'':`${esc(db.heroes.get(p.hero).name)} · `}Draft choices</strong>
-        <span class="reason">${esc(summary || 'Choose an Eternal, two blessings and an augment')}</span>
+        <span class="reason" ${summary ? 'aria-hidden="true"' : ''}>${summary || 'Choose an Eternal, two blessings and an augment'}</span>
       </span>
       <span class="progress ${n === 4 ? 'gain' : ''}">${n === 4 ? 'Ready' : `${n}/4`}</span>${icon('down', 16)}
     </summary>
@@ -93,7 +97,7 @@ function stackingPanel(db,p) {
   if(!rows.length) return ''
   return `<details class="rules stacking">
     <summary>Stacking opportunities · ${rows.length}</summary>
-    ${rows.map(({name,note})=>`<h3>${esc(name)}</h3><p>${esc(note)}</p>`).join('')}
+    ${rows.map(({entry,kind,note})=>`<h3>${art(entry,kind)}${esc(entry.name)}</h3><p>${esc(note)}</p>`).join('')}
     ${p.items.includes('manta-scythe') ? `<p>${esc(campLeaders)}</p>` : ''}
     <button class="link" data-do="stacks">Browse stacking icons ${icon('arrow',15)}</button>
   </details>`
@@ -107,9 +111,10 @@ export function killsPanel(db, p) {
     ${groups
       .map((group) => {
         const period = group.id === 'match' ? '' : group.id === p.crest ? ' · This stage' : ' · While owned'
+        const source = db.items.get(group.id)
         const notes = killNotes(db, p, group.id)
         return `<div class="kill-group">
-        ${group.id !== 'match' || groups.length > 1 ? `<small>${esc(group.name + period)}</small>` : ''}
+        ${source || groups.length > 1 ? `<small>${source ? art(source,group.id === p.crest ? 'crest' : 'item') : ''}${esc(group.name + period)}</small>` : ''}
         ${group.fields.map((f) => killSlider(p, group, f)).join('')}
         ${notes.map((note) => `<p>${esc(note)}</p>`).join('')}
       </div>`

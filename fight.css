@@ -57,5 +57,7 @@
 
 .fight[aria-busy] [data-fight-summary], .fight[aria-busy] [data-completeness] { visibility:hidden }
 [data-fight-gaps] .secondary { margin:.25rem 0 .65rem }
+.fight-entry { display:flex; gap:.55rem; overflow-wrap:anywhere }
+.fight-entry .art { width:2rem; height:2rem; border-radius:.4rem }
 [data-scope="partial"] { color:var(--gold) }
 [data-scope="unmodeled"],[data-scope="unreviewed"] { color:#ff9890 }

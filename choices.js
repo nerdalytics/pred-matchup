@@ -13,3 +13,9 @@ export function choiceButton(label, attrs, options, current, groups = {}, guide)
     value="${esc(value)}" aria-haspopup="dialog" data-options="${esc(JSON.stringify({ options, groups, guide }))}">
     <span>${caption}</span>${icon('down', 15)}</button>`
 }
+
+export function setValue(field, value, caption) {
+  field.value = value
+  field.querySelector('span').textContent = caption
+  field.setAttribute('aria-description', caption)
+}

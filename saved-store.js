@@ -16,13 +16,21 @@ function access(operation) {
   }
 }
 
-function snapshot(db, { kind, name, data, goal }) {
+function snapshot(db, { kind, name, data, goal, notes }) {
   const title = typeof name === 'string' ? name.trim() : ''
   if (!title || title.length > 60) throw new Error('Enter a name between 1 and 60 characters.')
   const player = (p) => Array.isArray(p?.items) && p.items.length === 6
   if (kind === 'build' && player(data) && db.heroes.has(data.hero)) {
     const profile = goal === 'fit' || (typeof goal === 'string' && isGoal(goal))
-    return { kind, name: title, data: restore(db, { trial: data }).trial, ...(profile && { goal }) }
+    const text = typeof notes === 'string' ? notes.trim() : ''
+    if (text.length > 600) throw new Error('Build notes can contain up to 600 characters.')
+    return {
+      kind,
+      name: title,
+      data: restore(db, { trial: data }).trial,
+      ...(profile && { goal }),
+      ...(text && { notes: text }),
+    }
   }
   if (
     kind === 'match' &&

@@ -21,6 +21,14 @@ The [review](../scan-input.js) compares the photo with your current match, inclu
 - A hidden hero keeps every saved value. A sale or swap requires six readable slots. A dark patch alone cannot prove a slot is empty. The scanner checks the surrounding border too. An unclear inventory can still add a visible purchase to a free slot. Capture a clearer photo to check for sales.
 - Removing an item or advancing a crest clears counters that belonged only to that item or stage. Whole-match unit kills and the remaining gear keep their counters.
 
+## Builds screen
+
+Open **Builds → Scan build** or **In game → Scan → Scan a build instead**. The [build scanner](../build-scan.js) looks for six adjacent frames in the top item row. It checks row spacing and tilt before matching icons and rejects a row with a nearby seventh slot or evidence of another item row just above it. If the photo misses the top row entirely, a complete alternatives row can look like the final build. Always check the crops.
+
+**Adjust row** lets you place a frame around just the six icons. The [review](../build-photo.js) shows suggested matches and accepts manual corrections. It requires six compatible finished items. Alternator and Alternata currently share artwork, so the scanner prefers the purchasable Alternator. Select the hero, role and optional crest yourself. Add the build name and any instructions when saving. Text and game build IDs are outside the scanner’s scope.
+
+[Reviewing the build](../GUIDE.md#rate-a-build-from-a-photo) leaves the match unchanged. The photo is available for corrections until the dialog closes. Neither the rating worker nor local storage receives the picture. Saved notes stay out of match links. Tests cover [ambiguous rows and a synthetic icon strip](../test/build-scan.test.js) and [manual entry, comparing opponents and saving](../qa/layout.cjs).
+
 ## What stays on the device
 
 [The review dialog](../scan-view.js) loads the [icon reference file](scan-catalog.json) from this site and decodes the chosen image into a temporary canvas in the browser. The app does not upload the image or save it in the match. The browser may need an internet connection to load the scanner, reference file and ordinary site artwork. Only accepted game values enter [match state](../scan-match.js) and its share link. The phone's camera and photo library control their own copies.

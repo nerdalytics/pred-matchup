@@ -68,11 +68,27 @@ Tap **Builds** in the header on any tab. You can keep multiple versions for the 
 - **Builds** saves the selected hero’s role, level, ability ranks, profile, draft choices, crest, potion, ordered items and recorded progress. Give it a name such as “Kira offlane vs Steel” and tap **Save build**. In a recommendation or comparison, expand **Save build** and tap **Save copy** to keep the displayed build without equipping it.
 - **Matches** saves the full draft and scoreboard together, including both teams, bans, pick order, items, progress, test hero, fight settings and shop filters. You can save a draft with empty slots and resume it later.
 
-Search by name, hero, role or item. Open a save to review it, rename it, replace it or delete it. Saving a new copy with the same name keeps both versions.
+Use **Build notes** for the author’s advice or your own reminders about matchups and swaps. Search by name, hero, role, item or notes. Open a save to review it, rename it, replace it or delete it. Saving a new copy with the same name keeps both versions.
 
 **Use build** loads the build onto the same hero or an eligible empty slot. The player keeps their lane. **Try in Heroes** opens the saved build separately, even if that hero is banned in the current draft. **Load match** replaces the working match. Tap **Undo** immediately after loading to go back.
 
-The working match still saves automatically. **Reset** keeps named saves. Clearing site data removes them. Saves stay in this browser on this device. Share includes the open match and test build, and leaves out save names and other saved versions.
+The working match still saves automatically. **Reset** keeps named saves. Clearing site data removes them. Saves stay in this browser on this device. Share includes the open match and test build, and leaves out save names, notes and other saved versions.
+
+## Rate a build from a photo
+
+1. Open **Builds → Scan build**. Take a photo of the game’s Builds screen or choose an image. You can also enter the items manually. [The scanner](data/scan.md) reads the six **Final Build** icons in purchase order. Leave **Alternatives**, **Setup** and **Start** out of the row.
+2. Check the crops against the matched items. Tap any item to correct it, or use **Adjust row → Read this row**. Choose the hero, role and optionally the crest. Names and descriptions are manual. The photo stays in your browser.
+3. Tap **Review build**. Pick an enemy from your match or a sample opponent. Open **Compare opponents** to see how the results change and tap a row for details. The quick build and missing draft choices can change with each opponent.
+4. Check **Matchup notes** for relevant counters, combinations or stacking windows. Expand **What each item does** for the effects included in the simulator. **Edit items** takes you back to the row to try a swap.
+5. Use **Save build → Save copy** to keep the items and your notes. **Try in Heroes** lets you set the augment, blessings, Eternal, crest or stack counts separately from the match. Open **Builds → Rate current build** to test your changes. You can also open a saved build and tap **Rate build**. Ratings require six finished items.
+
+### Reading the rating
+
+[Each comparison](build-rating.js) gives both builds 24 one-on-one fights at level 18 against the same opponent. They share draft choices and starting seeds. The quick build fills missing choices. Check **Opponent and assumptions** for the actual picks, starting health and fight settings. The app estimates empty slots and keeps recorded enemy gear. Rating a current build on either team uses that player’s side and the opposing roster. A saved build or photo takes your place for the simulation.
+
+[Purchase order](build-progression.js) changes the time available to stack and evolve. Recorded progress, including a zero you entered, takes priority. The estimate uses the later of minute 30 and the match time. Each of three farming rates gets four seeds and both initiative orders.
+
+The survivor wins. If both heroes survive, the higher remaining health percentage wins. Equal results count as draws. Compare costs, damage, healing and health alongside wins. A close result can change with different assumptions. A solo duel cannot tell you how well a support protects teammates or how often a sniper can keep an opponent at range. Photos of older builds use the app’s current item data.
 
 ## Share a match
 

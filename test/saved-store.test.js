@@ -78,6 +78,23 @@ test('optional profiles stay with builds only, and only known profile keys survi
   }
 })
 
+test('build notes retain line breaks and punctuation, can be edited or cleared, and stay outside player data', () => {
+  const storage = browser()
+  const notes = 'Buy Manta early.\nSwap to anti-heal < 15 min against Narbash & Phase.'
+  const saved = writeSave(db, storage, { ...build(), notes: `  ${notes}  ` })
+  assert.equal(saved.notes, notes)
+  assert.ok(!Object.hasOwn(saved.data, 'notes'))
+  const [copy] = listSaves(db, storage).records
+  assert.equal(copy.notes, notes)
+  const edited = writeSave(db, storage, { ...copy, notes: 'a'.repeat(600) }, copy)
+  assert.equal(edited.notes.length, 600)
+  assert.throws(() => writeSave(db, storage, { ...edited, notes: 'b'.repeat(601) }, edited), /600/)
+  assert.deepEqual(listSaves(db, storage).records, [edited])
+  const cleared = writeSave(db, storage, { ...edited, notes: ' \n ' }, edited)
+  assert.ok(!Object.hasOwn(cleared, 'notes'))
+  assert.deepEqual(listSaves(db, storage).records, [cleared])
+})
+
 test('a complete match keeps both teams, trial, bans, pick order and fight settings separate from autosave', () => {
   const storage = browser()
   storage.setItem('pred-matchup-v1', 'current match')
@@ -113,8 +130,15 @@ test('a complete match keeps both teams, trial, bans, pick order and fight setti
   match.players[0] = build().data
   match.players[9].conditions = { nearby: 3 }
   match.players[9].planned = { 5: match.players[9].items[5] }
-  const saved = writeSave(db, storage, { kind: 'match', name: 'Final fight', data: match, goal: 'tank' })
+  const saved = writeSave(db, storage, {
+    kind: 'match',
+    name: 'Final fight',
+    data: match,
+    goal: 'tank',
+    notes: 'Build only',
+  })
   assert.ok(!Object.hasOwn(saved, 'goal'))
+  assert.ok(!Object.hasOwn(saved, 'notes'))
   assert.deepEqual(listSaves(db, storage).records[0].data, match)
   deleteSave(storage, saved)
   assert.equal(storage.getItem('pred-matchup-v1'), 'current match')

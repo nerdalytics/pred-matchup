@@ -1,5 +1,6 @@
 import {controlsSheet, isLayout, syncLayout} from './controls.js'
 import {showSaves} from './saved-view.js'
+import {buildSource, useBuild} from './saved-builds.js'
 import {showPlan} from './build-dialog.js'
 import {adviceSeat,scanBase,mergeScan,recorded} from './build-context.js'
 import {syncPlanned} from './planned.js'
@@ -204,25 +205,53 @@ function showURL(url) {
   ready=true
 }
 
-builds.onclick=()=>{
-  target=null
-  focusAfterClose=null
-  showSaves(db,match,dialog,open,dialogHead,(next,label)=>{
+function loadSaved(next,label){
+  if (inIcons()) leaveIcons(null,true)
+  const previous=match
+  match=next
+  update('', '#builds')
+  window.scrollTo(0,0)
+  const applied=revision
+  offerUndo(label,()=>{
+    if (revision!==applied) return notify('Match has changed')
     if (inIcons()) leaveIcons(null,true)
-    const previous=match
-    match=next
-    update('', '#builds')
+    match=previous
+    update('Restored previous match','#builds')
     window.scrollTo(0,0)
-    const applied=revision
-    offerUndo(label,()=>{
-      if (revision!==applied) return notify('Match has changed')
-      if (inIcons()) leaveIcons(null,true)
-      match=previous
-      update('Restored previous match','#builds')
-      window.scrollTo(0,0)
-    })
   })
 }
+
+async function startBuildPhoto() {
+  target=null
+  focusAfterClose=null
+  open(`${dialogHead('Scan build')}<p class="scan-loading">Loading scanner…</p>`)
+  try {
+    const {showBuildPhoto}=await import('./build-photo.js')
+    if(!dialog.open || !dialog.querySelector('.scan-loading'))return
+    showBuildPhoto(db,buildSource(db,match)?.data,dialog,open,dialogHead,(p,edit)=>reviewBuild({kind:'build',data:p,goal:'fit'},edit,'Edit items'))
+  } catch {
+    if(dialog.open && dialog.querySelector('.scan-loading')) open(`${dialogHead('Scan build')}<p class="info">Could not open the scanner. Check your connection.</p>`)
+  }
+}
+
+async function reviewBuild(record, back, backLabel){
+  open(`${dialogHead('Build rating')}<p class="rate-loading">Loading comparison…</p>`)
+  try {
+    const {showBuildReview}=await import('./build-review.js')
+    if (!dialog.open || !dialog.querySelector('.rate-loading')) return
+    showBuildReview(db,match,record,dialog,open,dialogHead,back,
+      ()=>loadSaved(useBuild(match,record,true),'Test build loaded'),backLabel)
+  } catch {
+    if(dialog.open && dialog.querySelector('.rate-loading')) open(`${dialogHead('Build rating')}<p class="info">Could not open the comparison. Check your connection.</p>`)
+  }
+}
+
+function openSaves(){
+  target=null
+  focusAfterClose=null
+  showSaves(db,match,dialog,open,dialogHead,loadSaved,startBuildPhoto,reviewBuild)
+}
+builds.onclick=openSaves
 
 share.onclick=async()=>{
   const number=revision
@@ -522,6 +551,7 @@ function help() {
     <h3>Saved builds and matches</h3>
     <p>Open Builds in the header to save the selected hero or switch to Matches to save both teams, bans, gear and fight settings. Use Save build on a recommendation to keep a copy before equipping it.</p>
     <p>Choose a save to load, rename, replace or delete it. Try in Heroes leaves the teams alone. Saves stay in this browser until you delete them or clear site data. Reset keeps them.</p>
+    <p>Scan build reads the six Final Build icons from a photo. Check the row and choose the hero, role and optional crest. Rate a complete build against a selected opponent or compare several duels. Add notes when you save it. The photo and notes stay out of shared links.</p>
     <h3>Match data</h3><p>This browser saves your match locally and keeps the address up to date. Share includes the full scoreboard and saved shop searches. Some images load from external sites. Use Reset to start over.</p>
     <p>Unofficial fan project. Predecessor and game art belong to their respective owners. No affiliation with Omeda Studios.</p>
     <a target="_blank" rel="noopener" href="https://github.com/nerdalytics/pred-matchup/tree/main/data">View data and sources ↗</a></div>`)
@@ -577,6 +607,7 @@ function action(name) {
       return open(dialogHead(`${db.heroes.get(p.hero).name} · Controls`)+controlsSheet(db,p,match.layout))
     }
     case 'plan': return planForSelection()
+    case 'scanBuild': return startBuildPhoto()
     case 'stacks': return openIcons({push:true, stacks:true})
     case 'coverage':
       open(coverageDialog(db), true)

@@ -17,7 +17,8 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    # Browser installation and both serial browser suites share this job.
+    timeout-minutes: 24
     permissions:
       contents: read
       pages: read

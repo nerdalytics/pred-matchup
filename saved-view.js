@@ -18,9 +18,16 @@ const defaultName = (db, { kind, data }) =>
         .filter(Boolean)
         .join(' · ')
 
-function saveForm(name, label) {
+function saveForm(name, label, notes) {
   return `<form class="save-form"><input name="name" aria-label="Save name" required maxlength="60" autocomplete="off" value="${esc(name)}">
-    <button class="primary" type="submit">${label}</button></form>`
+    <button class="primary" type="submit">${label}</button>
+    ${
+      notes === undefined
+        ? ''
+        : `<details class="build-notes"${notes ? ' open' : ''}><summary>Build notes</summary>
+      <textarea name="notes" aria-label="Build notes" maxlength="600" rows="3" placeholder="When to use it, swaps or purchase order">${esc(notes)}</textarea>
+    </details>`
+    }</form>`
 }
 
 function report(root, message, error = false) {
@@ -47,11 +54,15 @@ function protect(root, run) {
 export function bindPreviewSave(root, db, source) {
   const box = root.querySelector('.save-preview')
   box.innerHTML = `<summary>${icon('bookmark', 16)}Save build</summary>
-    ${saveForm(defaultName(db, source), 'Save copy')}<p role="status"></p>`
+    ${saveForm(defaultName(db, source), 'Save copy', source.notes ?? '')}<p role="status"></p>`
   box.querySelector('form').onsubmit = (event) => {
     event.preventDefault()
     protect(box, () => {
-      const record = writeSave(db, localStorage, { ...source, name: event.target.elements.name.value })
+      const record = writeSave(db, localStorage, {
+        ...source,
+        name: event.target.elements.name.value,
+        notes: event.target.elements.notes.value,
+      })
       report(box, `Saved “${record.name}” in Builds.`)
     })
   }
@@ -123,6 +134,7 @@ function matches(db, record, query) {
   const terms = [
     name,
     data.mode,
+    record.notes,
     kind === 'match' ? data.role : profile(goal),
     ...players.flatMap((p) => [
       heroName(db, p),
@@ -133,7 +145,8 @@ function matches(db, record, query) {
   return terms.join(' ').toLowerCase().includes(query.trim().toLowerCase())
 }
 
-export function showSaves(db, match, dialog, open, head, load) {
+export function showSaves(db, match, dialog, open, head, load, scan, rate) {
+  const finished = (record) => record?.data.items.every((id) => db.items.get(id)?.tier === 'complete')
   const seat = buildSeat(match)
   const build = buildSource(db, match)
   const sources = { build, match: { kind: 'match', data: match } }
@@ -164,13 +177,19 @@ export function showSaves(db, match, dialog, open, head, load) {
         ${icon(key === 'build' ? 'shop' : 'Draft', 17)}${key === 'build' ? 'Builds' : 'Matches'}</button>`,
         )
         .join('')}</div>
+      <div class="save-tools"><button class="secondary" data-scan-build>${icon('camera', 18)}Scan build</button>
+      ${kind === 'build' && finished(build) ? `<button class="secondary" data-rate-current>${icon('In game', 17)}Rate current build</button>` : ''}</div>
       <div class="save-current"><p>${esc(context)}</p>
-      ${source ? saveForm(defaultName(db, source), `Save ${kind}`) : ''}</div>
+      ${source ? saveForm(defaultName(db, source), `Save ${kind}`, kind === 'build' ? '' : undefined) : ''}</div>
       <p role="status"></p>
       <p class="save-meta">Saved in this browser only. Reset keeps your saves.</p>
       <div class="saved-list"></div>`,
     )
     report(root, message)
+    root.querySelector('[data-scan-build]').onclick = scan
+    const rating = root.querySelector('[data-rate-current]')
+    if (rating)
+      rating.onclick = () => rate({ ...build, seat: seat === 'trial' ? undefined : seat }, () => list())
     for (const tab of root.querySelectorAll('[data-kind]'))
       tab.onclick = () => {
         query = ''
@@ -183,7 +202,11 @@ export function showSaves(db, match, dialog, open, head, load) {
       form.onsubmit = (event) => {
         event.preventDefault()
         protect(root, () => {
-          const record = writeSave(db, localStorage, { ...source, name: form.elements.name.value })
+          const record = writeSave(db, localStorage, {
+            ...source,
+            name: form.elements.name.value,
+            notes: form.elements.notes?.value,
+          })
           query = ''
           list(`Saved “${record.name}”.`)
         })
@@ -193,7 +216,7 @@ export function showSaves(db, match, dialog, open, head, load) {
       const rows = records.filter((r) => r.kind === kind)
       const pane = root.querySelector('.saved-list')
       pane.innerHTML = `${invalid ? '<p class="loss">Some saves could not be read.</p>' : ''}
-        ${rows.length ? `<label class="search">${icon('search', 17)}<input type="search" aria-label="Search saves" placeholder="Name, hero, role or item" value="${esc(query)}"></label>` : ''}
+        ${rows.length ? `<label class="search">${icon('search', 17)}<input type="search" aria-label="Search saves" placeholder="Name, hero, role, item or notes" value="${esc(query)}"></label>` : ''}
         <div class="save-results"></div>`
       const results = pane.querySelector('.save-results')
       const filter = () => {
@@ -239,14 +262,19 @@ export function showSaves(db, match, dialog, open, head, load) {
       `
       <button class="link" data-back-saves>‹ All ${game ? 'matches' : 'builds'}</button>
       <div class="save-preview-card"><h3>${esc(active.name)}</h3>${preview(db, active, true)}${game ? teamGear(db, active.data) : ''}</div>
+      ${active.notes ? `<p class="saved-notes">${esc(active.notes)}</p>` : ''}
+      ${!game && finished(active) ? `<button class="secondary rate-saved" data-rate-saved>${icon('In game', 18)}Rate build</button>` : ''}
+      ${!game && !finished(active) ? '<p class="save-meta">Finish all six items to rate this build.</p>' : ''}
       <p class="save-note">${esc(note)}</p>
       ${next ? `<button class="primary" data-load>${game ? 'Load match' : 'Use build'}</button>` : ''}
       ${game ? '' : `<button class="${next ? 'secondary' : 'primary'}" data-try>Try in Heroes</button>`}
-      <div class="save-manage"><button data-edit="rename">Rename</button>
+      <div class="save-manage"><button data-edit="rename">${game ? 'Rename' : 'Rename / notes'}</button>
       ${replace ? '<button data-edit="replace">Replace</button>' : ''}<button data-edit="delete">Delete</button></div>
       <div class="save-edit"></div><p role="status"></p>`,
     )
     root.querySelector('[data-back-saves]').onclick = () => list()
+    const rating = root.querySelector('[data-rate-saved]')
+    if (rating) rating.onclick = () => rate(active, detail)
     if (next)
       root.querySelector('[data-load]').onclick = () => load(next, game ? 'Match loaded' : 'Build loaded')
     if (!game)
@@ -257,6 +285,7 @@ export function showSaves(db, match, dialog, open, head, load) {
   }
 
   function manage(action) {
+    const game = kind === 'match'
     const box = root.querySelector('.save-edit')
     const remove = action === 'delete'
     const replace = action === 'replace'
@@ -270,7 +299,7 @@ export function showSaves(db, match, dialog, open, head, load) {
       remove || replace
         ? `<p>${esc(question)}</p><form class="actions">
       <button type="button" class="secondary">Cancel</button><button type="submit" class="primary">${label} ${kind}</button></form>`
-        : saveForm(active.name, 'Save name')
+        : saveForm(active.name, game ? 'Save name' : 'Save changes', game ? undefined : (active.notes ?? ''))
     const form = box.querySelector('form')
     const cancel = form.querySelector('button[type=button]')
     if (cancel)
@@ -286,11 +315,13 @@ export function showSaves(db, match, dialog, open, head, load) {
           writeSave(
             db,
             localStorage,
-            replace ? { ...source, name: active.name } : { ...active, name: form.elements.name.value },
+            replace
+              ? { ...source, name: active.name, notes: active.notes }
+              : { ...active, name: form.elements.name.value, notes: form.elements.notes?.value },
             active,
           )
         query = ''
-        list(remove ? 'Deleted.' : replace ? 'Saved changes.' : 'Renamed.')
+        list(remove ? 'Deleted.' : 'Saved changes.')
       })
     }
     box.scrollIntoView({ block: 'nearest' })

@@ -5,12 +5,12 @@ import { highlighted, reviewChanges, scanLanes, scanOptions, selection } from '.
 import { purchaseTier, scanPlan } from './scan-match.js'
 import { esc, selected } from './ui.js'
 
-const files = `<div class="scan-files">
+export const files = `<div class="scan-files">
   <label class="primary">${icon('camera')}Take photo<input type="file" accept="image/*" capture="environment" aria-label="Take photo"></label>
   <label class="secondary">${icon('grid')}Choose image<input type="file" accept="image/*" aria-label="Choose image"></label>
 </div>`
 
-async function photoCanvas(file) {
+export async function photoCanvas(file) {
   const url = URL.createObjectURL(file)
   const img = new Image()
   try {
@@ -29,7 +29,7 @@ async function photoCanvas(file) {
 
 // Show only local crops. No player name, image, or camera metadata goes into
 // match state, analytics, a network request or the share link.
-function crop(canvas, source, box) {
+export function crop(canvas, source, box) {
   canvas.width = canvas.height = 72
   canvas.getContext('2d').drawImage(source, box.x - box.w / 2, box.y - box.h / 2, box.w, box.h, 0, 0, 72, 72)
 }
@@ -217,6 +217,7 @@ export function scanDialog(dialog, open, db, match, apply) {
       <p>Hold your phone sideways and face the screen straight on. Close any tooltips first.</p>
       ${message ? `<p role="alert">${message}</p>` : ''}
       ${files}
+      <button class="link" data-do="scanBuild">${icon('shop',16)}Scan a build instead</button>
       <p>${match.players.some((p) => p.hero) ? 'Only changes will appear for review. Keep all six item slots visible to detect sales.' : 'Review heroes, levels, crests, Eternals and Tier 3 items before applying. Roles follow the five scoreboard rows.'} Your photo stays in this browser.</p>
     </section>`
   }

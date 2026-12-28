@@ -1,10 +1,5 @@
+import { setValue } from './choices.js'
 import { categoryIcon, icon } from './icons.js'
-
-function setValue(field, value, caption) {
-  field.value = value
-  field.querySelector('span').textContent = caption
-  field.setAttribute('aria-description', caption)
-}
 
 document.addEventListener('click', (event) => {
   const field = event.target.closest('button[data-options]')

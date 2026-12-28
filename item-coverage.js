@@ -114,7 +114,8 @@ export const itemCoverage = {
     lifecore: 'Healing Wisp selects an injured ally by health fraction.',
     lunaria: 'Stored healing goes to the first recipient of a group effect.',
     'luxforge-lantern': 'Recorded stacks and takedowns. Travel speed before the first hit.',
-    malady: 'Demise scales and resets. Kill explosion omitted.',
+    malady:
+      'Demise starts at the entered count and gains stacks on low-health hits. Takedowns reset its cooldown. Kill explosion omitted.',
     marshal: 'Ally speed and on-hit aura use an estimated radius.',
     mindrazor: 'Mana conversion applies. Splash falloff uses an estimated radius.',
     nightfall: 'Spell healing and takedown shield with interpolated level scaling.',
@@ -128,7 +129,8 @@ export const itemCoverage = {
     scattershot: 'Secondary hits share the primary crit and copy selected on-hit damage at half strength.',
     shadebinder: 'Area release uses estimated radius and total haste.',
     solstice: 'Timed charges and healing use total power per catalogue.',
-    soulbinder: 'Farseer stacks start at zero each fight.',
+    soulbinder:
+      'Recorded Farseer stacks add magical power. New stacks from distant ability hits apply on the next simulation tick.',
     stigmata: 'Four burn pulses. Reapplication refreshes duration on the same target.',
     'storm-breaker': 'Charges on hit and chains selected on-hit damage. No movement charges.',
     'syonic-echo': 'Speed charges consumed on landed hits.',

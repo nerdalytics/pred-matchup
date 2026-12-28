@@ -265,7 +265,7 @@ function proc(a, b, t) {
   blessings.blessingRust(a, b, t)
   if (a.corrodes) {
     b.corrode = b.corrodeUntil > t ? Math.min(6, b.corrode + 1) : 1
-    b.corrodeUntil = t + 3
+    b.corrodeUntil = t + gear.corrodeDuration
   }
   if (eternal(a, 'weald') && fraction(b) < 0.3 && (a.ready.get(b) ?? 0) <= t) {
     hit(
@@ -836,11 +836,10 @@ function spellEffects(a, b, spell, t, waltz) {
   if (waltz && !a.p.conditions['augment-eden-kinetic-waltz-active']) a.waltzUntil = t + 1.5
   if (slot === 'ultimate' && minor(a, 'breach')) b.breach = t + 4
   if (a.extra) hit(a, b, a.extra, 'magical', t)
-  if (item(a, 'megacosm'))
-    burn(b, a, 'star', (0.025 * b.max + 0.06 * (b.max - b.base.health)) * a.itemFactor, t, 3, 'magical')
+  if (item(a, 'megacosm')) burn(b, a, 'star', gear.megacosmDamage(b) * a.itemFactor, t, 3, 'magical')
   if (item(a, 'magnify')) {
     b.magnify = b.magnifyUntil > t ? Math.min(5, b.magnify + 1) : 1
-    b.magnifyUntil = t + 3
+    b.magnifyUntil = t + gear.magnifyDuration
   }
   proc(a, b, t)
   triggerItems(a, b, t, 'ability', hit, burn, 1, false, itemEffects, a.foes ?? [b], slot)

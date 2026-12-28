@@ -78,6 +78,7 @@ function conditionalStats(p, base, total, add) {
     armor(grant)
   }
   if (p.items.includes('forticus') && c.forticus) add('health',.005*base.health*c.forticus)
+  if (p.items.includes('soulbinder')) add('magicalPower',c.farseer)
   if (p.items.includes('citadel')) add('physicalArmor',5*Math.max(c.citadel??0,c.intimidation??0))
   if (p.items.includes('golems-gift') && c.golem) {
     add('magicalPower',4*c.golem)
@@ -90,6 +91,8 @@ function conditionalStats(p, base, total, add) {
     if (c.cuirass===5) add('movementSpeedPercent',12)
   }
   if (p.crest==='saphirs-mantle') add('health',c.saphirHealth)
+  if (p.crest==='ortus') add('physicalPower',3*(c.ortusTakedowns ?? 0))
+  if (p.crest==='obelisk') add('magicalPower',c.obeliskSouls)
   add('health',c.extraHealth)
   const beforeUltimate=total.health
   if (p.hero==='rampage' && c.behemoth) add('health',[200,450,700][rank])
@@ -162,10 +165,13 @@ export function buildStats(db, player) {
     add(rule.stat,rule.roundDown ? Math.floor(grant) : grant)
     if (rule.consume) total[rule.from]=0
   }
+  // Farseer and Obelisk gains in a fight use the same multipliers as saved stacks.
+  let magicalPowerFactor = 1
   for (const rule of statRules) {
     if (rule.stat==='health' || !rule.multiplier || !total[rule.stat]) continue
     const factor = rule.name === 'Agawar’s Protection' && player.hp < 40 ? 1.2 : rule.multiplier
     total[rule.stat] *= factor
+    if (rule.stat==='magicalPower') magicalPowerFactor *= factor
   }
   const armorBuffs = []
   if (player.crest==='razorback' && c.razorback) armorBuffs.push(1.2)
@@ -194,7 +200,7 @@ export function buildStats(db, player) {
     base.attackRate=attackRate(player,base)
     total.attackRate=rate
   }
-  return {base,total,effects,manaFromItems,armorBasis,beforeUltimate}
+  return {base,total,effects,manaFromItems,armorBasis,beforeUltimate,magicalPowerFactor}
 }
 
 export function replaced(player, slot, id, consumed = []) {

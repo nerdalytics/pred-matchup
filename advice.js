@@ -3,7 +3,7 @@ import {scoreboardMatch} from './lanes.js'
 import {canProtectAlly, itemImpact} from './item-impact.js'
 import {alternateFit} from './item-fit.js'
 import {itemGoal} from './item-goals.js'
-import {killBonuses} from './kills.js'
+import {earlyPurchases, losesProgress} from './item-growth.js'
 import {draftTurn} from './ranked.js'
 import {currentForm, winBonus} from './ranked-form.js'
 
@@ -287,7 +287,7 @@ function swapOptions(db,team) {
       const lost = [...current.unique.keys()].filter(k=>!next.unique.has(k)).map(k=>answerNames[k])
       const gain = next.value-current.value
       const component = old.entry.tier!=='complete'
-      const protectedItem = old.entry.evolvesFrom || (id==='overlord' && killBonuses(me).stacks)
+      const protectedItem = old.entry.evolvesFrom || losesProgress(me,slot,pick.entry.id)
       const recommend = !protectedItem && !lost.length && gain>0 && (component || gained.length>0)
       const option = {slot,old:old.entry,gain,lost,component,protectedItem:Boolean(protectedItem),recommend,
         reason:gained[0]?.reason ?? pick.reason,kind:gained[0]?.kind ?? pick.kind,key:gained[0]?.key ?? pick.key}
@@ -338,13 +338,25 @@ export function suggestItems(db, match, seat = 0, goalOrder) {
   if (!Number.isInteger(seat) || !match.players[seat]) return []
   const goal = goalOrder && itemGoal(db,match,seat,goalOrder)
   if (goal) return byGoal(suggestItems(db,match,seat),goal,match.players[seat].items.indexOf(''))
-  const key = JSON.stringify([seat,match.view,match.role,match.players])
+  const key = JSON.stringify([seat,match.view,match.role,match.players,match.fight?.minute])
   if (!shortlists.has(db)) shortlists.set(db,new Map())
   const recent = shortlists.get(db)
   if (recent.has(key)) return recent.get(key).slice()
   const team = perspective(db,match,seat)
   const full = team.owner.items.every(Boolean)
   const candidates = full ? swapOptions(db,team) : evaluateItems(db,team)
+  if (!full) {
+    const early = earlyPurchases(db, team.owner, match.fight?.minute)
+    for (const pick of candidates) {
+      const timing = early(pick.entry)
+      if (!timing) continue
+      // A damaging alternate is also the trigger that evolves Alternator.
+      // Keep that synergy when weighting the time left to use it.
+      const fit = pick.key === 'alternative' ? pick.score : pick.base
+      pick.score = Math.max(pick.score, fit + 8.25 * timing)
+      pick.early = true
+    }
+  }
   // Lead with different answers instead of filling the list with one effect.
   const seen = new Set()
   const order = (a,b) => Number(!!b.swap)-Number(!!a.swap) || rank(a,b)

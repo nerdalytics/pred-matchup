@@ -93,6 +93,8 @@ export function controls(db,p) {
   if (p.items.includes('forticus')) count('forticus','Forticus stacks')
   if (p.items.includes('citadel')) count('citadel','Enemies in Citadel range',5)
   if (p.items.includes('crystalline-cuirass')) count('cuirass','Cuirass stacks',5)
+  if (p.items.includes('malady')) count('demise','Starting Demise stacks · Malady')
+  if (p.items.includes('soulbinder')) count('farseer','Starting Farseer stacks · Soulbinder')
   if (p.items.includes('gaia-greaves')) count('tremor','Starting Tremor charges',100)
   if (p.items.some(id=>['rapid-rapier','omen','lightning-hawk','storm-breaker'].includes(id)))
     count('momentum','Starting Momentum charges',100)
@@ -101,6 +103,8 @@ export function controls(db,p) {
     count('saphirHealth','Permanent HP from mantle')
   }
   if (p.crest==='razorback') toggle('razorback','Razorback active')
+  if (p.crest==='ortus') count('ortusTakedowns','Starting Ortus stacks · Takedowns during Limit Breaker')
+  if (p.crest==='obelisk') count('obeliskSouls','Starting Obelisk souls')
   if (p.hero) count('extraHealth','Other bonus HP')
   // Keep the same IDs for the old Unit kills, River buffs and Overlord
   // inputs so bookmarked and locally saved counts migrate without a copy.

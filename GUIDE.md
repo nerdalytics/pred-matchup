@@ -67,15 +67,21 @@ Bookmark the current address or choose **Share** to copy a [match link](data/sha
 
 When you return to an open page, the [update check](update.js) can reload a new release using the same address. Stats and fights use the latest published data.
 
+## [Icons](https://nerdalytics.github.io/pred-matchup/#icons)
+
+Open **Icons** next to Heroes without selecting a player. Search by name, owner, effect or ingredient. Turn on **Names** for captions. Tap a result to inspect it, then use the arrows or **All results** to return to the grid. Browsing leaves your match alone.
+
+Use [**Stacking**](https://nerdalytics.github.io/pred-matchup/#stacks) to find opportunities across items, crests, abilities, augments, Eternals and blessings. **Stacking items** narrows the list to purchases. In a build, open **Stacking opportunities** to see how to earn stacks with your current choices.
+
 ## Item shop
 
 For one purchase, tap the item strip under a hero, then tap the item. The scoreboard returns automatically with an **Undo** button.
 
 For several purchases, tap **Items** beside either team or tap an inventory slot in the player editor. Tap one item after another. Each tap saves the item and selects the next empty slot. Tap another portrait to switch players without closing the grid. **Undo** reverses the selected player’s last change while the grid is open. When all six slots are full, tap the slot to replace or remove.
 
-The shop starts on **Tier 3**. **Hero fit** sorts items using [ability scaling, basic attack traits, class and role](item-fit.js). This order stays fixed while you buy items. It estimates which items are relevant to the hero, without using purchase rates. Use **Filters** to sort by name or price or narrow the list by class, stat or effect. **Clear filters** restores Hero fit and Tier 3.
+The shop starts on **Tier 3**. **Hero fit** sorts items using [ability scaling, basic attack traits, class and role](item-fit.js). It gives [early stacking items](docs/early-items.md) a boost before the third completed purchase or minute 30. The quick grid holds its order while you tap. Reopen it to update the ranking. Use **Filters** to sort by name or price or narrow the list by class, stat or effect. **Clear filters** restores Hero fit and Tier 3.
 
-To compare purchases against an opponent, tap **Hero fit** and choose [**Overpower enemy**, **Burst damage**, **Sustain** or **Survive burst**](docs/builds.md#sort-items-by-goal). Each change includes what you give up in the selected slot. The same goal applies to suggestions and swaps for this hero and game mode.
+To compare purchases against an opponent, tap **Hero fit** and choose [**Overpower enemy**, **Burst damage**, **Sustain**, **Survive burst** or **Anti-tank**](docs/builds.md#sort-items-by-goal). Each change includes what you give up in the selected slot. The same goal applies to suggestions and swaps for this hero and game mode.
 
 Choose **Tier 1** or **Tier 2** for components, **Evolved** for earned upgrades or **All** to see everything. Open **Details** for stat changes and recipes. Tap **Quick** to return to the grid.
 

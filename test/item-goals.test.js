@@ -169,7 +169,7 @@ test('goals remain finite across the roster and work with empty opponent seats',
     for (const order of Object.keys(goalLabels)) {
       const goal = itemGoal(db, m, 0, order)
       assert.ok(Number.isFinite(delta(goal, 'sky-splitter').gain), id)
-      assert.match(goal.context, /mixed damage|no armor/)
+      assert.match(goal.context, order === 'tank' ? /example tank.*Steel.*HP/ : /mixed damage|no armor/)
     }
   }
 })

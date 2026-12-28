@@ -63,7 +63,12 @@ export function itemImpact(a, b, t, kind, slot, value, critical = false) {
   if (a.debilitated?.until > t) value *= 1 - 0.025 * a.debilitated.count
   if (a.interstellar?.get(b)?.until > t) value *= 1 + 0.02 * a.interstellar.get(b).count
   if (b.hexUntil > t) value *= 1.05
-  if (has(a, 'manta-scythe') && gap(a, b) <= 2500 && !b.allies?.some((c) => c !== b && inRange(b, c)))
+  if (
+    has(a, 'manta-scythe') &&
+    !b.frontline &&
+    gap(a, b) <= 2500 &&
+    !b.allies?.some((c) => c !== b && inRange(b, c))
+  )
     value *= 1.08
   if (!physical) {
     value *= 1 + 0.02 * stacks(a.fiend, t)

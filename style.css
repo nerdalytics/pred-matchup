@@ -1,3 +1,4 @@
+@import "./gallery.css";
 @import "./controls.css";
 @import "./plans.css";
 @import "./coverage.css";
@@ -137,17 +138,17 @@ h1 em { font-style: normal; color: var(--gold) }
   gap: .3rem;
   flex-wrap: wrap;
 }
-nav { gap: clamp(.1rem, 10svmin - 2.25rem, 1.8rem); max-width: 100% }
-nav button svg { width: clamp(0rem, 32svmin - 6.7rem, 1.32rem) }
+nav { gap: clamp(.1rem, 9svmin - 2.4rem, 1.8rem); max-width: 100% }
+nav button svg { width: clamp(0rem, 32svmin - 8.5rem, 1.32rem) }
 nav button {
   position: relative;
   color: #b6c1d0;
-  font: 700 clamp(1.01rem, 4.5svmin, 1.4rem)/1.1 var(--display);
+  font: 700 clamp(.94rem, 4.5svmin, 1.4rem)/1.1 var(--display);
   text-transform: uppercase;
   letter-spacing: .04em;
   height: clamp(var(--tap), 7svh, clamp(3.4rem, 6vw, 4rem));
   padding-inline: clamp(.1rem, 4svmin - .85rem, .85rem);
-  gap: clamp(.22rem, 1.5svmin, .45rem);
+  gap: clamp(0rem, 8svmin - 1.7rem, .45rem);
   border-radius: 0;
 }
 nav button[aria-pressed=true] {

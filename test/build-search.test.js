@@ -4,7 +4,7 @@ import { planBuild } from '../build-plan.js'
 import { buildChallenges, communityPlans, searchBuild } from '../build-search.js'
 import { extendPairs, pairOptions } from '../build-combinations.js'
 import { goalLabels, itemGoal } from '../item-goals.js'
-import { isCandidate } from '../advice.js'
+import { isCandidate, suggestItems } from '../advice.js'
 import { db } from '../qa/fight-fixture.js'
 import { laneMatch } from '../qa/lane-match.js'
 import { newMatch, player } from '../match.js'
@@ -255,4 +255,31 @@ test('from scratch gives the entered six items the same fresh fights, even on an
   assert.equal(search.comparisons.filter((row) => row.reference).length, 1)
   assert.ok(ref.wins + ref.draws <= search.trials)
   assert.deepEqual([m, original], before)
+})
+
+test('a recorded permutation shares the quick plan trials and keeps its own slot explanations', () => {
+  const m = newMatch()
+  m.players[0] = player('kira')
+  m.role = 'Carry'
+  m.fight.seconds = 5
+  const quick = planBuild(db, m, 0, 'fit')
+  const recorded = { ...quick.player, items: quick.player.items.toReversed() }
+  const before = structuredClone([quick, recorded])
+  const result = searchBuild(db, m, 0, quick, undefined, recorded)
+  const rows = result.search.comparisons
+  const current = rows.find((row) => row.reference)
+  assert.equal(
+    current,
+    rows.find((row) => row.initial),
+  )
+  assert.deepEqual(current.player.items, recorded.items)
+  assert.deepEqual(result.player, rows.find((row) => row.recommended).player)
+  for (const [slot, id] of recorded.items.entries()) {
+    const empty = { ...recorded, items: recorded.items.with(slot, '') }
+    const match = { ...m, fight: { ...m.fight, peak: true }, players: m.players.with(0, empty) }
+    const pick = suggestItems(db, match, 0, 'fit').find((choice) => choice.entry.id === id)
+    const hint = db.items.get(id).hint
+    assert.equal(current.reasons[slot], current.recommended ? (pick?.reason ?? hint) : hint)
+  }
+  assert.deepEqual([quick, recorded], before)
 })

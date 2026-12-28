@@ -1,3 +1,4 @@
+import { stackSources, campLeaders } from './stacking.js'
 import { abilityText } from './controls.js'
 import { choiceCoverage, coverageLabels } from './coverage-view.js'
 import { art, esc, selected } from './ui.js'
@@ -87,9 +88,20 @@ function killSlider(p, group, { id, name, range, max }) {
   </div>`
 }
 
+function stackingPanel(db,p) {
+  const rows=stackSources(db,p)
+  if(!rows.length) return ''
+  return `<details class="rules stacking">
+    <summary>Stacking opportunities · ${rows.length}</summary>
+    ${rows.map(({name,note})=>`<h3>${esc(name)}</h3><p>${esc(note)}</p>`).join('')}
+    ${p.items.includes('manta-scythe') ? `<p>${esc(campLeaders)}</p>` : ''}
+    <button class="link" data-do="stacks">Browse stacking icons ${icon('arrow',15)}</button>
+  </details>`
+}
+
 export function killsPanel(db, p) {
   const groups = killGroups(db, p)
-  return `<details class="rules kills">
+  return `${stackingPanel(db,p)}<details class="rules kills">
     <summary>Unit kills <b>${p.conditions.unitKills ?? 0}</b></summary>
     <p>Count each unit once. Creep score (CS) can award several points for one kill.</p>
     ${groups

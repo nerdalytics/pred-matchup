@@ -271,7 +271,8 @@ export function itemDamage(a, b, t, kind, slot, lost, { hit, heal }) {
   const skill = activeAbility(slot)
   a.gearHeal = heal
   if (skill && has(a, 'soulbinder') && gap(a, b) >= 1450 && !(a.farseerReady > t)) {
-    a.farseer = (a.farseer ?? 0) + 1
+    // Recorded stacks are already in the build. Only new power belongs to this fight.
+    a.farseerPower = (a.farseerPower ?? 0) + (a.build?.magicalPowerFactor ?? 1)
     a.farseerReady = t + 8
   }
   if (has(a, 'basilisk') && b.corrodeUntil > t && b.corrode >= 6) a.erosionUntil = t + 2
@@ -341,7 +342,7 @@ export function itemDamage(a, b, t, kind, slot, lost, { hit, heal }) {
     heal(a, 0.01 * Math.floor(10 * (1 - a.hp / a.max)) * lost, t)
   if (b.hp && has(a, 'malady') && b.hp < b.max * 0.4 && !(a.demiseReady > t)) {
     a.demiseReady = t + 45
-    a.demise = (a.demise ?? 0) + 1
+    a.demise = (a.demise ?? a.p.conditions?.demise ?? 0) + 1
     hit(a, b, (20 + 0.15 * bonusPower(a) + 4 * (a.demise - 1)) * itemDamageScale(a), 'physical', t)
     tracked(a, 'Malady triggered Demise')
   }
@@ -369,7 +370,7 @@ function trading(a, t) {
 
 function powers(a, t) {
   if (has(a, 'golems-gift') && !a.p.conditions?.golem) a.stoneSkin ??= 5
-  let ap = (a.farseer ?? 0) + 4 * (a.stoneSkin ?? 0) + (a.tearBuffUntil > t ? 30 : 0)
+  let ap = (a.farseerPower ?? 0) + 4 * (a.stoneSkin ?? 0) + (a.tearBuffUntil > t ? 30 : 0)
   let ad = a.lumos ?? 0
   if (has(a, 'lifebinder')) ap += 2.5 * Math.floor(10 * (1 - a.hp / a.max))
   if (has(a, 'dynamo')) {

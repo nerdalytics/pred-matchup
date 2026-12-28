@@ -149,7 +149,8 @@ const actions = {
     }
   },
   obelisk(actor) {
-    return { cooldown: 12, kind: 'magical', damage: 50 + 0.15 * magical(actor) + 6 * (actor.souls ?? 0) }
+    const souls = (actor.p.conditions?.obeliskSouls ?? 0) + (actor.souls ?? 0)
+    return { cooldown: 12, kind: 'magical', damage: 50 + 0.15 * magical(actor) + 6 * souls }
   },
   tempest(actor) {
     return { cooldown: 90, duration: 7, buff: { pulse: 15 + 0.15 * magical(actor) } }

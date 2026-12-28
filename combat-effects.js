@@ -204,7 +204,11 @@ function hit(a, b, raw, kind, t, slot = 'effect', critical = false, hide) {
     power -= blocked
   }
   const mitigated = power * mitigation(a, b, kind, slot, t, critical)
-  const incoming = gear.itemImpact(a, b, t, kind, slot, mitigated, critical)
+  let incoming = gear.itemImpact(a, b, t, kind, slot, mitigated, critical)
+  // Acacia's true damage bypasses physical modifiers. Combine before
+  // shields so one swing applies Thorns and damage-triggered items once.
+  if (slot === 'basic' && a.p.hero === 'adele')
+    incoming += hitValue(a.basics[1], a, b) * blessings.blessingFactor(a, b, t, 'true', slot)
   if (incoming > 0 && a.tower) towerAggro(a, b, t)
   if (incoming > 0 && b.p.hero === 'steel') b.steelAt = t + 10 - Math.floor((b.p.level - 1) / 5)
   const lost = healthLoss(b, blessings.blessingDelay(a, b, incoming, t, slot))

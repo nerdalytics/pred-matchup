@@ -2,6 +2,12 @@
 
 The [combat model](../combat-effects.js) uses the [1.19.1 community export](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json) for the ability descriptions below. The [formulas](scaling.json) also use the [patch history](patch-history.json). The [tests](../test/attack-chains.test.js) check range, timing, damage and resets.
 
+## Legion
+
+The [K-75 Storm Rifle](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L21515-L21521) starts at 20 damage and reaches 48.05 at level 18. The [preview and fight](../scaling.js) use the export’s 18 base values. Each shot adds [17% of bonus physical power](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15.3). Each point of physical penetration increases that sum by 1.35% before the [armor calculation](targets.md).
+
+[Heavy Caliber](https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18) triples the full shot. With no items at level 18, a noncritical shot deals 144.15 damage before armor. The [tests](../test/legion-basic.test.js) check both firing modes, temporary power and penetration. The [firing rate](../stats.js) assumes uninterrupted fire. The simulation omits magazine limits and reload time.
+
 ## Murdock
 
 Abilities 73267–73272. Five landed basics charge the next shot. **Shots Fired** adds 400 range and [40/48/56/64% of physical power](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17). Justice’s Reach adds 250 more range. The [pierce model](../attack-chains.js) hits other enemies within 100 units of the aim line, without repeating item effects.
@@ -25,8 +31,38 @@ Abilities 73165–73170. **Pulsefire** converts basic attacks to magical damage.
 
 **Energy Shield** lasts 1.5 seconds. The first enemy ability to connect consumes it, including any later pulses of that cast against GRIM.exe. A miss or basic attack leaves the shield active. The model takes 15/20/25/30/35% missing mana recovery from ability 73166. The wiki lists five points more. System Restore adds a heal and decaying movement speed. Shield timing uses the ordinary spell rotation. Displacement, GTFO interception and Instant Reload remain unmodeled.
 
+## Magical damage on basic attacks
+
+[Patch 1.17](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17) gives **The Nephilim** 10% of Serath’s total physical power and **Shatter** 25% of Aurora’s magical power as extra magical damage. The 1.19.1 descriptions for [Serath](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L17599-L17605) and [Aurora](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L10454-L10460) show only those ratios, with zero flat damage. Serath gets this damage even without Heresy.
+
+Lt. Belica gains [Pulsefire Rounds](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L3337-L3347) only with the augment. Its [magical on-hit damage](https://www.predecessorgame.com/en-US/news/patch-notes/v1-6-patch-notes) scales with [10% magical power](https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes) plus [12% bonus physical power](https://www.predecessorgame.com/en-US/news/patch-notes/v1.14.4_Patch_Notes). The model applies the [three-round burst](https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes) modifier of [36% per bullet](https://www.predecessorgame.com/en-US/news/patch-notes/v1-5-patch-notes) to that sum. A landed attack assumes all three rounds hit the same enemy, for 108% in total. Individual misses and per-bullet item triggers are outside this calculation.
+
+The [combat tests](../test/magic-on-hit.test.js) check that magical armor mitigates the extra damage, only the physical attack benefits from a critical strike and Aurora gets one Frost Storm stack per landed attack.
+
+## Serath’s spells and takedowns
+
+[Chastise](https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes) deals magical damage and scales with both types of power. The model keeps The Nephilim’s innate bonus on basic attacks only. Whether Chastise and Heaven’s Fury also trigger this specific bonus remains unverified.
+
+[Fallen Grace](https://www.predecessorgame.com/en-US/news/patch-notes/v1-6-2-patch-notes) reduces the remaining cooldown of each basic ability by 65%. The simulation assumes immediate collection on takedown. In game, [Serath must touch the visage within ten seconds](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L17715-L17719). Travel to the visage and its free Heresy activation remain outside the model.
+
 ## Shared triggers
 
 - For Hot Pursuit, Hypercharge and Morigesh's Ritual of Death, the simulation credits kills and damage assists from living heroes in the past five seconds. This window is an estimate. It excludes healing-only assists and earlier scoreboard kills.
 - The [blessing tests](../test/thick-hide.test.js) cover Thick Hide (23182), Vermis (22972) and Mechadrive (23222). One cast shares one pre-armor Thick Hide deduction for each target across hits. Each basic has its own deduction, including each beam shot. Vermis damage and Mechadrive cooldown refunds use the beam or Unleash on-hit modifier. Other on-hit effects remain partial.
 - Vesh burns for 7% plus 0.35 percentage points per match minute of each ability hit's damage over three seconds. Item triggers keep their own activation rules.
+
+## Adele’s Acacia
+
+[Patch 1.13](https://www.predecessorgame.com/en-US/news/patch-notes/V1-13-patchnotes) gives both parts of the attack a 30% physical power ratio. [Patch 1.14](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14) lowered the true damage to 5 at level one, increasing by 1 each level. The [1.19.1 export](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L35972-L35978) lists 5 through 22.
+
+The true damage estimate uses **bonus physical power**, following the [general basic attack scaling rule](https://www.predecessorgame.com/en-US/news/patch-notes/predecessor-patch-v-0-6). It assumes only the physical portion can crit. The Acacia sources leave both points open. The [combat tests](../test/acacia.test.js) check that true damage bypasses armor and that shields, deflection, item triggers and Thorns resolve once per swing.
+
+## Steel and TwinBlast
+
+[Steel’s Punch](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L7810-L7816) alternates a light hit of 25 plus 36% bonus physical power with a heavy hit of 69 plus 100% bonus physical power. The [fight](../fight-profile.js) starts with the light hit and counts each landed punch separately.
+
+[TwinBlast’s LUNARI 4.0](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L27424-L27430) lists 33 plus [45% bonus physical power](https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19) per bullet. The ability card shows one bullet. The fight combines two bullets into one ordinary attack with a single critical roll. Separate misses and per-bullet item triggers remain outside the model.
+
+The export gives one starting damage value for each punch and bullet. It gives a full physical power progression for [Steel](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L7665-L7685) and [TwinBlast](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L27063-L27083). Above level one, the [shared formula](../scaling.js) estimates base damage by multiplying the starting value by current base physical power divided by level-one base power. The **≈** marker flags this assumption. The exact attack damage progression remains unverified.
+
+The [tests](../test/chain-basics.test.js) check both heroes at levels 1, 10 and 18. An item that only adds power leaves the estimated base unchanged, so the damage difference comes from the bonus ratio alone. [Cursed Ring](modifiers.json) reduces the entire attack by 25%, so its damage difference also depends on the estimated base.

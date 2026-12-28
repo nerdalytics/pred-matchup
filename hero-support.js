@@ -1,3 +1,4 @@
+import { terminalBonus } from './basic-on-hit.js'
 import { circuitReset, spendCharge } from './cooldowns.js'
 import { creditAid } from './aid.js'
 import { immobilized } from './cc.js'
@@ -64,8 +65,8 @@ export function supportFence(a, t) {
 export function supportDamage(a, b, t, _kind, slot, lost, effects) {
   if (!lost || !['basic', 'primary', 'secondary', 'alternative', 'ultimate'].includes(slot)) return
   if (a.p.hero === 'zinx' && slot === 'basic' && b.hp && effects) {
-    const bonus = a.p.augment === 'terminal-treatment' ? 0.25 * (1 - b.hp / b.max) : 0
-    const total = 12 + 1.8 * (a.p.level - 1) + hitValue(a.basics[1], a, b)
+    const bonus = terminalBonus(a.p, b.hp / b.max)
+    const total = hitValue(a.basics[1], a, b)
     effects.burn(b, a, 'refibrillator', total * (1 + bonus), t, 3, 'magical', Infinity)
     if (bonus) log(a, 'Terminal Treatment · missing health burn')
   }
@@ -114,20 +115,19 @@ function zinx({ a, b, t, slot, r, rows, allies, recipient, area, strike, effects
     }
     if (recipient) {
       const amount = hitValue(rows[0], a, recipient) * (1 + 0.5 * (1 - recipient.hp / recipient.max))
-      effects.heal(recipient, amount * (a.triageUntil > t ? 1.75 : 1), t, a)
+      effects.heal(recipient, amount * (a.triageUntil > t ? 1 + a.passive.value / 100 : 1), t, a)
       if (a.p.items.includes('everbloom')) recipient.everbloomUntil = t + 2
     }
   } else if (slot === 'secondary') {
     if (!roll()) return true
     const center = point(b)
-    function pool(time, eruption) {
+    function pool(time, row) {
       for (const x of area(center, 280, time)) {
-        const extra = eruption ? 25 + 30 * r + 0.45 * magic(a) : 0
-        if (strike(x, time, rows[0], eruption ? 0 : 1, extra)) slow(x, time, 0.4, 1.25)
+        if (strike(x, time, row)) slow(x, time, 0.4, 1.25)
       }
     }
-    pool(t, false)
-    repeat(1, 0.75, (time) => pool(time, true))
+    pool(t, rows[0])
+    repeat(1, 0.75, (time) => pool(time, rows[1]))
     log(a, 'Bad Medicine · radiation pool')
   } else {
     const danger = allies.filter((x) => x.hp > 0 && x.hp < x.max * 0.4)

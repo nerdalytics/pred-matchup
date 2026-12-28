@@ -1,3 +1,4 @@
+import { basicMagicOnHit, burnShare, terminalBonus } from './basic-on-hit.js'
 import {
   blessingAid,
   blessingArmor,
@@ -101,7 +102,7 @@ function cooldownEstimate(a, seconds, rate, followUp) {
   const has = (id) => a.p.items.includes(id)
   const ash = has('ashbringer') ? ashRefund(rate) : 0
   const onHit = !ash || a.p.hero !== 'eden' ? 1 : (4 * edenOnHit(a) + edenOnHit({ ...a, shots: 5 })) / 5
-  const basics = ash * onHit * (a.stats.attackRate ?? 0)
+  const basics = ash * onHit * (a.stats.attackRate ?? 1)
   const pulse = has('timewarp')
     ? (Math.floor((seconds - 0.001) / timewarpPeriod) * timewarpSeconds) / seconds
     : 0
@@ -109,7 +110,7 @@ function cooldownEstimate(a, seconds, rate, followUp) {
   if (followUp) {
     for (const spell of a.spells)
       if (spell.cooldown >= 1 && spell.rows.some((row) => row.damage)) followUpRate += 1 / spell.cooldown
-    followUpRate = Math.min(followUpRate, a.stats.attackRate) * followUp.refund
+    followUpRate = Math.min(followUpRate, a.stats.attackRate ?? 1) * followUp.refund
   }
   const otherCasts = has('volcanica') || has('alternata') ? a.spells.filter((s) => s.cooldown >= 1) : []
   const mercy = a.p.hero === 'kira' && a.spells.find((s) => s.slot === 'alternative')
@@ -182,7 +183,11 @@ function rotation(source, target, seconds, targetHp, recovery = false) {
     for (const row of spell.rows) {
       if (!['physical', 'magical', 'true'].includes(row.kind)) continue
       const value = hitValue(row, a, b) * hitsPerCast(a, spell, row)
-      if (value > best) {
+      if (p.hero === 'zinx' && slot === 'secondary') {
+        // Both stages hit the stationary target, with only one cast and cost.
+        best += value
+        kind = row.kind
+      } else if (value > best) {
         best = value
         kind = row.kind
       }
@@ -211,8 +216,16 @@ function rotation(source, target, seconds, targetHp, recovery = false) {
   hit(base * multiplier + rider, kind, 'basic', shots * rate, true)
   if (followUp) hit(hitValue(followUp.row, a, b), 'magical', 'effect', Math.min(casts, shots))
   if (p.hero === 'murdock') hit(hitValue(a.passive, a, b), kind, 'basic', Math.floor(shots / 6))
-  for (const row of a.basics) {
-    if (row.label === 'On-hit bonus') hit(hitValue(row, a, b), row.kind, 'effect', shots)
+  if (p.hero === 'adele') {
+    // The true portion stays flat but the entire swing contributes to lifesteal.
+    const extra = hitValue(a.basics[1], a, b)
+    hit(extra, 'true', 'basic', shots * (1 - rate))
+    hit(extra, 'true', 'basic', shots * rate, true)
+  }
+  hit(basicMagicOnHit(a, b), 'magical', 'effect', shots)
+  if (p.hero === 'zinx') {
+    const burn = hitValue(a.basics[1], a, b) * (1 + terminalBonus(p, targetHp / 100))
+    hit(burn, 'magical', 'effect', shots * burnShare(seconds))
   }
   repeatableHits(a, b, 0, (amount, type = 'physical') => hit(amount * a.itemFactor, type, 'effect', shots))
   if (has('mutilator')) hit(b.max * 0.01 * a.itemFactor, 'physical', 'effect', shots)

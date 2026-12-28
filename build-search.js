@@ -1,13 +1,11 @@
-import { effectiveArmor } from './targets.js'
-import { calculate } from './scaling.js'
+import { candidateRotation } from './rotation-estimate.js'
 import { buildStats } from './stats.js'
 import { cores, patch } from './community-cores.js'
 import { isCandidate, suggestItems } from './advice.js'
 import { extendPairs, interactions, pairOptions } from './build-combinations.js'
 import { itemGoal } from './item-goals.js'
 import { buildAlternatives, planBuild } from './build-plan.js'
-import { duelSeats, fightRanks, hitsPerCast, profileFor, sampleTeams } from './fight-profile.js'
-import { abilityCritEffect, basicCritRate, critChance, expectedCrit } from './critical.js'
+import { duelSeats, fightRanks, profileFor, sampleTeams } from './fight-profile.js'
 import { gearMeans, sequence, skirmish } from './fight.js'
 import { combatMatch, scoreboardMatch } from './lanes.js'
 
@@ -185,47 +183,6 @@ function choices(db, match, seat, plan) {
   }))
 }
 
-// Generate challengers, never score fights here. Estimate one rotation
-// against the projected armor of each known opponent. Only count the
-// strongest row per slot to avoid adding mutually exclusive skill forms.
-function rotation(db, p, opponents, trade) {
-  const build = buildStats(db, p)
-  const { health, physicalArmor, magicalArmor, attackRate } = build.total
-  const rows = calculate(db, p, build)
-  const chance = critChance({ p, stats: build.total })
-  const crit = expectedCrit(p, basicCritRate(p, chance))
-  let damage = 0
-  for (const target of opponents) {
-    const slots = {}
-    let tome = 0
-    for (const row of rows) {
-      if (!['physical', 'magical', 'true'].includes(row.kind) || !(row.value > 0)) continue
-      const armor = Math.max(0, effectiveArmor(p, build, row.kind, row.slot, target))
-      if (row.label === 'Small tome') {
-        // A tome supplements the basic and cannot inherit its crit multiplier.
-        tome = (row.value * 100) / (100 + armor)
-        continue
-      }
-      const effect = abilityCritEffect(p, row.slot)
-      const hits =
-        row.slot === 'basic'
-          ? (trade ? 4 : 1) * attackRate * crit
-          : effect
-            ? hitsPerCast({ p, stats: build.total }, row) * expectedCrit(p, chance, effect)
-            : 1
-      slots[row.slot] = Math.max(slots[row.slot] ?? 0, (hits * row.value * 100) / (100 + armor))
-    }
-    if (tome) {
-      const casts = ['primary', 'secondary', 'alternative', 'ultimate'].filter((slot) => slots[slot]).length
-      damage += tome * Math.min(casts, (trade ? 4 : 1) * attackRate)
-    }
-    damage += Object.values(slots).reduce((a, b) => a + b, 0)
-  }
-  // For a prolonged trade, prefer a mix of damage and effective health
-  // under equal physical and magical pressure. Skirmishes resolve actual hits.
-  return trade ? (damage * health) / (50 / (100 + physicalArmor) + 50 / (100 + magicalArmor)) : damage
-}
-
 // Compare complete sets, including a direct response to projected gear.
 // Preserve every observed slot. Use the matchup ranker for eligibility and
 // as a tie-breaker, then let the same paired trials decide between strategies.
@@ -247,7 +204,7 @@ export function buildChallenges(db, projected, seat, plan) {
       let best = -1
       for (const { entry } of suggestItems(db, match, seat)) {
         const candidate = { ...player, items: player.items.with(slot, entry.id) }
-        const value = rotation(db, candidate, opponents, trade)
+        const value = candidateRotation(db, candidate, opponents, trade)
         if (value > best) {
           best = value
           player.items[slot] = entry.id

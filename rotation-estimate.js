@@ -1,0 +1,64 @@
+import { basicMagicScale, burnShare, terminalBonus } from './basic-on-hit.js'
+import { abilityCritEffect, basicCritRate, critChance, expectedCrit } from './critical.js'
+import { combatBuild, hitsPerCast } from './fight-profile.js'
+import { calculate } from './scaling.js'
+import { effectiveArmor } from './targets.js'
+
+// One attack can include multiple bullets or be part of a repeating chain.
+// Conditional splashes and augment procs are separate from the crit base.
+function basicWeight(p, row) {
+  if (row.augment) return 0
+  if (p.hero === 'lt-belica') return 3
+  if (p.hero === 'twinblast') return 2
+  if (p.hero === 'steel') return 0.5
+  if (p.hero !== 'eden') return 1
+  if (!p.conditions.melee) return row.label === 'Ranged round' ? 1 : 0
+  if (row.label === 'Light strike') return 0.8
+  return row.label === 'Heavy strike' ? 0.2 : 0
+}
+
+// This generates challengers. Paired skirmishes decide whether to recommend
+// them. A stationary target receives one rotation and one or four seconds of
+// attacks. Exclusive forms compete within each slot. Extra hits add separately.
+export function candidateRotation(db, player, opponents, trade) {
+  const { p, build } = combatBuild(db, player)
+  const { health, physicalArmor, magicalArmor, attackRate } = build.total
+  const rows = calculate(db, p, build, p.ranks)
+  const chance = critChance({ p, stats: build.total })
+  const crit = expectedCrit(p, basicCritRate(p, chance))
+  const seconds = trade ? 4 : 1
+  // Melee Eden has no published attack rate. Mirror the timed fight's fallback.
+  const shots = seconds * (attackRate ?? 1)
+  let damage = 0
+  for (const target of opponents) {
+    const slots = {}
+    let followUp = 0
+    for (const row of rows) {
+      if (!['physical', 'magical', 'true'].includes(row.kind) || !(row.value > 0)) continue
+      const armor = Math.max(0, effectiveArmor(p, build, row.kind, row.slot, target))
+      const value = (row.value * 100) / (100 + armor)
+      if (row.label === 'Small tome' || row.label === 'Energized strike') {
+        followUp = value
+      } else if (row.slot === 'basic') {
+        if (row.kind === 'true') damage += shots * value
+        else if (row.label === 'On-hit bonus') damage += shots * value * basicMagicScale(p.hero)
+        else if (row.label === 'On-hit over 3s')
+          damage += shots * value * burnShare(seconds) * (1 + terminalBonus(p, p.targetHp / 100))
+        else damage += shots * value * crit * basicWeight(p, row)
+      } else if (p.hero === 'zinx' && row.slot === 'secondary') {
+        // Even the short rotation allows Bad Medicine to erupt at 0.75s.
+        slots.secondary = (slots.secondary ?? 0) + value
+      } else {
+        const effect = abilityCritEffect(p, row.slot)
+        const hits = effect ? hitsPerCast({ p, stats: build.total }, row) * expectedCrit(p, chance, effect) : 1
+        slots[row.slot] = Math.max(slots[row.slot] ?? 0, hits * value)
+      }
+    }
+    if (followUp) {
+      const casts = ['primary', 'secondary', 'alternative', 'ultimate'].filter((slot) => slots[slot]).length
+      damage += followUp * Math.min(casts, shots)
+    }
+    damage += Object.values(slots).reduce((a, b) => a + b, 0)
+  }
+  return trade ? (damage * health) / (50 / (100 + physicalArmor) + 50 / (100 + magicalArmor)) : damage
+}

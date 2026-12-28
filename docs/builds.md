@@ -58,6 +58,12 @@ The [search](../build-search.js) considers items from different classes and chec
 - [Alternator](https://pred.gg/items/alternator) increases alternate ability damage by 15%. For Wraith, that applies to Knock, Knock! with either damage type. Physical penetration helps the physical shot. Mystic Marksman converts the shot to magical damage. Peekaboo!’s mark remains a separate effect. The [item ranking](../item-fit.js) estimates the extra damage per cooldown and skips non-damaging skills.
 - The item set count ignores purchase order. The build count includes variations in the crest, Eternal, blessings and augment. A single build can contain several pairs. Its record cannot tell you how many wins one pair caused.
 
+### How attack estimates work
+
+The [candidate search](../rotation-estimate.js) compares one rotation plus one or four seconds of attacks against each opponent’s armor. It uses both TwinBlast bullets, three rounds per Lt. Belica burst, Steel’s alternating punches and the selected Eden stance. Melee Eden uses the [fight’s estimate](../combat-effects.js) of one attack per second. The comparison averages her four light strikes and one heavy strike. A timed fight can change stance or interrupt the chain.
+
+[Adele’s true damage and magical on-hit bonuses](../data/attack-chains.md) contribute separately from critical damage. The model assumes a full burst for Pulsefire Rounds. [Zinx](../data/support.md) gets both Bad Medicine impacts against a stationary target. The [quick comparison](../item-goals.js) spreads shots evenly across the time window, counting only the part of each three-second burn that can land before it ends. In a three-second window that averages half of each burn. The fight tracks each actual impact and expiry.
+
 ### Community comparisons
 
 The [patch 1.19 snapshot](../community-cores.js) comes from Pred.gg’s default hero pages, including [Kira](https://pred.gg/heroes/kira) and [Wraith](https://pred.gg/heroes/wraith). It covers 57 heroes. The [importer](../scripts/build-cores.mjs) selects the most played three-item core displayed for each hero. It also keeps the highest win rate among displayed cores with at least 50 matches if it beats the most played core. The sample threshold limits small-sample outliers. The site’s visible filters and form values disagree, so we make no claim about role or queue.

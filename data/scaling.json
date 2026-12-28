@@ -109,6 +109,22 @@
         },
         "source": "https://crimsonlegion.app/knowledge/heroes/adele",
         "note": "Physical portion only."
+      },
+      {
+        "label": "Acacia true damage",
+        "kind": "true",
+        "base": 5,
+        "perLevel": 1,
+        "terms": {
+          "bonusPower": 30
+        },
+        "partial": true,
+        "source": "1.14",
+        "also": [
+          "1.13",
+          "https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L35972-L35978"
+        ],
+        "note": "Assumes 30% of bonus physical power and no critical multiplier on the true damage."
       }
     ]
   },
@@ -545,10 +561,14 @@
       {
         "label": "On-hit bonus",
         "kind": "magical",
+        "base": 0,
         "terms": {
           "magicalPower": 25
         },
-        "source": "1.17"
+        "source": "1.17",
+        "also": [
+          "https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L10454-L10460"
+        ]
       }
     ]
   },
@@ -2882,12 +2902,57 @@
   "khaimera": {
     "passive": [
       {
-        "label": "Regeneration per stack",
+        "label": "Health regeneration per Rage",
         "kind": "buff",
+        "base": [
+          0.1,
+          0.14,
+          0.18,
+          0.2,
+          0.26,
+          0.32,
+          0.38,
+          0.44,
+          0.5,
+          0.56,
+          0.66,
+          0.76,
+          0.86,
+          0.96,
+          1.06,
+          1.22,
+          1.38,
+          1.54
+        ],
+        "levels": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18
+        ],
         "terms": {
           "magicalPower": 0.3
         },
-        "source": "1.14.4"
+        "source": "1.14.4",
+        "also": [
+          "1.14",
+          "1.12",
+          "https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L20322"
+        ]
       }
     ],
     "primary": [
@@ -3382,11 +3447,54 @@
       {
         "label": "Basic hit",
         "kind": "physical",
+        "base": [
+          20,
+          21.16,
+          22.37,
+          23.65,
+          24.99,
+          26.39,
+          27.86,
+          29.38,
+          30.97,
+          32.62,
+          34.33,
+          36.11,
+          37.94,
+          39.84,
+          41.8,
+          43.82,
+          45.91,
+          48.05
+        ],
+        "levels": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18
+        ],
         "terms": {
           "bonusPower": 17
         },
-        "source": "https://crimsonlegion.app/knowledge/heroes/legion",
-        "note": "Penetration also affects each shot."
+        "source": "https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L21515-L21521",
+        "also": [
+          "1.15.3"
+        ],
+        "note": "Each point of physical penetration increases the full shot by 1.35% before armor."
       }
     ]
   },
@@ -4212,8 +4320,12 @@
             65
           ]
         },
-        "source": "1.12",
-        "note": "Base damage updated in 1.16.4. Excludes up to 90% additional damage based on missing health (1.12.6).",
+        "source": "1.16.4",
+        "also": [
+          "1.12",
+          "1.12.6"
+        ],
+        "note": "Each target within 500 units takes up to 90% extra damage based on missing health. This preview excludes the bonus. The fight assumes it scales linearly.",
         "partial": true
       }
     ],
@@ -5146,7 +5258,7 @@
     "alternative": [
       {
         "label": "Strike",
-        "kind": "physical",
+        "kind": "magical",
         "base": [
           90,
           115,
@@ -5158,7 +5270,8 @@
           "bonusPower": 50,
           "magicalPower": 40
         },
-        "source": "1.19.1"
+        "source": "1.19.1",
+        "also": ["1.12"]
       }
     ],
     "ultimate": [
@@ -5195,9 +5308,12 @@
       {
         "kind": "buff",
         "label": "Basic ability cooldown reduction (%)",
-        "base": 70,
+        "base": 65,
         "terms": {},
-        "source": "https://predecessor.wiki.gg/wiki/Module%3AHeroes/data",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-6-2-patch-notes",
+        "also": [
+          "https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L17715-L17719"
+        ],
         "note": "When collecting the visage."
       }
     ],
@@ -5214,10 +5330,14 @@
       {
         "label": "On-hit bonus",
         "kind": "magical",
+        "base": 0,
         "terms": {
           "power": 10
         },
-        "source": "1.17"
+        "source": "1.17",
+        "also": [
+          "https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L17599-L17605"
+        ]
       }
     ]
   },
@@ -5803,18 +5923,26 @@
       {
         "label": "Light",
         "kind": "physical",
+        "base": 25,
+        "estimateBaseGrowth": true,
+        "partial": true,
         "terms": {
           "bonusPower": 36
         },
-        "source": "https://crimsonlegion.app/knowledge/heroes/steel"
+        "source": "https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L7810-L7816",
+        "note": "The light punch starts at 25. Its level growth is estimated from base physical power."
       },
       {
         "label": "Heavy",
         "kind": "physical",
+        "base": 69,
+        "estimateBaseGrowth": true,
+        "partial": true,
         "terms": {
           "bonusPower": 100
         },
-        "source": "https://crimsonlegion.app/knowledge/heroes/steel"
+        "source": "https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L7810-L7816",
+        "note": "The heavy punch starts at 69. Its level growth is estimated from base physical power."
       }
     ]
   },
@@ -6162,10 +6290,17 @@
       {
         "label": "Per bullet",
         "kind": "physical",
+        "base": 33,
+        "estimateBaseGrowth": true,
+        "partial": true,
         "terms": {
           "bonusPower": 45
         },
-        "source": "https://crimsonlegion.app/knowledge/heroes/twinblast"
+        "source": "https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L27424-L27430",
+        "also": [
+          "1.19"
+        ],
+        "note": "A basic attack fires twice. Each bullet starts at 33. Its level growth is estimated from base physical power."
       }
     ]
   },
@@ -6940,6 +7075,22 @@
           "magicalPower": 40
         },
         "source": "1.13"
+      },
+      {
+        "label": "Eruption",
+        "kind": "magical",
+        "base": [
+          55,
+          85,
+          115,
+          145,
+          175
+        ],
+        "terms": {
+          "magicalPower": 45
+        },
+        "note": "Hits enemies in the pool 0.75s after impact.",
+        "source": "https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L34725-L34729"
       }
     ],
     "alternative": [
@@ -7011,9 +7162,9 @@
       {
         "kind": "buff",
         "label": "Infuse healing bonus (%)",
-        "base": 40,
+        "base": 75,
         "terms": {},
-        "source": "https://predecessor.wiki.gg/wiki/Module%3AHeroes/data",
+        "source": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes",
         "note": "While Triage Protocol is active."
       }
     ],
@@ -7030,10 +7181,17 @@
       {
         "label": "On-hit over 3s",
         "kind": "magical",
+        "base": 12,
+        "perLevel": 1.8,
         "terms": {
           "magicalPower": 12
         },
-        "source": "1.15"
+        "source": "1.15",
+        "also": [
+          "1.12",
+          "https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L34659-L34663"
+        ],
+        "note": "Total magical damage from one hit before Terminal Treatment."
       }
     ]
   }

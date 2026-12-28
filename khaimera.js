@@ -2,11 +2,6 @@ import { applyControl, cleanse } from './cc.js'
 import { hitValue } from './fight-profile.js'
 import { gap } from './position.js'
 
-// Ancestral Fury, ability 73236. See data/khaimera.md for timing and sources.
-const perRage = [
-  0.1, 0.14, 0.18, 0.2, 0.26, 0.32, 0.38, 0.44, 0.5, 0.56, 0.66, 0.76, 0.86, 0.96, 1.06, 1.22, 1.38, 1.54,
-]
-
 function gain(a, t, amount) {
   a.rage = Math.min(100, (a.rage ?? 0) + amount)
   if (a.rage >= 50) a.interactions?.add('Rage reached 50')
@@ -14,10 +9,8 @@ function gain(a, t, amount) {
 }
 
 function regeneration(a) {
-  if (!a.rage) return 0
-  const tier = Math.floor((a.p.level - 1) / 5)
-  const factor = a.p.augment === 'lane-lurker' ? [0.75, 0.85, 0.95, 1][tier] : 1
-  return a.rage * (perRage[a.p.level - 1] + a.passive.value) * factor
+  // The ability row already includes level, magical power and Lane Lurker.
+  return (a.rage ?? 0) * a.passive.value
 }
 
 export function unleashing(a, t) {

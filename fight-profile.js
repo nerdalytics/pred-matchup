@@ -171,7 +171,7 @@ function ability(p, slot, source, rows, build) {
   }
 }
 
-export function profileFor(db, player, objectives, seat, minute = 0) {
+export function combatBuild(db, player, objectives, seat, minute = 0) {
   const p = { ...player, ranks: fightRanks(player) }
   const build = buildStats(db, p)
   if (objectives) applyObjectives(build, objectives, seat, minute)
@@ -181,6 +181,11 @@ export function profileFor(db, player, objectives, seat, minute = 0) {
   const melee = p.hero === 'eden' ? !!p.conditions.melee : range < 1000
   if (p.hero === 'eden' && melee && p.ranks.secondary) stats.movementSpeed += 30
   if (p.hero === 'eden' && !melee && p.ranks.secondary) stats.physicalPower += 5 + 7 * (p.ranks.secondary - 1)
+  return { p, build, stats, range, melee }
+}
+
+export function profileFor(db, player, objectives, seat, minute = 0) {
+  const { p, build, stats, range, melee } = combatBuild(db, player, objectives, seat, minute)
   const rows = calculate(db, { ...p, targetMax: 0 }, build, p.ranks)
   // Readiness and follow-ups are checked again every tick in fight.js.
   const order = castOrder[p.hero] ?? rotation
@@ -195,7 +200,6 @@ export function profileFor(db, player, objectives, seat, minute = 0) {
     primal: !!objectives && hasPrimal(objectives, seat),
     build,
     base: build.base,
-    powerGrowth: build.base.physicalPower / db.heroStats[p.hero].base.physicalPower,
     stats,
     spells,
     basics,
@@ -283,21 +287,16 @@ export function hitValue(row, a, b) {
 }
 
 export function basicHit(a, b) {
-  const { p, stats, base, basics, shots } = a
+  const { p, basics, shots } = a
   if (p.hero === 'eden')
     return hitValue(
       basics[p.conditions.melee ? ((shots - (a.edenMeleeStart ?? 0)) % 5 === 0 ? 2 : 1) : 0],
       a,
       b,
     )
-  if (p.hero === 'steel') {
-    const heavy = shots % 2 === 0
-    return (heavy ? 69 : 25) * a.powerGrowth + hitValue(basics[heavy ? 1 : 0], a, b)
-  }
+  if (p.hero === 'steel') return hitValue(basics[shots % 2 === 0 ? 1 : 0], a, b)
   const value = hitValue(basics[0], a, b)
-  if (p.hero === 'legion')
-    return (base.physicalPower + value) * (1 + 0.0135 * (stats.physicalPenetration ?? 0))
-  if (p.hero === 'twinblast') return (33 * a.powerGrowth + value) * 2
+  if (p.hero === 'twinblast') return value * 2
   if (p.hero === 'lt-belica') return value * 3
   return value
 }

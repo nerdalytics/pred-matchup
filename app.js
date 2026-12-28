@@ -35,6 +35,7 @@ import {createGallery,isIconRoute} from './gallery.js'
 
 const app = document.querySelector('#app')
 const main = app.querySelector('main')
+const footer = document.querySelector('footer')
 const dialog = document.querySelector('#dialog')
 const status = document.querySelector('#status')
 const storageKey = 'pred-matchup-v1'
@@ -111,12 +112,15 @@ function openIcons(options) {
     content.append(...main.childNodes)
   }
   gallery ??= createGallery(db)
+  // The results pane is the only scrolling surface on the Icons tab.
+  gallery.root.querySelector('.icon-results').append(footer)
   app.querySelector('.toolbar').innerHTML = toolbar(match, 'Icons')
   gallery.mount(main,options)
   if (options?.push) app.querySelector('[data-view="Icons"]').focus({preventScroll:true})
 }
 function leaveIcons(view, push) {
   gallery.leave(push)
+  app.after(footer)
   if (push) {
     const url = new URL(location.href)
     url.hash = match.view==='Heroes' ? 'heroes' : ''

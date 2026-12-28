@@ -307,11 +307,35 @@ function legion({ a, b, t, slot, r, rows, area, allies, repeat, roll, strike, ef
 function neon({ a, b, t, r, rows, slot, roll, repeat, strike, area, effects }) {
   const boosted = a.threads === 3 || a.overclock > t
   if (slot === 'ultimate') {
-    speed(a, t, 0.1 + 0.05 * r, 8)
-    a.overclock = t + 8
-    repeat(1, 1, (time) => {
-      if (roll()) strike(b, time, rows[0], 1 + 0.9 * (1 - b.hp / b.max))
-    })
+    const duration = 8
+    const delay = 1
+    const tick = 0.125
+    speed(a, t, 0.1 + 0.05 * r, duration)
+    a.overclock = t + duration
+    // Try the recast after one second, waiting out control within the 8s window.
+    // A single bomb hits the group. Each target has its own missing-health bonus.
+    repeat(
+      (duration - delay) / tick,
+      tick,
+      (time) => {
+        if (time >= t + duration || !b.hp) return false
+        if (
+          !active(a, time) ||
+          a.ccUntil > time ||
+          a.silenceUntil > time ||
+          a.rootUntil > time ||
+          a.airborne > time ||
+          a.debuff.ground ||
+          !active(b, time)
+        )
+          return
+        if (!roll()) return false
+        for (const x of area(b, 500, time)) strike(x, time, rows[0], 1 + 0.9 * (1 - x.hp / x.max))
+        return false
+      },
+      false,
+      delay,
+    )
     return true
   }
   a.threads = boosted ? 0 : (a.threads ?? 0) + 1
@@ -331,7 +355,7 @@ function neon({ a, b, t, r, rows, slot, roll, repeat, strike, area, effects }) {
   } else {
     const center = point(b)
     repeat(1, 0.5, (time) => {
-      for (const x of area(center, 350, time))
+      for (const x of area(center, 475, time))
         if (roll() && strike(x, time)) {
           slow(x, time, 0.35, 0.9 + 0.1 * r)
           if (boosted) control(a, x, time, 'stun', 0.9 + 0.1 * r, effects.immobilize)

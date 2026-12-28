@@ -72,7 +72,7 @@ The [green arrows](../lineup-view.js) show who received support. Each recipient�
 
 ## Augments and equipment
 
-The [scope registry](../fight-scope.js) and its [test](../test/hero-coverage.test.js) account for all 171 [augments](augments.json). Of these, 121 have fight-specific logic, 42 use build rules alone and 8 have no simulated effect. A fight-specific rule can cover only one part of an augment. For example, Gravebreaker changes knockback, but the model omits damage to [towers](tower.md). An entered stack count can replace an automatic estimate. The [source comparison](augments.md#sources-and-discrepancies) records conflicting values and which ones the model uses, including Lenore’s raven damage, Deadly Finesse’s cooldown refund and Lust for Blood’s healing.
+The [scope registry](../fight-scope.js) and its [test](../test/hero-coverage.test.js) account for all 171 [augments](augments.json). Of these, 122 have fight-specific logic, 41 use build rules alone and 8 have no simulated effect. A fight-specific rule can cover only one part of an augment. For example, Gravebreaker changes knockback, but the model omits damage to [towers](tower.md). An entered stack count can replace an automatic estimate. The [source comparison](augments.md#sources-and-discrepancies) records conflicting values and which ones the model uses, including Lenore’s raven damage, Deadly Finesse’s cooldown refund and Lust for Blood’s healing.
 
 [Flow State](hero-refunds.md#zarus--flow-state) resets Evade on a credited takedown. [Axe Retrieval](augments.json) gives Highland Hurl its damage bonus. The simulator still omits pickup until we know whether the game subtracts 45% of the original or remaining cooldown and how long the axe stays available.
 

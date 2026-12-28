@@ -115,6 +115,8 @@ const timedNotes = {
     'Shadow Glide refreshes Nevermore. Raven damage uses the tooltip’s 30% physical power bonus. Patch 1.12 lists 20%.',
   'press-the-advantage':
     'Rally Points boost attack speed instead of healing on casts and takedowns. The model checks a 1,500-unit radius every 0.25s.',
+  'pulsefire-rounds':
+    'The model treats a burst as three simultaneous hits on one enemy. Each bullet applies 36% of the magical bonus. Item effects still resolve once per attack.',
   'devastating-bombs':
     'Void Bomb checks for one enemy hero within 420 units at each explosion. Minions never affect isolation.',
   'slayer-of-the-heavens':

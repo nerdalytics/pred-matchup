@@ -6,7 +6,7 @@ const uncertain = (note) => ({ ...partial(note), sourceGap: true })
 
 export const heroCoverage = {
   adele: uncertain(
-    'Iron Rose tracks tethers and pulses. Court of Roses requires a learned secondary and an ally. Imperial Lash uses a single dash target. Attack range sources disagree. The fight assumes 250 units.',
+    'Iron Rose tracks tethers and pulses. Court of Roses requires a learned secondary and an ally. Acacia estimates noncritical true damage from bonus physical power. Attack range sources disagree. The fight assumes 250 units.',
   ),
   akeron: partial('Consume uses the base execute threshold. Hunger and terrain dives are omitted.'),
   argus: partial(
@@ -63,9 +63,9 @@ export const heroCoverage = {
   kwang: uncertain(
     'The model assumes Energized refunds time only if a bolt reaches hero HP. Blade placement and teleport paths are simplified.',
   ),
-  legion: partial('Basic shots use physical penetration. Mine scatter and grenade paths are approximate.'),
+  legion: partial('Shots scale with penetration and Heavy Caliber. Reload timing is omitted. Mine scatter and grenade paths are approximate.'),
   'lt-belica': partial(
-    'Void Drone can zap enemy casts. The model estimates wave travel, bomb timing and drone radius. Enemies do not attack drones.',
+    'Pulsefire Rounds assumes all three bullets land together. Void Drone can zap enemy casts. The model estimates wave travel, bomb timing and drone radius. Enemies do not attack drones.',
   ),
   maco: partial(
     'Maco Gift can heal an ally or damage an enemy. Mach Speed and roll displacement are omitted.',
@@ -96,7 +96,7 @@ export const heroCoverage = {
   scarlett: partial(
     'Dash shielding and Swan Song restraint use ability values. Edge hits depend on estimated position.',
   ),
-  serath: partial('Strikes and Heresy use damage formulas. Ascend has no vertical collision model.'),
+  serath: partial('Fallen Grace assumes an immediate pickup for the refund. Free Heresy and Ascend’s vertical collision are omitted.'),
   sevarog: partial(
     'Siphon steals max health. Colossal Blow uses an estimated knockback distance and recorded Souls.',
   ),
@@ -132,6 +132,6 @@ export const heroCoverage = {
   ),
   zarus: partial('Barricade guards against damage. Coliseum boundaries use simplified geometry.'),
   zinx: partial(
-    'Ricochet bounces and Infuse scales with missing health. Heal Matrix shares one recharge timer across both casts.',
+    'Refibrillator burns stack independently. The upper limit is unknown. Bad Medicine checks the pool again at eruption. Heal Matrix shares one recharge timer across both casts.',
   ),
 }

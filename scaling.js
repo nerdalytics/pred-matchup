@@ -98,7 +98,9 @@ export function calculate(db, p, build = buildStats(db,p), ranks = fightRanks(p)
       const index = row.levels ? row.levels.filter(level => level <= p.level).length :
         row.rankSlot ? ranks[row.rankSlot] ?? 1 : rank
       const start = row.base === 'basePower' ? base.physicalPower :
+        row.estimateBaseGrowth ? row.base * (base.physicalPower / db.heroStats[p.hero].base.physicalPower) :
         row.base == null ? null : at(row.base, index) + (p.level - 1) * (row.perLevel ?? 0)
+      const partial = row.estimateBaseGrowth ? p.level > 1 : start===null || !!row.partial
       const terms = Object.entries(row.terms).map(([field, ratios]) => {
         const scaling = row.rateScaling
         const baseRate = at(ratios,index)
@@ -114,13 +116,16 @@ export function calculate(db, p, build = buildStats(db,p), ranks = fightRanks(p)
         (active.includes(slot) && r.scope === 'ability' && r.minMultiplier)) : []
       // Omeda documents the individual boosts but not their combined order.
       const single = factors.length === 1 ? factors[0] : null
-      const factor = at(single?.multiplier,rank) ?? 1
+      let factor = at(single?.multiplier,rank) ?? 1
+      if (p.hero==='legion' && slot==='basic') factor *= 1 + .0135 * (total.physicalPenetration ?? 0)
+      if (p.hero==='khaimera' && slot==='passive' && p.augment==='lane-lurker')
+        factor *= [0.75,0.85,0.95,1][Math.floor((p.level-1)/5)]
       const range = single?.minMultiplier ? [raw * single.minMultiplier, raw * single.maxMultiplier] : null
       let healing = ['heal','shield'].includes(row.kind) ? 1 + (total.healShieldPower ?? 0) / 100 : 1
       if (row.kind==='heal') healing *= changes.find(r=>r.healMultiplier)?.healMultiplier ?? 1
       if (p.hero==='greystone' && slot==='passive' && row.kind==='heal') healing *= (2-p.hp/100)*(p.hp<50?2:1)
       const result = {...row,start,slot,rank:index,terms,raw,factors,range,factor:factor*healing,
-        value:raw*factor*healing,partial:start===null || !!row.partial,damage}
+        value:raw*factor*healing,partial,damage}
       rows.push({...result,vs:armorEstimate(p,build,result)})
     }
     const time = db.timings.heroes?.[p.hero]?.[slot]?.cooldown
@@ -151,7 +156,10 @@ export function compareSkills(db, player, slot, id, current = calculate(db,playe
   return current.flatMap((row,i) => {
     const next = after[i]
     if (row.factors?.length > 1 || next.factors?.length > 1) return []
-    if (row.partial && row.factor !== next.factor) return []
+    // Estimated base damage cancels in a swap unless the multiplier changes.
+    const partial = row.partial && !row.estimateBaseGrowth
+    const estimated = row.partial && row.estimateBaseGrowth && row.factor !== next.factor
+    if (partial && row.factor !== next.factor) return []
     const equal = row.value.toFixed(2) === next.value.toFixed(2)
     if (equal && !!row.range === !!next.range) return []
     if (row.range || next.range) {
@@ -160,7 +168,7 @@ export function compareSkills(db, player, slot, id, current = calculate(db,playe
       return [{slot:row.slot,label:row.label,kind:row.kind,partial:row.partial,
         fromRange:row.range ?? [row.value], toRange:next.range ?? [next.value]}]
     }
-    return [{slot:row.slot, label:row.label, kind:row.kind, partial:row.partial,
+    return [{slot:row.slot, label:row.label, kind:row.kind, partial, estimated,
       from:row.value, to:next.value}]
   })
 }

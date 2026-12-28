@@ -27,6 +27,14 @@ With [Natural Infusion](https://github.com/kingoofoooo/predecessor-patch-data_1.
 
 [Regression tests](../test/chain-timing.test.js) cover timing, sidesteps, interruptions, mana, resets, delayed entrants, stack expiry, follow-up plants and report labels.
 
+## N3ON
+
+[Final Thread](https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes) gives eight seconds of Overdrive. Its bomb hits a 500-unit radius. Each target takes [155/225/295 base damage](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4) plus 55/60/65% of magical power, with [up to 90% extra damage](https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-6-patchnotes) based on that target’s missing health. The ability card omits the bonus because the curve is unpublished. The [fight](../hero-combos.js) assumes a linear increase, so a half-health target takes 45% more.
+
+The [minimum recast delay](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15) is 0.32 seconds. The simulation chooses to recast after one second and waits out [roots](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16) and other control until Overdrive expires. It rolls aim once, centers the blast on the original target at impact and cancels if that target dies first. Jump height, flight time and terrain impacts are omitted. The model keeps Overdrive for the full eight seconds. Whether launching the bomb ends it early is unclear from the [detailed and simplified descriptions](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L36725-L36727).
+
+Data Burst uses a [475-unit radius](https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19). The model treats the original aim point as the landing point, then checks positions half a second later. [Tests](../test/final-thread.test.js) cover the two blast radii, delayed recast, misses and per-target damage.
+
 ## Other interactions
 
 - [Argus](argus.md) spends mana on each shot and stacks damage against individual targets.

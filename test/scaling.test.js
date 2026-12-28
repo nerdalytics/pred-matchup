@@ -115,7 +115,7 @@ test('slot bonuses apply after scaling, while extra hits and unknown curves stay
   const curse = replaced(player('murdock'),0,'cursed-ring')
   near(value(curse,'basic','physical'),(57+35*.9)*.75)
   near(buildStats(db,curse).total.attackSpeed,(120+35)*1.2)
-  assert.match(abilityChanges(db,player('steel'),0,'plasma-blade'),/Known terms only/)
+  assert.match(abilityChanges(db,player('neon'),0,'codex'),/Known terms only/)
 })
 
 test('Dusk item previews identify the per-stack change even when its initial hit stays flat', () => {

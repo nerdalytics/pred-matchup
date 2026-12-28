@@ -1,5 +1,6 @@
 import { critMultiplier } from './critical.js'
 import { disintegrate } from './argus.js'
+import { basicMagicOnHit } from './basic-on-hit.js'
 import { energizedRefund, mercyRefund, refund as refundBasics, refundSlot } from './cooldowns.js'
 import { basicHit, hitValue } from './fight-profile.js'
 import { control, log, refund, schedule, slow, tier, value } from './hero-timing.js'
@@ -373,6 +374,7 @@ export function heroBasic(a, b, t, crit, damage, e, enemies) {
     e.hit(a, b, value(a, b, 'Empowered Cindara bonus'), 'physical', t)
     log(a, 'Outer hit empowered Cindara')
   }
+  if (h === 'serath' || h === 'lt-belica') e.hit(a, b, basicMagicOnHit(a, b), 'magical', t)
   if (h === 'serath' && a.wingsUntil > t) e.burn(b, a, 'wings', value(a, b, 'Burn'), t, 2, 'true')
   if (h === 'shinbi') {
     const charged = !(a.wolfAt > t)
@@ -535,5 +537,5 @@ export function heroTakedown(a, b, t) {
     log(a, 'Coliseum granted permanent power')
   }
   if (h === 'scarlett') a.mana = Math.min(a.stats.mana ?? 100, a.mana + 100)
-  if (h === 'serath') for (const s of skills) refund(a, s, t, 0.65)
+  if (h === 'serath') for (const s of skills) refund(a, s, t, a.passive.value / 100)
 }

@@ -27,7 +27,7 @@ export function abilityChanges(db,p,slot,id,current,consumed,layout) {
     const label = keycap(row.slot,layout) + esc(name + extra) + (row.partial ? '*' : '')
     if (row.fromRange) return `<span>${label} <b>${interval(row.fromRange)} → ${interval(row.toRange)}</b></span>`
     const diff = row.to - row.from
-    return `<span>${label} <b class="${(time ? diff < 0 : diff > 0) ? 'gain' : 'loss'}">${format('',diff,true)}${time ? 's' : ''}</b></span>`
+    return `<span>${label} <b class="${(time ? diff < 0 : diff > 0) ? 'gain' : 'loss'}">${row.estimated ? '≈' : ''}${format('',diff,true)}${time ? 's' : ''}</b></span>`
   })
   const old = slot === 'crest' ? p.crest : p.items[slot]
   const movement = movementChanges(db,p,replaced(p,slot,id,consumed),old,id)
@@ -56,6 +56,9 @@ export function gearEffects(db, ids, title = 'Item effects', layout) {
 
 function equation(db, row) {
   const {kind, start, terms, value, partial, label} = row
+  const estimated = partial && row.estimateBaseGrowth
+  const prefix = estimated ? '≈' : partial ? '+' : ''
+  const qualifier = estimated ? 'Estimated base · ' : partial ? 'Known terms only · ' : ''
   const formula = terms.map(t => row.step ? `1 per ${row.step} ${attributes[t.field]}` :
     `${Number(t.rate.toFixed(5))}% ${attributes[t.field]}`)
   if (start != null && (start || !formula.length)) formula.unshift(number(start))
@@ -63,11 +66,11 @@ function equation(db, row) {
   const computed = row.range ?
     `(${expression}) × ${interval([row.factors[0].minMultiplier,row.factors[0].maxMultiplier])}` :
     row.factor === 1 ? expression : `(${expression}) × ${number(row.factor)}`
-  const vs = row.vs ? `<p class="after-armor">After ${number(row.vs.armor)} effective armor · <b>${partial?'+':''}${interval((row.range ?? [value]).map(n=>n*row.vs.ratio))}</b></p>` : ''
+  const vs = row.vs ? `<p class="after-armor">After ${number(row.vs.armor)} effective armor · <b>${prefix}${interval((row.range ?? [value]).map(n=>n*row.vs.ratio))}</b></p>` : ''
   return `<div class="equation" data-output="${kind}">
     <div><span>${row.augment ? `${esc(row.augment)} · ` : ''}${esc(label)}${kind === 'buff' ? '' : ` · ${tag(kind)}`}</span>
-      <b>${partial ? '+' : ''}${row.range ? interval(row.range) : number(value)}</b></div>
-    <p>${partial ? 'Known terms only · ' : ''}${esc(computed)} ${[row.source,...(row.also ?? [])].map(s=>sourceLink(db,s)).join(" ")}</p>
+      <b>${prefix}${row.range ? interval(row.range) : number(value)}</b></div>
+    <p>${qualifier}${esc(computed)} ${[row.source,...(row.also ?? [])].map(s=>sourceLink(db,s)).join(" ")}</p>
     ${row.rateScaling ? `<p>${terms[0].baseRate}% plus ${row.rateScaling.points} percentage points per ${row.rateScaling.per} ${attributes[row.rateScaling.field]}.</p>` : ''}
     ${vs}
     ${row.note ? `<p>${esc(row.note)}</p>` : ''}

@@ -27,7 +27,7 @@ test('each augment has a fight rule, a build calculation or a documented omissio
     if (scope.status === 'partial') notes.add(scope.note)
     counts[scope.status] = (counts[scope.status] ?? 0) + 1
   }
-  assert.deepEqual(counts, { partial: 121, stats: 42, unmodeled: 8 })
+  assert.deepEqual(counts, { partial: 122, stats: 41, unmodeled: 8 })
   assert.equal(notes.size, timedAugments.size)
   for (const id of timedAugments)
     assert.ok(
@@ -43,6 +43,7 @@ test('the coverage panel describes triggered effects even when their values come
     ['gideon', 'event-horizon', /center/],
     ['iggy-scorch', 'badlands-belch', /blast/],
     ['kwang', 'slayer-of-the-heavens', /0\.625/],
+    ['lt-belica', 'pulsefire-rounds', /36%/],
     ['maco', 'ferocious-flight', /1\.5s/],
     ['maco', 'shatterbloom', /0\.25s/],
     ['the-fey', 'verdant-embrace', /explosion/],

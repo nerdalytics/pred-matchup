@@ -9,14 +9,18 @@ export function adviceSeat(m) {
   return owner(m, seat)?.hero ? seat : 0
 }
 
+export function trialRole(db, m) {
+  const roles = db.heroes.get(m.trial.hero).roles
+  return m.trial.role || (roles.includes(m.role) ? m.role : roles[0])
+}
+
 // A test hero is an independent stand-in. Don't change the actual player,
 // inferred lane, pick order, or the roster when opening a preview.
 export function buildContext(db, m, seat = adviceSeat(m)) {
   if (seat === 'trial') {
     const players = m.players.slice()
     players[0] = m.trial
-    const roles = db.heroes.get(m.trial.hero).roles
-    const role = roles.includes(m.role) ? m.role : roles[0]
+    const role = trialRole(db, m)
     return { match: { ...m, view: 'Draft', players, role, active: 0 }, seat: 0 }
   }
   const input = m.view === 'Heroes' ? { ...m, view: 'In game' } : m

@@ -189,7 +189,7 @@ test('a rescan records purchases, replaces conflicting suggestions, and preserve
   assert.deepEqual(mergeScan(db, next, swap.next).players[5], player('grux'))
 })
 
-test('plan previews use the Eternal banner crop for every emblem', () => {
+test('build previews use the Eternal banner crop for every emblem', () => {
   const m = newMatch()
   m.players[0] = player('legion')
   const context = planningContext(db, m)
@@ -216,15 +216,15 @@ test('preview distinguishes recorded gear, cost of open slots, simulation scores
   const outstanding = plan.player.items.slice(1).reduce((sum, id) => sum + db.items.get(id).cost, 0)
   assert.ok(preview.includes(`${outstanding.toLocaleString('en')} gold`))
   assert.match(preview, /Stat changes/)
-  assert.match(preview, /Quick plan/)
+  assert.match(preview, /Quick build/)
   assert.match(preview, /No simulation yet/)
   assert.match(preview, /Find best build/)
   for (const scope of ['draft', 'items', 'all']) assert.ok(preview.includes(`data-apply="${scope}"`))
   const planned = fillBuild(db, m.players[0], proposal())
-  assert.match(planButton(db, planned), /Review plan/)
-  assert.match(planButton(db, m.players[0]), /Plan build/)
+  assert.match(planButton(db, planned), /Review build/)
+  assert.match(planButton(db, m.players[0]), /Find build/)
   assert.equal(planButton(db, player()), '')
-  assert.match(previewPlan(db, context, plan, planned), /Current plan/)
+  assert.match(previewPlan(db, context, plan, planned), /Current build/)
   const recordedGear = structuredClone(context)
   recordedGear.match.players[0].items = proposal().items
   const fixed = previewPlan(db, recordedGear, plan, recordedGear.match.players[0])
@@ -325,7 +325,7 @@ test('preview distinguishes recorded gear, cost of open slots, simulation scores
   )
   assert.match(alternative, /1\.19 · default hero builds/)
   assert.match(alternative, /href="https:\/\/pred\.gg\/heroes\/wraith"/)
-  assert.match(alternative, /Update plan/)
+  assert.match(alternative, /Update build/)
   assert.doesNotMatch(alternative, /Cool down &lt;skills&gt;|data-apply="record"/)
   other.reference = true
   const fresh = previewPlan(db, context, plan, planned, true, plan.goal, other)

@@ -1,6 +1,6 @@
 # Using Pred Matchup
 
-[Open Pred Matchup](https://nerdalytics.github.io/pred-matchup/) to plan a Predecessor draft or choose your next item.
+[Open Pred Matchup](https://nerdalytics.github.io/pred-matchup/) to set up a Predecessor draft or choose your next item.
 
 Choose your role and tap any suggested hero to pick them. You can enter the heroes you know in any order. Standard and Other have no bans.
 
@@ -25,7 +25,7 @@ Scan again during the match to review just the changes. A crest upgrade or item 
 
 Select any player to update their draft choices, crest and up to six items. Tap a blessing or augment to select it. Tap it again to clear it. Changing an Eternal clears incompatible blessings.
 
-Tap **Plan build** for the selected hero on either team. **Fill gaps** suggests a complete build and keeps the choices you entered. Dashed borders mark suggestions that count in fight estimates. Tap a suggested item to replace or record it. Open **Review plan** to clear the rest. The **?** button hides explanations during play and restores them afterwards.
+Tap **Find build** for the selected hero on either team. **Fill gaps** suggests a complete build and keeps the choices you entered. Dashed borders mark suggestions that count in fight estimates. Tap a suggested item to replace or record it. Open **Review build** to clear the rest. The **?** button hides explanations during play and restores them afterwards.
 
 Open **Crest** to see a [quest and its upgrades](data/crest-paths.md). Select the stage you see on the scoreboard. For example, Marksman evolves into Sharpshooter. After completing that quest, choose Pacifier, Liberator, Eviscerator or Exodus.
 
@@ -37,7 +37,7 @@ Open **Unit kills** for each player. Enter actual kills, not the scoreboard CS. 
 
 **5v5 fight estimate** in Draft or In game shows the full team fight. When both heroes in a selected duel are known, the collapsed card also shows their 1v1. Open the card to set a duration from 5 to 60 seconds. The default is 20. The full team comparison always starts everyone together.
 
-1. Under **Selected fight**, tap players on either side to include or remove them. **Picked heroes** starts with the heroes you know. **All ten** fills both sides. **Auto 1v1** resets your custom plans. In game, selecting a hero on either side pairs them with their opposite number in the same lane when both heroes are known.
+1. Under **Selected fight**, tap players on either side to include or remove them. **Picked heroes** starts with the heroes you know. **All ten** fills both sides. **Auto 1v1** resets your custom fight settings. In game, selecting a hero on either side pairs them with their opposite number in the same lane when both heroes are known.
 2. Drag a hero onto an enemy to focus them. Drag a healer or shielder onto a teammate to prioritize that ally. Both preferences can be active at once. Drag to a different hero to switch, repeat the same drag to clear, or release in the gap to cancel. A picked hero joins the fight when included in a drag.
 3. **Solid** arrows show your choices. **Dashed** arrows show simulated results. Attack arrows cross the middle. Green arrows along the outside show healing, shields, damage reduction, rescues and revivals. Open **Ability combos, survival & crowd control** for amounts per teammate and the share of selected fights in which a combo triggered. Choose **All ten** to check team interactions. You can scroll through the gap between teams.
    - Expand [**Most common opening**](data/combos.md) under a hero to see the first four casts and their average times from arrival. Check the effect percentages to see how often the follow-up landed. Eden and Wukong switch stances in **Auto**. Choose a fixed **Combat stance** to try one kit.
@@ -61,7 +61,20 @@ On the **In game** scoreboard, tap a hero and choose **Potion** next to their ro
 
 An empty board starts even. Once you enter heroes, the [fight model](data/combat.md) samples the remaining lineup and simulates 120 fights for each comparison. Empty equipment slots stay empty. A lead at the time limit counts toward the result. A sweep shows the actual score, such as 120/120. **Average combat results** shows how targeting affects the score. Compare the trials that favor nearby targets with those where attackers choose individual targets for the first three seconds. A team can lead the 5v5 and lose a lane duel. Neither score predicts who will destroy the enemy core.
 
-## Save or share a match
+## Save builds and matches
+
+Tap **Builds** in the header on any tab. You can keep multiple versions for the same hero or match.
+
+- **Builds** saves the selected hero’s role, level, ability ranks, profile, draft choices, crest, potion, ordered items and recorded progress. Give it a name such as “Kira offlane vs Steel” and tap **Save build**. In a recommendation or comparison, expand **Save build** and tap **Save copy** to keep the displayed build without equipping it.
+- **Matches** saves the full draft and scoreboard together, including both teams, bans, pick order, items, progress, test hero, fight settings and shop filters. You can save a draft with empty slots and resume it later.
+
+Search by name, hero, role or item. Open a save to review it, rename it, replace it or delete it. Saving a new copy with the same name keeps both versions.
+
+**Use build** loads the build onto the same hero or an eligible empty slot. The player keeps their lane. **Try in Heroes** opens the saved build separately, even if that hero is banned in the current draft. **Load match** replaces the working match. Tap **Undo** immediately after loading to go back.
+
+The working match still saves automatically. **Reset** keeps named saves. Clearing site data removes them. Saves stay in this browser on this device. Share includes the open match and test build, and leaves out save names and other saved versions.
+
+## Share a match
 
 Bookmark the current address or choose **Share** to copy a [match link](data/sharing.md). The link includes saved shop searches across heroes and modes. Anyone with the link can read them. A shared match takes priority over local progress. Editing it updates the local copy. Previously shared links keep their original choices.
 
@@ -99,7 +112,7 @@ The browser remembers filters and sort order by hero and game mode. Apart from t
 
 Select **Heroes** to view a player’s build or **Browse heroes** to experiment without affecting the match. The test build keeps its level and compatible gear when you browse another hero. Choosing Phase removes Warp Stream from that build. Each player has their own level, crest and inventory. On the scoreboard, choose **Stats & abilities** to open that player directly.
 
-Tap **Controls** beside **Plan build** in Draft, In game or Heroes to see the selected hero’s [default buttons](data/abilities.md#reading-the-slots). For Greystone, **Secondary** is Sacred Oath (L2) and **Alternate** is Assault The Gates (R1). Press L1 and R1 together for his ultimate.
+Tap **Controls** beside **Find build** or **Review build** in Draft, In game or Heroes to see the selected hero’s [default buttons](data/abilities.md#reading-the-slots). For Greystone, **Secondary** is Sacred Oath (L2) and **Alternate** is Assault The Gates (R1). Press L1 and R1 together for his ultimate.
 
 The guide starts on PlayStation. Look for the face button symbols beside Blink, Crest, Modifier and Jump. Choose **Xbox** or **Keyboard** in Controls or above the ability list to update button labels throughout the match. Shared links include the layout and resetting the match keeps it.
 
@@ -117,11 +130,11 @@ Estimates combine [base stats](data/hero-stats.md), [gear](data/item-stats.md), 
 
 ## Recommendations
 
-Open **Plan build** and choose a **Build profile**. [Good fit, Neutral and Poor fit](docs/profile-fit.md) reflect your hero’s abilities, scaling, role and confirmed augment. Select any profile to see the reasoning. The [quick plan](item-impact.js) considers the hero’s scaling, role and gear across item classes. The profile also sets the item goal for this hero and game mode. Recorded purchases stay in place.
+Open **Find build** and choose a **Build profile**. [Good fit, Neutral and Poor fit](docs/profile-fit.md) reflect your hero’s abilities, scaling, role and confirmed augment. Select any profile to see the reasoning. The [quick build](item-impact.js) considers the hero’s scaling, role and gear across item classes. The profile also sets the item goal for this hero and game mode. Recorded purchases stay in place.
 
-If you play the **Support role**, the planner assumes you leave farm to teammates. It considers [Manta Scythe](docs/early-items.md#manta-scythe) after five confirmed finished items. You can still add it yourself and enter the kills you earned.
+If you play the **Support role**, the build editor assumes you leave farm to teammates. It considers [Manta Scythe](docs/early-items.md#manta-scythe) after five confirmed finished items. You can still add it yourself and enter the kills you earned.
 
-Changing your profile gives you a **Quick plan**. Tap [**Find best build**](docs/builds.md#comparing-builds) to test level 18 combinations in simulated fights. [**Progression**](docs/build-progression.md) shows estimated shopping times, stacks and evolutions for the build you select. Both teams keep recorded counts, including zero. Leave a field blank for an estimate. **Compare builds** shows the finalists, including compatible Pred.gg three-item cores. Tap one to see its six items and draft choices, then apply it or go **Back to best**. If you already entered six items, **Compare from scratch** includes them as a reference and leaves your scoreboard untouched.
+Changing your profile gives you a **Quick build**. Tap [**Find best build**](docs/builds.md#comparing-builds) to test level 18 combinations in simulated fights. [**Progression**](docs/build-progression.md) shows estimated shopping times, stacks and evolutions for the build you select. Both teams keep recorded counts, including zero. Leave a field blank for an estimate. **Compare builds** shows the finalists, including compatible Pred.gg three-item cores. Tap one to see its six items and draft choices, then apply it or go **Back to best**. If you already entered six items, **Compare from scratch** includes them as a reference and leaves your scoreboard untouched.
 
 [Strategy](data/strategy.json) supplies role shortlists, starting weights and requirements for conditional items. The [ranking logic](advice.js) uses the known heroes and equipment on each side. Each player contributes at most once to each signal. For example, enemy healing raises anti-heal items, an ally who already provides anti-heal reduces their priority, and confirmed physical armor raises percentage penetration for physical attackers.
 

@@ -1,14 +1,14 @@
-# Planning a build
+# Choosing a build
 
-Select a hero on either team and tap **Plan build**. Choose an enemy hero to see how they could counter your team. In **Heroes**, a test hero can stand in for you without changing the scoreboard.
+Select a hero on either team and tap **Find build**. Choose an enemy hero to see how they could counter your team. In **Heroes**, a test hero can stand in for you without changing the scoreboard.
 
 ## During play
 
 - **Fill gaps** adds the suggested draft choices, crest and items. **Draft only** and **Items only** apply just those choices. Recorded purchases stay in their slots, including components. A starter or intermediate crest stays equipped, with a suggested evolution shown separately.
-- Replace a suggestion as soon as the player buys something else. [**Review plan**](../build-context.js) keeps the existing proposal until you choose **Replan suggestions** or clear it. **Record current picks** confirms all remaining suggestions for that hero.
-- The **?** button hides explanations. Turn them back on to review why the planner chose each item. **Compare from scratch** previews a fresh build without changing the hero.
+- Replace a suggestion as soon as the player buys something else. [**Review build**](../build-context.js) keeps the existing proposal until you choose **Refresh suggestions** or clear it. **Record current picks** confirms all remaining suggestions for that hero.
+- The **?** button hides explanations. Turn them back on to review why the build editor chose each item. **Compare from scratch** previews a fresh build without changing the hero.
 
-The [quick planner](../build-plan.js) chooses an augment, an Eternal, its two blessings and a crest. It [ranks purchases](../advice.js) again after each item. It considers [stat gains and ability scaling](../item-impact.js), role, allies, opposing threats and existing equipment. Items from multiple classes can suit the same hero. For attack-focused builds the ranker weighs four seconds of basic attacks against an ability rotation. This is a ranking assumption. The simulator uses attack timing for each hero. The gold total uses full item prices before recipe credit.
+The [quick build](../build-plan.js) chooses an augment, an Eternal, its two blessings and a crest. It [ranks purchases](../advice.js) again after each item. It considers [stat gains and ability scaling](../item-impact.js), role, allies, opposing threats and existing equipment. Items from multiple classes can suit the same hero. For attack-focused builds the ranker weighs four seconds of basic attacks against an ability rotation. This is a ranking assumption. The simulator uses attack timing for each hero. The gold total uses full item prices before recipe credit.
 
 [Stacking purchases](early-items.md) get more time to grow in the first few slots. Check **Stacking opportunities** in the player editor for the exact triggers. Enter earned stacks separately.
 
@@ -20,7 +20,7 @@ Drag an item in the player editor, Heroes inventory or quick shop. An occupied d
 
 ## Sort items by goal
 
-Open **Plan build → Build profile**. Keep **Hero fit** for the usual matchup recommendations or choose a specific goal. Changing the profile stops an active search and rebuilds the preview around recorded purchases. Apply it when you want to update the scoreboard.
+Open **Find build → Build profile**. Keep **Hero fit** for the usual matchup recommendations or choose a specific goal. Changing the profile stops an active search and rebuilds the preview around recorded purchases. Apply it when you want to update the scoreboard.
 
 The [fit labels](profile-fit.md) show how well the hero’s abilities, stat scaling, confirmed augment and lane suit each goal. For example, Carry Murdock gets **Good fit** for Anti-tank and **Poor fit** for Tank. **Neutral** leaves room for a matchup-specific choice. Select a goal to read the reason. You can try every profile.
 
@@ -61,7 +61,7 @@ For a trained Mercy, the [quick comparison](../item-goals.js) assumes each shot 
 
 ## Comparing builds
 
-Changing your profile gives you a **Quick plan** immediately. **Find best build** runs simulated level 18 fights in a [browser worker](../build-worker.js). Tap **Stop** to return to the starting plan. Under **5v5 wins**, the first count belongs to your starting plan and the second to the recommendation. If nothing beat your plan, the numbers stay the same. A change to a crest or a draft choice can win even when all six items stay the same.
+Changing your profile gives you a **Quick build** immediately. **Find best build** runs simulated level 18 fights in a [browser worker](../build-worker.js). Tap **Stop** to return to the starting build. Under **5v5 wins**, the first count belongs to your starting build and the second to the recommendation. If nothing beat your build, the numbers stay the same. A change to a crest or a draft choice can win even when all six items stay the same.
 
 Open [**Progression**](build-progression.md) for purchase times, starting stacks and evolutions under three farming scenarios. Both teams follow the same rules. Recorded counts, including zero, take precedence. Clear a counter to resume estimation. Applying a suggestion leaves the estimates out of the match.
 
@@ -73,7 +73,7 @@ Under each tested finalist, expand **5v5 · Crits & cooldowns** to see averages 
 
 The [search](../build-search.js) considers items from different classes and checks [interactions](../build-synergies.js) against the hero’s kit. For example, Ashbringer can help Kira cast Mercy sooner and trigger Solaris again. The search can try both items together even if neither would earn a slot on its own. If Ashbringer is already recorded, one open slot is enough to test Solaris.
 
-- For up to six pairs, the [combination search](../build-combinations.js) tries rebuilding the remaining slots around the pair and fitting it into the original plan. It can combine two pairs on a promising build. Recorded purchases stay in place.
+- For up to six pairs, the [combination search](../build-combinations.js) tries rebuilding the remaining slots around the pair and fitting it into the original build. It can combine two pairs on a promising build. Recorded purchases stay in place.
 - Other challengers include single swaps, crest and draft variations, and purchases that respond to projected opponent gear. With known opponents, two more builds use estimates for a short attack rotation and a longer exchange.
 - [Alternator](https://pred.gg/items/alternator) increases alternate ability damage by 15%. For Wraith, that applies to Knock, Knock! with either damage type. Physical penetration helps the physical shot. Mystic Marksman converts the shot to magical damage. Peekaboo!’s mark remains a separate effect. The [item ranking](../item-fit.js) estimates the extra damage per cooldown and skips non-damaging skills.
 - The item set count ignores purchase order. The build count includes variations in the crest, Eternal, blessings, augment and purchase orders that change projected progress. A single build can contain several pairs. Its record cannot tell you how many wins one pair caused.
@@ -98,13 +98,13 @@ The [candidate search](../rotation-estimate.js) compares one rotation plus one o
 
 The [patch 1.19 snapshot](../community-cores.js) comes from Pred.gg’s default hero pages, including [Kira](https://pred.gg/heroes/kira) and [Wraith](https://pred.gg/heroes/wraith). It covers 57 heroes. The [importer](../scripts/build-cores.mjs) selects the most played three-item core displayed for each hero. It also keeps the highest win rate among displayed cores with at least 50 matches if it beats the most played core. The sample threshold limits small-sample outliers. The site’s visible filters and form values disagree, so we make no claim about role or queue.
 
-The planner keeps compatible purchases and fills open slots around those three items. The displayed Pred.gg rate belongs to the three-item core. The simulated wins belong to our completed build. Community figures never increase a build’s score. A popular build and an unusual combination have to win the same fights.
+The search keeps compatible purchases and fills open slots around those three items. The displayed Pred.gg rate belongs to the three-item core. The simulated wins belong to our completed build. Community figures never increase a build’s score. A popular build and an unusual combination have to win the same fights.
 
 At patch review, run `node scripts/build-cores.mjs` to refresh the snapshot or pass a folder of saved public hero pages named by hero ID with a `.html` extension. The importer checks the patch family against [the archive](../data/archive.json) and writes only after the entire roster parses. Run `node --test test/community-cores.test.js` to check the data. Browsers load the bundled snapshot without sending match details to Pred.gg.
 
-### How the planner decides
+### How the search ranks builds
 
-Every build faces the same opposing lineups and seeds in each round. The planner fills missing gear and draft choices for other heroes. [Unknown heroes](../fight-profile.js) are sampled for each pair of trials. Reversing which team gets the first random draws reduces side bias.
+Every build faces the same opposing lineups and seeds in each round. The search fills missing gear and draft choices for other heroes. [Unknown heroes](../fight-profile.js) are sampled for each pair of trials. Reversing which team gets the first random draws reduces side bias.
 
 1. Test each candidate in six opening trials per matchup. Use the strongest distinct item sets for another round of combinations. For an explicit profile with a positive starting estimate, a recommendation must retain at least 80% of that estimate under typical progression. Builds below this threshold can still appear in the comparison.
 2. Run 16 fresh trials per matchup for the starting build, up to three leading challengers, a changed item set when available, the strongest eligible alternatives for each draft field and crest, a representative for each tested pair, compatible community builds and any six-item reference. Each side gets four conservative, eight typical and four strong trials. Identical builds share a result. Rank by 5v5 wins, then draws.

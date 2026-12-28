@@ -1,5 +1,7 @@
 import { planningContext, fillBuild, recorded } from './build-context.js'
-import { previewPlan } from './build-view.js'
+import { bindPreviewSave } from './saved-view.js'
+import { previewSource } from './saved-builds.js'
+import { previewPlan, visibleBuild } from './build-view.js'
 import { draftKeys, itemKeys } from './planned.js'
 import { owner, player } from './match.js'
 import { esc } from './ui.js'
@@ -35,6 +37,8 @@ export function showPlan(db, m, seat, dialog, open, head, apply, setGoal) {
     // originating button connected so the pending choice can still fire.
     const field = body.querySelector('[data-plan-profile]')
     body.innerHTML = previewPlan(db, context, plan, original, fresh, goal, preview)
+    const source = previewSource(db, context, original, visibleBuild(plan, preview), fresh, goal)
+    bindPreviewSave(body, db, source)
     if (field) body.querySelector('[data-plan-profile]').replaceWith(field)
   }
   const failed = () => {
@@ -46,7 +50,7 @@ export function showPlan(db, m, seat, dialog, open, head, apply, setGoal) {
     const status = body.querySelector('[data-plan-progress]') ?? body
     status.textContent = plan
       ? 'Simulation unavailable. You can still use the first build.'
-      : 'Could not prepare this plan. Close and try again.'
+      : 'Could not prepare this build. Close and try again.'
   }
   function start() {
     stop()
@@ -62,7 +66,7 @@ export function showPlan(db, m, seat, dialog, open, head, apply, setGoal) {
     const role = context.seat === 0 ? context.match.role : p.role
     const heading = `${hero.name} · ${seat === 'trial' ? 'Test build' : seat >= 5 ? 'Enemy' : seat ? 'Ally' : 'You'}`
     open(
-      `${head(heading)}<div class="plan-sheet"><p class="plan-loading" role="status">Planning ${esc(role || 'build')}…</p></div>`,
+      `${head(heading)}<div class="plan-sheet"><p class="plan-loading" role="status">Finding a build${role ? ` for ${esc(role)}` : ''}…</p></div>`,
       true,
     )
     body = dialog.querySelector('.plan-sheet')
@@ -134,6 +138,7 @@ export function showPlan(db, m, seat, dialog, open, head, apply, setGoal) {
       if (planAction === 'search' && worker) {
         button.disabled = true
         button.textContent = 'Testing builds…'
+        body.querySelector('.save-preview').hidden = true
         for (const action of body.querySelectorAll('[data-apply]')) action.disabled = true
         body.querySelector('[data-plan-progress]').innerHTML =
           '<progress aria-label="Comparing builds" max="100" value="0"></progress><button data-plan-action="stop">Stop</button>'
@@ -144,7 +149,7 @@ export function showPlan(db, m, seat, dialog, open, head, apply, setGoal) {
         stop()
         paint()
         body.querySelector('[data-plan-action="search"]').remove()
-        body.querySelector('[data-plan-progress]').textContent = 'Stopped. Showing the starting plan.'
+        body.querySelector('[data-plan-progress]').textContent = 'Stopped. Showing the starting build.'
         return
       }
       if (!mode || fresh) return

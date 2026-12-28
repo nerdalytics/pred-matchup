@@ -4,6 +4,10 @@ A match link captures the current scoreboard, draft, trial build, combat setting
 
 **Check your search text before sharing.** Saved shop filters include unfinished searches, even for heroes and modes outside the current match. Anyone with the URL can read these settings. The query also travels to the site host with the page request.
 
+## Browser saves
+
+[Named saves](../saved-store.js) use a separate browser storage entry for each hero build or full match. The [current match](../app.js) still uses its own autosave. Neither the list of saves nor their names goes into shared links. To share one version, load it first, then choose **Share**. [How to save and restore builds](../GUIDE.md#save-builds-and-matches)
+
 ## Compatibility
 
 [The link encoder](../share.js) writes the full match as UTF-8 JSON using stable catalogue IDs. The query value starts with a format version and an encoding marker, followed by unpadded Base64url.

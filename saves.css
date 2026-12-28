@@ -1,0 +1,80 @@
+#dialog:has(> .saves) { width: min(94vw, 33rem); scroll-padding-top: 4.5rem }
+#dialog:has(> .saves) .dialog-head { padding: .25rem .55rem .25rem 1rem; flex-wrap: nowrap }
+.saves {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: .7rem;
+  padding: clamp(.65rem, 3svmin, 1rem);
+  font-size: .88rem;
+  overflow-wrap: anywhere;
+}
+.saves > .link { margin: 0; justify-self: start }
+.saves :is(.save-title, .save-meta, .saved-hero, .saved-hero > span, .saved-teams, .save-tile) { min-width: 0 }
+.save-tabs, .save-form, .save-manage { display: flex; gap: .5rem; align-items: center }
+.save-tabs button { flex: 1; background: #080f1c; border: 1px solid var(--line); color: var(--muted) }
+.save-tabs button[aria-pressed=true] { border-color: var(--gold); color: var(--gold); background: #ffd08012 }
+.save-current { padding: .75rem; background: #13293a; border-radius: .75rem }
+.save-current p { font-size: .82rem; color: #b7eaff; font-weight: 600 }
+.save-form { margin-top: .55rem }
+.save-form input {
+  flex: 1;
+  background: #080f1c;
+  border: 1px solid #495a70;
+  padding: .5rem .65rem;
+  min-height: var(--tap);
+  border-radius: .5rem;
+  font-size: 1rem;
+}
+.save-form button { width: auto; font-size: .84rem; padding: .55rem }
+.save-preview { margin-top: .6rem; padding-block: .4rem; border-top: 1px solid var(--line) }
+.save-preview summary { display: flex; gap: .4rem; align-items: center; min-height: var(--tap); color: var(--gold); font-weight: 650; font-size: .88rem; cursor: pointer }
+.save-preview summary::-webkit-details-marker { display:none }
+.save-preview summary::after { content: '+'; margin-left: auto }
+.save-preview[open] summary::after { content: '−' }
+.save-preview [role=status] { font-size: .84rem; margin-top: .5rem }
+:is(.saves,.save-preview) [role=status]:not(.loss) { color: #94e5c9 }
+:is(.saves,.save-preview) [role=status]:empty, .saved-picks:empty,.save-edit:empty { display: none }
+.save-meta,.save-date { display: block; font-size: .8rem; font-weight: 450; color: #b6c6d9 }
+.save-date { font-size: .73rem; color: var(--muted) }
+.save-note { color: #c6d2e0 }
+.saved-list .search { margin: .2rem 0 .7rem; background: #080f1c }
+.save-results { display:grid; grid-template-columns:minmax(0,1fr); gap:.7rem }
+.save-none { text-align:center; color:var(--muted); padding-block: 1rem }
+.save-card,.save-preview-card {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  justify-items: stretch;
+  text-align: left;
+  background: #0a1422;
+  border: 1px solid var(--line);
+  padding: .75rem;
+  border-radius: .8rem;
+  gap: .6rem;
+  overflow-wrap: anywhere;
+}
+.save-card:hover { border-color: var(--gold) }
+.save-title,.save-preview-card h3 { font-weight: 700; font-size: 1rem; color: var(--gold) }
+.save-title,.saved-hero,.saved-picks,.saved-picks > span,.saved-teams { display:flex; align-items:center; gap: .5rem }
+.save-title { justify-content:space-between }
+.saved-hero .art { width: 2.45rem; aspect-ratio: 1 }
+.saved-gear,.saved-teams > span { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap: .25rem }
+.saves .save-tile, .save-empty { display:block; aspect-ratio:1; border-radius:.4rem; background: #142031 }
+.save-empty { border:1px solid #ffffff0f; background:#060c17 }
+.save-tile .art { width:100%; height:100%; border-radius:inherit }
+.save-tile .art.eternal { border-radius: 50% }
+.save-tile[data-planned] { outline: 1.5px dashed var(--gold); outline-offset:1px }
+.saved-picks { flex-wrap:wrap; gap:.4rem .8rem; font-size:.8rem }
+.saved-picks .save-tile { flex:none; width:1.75rem }
+.saved-teams { font-size:.75rem; color:var(--muted); gap:.35rem }
+.saved-teams > span { flex:1; grid-template-columns:repeat(5,minmax(0,1fr)); gap:.12rem; border-bottom:2px solid var(--blue); padding-bottom:.3rem }
+.saved-teams > span:last-child { border-color:var(--red) }
+.save-manage { justify-content: space-around; border-top:1px solid var(--line); padding-top:.35rem }
+.save-manage button { flex:1; color:var(--gold); font-size:.84rem }
+.save-manage [data-edit=delete] { color:var(--red) }
+.save-edit .actions { margin-top:.7rem }
+.save-edit .actions button { flex:1 }
+
+
+.saved-roster summary { color:var(--gold); line-height:var(--tap); cursor:pointer; font-weight:650 }
+.saved-roster .saved-gear { grid-template-columns:repeat(7,minmax(0,1fr)); margin-block:.3rem .75rem }
+.saved-hero .art { border-radius:.45rem }

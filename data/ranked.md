@@ -7,7 +7,7 @@ Choose **Dawn** or **Dusk** to set your team. Tap the active side again to clear
 | Dawn | 1 | 4 | 5 | 8 | 9 |
 | Dusk | 2 | 3 | 6 | 7 | 10 |
 
-The [tracker](../ranked.js) starts you in the first position on your team. Tap a number to exchange positions with that player. Drag a number or portrait onto a teammate to record an agreed swap. This changes only the local draft and its share link. Voting happens in Predecessor. Equipment, roles and combat plans stay with the same players. Older links retain the side chosen with the previous first-pick control and start in the original seat order.
+The [tracker](../ranked.js) starts you in the first position on your team. Tap a number to exchange positions with that player. Drag a number or portrait onto a teammate to record an agreed swap. This changes only the local draft and its share link. Voting happens in Predecessor. Equipment, roles and combat tactics stay with the same players. Older links retain the side chosen with the previous first-pick control and start in the original seat order.
 
 The colored group shows whose turn it is. A gold underline marks your group. Both players in a pair share that turn, so you can record either pick first. The tracker counts picks per team after four bans or the first recorded pick. If those counts cannot match the sequence, the highlight pauses until you fill the gap. A missed swap or an omission that still fits the counts can leave the personal prompt out of sync. You can correct the order or the heroes at any time.
 

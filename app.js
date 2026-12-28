@@ -1,4 +1,5 @@
 import {controlsSheet, isLayout, syncLayout} from './controls.js'
+import {showSaves} from './saved-view.js'
 import {showPlan} from './build-dialog.js'
 import {adviceSeat,scanBase,mergeScan,recorded} from './build-context.js'
 import {syncPlanned} from './planned.js'
@@ -41,6 +42,7 @@ const status = document.querySelector('#status')
 const storageKey = 'pred-matchup-v1'
 let db, match, target, focusAfterClose, timer
 let revision=0,ready=false,stored=false,linkTimer
+const builds = document.querySelector('#builds')
 const share = document.querySelector('#share')
 const explain = document.querySelector('#explain')
 function explanationMode(){
@@ -202,11 +204,31 @@ function showURL(url) {
   ready=true
 }
 
+builds.onclick=()=>{
+  target=null
+  focusAfterClose=null
+  showSaves(db,match,dialog,open,dialogHead,(next,label)=>{
+    if (inIcons()) leaveIcons(null,true)
+    const previous=match
+    match=next
+    update('', '#builds')
+    window.scrollTo(0,0)
+    const applied=revision
+    offerUndo(label,()=>{
+      if (revision!==applied) return notify('Match has changed')
+      if (inIcons()) leaveIcons(null,true)
+      match=previous
+      update('Restored previous match','#builds')
+      window.scrollTo(0,0)
+    })
+  })
+}
+
 share.onclick=async()=>{
   const number=revision
   try{
     const url=matchURL(await encodeMatch(match),false)
-    if (number!==revision) return
+    if (number!==revision || dialog.open) return
     try { if (!inIcons()) showURL(url) } catch { /* The full URL can still be copied. */ }
     open(`${dialogHead('Share match')}<div class="info"><p>Bookmark this link or send it to someone. It captures the current match, test build and fight settings, including saved shop searches.</p>
     <input id="share-link" aria-label="Match link" type="url" readonly>
@@ -217,6 +239,7 @@ share.onclick=async()=>{
     field.value=url
     field.onclick=()=>field.select()
   }catch{
+    if (number!==revision || dialog.open) return
     open(`${dialogHead('Link unavailable')}<div class="info"><p>This match could not fit in a shareable link. No settings have been removed. Try clearing unused shop filters.</p></div>`)
   }
 }
@@ -443,6 +466,7 @@ function assign(id) {
       match.trial.ranks = {}
       match.trial.augment = ''
       match.trial.hero = id
+      match.trial.role = ''
       prune(db,match.trial)
     }
     return update(clearUnavailableGear(match.trial) ? 'Warp Stream is unavailable to Phase' : '', '[data-do="browse"]')
@@ -471,16 +495,16 @@ function help() {
   open(`${dialogHead('How to use Pred Matchup')}<div class="info">
     <button class="secondary" data-do="coverage">Simulation coverage</button>
     <h3>Ability buttons</h3>
-    <p>Pick a hero and open Controls next to Plan build. Choose PlayStation, Xbox or Keyboard to see the default buttons for that hero. The same buttons appear beside ability ranks and item comparisons. The game’s cast setting controls how an ability fires.</p>
+    <p>Pick a hero and open Controls next to Find build or Review build. Choose PlayStation, Xbox or Keyboard to see the default buttons for that hero. The same buttons appear beside ability ranks and item comparisons. The game’s cast setting controls how an ability fires.</p>
     <h3>Icons</h3>
     <p>Search Icons by name, hero or effect. Use the tag button to show names, even with explanations off. Choose Stacking to find stack sources. Tap a recipe component to inspect it. Tap the parent item to go back one level, or Results to return to the same spot in your search.</p>
-    <h3>Build plans</h3>
+    <h3>Builds</h3>
     <p>Build profiles show how well each goal fits your hero’s abilities, scaling and role. You can try any profile.</p>
     <p>Drag an item left or right to change its purchase order. You can also focus an item and use the arrow keys. A dashed item stays proposed until you record it.</p>
-    <p>Select any hero and tap Plan build. Proposals use that hero’s team, opponents, lane and scaling. Fill gaps keeps recorded choices. Dashed borders mark proposed gear. It affects fights. Tap a proposed item to replace or record it. Review plan lets you clear suggestions or mark them all as recorded.</p>
-    <p>Choose a Build profile to guide the starting plan and the combinations tested. The profile also sets your item goal for this hero and game mode. Quick plan suggests items without running fights. Select Find best build to test level 18 combinations against the same opponents. The planner ranks builds by 5v5 wins, then draws and fight scores. If none improve your plan, you keep it.</p>
+    <p>Select any hero and tap Find build. Suggestions use that hero’s team, opponents, lane and scaling. Fill gaps keeps recorded choices. Dashed borders mark proposed gear that counts in fights. Tap a proposed item to replace or record it. Open Review build to refresh suggestions, clear them or record them all.</p>
+    <p>Choose a Build profile to guide the starting build and the combinations tested. The profile also sets your item goal for this hero and game mode. Quick build suggests items without running fights. Select Find best build to test level 18 combinations against the same opponents. The search ranks builds by 5v5 wins, then draws and fight scores. If none improve on your build, you keep it.</p>
     <p>Open Progression to see when each item starts stacking and which evolutions the fight uses. Both teams get estimates for a 30-minute game or the entered minute if later. Record a count, including 0, to use it in every trial. Clear the count to restore estimates.</p>
-    <p>Open Compare builds to preview another set and apply it. Compare from scratch lets you test alternatives without changing your recorded picks. Pred.gg core marks builds with three items seen together in recorded matches. The planner fills the other slots. Missing heroes and gear are projected. Check Simulation gaps for assumptions. Use the ? in the header to hide or show tips.</p>
+    <p>Open Compare builds to preview another set and apply it. Compare from scratch lets you test alternatives without changing your recorded picks. Pred.gg core marks builds with three items seen together in recorded matches. The search fills the other slots. Missing heroes and gear are projected. Check Simulation gaps for assumptions. Use the ? in the header to hide or show tips.</p>
     <h3>Draft</h3><p>Choose your role, then tap a suggestion to pick it. Use the + slots to add heroes in any order. Tap a portrait to change or remove it. Select an Eternal, one minor blessing from each group and one hero augment. Tap the count under any hero to finish their draft choices. Unknown choices can stay blank.</p>
     <p>In Ranked, choose Dawn or Dusk and enter two bans per team in any order. Tap your team pick number or drag between teammates to record a swap. On a keyboard, focus a hero slot and press left or right. Dawn picks first. Both players in a pair can pick in either order. Standard and Other allow mirror picks and have no bans.</p>
     <h3>In game</h3><p>Drag a portrait up or down to change lanes, or use the arrow keys. A ? means the app suggested that lane. Fights and the item picker use it immediately. Drop a portrait on its lane label to confirm it, or use Confirm lanes for both teams. Tap a player’s item row and then a purchase to return to the board. For several purchases, tap Items on either team or open a slot. Each purchase fills the next empty slot. Switch players by portrait. Undo reverses that player’s last change. To replace or remove an item, tap its slot first. Each tap saves immediately.</p>
@@ -495,6 +519,9 @@ function help() {
     <p>In Ranked, tap a ban slot for suggestions. <a href="https://pred.gg/heroes" target="_blank" rel="noopener noreferrer">Pred.gg</a> supplies win rates across all roles and ranks. We give smaller samples less weight. These averages influence draft recommendations only. Fight estimates use your match settings.</p>
     <p>With six items, a suggested swap names the slot to replace. Best match looks for new counters or upgrades to unfinished gear. Goals require an estimated gain of at least 1% or 1 HP/s. Swaps that leave a threat uncovered or sacrifice evolved gear or recorded item stacks stay under “Compare only”. Check lost passives and the full price before buying.</p>
     <h3>Patch audit</h3><p><a href="./patches.html">Browse the archive</a> to review source numbers and conflicting values. Community figures are labeled in each hero’s patch history.</p>
+    <h3>Saved builds and matches</h3>
+    <p>Open Builds in the header to save the selected hero or switch to Matches to save both teams, bans, gear and fight settings. Use Save build on a recommendation to keep a copy before equipping it.</p>
+    <p>Choose a save to load, rename, replace or delete it. Try in Heroes leaves the teams alone. Saves stay in this browser until you delete them or clear site data. Reset keeps them.</p>
     <h3>Match data</h3><p>This browser saves your match locally and keeps the address up to date. Share includes the full scoreboard and saved shop searches. Some images load from external sites. Use Reset to start over.</p>
     <p>Unofficial fan project. Predecessor and game art belong to their respective owners. No affiliation with Omeda Studios.</p>
     <a target="_blank" rel="noopener" href="https://github.com/nerdalytics/pred-matchup/tree/main/data">View data and sources ↗</a></div>`)
@@ -511,7 +538,7 @@ function planForSelection(){
     set(next)
     const focus='[data-do="plan"]'
     refreshBuild(focus)
-    const label=mode==='clear'?'Suggestions cleared':mode==='record'?'Picks recorded':'Plan applied'
+    const label=mode==='clear'?'Suggestions cleared':mode==='record'?'Picks recorded':'Build applied'
     const applied=revision
     offerUndo(label,()=>{
       if(revision!==applied || owner(match,seat)!==next) return notify('Build has changed')
@@ -1052,6 +1079,7 @@ async function start() {
     if (location.hash === '#coverage/source') dialog.querySelector('[data-coverage-status="source"]').click()
   }
   if (value==null && (saved || location.hash)) writeLink(revision)
+  builds.disabled=false
   share.disabled=false
   watchForUpdates(()=> (ready || (!revision && value==null)) && !document.querySelector('dialog[open],input:focus'))
   if (['#stats','#abilities','#movement','#bat'].includes(location.hash)) document.getElementById(location.hash.slice(1))?.scrollIntoView()

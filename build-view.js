@@ -19,7 +19,7 @@ export function buildTools(db, p, extra = '') {
 
 export function planButton(db, p) {
   if (!db.heroes.has(p.hero)) return ''
-  return `<button class="plan-trigger" data-do="plan">${icon('spark', 17)}${p.planned ? 'Review plan' : 'Plan build'}</button>`
+  return `<button class="plan-trigger" data-do="plan">${icon('spark', 17)}${p.planned ? 'Review build' : 'Find build'}</button>`
 }
 
 const profileTips = {
@@ -66,7 +66,7 @@ function observedCore(db, community) {
   const names = items.map((id) => db.items.get(id).name).join(' + ')
   return `<p class="tip plan-observed"><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Pred.gg</a> · ${esc(patch)} · default hero builds.
     ${coreLabel(community)} among the cores shown.${community.highest ? ' Win rate ranking requires 50 matches.' : ''}
-    ${esc(names)} had a ${esc(winRate)}% win rate in ${matches.toLocaleString('en')} recorded matches. The planner fills the other slots.</p>`
+    ${esc(names)} had a ${esc(winRate)}% win rate in ${matches.toLocaleString('en')} recorded matches. The search fills the other slots.</p>`
 }
 
 const rowName = (row, index, start) => {
@@ -138,7 +138,7 @@ function progressionPanel({ progression }) {
   return `<details class="plan-progression">
     <summary>Progression · ${esc(duration)} min</summary>
     <p>Both teams keep recorded counts, even zero. Estimates use role and farming pace. The simulation buys recorded gear first, then fills open slots in order.</p>
-    <p>The fight uses these estimates. Stat changes and applied plans only use recorded progress.</p>
+    <p>The fight uses these estimates. Stat changes and applied builds only use recorded progress.</p>
     <table aria-label="Progression at minute ${esc(duration)}">
       <thead><tr><th scope="col">Conservative</th><th scope="col">Typical</th><th scope="col">Strong</th></tr></thead>
       ${groups.join('')}
@@ -227,11 +227,15 @@ function choiceNames(db, p) {
   }
 }
 
+export function visibleBuild(plan, preview) {
+  return preview ?? plan.search?.comparisons.find((row) => row.recommended) ?? plan
+}
+
 export function previewPlan(db, context, plan, original, fresh = false, goal = plan.goal, preview) {
   const { match, seat } = context
   const saved = match.players[seat]
   const guide = profileGuide(db, context)
-  const showing = preview ?? plan.search?.comparisons.find((row) => row.recommended) ?? plan
+  const showing = visibleBuild(plan, preview)
   const p = showing.player
   const openKeys = buildKeys.filter((k) => !pickValue(saved, k) && pickValue(p, k))
   const names = choiceNames(db, p)
@@ -244,7 +248,7 @@ export function previewPlan(db, context, plan, original, fresh = false, goal = p
   }
   const items = p.items.map((id) => db.items.get(id))
   const cost = items.reduce((sum, item, i) => sum + (saved.items[i] ? 0 : (item?.cost ?? 0)), 0)
-  const reason = (key) => (openKeys.includes(key) ? (showing.reasons[key] ?? 'In current plan') : 'Recorded')
+  const reason = (key) => (openKeys.includes(key) ? (showing.reasons[key] ?? 'In current build') : 'Recorded')
   const same = (key) => pickValue(original, key) === pickValue(p, key)
   const kept = original.planned && Object.keys(original.planned).every(same)
   const display = (key, entry) => `<div class="plan-choice">
@@ -269,7 +273,7 @@ export function previewPlan(db, context, plan, original, fresh = false, goal = p
     !fresh &&
     original.planned &&
     Object.keys(original.planned).every((k) => pickValue(original, k) === pickValue(base, k))
-  const start = reviewed ? 'Current plan' : 'Quick plan'
+  const start = reviewed ? 'Current build' : 'Quick build'
   const canTest = (openKeys.length > 0 || plan.futureCrest) && !plan.search
   const locked = !fresh && saved.items.every(Boolean)
   const compareButton =
@@ -285,7 +289,7 @@ export function previewPlan(db, context, plan, original, fresh = false, goal = p
     const gear = pending.some((k) => itemKeys.includes(k))
     if (draft && (gear || pending.includes('crest'))) options.push(button('draft', 'Draft only'))
     if (gear && (draft || pending.includes('crest'))) options.push(button('items', 'Items only'))
-    if (pending.length) options.push(button('all', original.planned ? 'Update plan' : 'Fill gaps', 'primary'))
+    if (pending.length) options.push(button('all', original.planned ? 'Update build' : 'Fill gaps', 'primary'))
   }
   return `<div class="plan-content">
     <div class="plan-top">
@@ -315,9 +319,10 @@ export function previewPlan(db, context, plan, original, fresh = false, goal = p
     ${nextCrest ? `<p class="next-crest">${art(nextCrest, 'crest')}<span>Evolve toward <b>${esc(nextCrest.name)}</b><span class="tip">${esc(status.reason)}</span></span></p>` : ''}
     <div class="plan-choices">${draftKeys.map((k) => display(k, names[k])).join('')}</div>
     ${deltas(db, original, p)}
+    <details class="save-preview"></details>
     <div class="plan-manage">
       ${!fresh && !locked ? compareButton : ''}
-      ${!fresh && original.planned ? `<button data-plan-action="replan">Replan suggestions</button>${kept ? button('record', 'Record current picks', 'link') : ''}${button('clear', 'Clear suggestions', 'link')}` : ''}
+      ${!fresh && original.planned ? `<button data-plan-action="replan">Refresh suggestions</button>${kept ? button('record', 'Record current picks', 'link') : ''}${button('clear', 'Clear suggestions', 'link')}` : ''}
     </div>
   </div>${options.length ? `<div class="plan-actions">${options.join('')}</div>` : ''}`
 }

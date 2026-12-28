@@ -1,0 +1,65 @@
+.save-form, .save-tools, .rate-actions { display:flex; flex-wrap:wrap; gap:.5rem }
+.save-form input { min-width: 6rem }
+.save-tools button { flex: 1 1 auto; font-size:.86rem }
+.build-notes { flex:1 0 100%; min-width:0 }
+.save-form .build-notes summary { min-height:2.3rem; line-height:2.3rem; color:var(--gold); cursor:pointer; font-size:.85rem; font-weight:600 }
+.save-form .build-notes summary::after { display:none }
+.build-notes textarea {
+  width:100%; min-height:5rem; resize:vertical; display:block; font:inherit; font-size:1rem;
+  background:#080f1c; color:inherit; border:1px solid #495a70; border-radius:.5rem; padding:.5rem .65rem;
+}
+.saved-notes { white-space: pre-wrap; overflow-wrap:anywhere; color:#d5e5f4; padding-left:.75rem; border-left:2px solid var(--blue) }
+#dialog:has(> .build-rating) { width:min(94vw,33rem); scroll-padding-top:4.5rem }
+#dialog:has(> .build-rating) .dialog-head { padding:.25rem .55rem .25rem 1rem; flex-wrap:nowrap }
+.build-rating {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:.6rem; padding:0 clamp(.65rem,3svmin,1rem) 1rem;
+  font-size:.89rem; line-height:1.45; overflow-wrap:anywhere;
+}
+.build-rating .link { margin:0; justify-self:start; font-size:.88rem }
+.rating-hero, .rate-opponent, .rated-picks, .rated-picks > span { display:flex; align-items:center; gap:.55rem }
+:is(.rating-hero, .rate-opponent, .rated-effect, .rated-picks) .art { width:2.25rem; aspect-ratio:1; border-radius:.45rem; flex:none }
+.rating-hero .art { width:2.8rem }
+.build-rating h3 { font-size:1.05rem }
+.rating-hero p { color:var(--gold); font-size:.84rem }
+.rated-items { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.33rem }
+.rated-items > span { aspect-ratio:1; border-radius:.45rem; background:#0a1422; border:1px solid var(--line) }
+.rated-items .art { width:100%; height:100%; border-radius:inherit }
+.rate-actions { align-items:center; justify-content:space-between }
+.rate-actions .save-preview { flex:auto; margin:0; border-top:none; padding:0; max-width:100% }
+.rate-actions .save-preview[open] { flex-basis:100% }
+.rate-actions .save-preview > summary { justify-content:center; background:#ffd08012; border:1px solid var(--gold); border-radius:.5rem }
+.rate-actions .save-preview > summary::after { display:none }
+.rate-opponent { border-top:1px solid var(--line); padding-top:.7rem }
+.rate-opponent [data-foe] { margin-left:auto }
+.rate-opponent .pick-field { width:auto; flex:1; min-width:0; padding-inline:.65rem; background:#080f1c; border:1px solid var(--line); color:var(--gold); font-size:.9rem }
+.rated-outcome { padding:.85rem; background:linear-gradient(140deg,#132e42,#0a1422); border-radius:.8rem; border:1px solid #305067 }
+.rated-outcome small { font-size:.8rem; color:#b7eaff }
+.rated-outcome h3 { color:var(--gold); margin:.18rem 0 .45rem }
+.rated-outcome table { border-collapse:collapse; width:100%; font-size:.83rem; font-variant-numeric:tabular-nums }
+.rated-outcome :is(th,td) { text-align:right; padding:.28rem 0 .28rem .3rem; border-bottom:1px solid var(--line) }
+.rated-outcome th:first-child { text-align:left; font-weight:500; color:#c2cede; padding-left:0 }
+.rated-outcome :is(th,td):nth-child(2) { color:var(--blue) }
+.rated-outcome p, .build-rating [data-rating-result] details > :not(summary) { margin-top:.6rem }
+.build-rating [data-rating-result] details { border-top:1px solid var(--line); padding-block:.3rem }
+.build-rating [data-rating-result] summary { cursor:pointer; color:var(--gold); font-weight:650; line-height:var(--tap) }
+.rating-reasons { padding:1rem 0 }
+.build-rating ul { padding-left:1.2rem; margin:.4rem 0 }
+.build-rating li { margin-bottom:.35rem }
+.rated-effect { display:grid; grid-template-columns:auto minmax(0,1fr); gap:.55rem; padding:.45rem 0 }
+.rated-effect p { color:#c5d3e2; font-size:.85rem }
+.rated-effect p.tip { margin:.3rem 0 0; font-size:.8rem; color:var(--muted) }
+.rated-picks { flex-wrap:wrap; font-size:.8rem }
+.rated-picks > span { gap:.3rem }
+.rated-picks .art { width:1.7rem }
+.rate-more > summary { cursor:pointer; color:var(--gold); font-weight:650; line-height:var(--tap) }
+[data-rating-list] { padding-block:.45rem }
+[data-rating-list] > * {
+  display:grid; grid-template-columns: minmax(0,1.5fr) repeat(2,minmax(0,1fr)); gap:.25rem; width:100%;
+  text-align:right; align-items:center; font-size:.84rem; padding:.35rem .45rem; font-variant-numeric:tabular-nums
+}
+[data-rating-list] > div { color:var(--muted); font-size:.77rem }
+[data-rating-list] > button { border:1px solid transparent; border-bottom-color:var(--line); font-weight:500; background:#0a1422 }
+[data-rating-list] > button[aria-pressed=true] { border-color:var(--gold); background:#ffd08012 }
+[data-rating-list] > * > :first-child { display:flex; text-align:left; align-items:center; gap:.3rem }
+[data-rating-list] .art { width:1.75rem; aspect-ratio:1; border-radius:.4rem; flex:none }
+[data-rating-list] b { color:var(--blue) }

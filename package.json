@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
-  "description": "Plan a Predecessor draft, compare builds and find counters to the enemy team.",
+  "description": "Set up a Predecessor draft, compare builds and find counters to the enemy team.",
   "homepage": "https://nerdalytics.github.io/pred-matchup/",
   "repository": "github:nerdalytics/pred-matchup",
   "type": "module",

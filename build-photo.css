@@ -1,0 +1,52 @@
+#dialog.wide:has(> .build-photo) { width:min(96vw,35rem); height:fit-content; overflow:hidden }
+#dialog:has(> .build-photo) .dialog-head { flex:none; padding:.25rem .55rem .25rem 1rem; flex-wrap:nowrap }
+.build-photo,.photo-editor,.photo-picker { min-height:0; display:flex; flex-direction:column }
+.build-photo [hidden] { display:none }
+.build-photo p,.build-photo [role=status] { font-size:.84rem; line-height:1.4; color:#bfd0de }
+.build-photo [role=alert] { color:var(--gold); margin:.35rem 0 }
+.build-photo .link { margin:0; padding-inline:.25rem }
+.build-photo .scan-intro .link { margin-top:.4rem }
+.photo-scroll,.photo-options { min-height:0; overflow-y:auto; overscroll-behavior:contain }
+.photo-scroll,.photo-picker { padding:clamp(.6rem,2.7svmin,1rem) }
+.photo-fields { display:flex; flex-wrap:wrap; gap:.45rem }
+.photo-fields button,.photo-options button,.photo-slot { border:1px solid var(--line); background:#091320; border-radius:.6rem }
+.photo-fields button,.photo-options button {
+  justify-content:flex-start; text-align:left; color:var(--gold); overflow-wrap:anywhere;
+  padding:.3rem .5rem; font-size:.87rem; line-height:1.25
+}
+.photo-fields button { flex:1 1 8rem }
+.photo-fields .pick-field { justify-content:space-between }
+.photo-fields .art,.photo-options .art,.photo-slot .art,.photo-slot canvas,.photo-back canvas {
+  width:clamp(2rem,10svmin,2.55rem); aspect-ratio:1; flex:none; border-radius:.4rem
+}
+.photo-adjust summary { display:flex; width:fit-content; align-items:center; min-height:var(--tap); color:var(--gold); font-weight:650; font-size:.86rem; cursor:pointer }
+.photo-adjust summary::-webkit-details-marker { display:none }
+.photo-adjust summary::before { content:'+'; margin-right:.45rem }
+.photo-adjust[open] summary::before { content:'\2212' }
+.photo-row-title { display:flex; gap:.3rem; justify-content:space-between; align-items:center; flex-wrap:wrap; margin-block:.45rem .25rem }
+.photo-row-title small { color:var(--blue) }
+.photo-slots { display:grid; gap:.35rem; margin-top:.6rem }
+.photo-slot { display:flex; gap:.35rem; align-items:center; padding:.12rem .32rem }
+.photo-slot.check { border:1px dashed var(--gold) }
+.photo-slot button { font-size:.84rem; line-height:1.2; text-align:left; gap:clamp(.25rem,1.4svmin,.5rem) }
+.photo-slot [data-photo-slot] { flex:1; justify-content:start; overflow-wrap:anywhere }
+.photo-slot button > b { font-size:.78rem; width:.9rem; flex:none; text-align:center; color:var(--muted) }
+.photo-slot button > svg:last-child { margin-left:auto; color:var(--muted) }
+.photo-slot button small { display:block; font-size:.65rem; color:var(--gold); letter-spacing:.03em }
+.photo-slot [data-photo-confirm] { color:var(--gold); min-width:max-content; padding-inline:.17rem }
+.photo-slot .art { border:1px solid var(--line) }
+.photo-footer,.photo-back { display:flex; align-items:center; gap:.65rem; flex:none }
+.photo-footer { justify-content:space-between; padding:.4rem .8rem; border-top:1px solid var(--line) }
+.photo-footer .primary { width:auto; padding-inline:1.2rem }
+.photo-back { margin-bottom:.45rem }
+.photo-back button:last-child { margin-left:auto; color:var(--gold) }
+.photo-picker .search { flex:none }
+.photo-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap:.45rem; margin-top:.55rem }
+.photo-options button { color:inherit; font-size:.8rem; padding:.3rem; min-height:3rem }
+.photo-options button:hover,.photo-fields button:hover { border-color:var(--gold) }
+.photo-frame { margin:.6rem auto; position:relative; overflow:hidden; width:fit-content; cursor:crosshair; touch-action:manipulation }
+.photo-frame canvas { display:block; max-width:100%; max-height:52dvh; width:auto; height:auto }
+.photo-frame div { position:absolute; box-shadow:0 0 0 60rem #0008; outline:2px solid var(--gold) }
+.photo-ranges { display:flex; gap:.5rem }
+.photo-ranges label { flex:1; min-width:0; display:flex; flex-direction:column; color:var(--blue); font-size:.83rem }
+.photo-ranges input { width:100%; margin:0; min-height:var(--tap); accent-color:var(--gold); cursor:pointer }

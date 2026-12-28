@@ -6,10 +6,10 @@
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#090f18">
-  <meta name="description" content="Plan your Predecessor draft, browse hero stats and abilities, and compare item changes for each player.">
+  <meta name="description" content="Set up your Predecessor draft, browse hero stats and abilities, and compare item changes for each player.">
   <link rel="canonical" href="https://nerdalytics.github.io/pred-matchup/">
   <meta property="og:title" content="Pred Matchup">
-  <meta property="og:description" content="Plan a Predecessor draft, compare builds and find counters to the enemy team.">
+  <meta property="og:description" content="Set up a Predecessor draft, compare builds and find counters to the enemy team.">
   <meta property="og:url" content="https://nerdalytics.github.io/pred-matchup/">
   <title>Pred Matchup · Predecessor draft and item guide</title>
   <link rel="icon" type="image/svg+xml" href="./assets/mark.svg">
@@ -23,8 +23,9 @@
       <div class="wrap app-bar">
         <div class="mast">
           <h1><img src="./assets/mark.svg" width="38" height="38" alt=""><span>Pred <em>Matchup</em></span></h1>
-          <button id="share" type="button" class="quiet" aria-label="Share match" disabled><span data-icon="share"></span>Share</button>
-          <button id="reset" class="quiet" type="button" aria-label="Reset match"><span data-icon="reset"></span>Reset</button>
+          <button id="builds" type="button" class="quiet" aria-haspopup="dialog" title="Saved builds and matches" disabled><span data-icon="bookmark"></span>Builds</button>
+          <button id="share" type="button" class="quiet" aria-label="Share match" title="Share match" disabled><span data-icon="share"></span><span class="action-label">Share</span></button>
+          <button id="reset" class="quiet" type="button" aria-label="Reset match" title="Reset match"><span data-icon="reset"></span><span class="action-label">Reset</span></button>
           <button id="explain" class="quiet" type="button" aria-label="Show explanations" aria-pressed="true" title="Hide explanations"><span data-icon="help"></span></button>
         </div>
         <div class="toolbar"></div>

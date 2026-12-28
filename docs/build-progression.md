@@ -1,8 +1,8 @@
 # Progression in Find best build
 
-Open **Plan build → Find best build → Progression**. Select a different finalist in **Compare builds** to see how its purchase order changes the fight. Each column shows a possible path to level 18. Read the label next to a row to see whether you supplied the count or the search estimated it.
+Open **Find build → Find best build → Progression**. Select a different finalist in **Compare builds** to see how its purchase order changes the fight. Each column shows a possible path to level 18. Read the label next to a row to see whether you supplied the count or the search estimated it.
 
-For example, the [midlane Gadget test](../test/build-progression.test.js) starts with an empty inventory and the default 30-minute horizon. The quick plan chooses Obelisk. With typical progress, Gadget unlocks the crest around minute 10 and earns 27 souls. That's 27 magical power and 162 extra raw damage on Condemn before its power ratio. Her FDA and Soulbinder stacks are separate.
+For example, the [midlane Gadget test](../test/build-progression.test.js) starts with an empty inventory and the default 30-minute horizon. The quick build chooses Obelisk. With typical progress, Gadget unlocks the crest around minute 10 and earns 27 souls. That's 27 magical power and 162 extra raw damage on Condemn before its power ratio. Her FDA and Soulbinder stacks are separate.
 
 | Obelisk in this example | Conservative | Typical | Strong |
 | --- | ---: | ---: | ---: |
@@ -33,7 +33,7 @@ The [timeline](../progress-timeline.js) assumes a finished build at minute 30 or
 
 ## Opportunity assumptions
 
-These are configurable in the [model source](../progress-timeline.js). They are planning assumptions without calibration against match histories. Values are events per minute in the typical scenario. Conservative and strong scenarios scale opportunities by 0.6 and 1.4. The model rounds whole-match counts down and allocates them proportionally to time owned, rounding down again.
+These are configurable in the [model source](../progress-timeline.js). They are model assumptions without calibration against match histories. Values are events per minute in the typical scenario. Conservative and strong scenarios scale opportunities by 0.6 and 1.4. The model rounds whole-match counts down and allocates them proportionally to time owned, rounding down again.
 
 | Role | Ordinary farm | Siege | Camp leaders | River buffs | Hero kills | Takedowns | Ward kills |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -61,4 +61,4 @@ The default assumes eight qualifying basic hits or four ability hits per minute,
 
 ## Comparing results
 
-The [search](builds.md#how-the-planner-decides) uses matched pairs. Both teams and all candidates see the same scenario, lineup and seed for each pair. The two trials reverse initiative. Six opening trials cover all three scenarios. The final 16 trials include four conservative, eight typical and four strong. A profile's minimum acceptable value uses typical progression. The displayed wins summarize those trials. They do not measure actual match win rates.
+The [search](builds.md#how-the-search-ranks-builds) uses matched pairs. Both teams and all candidates see the same scenario, lineup and seed for each pair. The two trials reverse initiative. Six opening trials cover all three scenarios. The final 16 trials include four conservative, eight typical and four strong. A profile's minimum acceptable value uses typical progression. The displayed wins summarize those trials. They do not measure actual match win rates.

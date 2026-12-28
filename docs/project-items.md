@@ -24,7 +24,7 @@ The [same stat rules](../stats.js) apply caps, threshold bonuses and power conve
 
 ## How often effects trigger
 
-The following rates are planning assumptions. They describe the typical scenario. The [purchase timeline](../progress-timeline.js) scales opportunities by 0.6 in the conservative scenario and 1.4 in the strong scenario. For spells the model uses a [mid-rank cooldown](../data/combat.json) or the rank you locked. It leaves out haste from later purchases.
+The following rates are model assumptions. They describe the typical scenario. The [purchase timeline](../progress-timeline.js) scales opportunities by 0.6 in the conservative scenario and 1.4 in the strong scenario. For spells the model uses a [mid-rank cooldown](../data/combat.json) or the rank you locked. It leaves out haste from later purchases.
 
 - **Soulbinder**. The model budgets one qualifying spell hit per minute for heroes tagged for poke and one every two minutes for other heroes with a basic range of at least 1,450. These are proxies for access to distant targets. Other heroes start with no estimated stacks. Ability availability and Farseer's 8s cooldown limit the count.
 - **Malady**. The model assumes a hit below 40% health on half the takedowns, plus one such hit every six minutes where the target gets away. This allows for Demise triggers without a kill. Each takedown can reset the 45s cooldown.

@@ -36,7 +36,7 @@ export const heroCoverage = {
     'Seek and Destroy slows. Security Gate roots but allows attacks. Droid speed, placement and area sizes are estimates.',
   ),
   gideon: partial(
-    'Black Hole pulls over time. Torn Space moves the caster without planning allied portal routes.',
+    'Black Hole pulls over time. Torn Space moves the caster without simulating allied portal routes.',
   ),
   greystone: partial(
     'Make Way stacks armor shred. Stone Forged Soul uses a timed recovery and nearby impact.',

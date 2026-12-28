@@ -244,12 +244,18 @@ test('from scratch gives the entered six items the same fresh fights, even on an
   const plan = planBuild(db, m, 0, 'fit')
   const original = {
     ...player('kira'),
+    crest: 'sharpshooter-crest',
+    conditions: { 'sharpshooter-crestKills': 50 },
     items: ['solaris', 'ashbringer', 'imperator', 'demolisher', 'terminus', 'mesmer'],
   }
   const before = structuredClone([m, original])
   const { search } = searchBuild(db, m, 0, plan, undefined, original)
   const ref = search.comparisons.find((row) => row.reference)
   assert.deepEqual(ref.player.items, original.items)
+  assert.equal(ref.player.crest, 'sharpshooter-crest')
+  assert.ok(db.crestPaths.find((path) => path.middle === original.crest).finals.includes(ref.futureCrest.id))
+  const quest = ref.progression.rows.find((row) => row.name === 'Sharpshooter Crest')
+  assert.ok(quest.values.every((value) => value.includes(db.items.get(ref.futureCrest.id).name)))
   assert.equal(progress(db, ref.player), 4)
   assert.equal(search.sampled, 9)
   assert.equal(search.comparisons.filter((row) => row.reference).length, 1)
@@ -257,7 +263,7 @@ test('from scratch gives the entered six items the same fresh fights, even on an
   assert.deepEqual([m, original], before)
 })
 
-test('a recorded permutation shares the quick plan trials and keeps its own slot explanations', () => {
+test('moving Manta from first to last earns separate trials and keeps the recorded slot explanations', () => {
   const m = newMatch()
   m.players[0] = player('kira')
   m.role = 'Carry'
@@ -268,10 +274,11 @@ test('a recorded permutation shares the quick plan trials and keeps its own slot
   const result = searchBuild(db, m, 0, quick, undefined, recorded)
   const rows = result.search.comparisons
   const current = rows.find((row) => row.reference)
-  assert.equal(
-    current,
-    rows.find((row) => row.initial),
-  )
+  const initial = rows.find((row) => row.initial)
+  assert.notEqual(current, initial)
+  const manta = (row) => row.progression.rows.find((entry) => entry.name.includes('Manta')).values
+  assert.match(manta(initial)[1], /17 stacks/)
+  assert.doesNotMatch(manta(current)[1], /17 stacks/)
   assert.deepEqual(current.player.items, recorded.items)
   assert.deepEqual(result.player, rows.find((row) => row.recommended).player)
   for (const [slot, id] of recorded.items.entries()) {

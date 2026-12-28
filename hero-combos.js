@@ -413,14 +413,18 @@ function rampage({ a, b, t, slot, r, repeat, area, effects, roll, strike, lock, 
 
 function renna({ a, b, t, slot, r, repeat, roll, strike, area, rows, effects, lock }) {
   const center = point(b)
+  const essence = a.p.conditions?.essence ?? 0
+  const healthRatio = Math.floor(essence / 30) / 100
+  const extraHits = Math.floor(essence / 50)
   if (slot === 'primary') {
     const communion = a.p.augment === 'communion'
+    const radius = (communion ? 600 : 500) * (1 + Math.floor(essence / 10) / 100)
     repeat(8, 0.5, (time) => {
-      for (const x of area(center, communion ? 600 : 500, time)) {
+      for (const x of area(center, radius, time)) {
         const lost = strike(x, time, rows[0], 1 / 8)
         if (!lost) continue
-        if (communion) x.orb = { owner: a, center, until: time + 0.5, ratio: 0.14 + 0.02 * r }
-        if (!communion && x.hp && x.hp / x.max < 0.06) {
+        if (communion) x.orb = { owner: a, center, radius, until: time + 0.5, ratio: 0.14 + 0.02 * r }
+        if (!communion && x.hp && x.hp / x.max < 0.06 + healthRatio) {
           effects.effect(a, x, x.hp, 'true', time)
           if (!x.hp) log(a, 'Soul Orb executed its target')
         }
@@ -432,14 +436,15 @@ function renna({ a, b, t, slot, r, repeat, roll, strike, area, rows, effects, lo
       effects.protect(a, value(a, a, 'Soulfire shield'), t + 2, a, t)
       log(a, 'Netherward · Soulfire shield')
     }
-    repeat(3, 0.5, (time) => {
+    const waves = 3 + extraHits
+    repeat(waves, 1.5 / waves, (time) => {
       if (roll()) strike(b, time)
     })
   } else if (slot === 'secondary') {
     repeat(1, 1.5, (time) => {
       if (roll()) {
         lock(b, time)
-        strike(b, time)
+        strike(b, time, rows[0], 1, healthRatio * b.hp)
       }
     })
   } else {
@@ -454,7 +459,7 @@ function renna({ a, b, t, slot, r, repeat, roll, strike, area, rows, effects, lo
           (now) => {
             for (const x of area(a, 900, now)) if (roll()) strike(x, now)
           },
-          10,
+          10 + extraHits,
           0.5,
         )
       },

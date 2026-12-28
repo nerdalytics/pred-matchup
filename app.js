@@ -434,6 +434,7 @@ function help() {
     <h3>Build plans</h3>
     <p>Select any hero and tap Plan build. Proposals use that hero’s team, opponents, lane and scaling. Fill gaps keeps recorded choices. Dashed borders mark proposed gear. It affects fights. Tap a proposed item to replace or record it. Review plan lets you clear suggestions or mark them all as recorded.</p>
     <p>Choose a Build profile to guide the starting plan and the combinations tested. The profile also sets your item goal for this hero and game mode. Quick plan suggests items without running fights. Select Find best build to test level 18 combinations against the same opponents. The planner ranks builds by 5v5 wins, then draws and fight scores. If none improve your plan, you keep it.</p>
+    <p>Open Progression to see when each item starts stacking and which evolutions the fight uses. Both teams get estimates for a 30-minute game or the entered minute if later. Record a count, including 0, to use it in every trial. Clear the count to restore estimates.</p>
     <p>Open Compare builds to preview another set and apply it. Compare from scratch lets you test alternatives without changing your recorded picks. Pred.gg core marks builds with three items seen together in recorded matches. The planner fills the other slots. Missing heroes and gear are projected. Check Simulation gaps for assumptions. Use the ? in the header to hide or show tips.</p>
     <h3>Draft</h3><p>Choose your role, then tap a suggestion to pick it. Use the + slots to add heroes in any order. Tap a portrait to change or remove it. Select an Eternal, one minor blessing from each group and one hero augment. Tap the count under any hero to finish their draft choices. Unknown choices can stay blank.</p>
     <p>In Ranked, choose Dawn or Dusk and enter two bans per team in any order. Tap your team pick number or drag between teammates to record a swap. On a keyboard, focus a hero slot and press left or right. Dawn picks first. Both players in a pair can pick in either order. Standard and Other allow mirror picks and have no bans.</p>
@@ -719,10 +720,11 @@ app.addEventListener('change', event => {
     if (setting==='level') p.level = Number(field.value)
     if (opponent!=null) p.opponent = field.value
     if (peak!=null) p.peak = field.checked
-    if (condition && field.dataset.stance!=null && field.value==='auto') delete p.conditions[condition]
+    if (condition && ((field.dataset.stance!=null && field.value==='auto') ||
+      (field.type==='number' && field.value==='' && !field.validity.badInput))) delete p.conditions[condition]
     else if (condition) {
       if (field.type!=='checkbox' && (!field.value || !field.validity.valid)) {
-        field.value = p.conditions[condition] ?? 0
+        field.value = p.conditions[condition] ?? ''
         return notify(`Enter a whole number from 0 to ${field.max}`)
       }
       p.conditions[condition] = field.type==='checkbox' ? Number(field.checked) : Number(field.value)

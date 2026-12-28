@@ -146,7 +146,7 @@ function augmentHit(a, b, t, slot, lost, e) {
   }
 }
 export function heroDamage(a, b, t, slot, lost, e) {
-  if (b.orb?.until > t && a !== b.orb.owner && a.side === b.orb.owner.side && gap(b, b.orb.center) <= 600)
+  if (b.orb?.until > t && a !== b.orb.owner && a.side === b.orb.owner.side && gap(b, b.orb.center) <= b.orb.radius)
     e.heal(a, b.orb.ratio * lost, t, a)
   augmentHit(a, b, t, slot, lost, e)
   if (slot === 'effect') return

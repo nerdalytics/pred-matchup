@@ -73,17 +73,31 @@
 .next-crest {font-size:.85rem; color:var(--gold)}
 .plan-scores {border-left:3px solid #8cdfc1; padding:.6rem; margin-top:.55rem; background:#091321; font-size:.83rem}
 .plan-wins b,.plan-caption > span {color:#8cdfc1}
-.plan-sheet :is(.plan-scores,.plan-synergies) summary {
+.plan-sheet :is(.plan-scores,.plan-synergies,.plan-progression) summary {
   display:flex; align-items:center; gap:.52rem; min-height:var(--tap); cursor:pointer;
   color:var(--gold); list-style:none; font-weight:600;
 }
-.plan-sheet :is(.plan-scores,.plan-synergies) summary::-webkit-details-marker {display:none}
-.plan-sheet :is(.plan-scores,.plan-synergies) summary::before {
+.plan-sheet :is(.plan-scores,.plan-synergies,.plan-progression) summary::-webkit-details-marker {display:none}
+.plan-sheet :is(.plan-scores,.plan-synergies,.plan-progression) summary::before {
   content:""; width:.42rem; height:.42rem; border:solid currentColor;
   border-width:2px 2px 0 0; transform:rotate(45deg);
 }
-.plan-sheet :is(.plan-scores,.plan-synergies) details[open] summary::before {transform:rotate(135deg)}
-.plan-scores p {color:#becddd; line-height:1.35; font-size:.79rem; margin:.25rem 0}
+.plan-sheet :is(.plan-scores,.plan-synergies) details[open] summary::before,
+.plan-progression[open] summary::before {transform:rotate(135deg)}
+:is(.plan-scores,.plan-progression) p {color:#becddd; line-height:1.35; font-size:.79rem; margin:.25rem 0}
+.plan-progression {font-size:.84rem; margin-bottom:.35rem}
+.plan-progression table {table-layout:fixed; margin-top:.5rem; font-size:.77rem; line-height:1.4}
+.plan-progression thead th {
+  position:sticky; top:-.6rem; padding:.46rem .1rem;
+  background:#091321; text-align:center; font-size:.74rem; color:var(--blue);
+}
+.plan-progression tbody th {border:none; padding:.6rem 0 .1rem; font-size:.82rem; font-weight:680}
+.plan-progression small {font-size:.71rem; font-weight:500; color:var(--muted); margin-left:.3rem}
+.plan-progression .recorded {color:#87eaca}
+.plan-progression .mixed {color:var(--gold)}
+.plan-progression td {vertical-align:top; text-align:center; padding:.25rem .22rem .45rem; color:#d5e0ed; font-weight:500}
+.plan-progression td:nth-child(2) {color:white; font-weight:650; background:#8edaff0c}
+.plan-progression td[colspan] {text-align:left; padding-left:0}
 .plan-scores > small {display:block; margin-top:.3rem}
 .plan-scores .plan-method {border-top:1px solid var(--line)}
 .plan-scores .plan-compare {border-top:1px solid var(--line); margin-top:.25rem}

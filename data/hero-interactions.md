@@ -59,7 +59,7 @@ The [green arrows](../lineup-view.js) show who received support. Each recipient�
 | [Lt. Belica](combos.md) | Void Drone punishes casts and Seismic Assault can hold enemies for Void Bomb. | Estimated wave travel and drone radius. Only immediate finisher kills reset the ultimate. |
 | Neon | Threads and System Overdrive change orb and bomb behavior. The dash empowers a later basic. | The model assumes a return path and automatic recast. |
 | Rampage | Behemoth grants temporary health, scales recovery with nearby enemies and [shortens Rumble](hero-refunds.md#rampage--rumble). | The number of nearby heroes is sampled each second. |
-| Renna | Soul Orb pulses can execute wounded heroes or heal allies with Communion. Control can interrupt her ultimate. | The model uses a fixed orb center and does not simulate picking up Essence. |
+| Renna | [Starting Essence](../docs/project-heroes.md) extends Abyssal Rift, adds Soulfire waves, increases Stupor damage and raises Mortal Coil’s radius and execute threshold. Communion trades the execute for allied healing. | The orb center stays fixed. The fight omits additional Essence pickups. Communion multiplies the estimated radius by 1.2. |
 | Revenant | Scar directs missiles. Four mark triggers root. Every fourth shot crits. Reckoning transfers power. | The model groups the reload into regular attack timing and omits realm isolation. |
 | Riktor | Riplash moves a target. Skewer suppresses enemies in front, then hits again after the channel. | The chosen aid target receives Warden’s Leash. Facing uses the direction to the attack target. |
 | Scarlett | Outer hits empower the following attack. All three stabs roll separately. | Distance estimates the edge of the swing. |

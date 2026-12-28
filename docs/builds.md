@@ -48,6 +48,8 @@ For a trained Mercy, the [quick comparison](../item-goals.js) assumes each shot 
 
 Changing your profile gives you a **Quick plan** immediately. **Find best build** runs simulated level 18 fights in a [browser worker](../build-worker.js). Tap **Stop** to return to the starting plan. Under **5v5 wins**, the first count belongs to your starting plan and the second to the recommendation. If nothing beat your plan, the numbers stay the same. A change to a crest or a draft choice can win even when all six items stay the same.
 
+Open [**Progression**](build-progression.md) for purchase times, starting stacks and evolutions under three farming scenarios. Both teams follow the same rules. Recorded counts, including zero, take precedence. Clear a counter to resume estimation. Applying a suggestion leaves the estimates out of the match.
+
 Open **Compare builds** to see the finalists. Tap one to inspect its items, crest, Eternal, blessings, augment and interactions. The apply buttons use the build you are viewing. **Back to best** restores the recommendation. To compare six purchases you’ve already entered against alternatives, choose **Compare from scratch** and run the search. This preview keeps your current gear in the comparison and leaves the match unchanged.
 
 ### Which combinations get tested?
@@ -59,7 +61,7 @@ The [search](../build-search.js) considers items from different classes and chec
 - For up to six pairs, the [combination search](../build-combinations.js) tries rebuilding the remaining slots around the pair and fitting it into the original plan. It can combine two pairs on a promising build. Recorded purchases stay in place.
 - Other challengers include single swaps, crest and draft variations, and purchases that respond to projected opponent gear. With known opponents, two more builds use estimates for a short attack rotation and a longer exchange.
 - [Alternator](https://pred.gg/items/alternator) increases alternate ability damage by 15%. For Wraith, that applies to Knock, Knock! with either damage type. Physical penetration helps the physical shot. Mystic Marksman converts the shot to magical damage. Peekaboo!’s mark remains a separate effect. The [item ranking](../item-fit.js) estimates the extra damage per cooldown and skips non-damaging skills.
-- The item set count ignores purchase order. The build count includes variations in the crest, Eternal, blessings and augment. A single build can contain several pairs. Its record cannot tell you how many wins one pair caused.
+- The item set count ignores purchase order. The build count includes variations in the crest, Eternal, blessings, augment and purchase orders that change projected progress. A single build can contain several pairs. Its record cannot tell you how many wins one pair caused.
 
 ### How attack estimates work
 
@@ -79,8 +81,8 @@ At patch review, run `node scripts/build-cores.mjs` to refresh the snapshot or p
 
 Every build faces the same opposing lineups and seeds in each round. The planner fills missing gear and draft choices for other heroes. [Unknown heroes](../fight-profile.js) are sampled for each pair of trials. Reversing which team gets the first random draws reduces side bias.
 
-1. Test each candidate in four opening trials per matchup. Use the strongest distinct item sets for another round of combinations. For an explicit profile with a positive starting estimate, a recommendation must retain at least 80% of that estimate. Builds below this threshold can still appear in the comparison.
-2. Run 16 fresh trials per matchup for the starting build, up to three leading challengers, a changed item set when available, a representative for each tested pair, compatible community builds and any six-item reference. Identical builds share a result. Rank by 5v5 wins, then draws.
+1. Test each candidate in six opening trials per matchup. Use the strongest distinct item sets for another round of combinations. For an explicit profile with a positive starting estimate, a recommendation must retain at least 80% of that estimate under typical progression. Builds below this threshold can still appear in the comparison.
+2. Run 16 fresh trials per matchup for the starting build, up to three leading challengers, a changed item set when available, a representative for each tested pair, compatible community builds and any six-item reference. Each side gets four conservative, eight typical and four strong trials. Identical builds share a result. Rank by 5v5 wins, then draws.
 3. On a tie, weight the 5v5 score three times as much as the selected fight. A change must improve that average by more than one point and improve a majority of trial pairs without reducing the 5v5 score. If the selected hero is outside the chosen fight, use an automatic duel.
 
 The [fight score](../fight.js) gives half its weight to the result and the rest to surviving heroes and remaining health. A complete tie scores 50 out of 100. Leads at the time limit count as wins. These results describe a small sample of team fights. They cannot establish a full-match win probability or the best possible build.

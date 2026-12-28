@@ -88,7 +88,8 @@ export function showPlan(db, m, seat, dialog, open, head, apply, setGoal) {
         db,
         ...context,
         goal,
-        reference: fresh && original.items.every(Boolean) ? original : null,
+        // Replanning clears suggestions, but any matching counters still apply.
+        reference: fresh ? original : { hero: original.hero, conditions: original.conditions },
         keep: !fresh && !replan && original.planned ? original : null,
       })
     } catch {

@@ -72,7 +72,6 @@ export function earlyPurchases(db, p, minute = 0) {
 }
 
 // Reorder only purchases chosen for empty slots. Keep equal priorities stable.
-// Sorted sets still represent one trial in the optimizer.
 export function purchaseOrder(db, match, seat, plan) {
   const saved = scoreboardMatch(db, match).players[seat]
   const buyer = seat === 0 ? { ...saved, role: match.role } : saved
@@ -92,6 +91,8 @@ export function purchaseOrder(db, match, seat, plan) {
 
 function invested(p, id) {
   const c = p.conditions ?? {}
+  if (id === 'alternator') return c.alternatorHits
+  if (id === 'catalytic-drive') return c.driveExecutions
   if (id === 'malady') return c.demise
   if (id === 'soulbinder') return c.farseer
   if (id === 'orb-of-growth') return c.growthUnits || c.growthLeaders || c.growthTakedowns

@@ -64,7 +64,9 @@ test('Self-only shields and dormant procs cannot earn ally aid. Gear can enable 
   assert.ok(gear('xenia', 'lunaria') > gear('xenia'))
   assert.ok(gear('xenia', 'devotion') > gear('xenia'))
   close(gear('enras-blessing'), 0)
-  close(aid('steel', { items: ['enras-blessing'] }, [profile('steel')]), 8)
+  const wearer = profile('steel', { items: ['enras-blessing'] })
+  const shield = 50 + 0.3 * 40 + 0.08 * wearer.stats.health
+  close(supportValue(db, wearer, [profile('steel')], 20), (2 * shield) / 20)
   close(aid('steel', { items: ['lifecore'] }, [], 5), 0)
   close(gear('lifecore'), (2 * (100 + 0.4 * 85)) / 20)
   close(gear('void-conduit'), 6)

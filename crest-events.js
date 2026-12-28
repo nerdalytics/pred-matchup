@@ -89,7 +89,7 @@ export function crestFields(a, t, allies, enemies, action, { hit, heal }) {
         if (
           !living(other, time) ||
           struck.has(other) ||
-          gap(origin, other) > 900 * Math.min(1, (time - t) / 3)
+          gap(origin, other) > 800 * Math.min(1, (time - t) / 3)
         )
           continue
         struck.add(other)

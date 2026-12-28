@@ -14,6 +14,7 @@ import {
   activeAbility,
   bonusHealth,
   bonusPower,
+  enraShield,
   has,
   hasAlly,
   hasEnemy,
@@ -127,7 +128,7 @@ export function itemControl(a, b, t, { protect }) {
     source.enra ??= new Map()
     if (source.enra.get(b) > t) continue
     source.enra.set(b, t + 15)
-    protect(b, 50 + 0.3 * magic(source) + 0.08 * bonusHealth(source), t + 3.5, source, t)
+    protect(b, enraShield(source), t + 3.5, source, t)
     tracked(source, 'Enra shielded a disabled ally')
   }
 }

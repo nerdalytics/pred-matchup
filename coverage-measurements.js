@@ -1,3 +1,5 @@
+import { data, patch as article } from './coverage-sources.js'
+
 // Keep report numbers stable when measurements are resolved. Estimates come from
 // fight-items.js, item-events.js, item-helpers.js, crest-combat.js and crest-events.js.
 const cleaveRadius = [
@@ -8,9 +10,7 @@ const cleaveFalloff = [
   'Does cleave damage fall evenly with distance?',
   'Record splash damage on matching targets near the center, halfway out and at the edge. Keep power and armor fixed.',
 ]
-const patch = (version, slug) => [
-  [`Patch ${version}`, `https://www.predecessorgame.com/en-US/news/patch-notes/${slug}`],
-]
+const patch = (version, slug) => [[`Patch ${version}`, article(slug)]]
 const supportAuras = patch('1.4', 'v1-4-patch-notes')
 const frostguardAndConduit = patch('1.13.2', '1.13.2_Patch_Notes')
 
@@ -93,7 +93,13 @@ export const measurements = [
     115,
     'item:gaussian-greaves',
     'How long after a double jump does System Shock hit?',
-    'On level ground, record the second jump, landing and first damage number. Keep the enemy close.',
+    'System Shock triggers on landing. On level ground, record the second jump, landing and first damage number. Keep the enemy close.',
+    {
+      sources: [
+        ['Patch 1.10', article('v1-10-echoes-of-immortals-patch-notes')],
+        ['1.19.1 export', data('54817-L54822')],
+      ],
+    },
   ],
   [
     116,
@@ -143,7 +149,12 @@ export const measurements = [
     125,
     'crest:nex',
     'Does an area skill that hits one hero store 8% or 18%?',
-    'Hit one hero with Murdock’s Buckshot. Record its damage and Reap damage immediately afterward. Compare with Reap alone on that hero.',
+    'Nex stores 8% from an area ability even if it hits only one hero. The 18% rate applies to single-target damage. See #162 for uncertain area classifications.',
+    [
+      ['Patch 0.12', article('early-access-patch-v0-12')],
+      ['Patch 1.7.3', article('v1-7-3-patch-notes')],
+      ['1.19.1 export', data('55719-L55724')],
+    ],
   ],
   [126, 'item:overlord', ...cleaveRadius],
   [127, 'item:overlord', ...cleaveFalloff],
@@ -187,7 +198,11 @@ export const measurements = [
     134,
     'item:shadebinder',
     'How far does the third hit splash?',
-    'The model uses 350 units from the target. Land three normal basics quickly and show which nearby enemies take the burst.',
+    'Shadebinder’s third hit deals damage to the target and enemies within 250 units of it.',
+    [
+      ['Patch 1.18.2', article('Patch_Notes_1.18.2')],
+      ['1.19.1 export', data('52696-L52701')],
+    ],
   ],
   [
     135,
@@ -223,7 +238,11 @@ export const measurements = [
     140,
     'crest:winters-fury',
     'How far does Chillrend reach at full size?',
-    'The model uses 900 units. Show the casting position and the outermost target hit when the wave finishes expanding.',
+    'Chillrend expands to 800 units over 3s. The model assumes even growth.',
+    [
+      ['Patch 1.10', article('v1-10-echoes-of-immortals-patch-notes')],
+      ['1.19.1 export', data('50844-L50849')],
+    ],
   ],
   [
     141,

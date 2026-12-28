@@ -37,7 +37,7 @@ if (import.meta.main) {
     const result = extract(articleLines(html, images), names, images)
     const existing = read('evidence')
     const hashes = read('live-articles')
-    const check = comparePage(html, existing[id] ?? result, hashes[id])
+    const check = comparePage(html, existing[id] ?? result, hashes[id], article.reviewedBlocks)
     const proposal = { url: article.url, check, previousGaps: existing[id]?.gaps ?? [], ...result }
     mkdirSync('reports', { recursive: true })
     writeFileSync('reports/proposal.json', JSON.stringify(proposal, null, 2))

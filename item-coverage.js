@@ -97,7 +97,7 @@ export const itemCoverage = {
     dreambinder: 'Ability slow. No separate reduced slow for damage over time.',
     'echelon-cloak': 'Stationary recovery and damage. No camouflage visibility check.',
     elafrost: 'Spellblade splash and slow use an estimated radius.',
-    'enras-blessing': 'Per-ally protection after immobilization. Health basis estimated.',
+    'enras-blessing': 'Shields immobilized allies. The 8% maximum health term assumes the wearer’s HP.',
     entropy: 'Added damage once per grouped cast, not every separate hit.',
     envy: 'Mobility casts prime the critical hit and silence. No general camouflage event.',
     equinox: 'Shield interpolated between published level endpoints.',
@@ -125,7 +125,8 @@ export const itemCoverage = {
     'raiment-of-renewal': 'Level regeneration and missing-health recovery before first damage.',
     'rapid-rapier': 'Charges on hits. Movement charge rate unavailable.',
     scattershot: 'Secondary hits share the primary crit and copy selected on-hit damage at half strength.',
-    shadebinder: 'Area release uses estimated radius and total haste.',
+    shadebinder:
+      'The burst reaches 250 units from the target. It counts haste on items and the crest. Temporary haste is excluded.',
     solstice: 'Timed charges and healing use total power per catalogue.',
     soulbinder:
       'Recorded Farseer stacks add magical power. New stacks from distant ability hits apply on the next simulation tick.',

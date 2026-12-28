@@ -1105,7 +1105,7 @@ async function start() {
     // Older history entries can predate a purchase. Keep the current match.
     if (revision) writeLink(revision)
   })
-  const coverage = location.hash.match(/^#coverage(?:\/(source|resolved|open|estimate|\d+))?$/)
+  const coverage = location.hash.match(/^#coverage(?:\/(source|resolved|open|estimate|likely|\d+))?$/)
   if (coverage) action('coverage',coverage[1])
   if (value==null && (saved || location.hash)) writeLink(revision)
   builds.disabled=false

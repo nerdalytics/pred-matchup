@@ -2,6 +2,7 @@ import { makeTower, towerTick, towerRetreat } from './tower.js'
 import { chooseWukong, wukongReady, wukongEngageDistance } from './wukong.js'
 import { prepareEden } from './eden.js'
 import { belicaReady } from './belica.js'
+import { wolfRange } from './line-tempo.js'
 import { arcaneMoveSpeed, argusReady } from './argus.js'
 import { steelReady, steelEngageDistance } from './steel.js'
 import { addAid } from './aid.js'
@@ -154,6 +155,8 @@ function engageDistance(a, t) {
   // Automatic Blink should not spend a second gap closer while an
   // available leap or dash already covers the distance.
   const ready = (slot) => a.p.ranks[slot] && !(a.cd[slot] > t)
+  if (a.p.hero === 'shinbi' && ready('primary') && a.spells.find((s) => s.slot === 'primary')?.cost <= a.mana)
+    return wolfRange
   if (a.p.hero === 'eden' && a.melee && ready('alternative')) return 1300
   if (a.p.hero === 'wukong') return wukongEngageDistance(a, t)
   if (a.p.hero === 'steel') return steelEngageDistance(a, t)
@@ -264,6 +267,7 @@ function canCast(a, spell, b, t, distance, team) {
     if (!ranged) return false
   }
   if (a.p.hero === 'eden' && a.melee && spell.slot === 'alternative') return distance <= 1300
+  if (a.p.hero === 'shinbi' && spell.slot === 'primary') return distance <= wolfRange && b.hp > 0
   if (a.p.hero === 'lt-belica') return belicaReady(a, spell, b, t, distance)
   if (a.p.hero === 'the-fey') {
     if (spell.slot === 'secondary') return distance <= 1800

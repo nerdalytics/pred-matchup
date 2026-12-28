@@ -6,11 +6,12 @@
     "community": 64,
     "observations": 18916,
     "pairs": 12596,
-    "gaps": 40,
+    "gaps": 38,
+    "reviewedBlocks": 2,
     "issues": 988
   },
   "hashes": {
-    "archive": "0e4aecf088619c399f5564939c96d312c6f44c8285f78cd1f2a005f6f3c6d962",
+    "archive": "922e5a76a7e19c2b6e9d5b0b0ada7f345ffffefee32c454f851e3cad8c37cac4",
     "evidence": "bd2bd6a45b5542c47728dd861dc6dff6e14308160d32ec1ce8bba6002e737458",
     "history-legacy": "2e92f106cda2775d43a829f8b754a2963bf9b966ae5ed107fa9f3789d37b7f55",
     "patch-history": "f5b57a859b51a6a09d4fcf1f1620059f189e5393b770d5e5399ad101c126079e"

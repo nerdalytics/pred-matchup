@@ -69,9 +69,11 @@ Open [**? → Simulation coverage**](https://nerdalytics.github.io/pred-matchup/
 
 [Open questions](https://nerdalytics.github.io/pred-matchup/#coverage/open) combines source gaps and [measurements](https://nerdalytics.github.io/pred-matchup/#coverage/estimate). Each question identifies one uncertainty and describes evidence that would settle it. A question shared across several entries counts once. For example, [#14](https://nerdalytics.github.io/pred-matchup/#coverage/14) appears under Kira and Solaris. Search by number or copy the link without any draft or match data.
 
+[Likely answers](https://nerdalytics.github.io/pred-matchup/#coverage/likely) remain open. They explain which value the simulator uses, why the evidence favors it and how to distinguish the alternatives.
+
 [Resolved](https://nerdalytics.github.io/pred-matchup/#coverage/resolved) means the cited evidence answers the question for the modeled patch. The implementation label is independent. For instance, [#10](https://nerdalytics.github.io/pred-matchup/#coverage/10) documents Adele’s own Thorns trigger while the fight still omits it.
 
-When adding a [question](../coverage-questions.js) or [measurement](../coverage-measurements.js), assign a new number and use the stable type and catalog ID. Reuse an existing number only for the same mechanic. To resolve a question, keep its number and add the conclusion and source links. Keep the implementation note accurate and add a regression test for any change to combat.
+When adding a [question](../coverage-questions.js) or [measurement](../coverage-measurements.js), assign a new number and use the stable type and catalog ID. Reuse an existing number only for the same mechanic. Use an object with `sources` for evidence on an open question. Add `likely: true` if conflicting evidence favors one value. To resolve a question, keep its number and supply the conclusion with a plain array of source links. Keep the implementation note accurate and add a regression test for any change to combat.
 
 These are known gaps. A missing warning does not prove that a mechanic is accurate. The separate [patch archive](patch-history.md) tracks gaps in article extraction and change history.
 

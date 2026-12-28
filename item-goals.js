@@ -18,7 +18,7 @@ import { abilityCritEffect, basicSequence, critChance, critMultiplier, plasmaDur
 import { libellusSeconds } from './faith.js'
 import { edenOnHit } from './eden.js'
 import { xyrisFactor } from './kills.js'
-import { basicHit, drainRatio, hitValue, hitsPerCast, profileFor } from './fight-profile.js'
+import { basicHit, drainRatio, hitValue, hitsPerCast, lunariOnHit, profileFor } from './fight-profile.js'
 import { grimSequence, pulsefireCount } from './grim-estimates.js'
 import {
   basicItemBonus,
@@ -142,6 +142,7 @@ function castFollowUp(a) {
 }
 
 function averageOnHit(a) {
+  if (a.p.hero === 'twinblast') return lunariOnHit
   return a.p.hero === 'eden' ? (4 * edenOnHit(a) + edenOnHit({ ...a, shots: 5 })) / 5 : 1
 }
 
@@ -336,7 +337,10 @@ function rotation(source, target, seconds, targetHp, recovery = false, frontline
     if (has('mutilator')) hit(b.max * 0.035 * a.itemFactor, 'physical', 'effect', count)
   }
   if (frontline) pressureItems(a, b, attacks, shots, seconds, hit)
-  const onHit = frontline ? averageOnHit(a) : 1
+  // Both ordinary bullets apply repeatable damage. A charged strike or
+  // Ashbringer refund can only fire on the first contact.
+  const lunari = p.hero === 'twinblast'
+  const onHit = lunari ? 2 * lunariOnHit : frontline ? averageOnHit(a) : 1
   const base = averageBasic(a, b)
   const multiplier = critMultiplier(p)
   const kind = grim ? 'magical' : 'physical'
@@ -383,7 +387,8 @@ function rotation(source, target, seconds, targetHp, recovery = false, frontline
   if (has('overlord')) hit(a.max * 0.01 * a.itemFactor, 'physical', 'effect', procs)
   if (has('solaris')) {
     // At most one charge per cast. Mercy can consume its own charge.
-    const charges = Math.min(casts, shots + mercyHits, Math.ceil(seconds / solarCooldown))
+    const charges =
+      Math.min(casts, shots + mercyHits, Math.ceil(seconds / solarCooldown)) * (lunari ? lunariOnHit : 1)
     const before = damage
     hit(solarDamage(a, 0) * a.itemFactor, 'physical', 'effect', charges * (1 - rate))
     hit(solarDamage(a, 1) * a.itemFactor, 'physical', 'effect', charges * rate, true)

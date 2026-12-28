@@ -2,6 +2,7 @@ import { creditAid } from './aid.js'
 import { argus } from './argus.js'
 import { hitValue } from './fight-profile.js'
 import { active, control, field, log, refund, schedule, slow, speed, value } from './hero-timing.js'
+import { bonusPower, magic } from './item-helpers.js'
 import { gap, travel } from './position.js'
 
 // Entered conditional modifiers already affect the profile's rows.
@@ -123,9 +124,10 @@ function akeron({ a, b, t, r, rows, slot, roll, area, repeat, strike, effects })
           const damage = strike(x, time, rows[1])
           const recovery = (a.max - a.hp) * (0.015 + 0.01 * r) + (0.3 + 0.1 * r) * damage
           log(a, 'Pull reached a bite')
-          // The exported percentages for the optional execute power terms
-          // have no verified input units. Use only the base 10% threshold.
-          const execute = x.hp > 0 && x.hp < x.max * 0.1
+          // Infer per-point scaling from 1.8 and the later changes to the
+          // two ratios. See the patch chain in data/hero-interactions.md.
+          const threshold = (10 + 0.03 * bonusPower(a) + 0.02 * magic(a)) / 100
+          const execute = x.hp > 0 && x.hp < x.max * threshold
           if (execute) strike(x, time, rows[1], 0, x.hp, 'true')
           if (execute && !x.hp) {
             a.max += 75 + 25 * r
@@ -305,7 +307,10 @@ function drongo({ a, b, t, r, slot, roll, strike, repeat, effects, area, lock, a
     a.haste = 17.5 + 2.5 * r
   } else if (slot === 'primary') {
     const center = { x: b.x, y: b.y }
-    for (const x of area(center, 350))
+    // Patch 1.19 specifies the explosion only. Gas and Smog Therapy
+    // still share the estimated lingering radius.
+    const gasRadius = 350
+    for (const x of area(center, 375))
       if (roll()) {
         lock(x, t)
         strike(x, t)
@@ -314,8 +319,8 @@ function drongo({ a, b, t, r, slot, roll, strike, repeat, effects, area, lock, a
     repeat(10, 0.3, (time) => {
       if (therapy)
         for (const x of allies)
-          if (x.hp && gap(x, center) <= 350) effects.heal(x, hitValue(therapy, a, x) / 10, time, a)
-      for (const x of area(center, 350, time))
+          if (x.hp && gap(x, center) <= gasRadius) effects.heal(x, hitValue(therapy, a, x) / 10, time, a)
+      for (const x of area(center, gasRadius, time))
         if (!effects.blocked(x, time))
           effects.burn(x, a, 'drongo', hitValue(a.passive, a, x), time, 3, 'physical')
     })
@@ -409,21 +414,23 @@ function faith({ a, b, t, slot, r, rows, area, allies, roll, strike, lock, repea
   return true
 }
 
-function feng({ a, b, t, slot, area, roll, strike, effects, rows }) {
+function feng({ a, b, t, slot, area, enemies, roll, strike, effects, rows }) {
   if (slot === 'primary') a.fengWard = t + 1.5
   else if (slot === 'secondary') {
-    const targets = area(a, 550)
-    for (const x of targets)
-      for (let i = 0; i < 2; i++)
-        if (
-          roll() &&
-          strike(x, t, rows[0], 1, targets.length === 1 ? value(a, x, 'Extra when isolated') : 0)
-        ) {
+    for (let i = 0; i < 2; i++) {
+      const hits = area(a, 550).filter((x) => roll() && !effects.blocked(x, t))
+      for (const x of hits)
+        if (strike(x, t, rows[0], 1, hits.length === 1 ? value(a, x, 'Extra when isolated') : 0)) {
           slow(x, t, 0.4, 1)
-          if (targets.length === 1) log(a, 'Isolated glaive hit')
+          if (hits.length === 1) log(a, 'Isolated glaive hit')
         }
+    }
   } else if (slot === 'ultimate') {
-    for (const x of area(b, 300))
+    // Use the simulator's estimated cast reach. Patch 1.4 gives 200 width.
+    const { along, across } = castLine(a, b)
+    for (const x of enemies) {
+      const distance = along(x)
+      if (!active(x, t) || distance < 0 || distance > 550 || across(x) > 100) continue
       if (roll() && !effects.blocked(x, t)) {
         if (x.hp <= value(a, x, 'Execute threshold')) {
           strike(x, t, rows[0], 0, x.hp, 'true')
@@ -435,13 +442,14 @@ function feng({ a, b, t, slot, area, roll, strike, effects, rows }) {
           }
         } else strike(x, t)
       }
+    }
   } else return false
   return true
 }
 
 // Project a hero onto the cast's fixed line. Moving Gadget after release
 // must not swivel the gate or change the mine's original landing point.
-function gadgetLine(a, b) {
+function castLine(a, b) {
   const x = a.x ?? 0
   const y = a.y ?? 0
   const length = gap(a, b)
@@ -455,7 +463,7 @@ function gadgetLine(a, b) {
 }
 
 function securityGate({ a, b, t, allies, enemies, repeat, roll, lock, strike }) {
-  const { along, across } = gadgetLine(a, b)
+  const { along, across } = castLine(a, b)
   const previous = new Map()
   const hit = new Set()
   // The gate travels for 1.2s, then stays in place. Compare successive
@@ -496,7 +504,7 @@ function securityGate({ a, b, t, allies, enemies, repeat, roll, lock, strike }) 
 
 function stickyMine({ a, b, t, allies, enemies, roll, strike, rows, area }) {
   if (!roll()) return
-  const line = gadgetLine(a, b)
+  const line = castLine(a, b)
   const landing = { x: b.x, y: b.y }
   schedule(a, t + 0.2, (time) => {
     // The first hero on the projectile path takes priority over units

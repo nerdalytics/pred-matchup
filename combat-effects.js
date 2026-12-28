@@ -33,7 +33,7 @@ import * as gear from './fight-items.js'
 import { circuitReset, refundSlot } from './cooldowns.js'
 import { triggerItems } from './fight-items.js'
 import * as blessings from './fight-blessings.js'
-import { basicHit, drainRatio, hitsPerCast, hitValue } from './fight-profile.js'
+import { basicHit, drainRatio, hitsPerCast, hitValue, lunariOnHit } from './fight-profile.js'
 import { howitzerBasic, howitzerCast, howitzerUpkeep } from './howitzer.js'
 import { khaimeraBasic, khaimeraCast, khaimeraUpkeep, unleashing } from './khaimera.js'
 import { xyrisFactor } from './kills.js'
@@ -52,6 +52,7 @@ export { timedChoice } from './fight-scope.js'
 
 const itemEffects = { hit, heal, protect, burn }
 const repeatedHit = { ...itemEffects, repeatOnHit: true }
+const secondBullet = { ...repeatedHit, followUpBullet: true }
 const heroEffects = { ...itemEffects, immobilize, onHit: extraOnHit }
 function extraOnHit(a, b, t, factor = 1, crit = false, effects = itemEffects) {
   if (!b.hp) {
@@ -361,7 +362,9 @@ export function basic(a, b, t, random, enemies = []) {
   const crit = !beam && gear.itemCrit(a, b, t, fourth || random() < critChance(a, t))
   const unleashed = unleashing(a, t)
   const triple = a.burstUntil > t
-  const onHit = triple ? 0.6 : unleashed ? 0.65 : beam ? 0.14 : a.p.hero === 'eden' ? edenOnHit(a) : 1
+  const pair = a.p.hero === 'twinblast' && !triple
+  const normal = pair ? lunariOnHit : a.p.hero === 'eden' ? edenOnHit(a) : 1
+  const onHit = triple ? 0.6 : unleashed ? 0.65 : beam ? 0.14 : normal
   const base = unleashed ? hitValue(a.unleash.row, a, b) : basicHit(a, b)
   const critFactor = crit ? critMultiplier(a.p) : 1
   const hellfireRank = a.p.ranks.alternative ?? 0
@@ -412,9 +415,19 @@ export function basic(a, b, t, random, enemies = []) {
   if (a.p.hero === 'morigesh' && damage) dagger(a, b, t)
   onBasic(a, b, t, damage, crit, onHit)
   triggerItems(a, b, t, 'basic', hit, burn, onHit, crit, itemEffects, enemies)
-  stackAttackItems(a, t, crit)
+  if (!pair) stackAttackItems(a, t, crit)
   if (a.p.hero === 'khaimera') khaimeraBasic(a, b, t, enemies, bounceDamage, hit)
-  blessings.blessingBasic(a, b, t, raw, onHit, random, hit, heal)
+  blessings.blessingBasic(a, b, t, raw, onHit, random, hit, heal, pair ? 1 : onHit)
+  if (pair && b.hp && a.hp) {
+    // The core already includes both bullets. Re-read health and item
+    // charges for the second on-hit before granting per-attack stacks.
+    const bonus = (a.buff.onHit ?? 0) + gear.basicItemBonus(a, b)
+    hit(a, b, bonus * onHit, 'physical', t)
+    mechadrive(a, t, onHit)
+    triggerItems(a, b, t, 'basic', hit, burn, onHit, crit, secondBullet, enemies)
+    blessings.blessingBasic(a, b, t, raw, onHit, random, hit, heal, 0)
+  }
+  if (pair) stackAttackItems(a, t, crit)
   if (triple) {
     a.burstUntil = 0
     extraOnHit(a, b, t, 0.6, crit, repeatedHit)

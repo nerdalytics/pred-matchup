@@ -1,0 +1,62 @@
+import { active, schedule } from './hero-timing.js'
+import { gap } from './position.js'
+import { shieldBlocks } from './steel.js'
+
+// Omeda 1.19, Line Tempo. Kiba's melee reach is a separate stat.
+// Interpret the size as a radius, following the projectile radius in 1.12.
+export const wolfRange = 1650
+const speed = 3800
+const radius = 95
+const step = 0.125
+const stride = speed * step
+const epsilon = 1e-8
+
+export function lineTempo({ a, b, t, enemies, roll, strike }) {
+  if (!roll()) return
+  const origin = { x: a.x ?? 0, y: a.y ?? 0 }
+  const d = gap(origin, b)
+  const dx = d ? ((b.x ?? 0) - origin.x) / d : a.side ? -1 : 1
+  const dy = d ? ((b.y ?? 0) - origin.y) / d : 0
+  const point = (s) => ({ x: origin.x + s * dx, y: origin.y + s * dy })
+  const project = (target) => {
+    const x = (target.x ?? 0) - origin.x
+    const y = (target.y ?? 0) - origin.y
+    return { along: x * dx + y * dy, across: x * dy - y * dx }
+  }
+  const positions = new Map(enemies.map((target) => [target, project(target)]))
+  const hit = new Set()
+
+  // Interpolate both positions to the instant the wolf passes the target.
+  // Stop partway through the final tick, even if a target moves into range later.
+  function advance(time, index) {
+    const start = (index - 1) * stride
+    const front = Math.min(wolfRange, start + stride)
+    const from = point(start)
+    const wall = shieldBlocks(from, point(front), time, enemies, 'projectile')
+    const contacts = []
+    for (const target of enemies) {
+      if (hit.has(target)) continue
+      const now = project(target)
+      const before = positions.get(target) ?? now
+      positions.set(target, now)
+      if (!active(target, time)) continue
+      const closing = stride - (now.along - before.along)
+      const offset = before.along - start
+      if (Math.abs(closing) < epsilon && Math.abs(offset) > epsilon) continue
+      const fraction = Math.abs(closing) < epsilon ? 0 : offset / closing
+      const distance = start + stride * fraction
+      if (distance < start - epsilon || distance > front + epsilon) continue
+      const across = before.across + fraction * (now.across - before.across)
+      if (Math.abs(across) > radius + epsilon) continue
+      if (wall && shieldBlocks(from, point(distance), time, enemies, 'projectile')) continue
+      contacts.push({ target, distance })
+    }
+    // A once-only item proc belongs to the first hit along the path.
+    for (const { target } of contacts.sort((x, y) => x.distance - y.distance)) {
+      hit.add(target)
+      strike(target, time)
+    }
+    return !wall
+  }
+  schedule(a, t + step, advance, Math.ceil(wolfRange / stride), step)
+}

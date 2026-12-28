@@ -1,7 +1,7 @@
 import { timewarpPeriod, timewarpSeconds } from './cooldowns.js'
 import { crestAction } from './crest-combat.js'
 import { hitValue } from './fight-profile.js'
-import { bonusHealth, has, levelScale, magic } from './item-helpers.js'
+import { bonusHealth, enraShield, has, levelScale, magic } from './item-helpers.js'
 
 // Compare aid delivered to one wounded teammate at a fixed level of pressure.
 // This keeps weapon DPS from becoming a substitute for ally protection.
@@ -165,8 +165,7 @@ function estimate(a, ally, pressure, disables, seconds) {
 
   const shields = (amount, count) => aid.grant('shield', amount * count, count)
   if (has(a, 'xenia')) shields(50 + 0.1 * bonusHealth(a) + 5 * p.level, Math.ceil(seconds / 10))
-  if (has(a, 'enras-blessing'))
-    shields(50 + 0.3 * magic(a) + 0.08 * bonusHealth(a), Math.min(disables, Math.ceil(seconds / 15)))
+  if (has(a, 'enras-blessing')) shields(enraShield(a), Math.min(disables, Math.ceil(seconds / 15)))
   if (has(a, 'lifecore')) {
     // At 100 charge the next damaging hit releases the wisp.
     const count = Math.floor((0.15 * pressure * (seconds - 0.001)) / 100)

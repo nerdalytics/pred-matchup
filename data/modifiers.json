@@ -549,9 +549,9 @@
   "enras-blessing": [
     {
       "name": "Enra’s Protection",
-      "text": "Immobilized allies within 1,000 units receive a 3.5s shield scaling with magical power and health. Each ally has a separate cooldown.",
+      "text": "Immobilized allies within 1,000 units gain a shield for 3.5s worth 50 + 30% magical power + 8% maximum health. Each ally has a separate 15s cooldown.",
       "scope": "defense",
-      "url": "https://statz.gg/predecessor/items"
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-10-echoes-of-immortals-patch-notes"
     }
   ],
   "entropy": [
@@ -1551,7 +1551,7 @@
   "shadebinder": [
     {
       "name": "Exorcizing Strikes",
-      "text": "Three basic attacks within 3s splash 25 + 25% magical power + 100% item ability haste. The hit requirement scales with on-hit effectiveness.",
+      "text": "Three basic attacks within 3s deal 25 + 25% magical power + 100% item ability haste to the target and enemies within 250 units of it. The hit requirement scales with on-hit effectiveness.",
       "scope": "onHit",
       "url": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.18.2"
     }
@@ -2113,9 +2113,9 @@
   "winters-fury": [
     {
       "name": "Chillrend",
-      "text": "The expanding zone deals 100 + 20% magical power and applies a 50% fading slow. Affected enemies take 10% more magic damage for 3s.",
+      "text": "The zone expands to 800 units over 3s, dealing 100 + 20% magical power and applying a 50% fading slow. Enemies hit take 10% more magic damage for 3s.",
       "scope": "magical",
-      "url": "https://statz.gg/predecessor/items"
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/v1-10-echoes-of-immortals-patch-notes"
     }
   ],
   "witchstalker": [

@@ -1,11 +1,8 @@
+import { data, patch } from './coverage-sources.js'
 import { measurements } from './coverage-measurements.js'
 
 // Public references. Append new numbers, never renumber or reuse one. When
 // evidence settles a question, keep its number and add the answer and sources.
-const patch = (id) => `https://www.predecessorgame.com/en-US/news/patch-notes/${id}`
-const data = (lines) =>
-  'https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L' +
-  lines
 const growth =
   'Use no bonus power. Record a noncritical hit at two levels, the level and the target’s armor each time. Separate the hits in a clip.'
 const delay =
@@ -21,19 +18,45 @@ const open = [
     166,
     'hero:akeron',
     'How does power change Consume’s execute threshold?',
-    'The model uses a fixed 10%. Record the execute indicator at different power values with the same rank and target max HP. Change one type of power at a time.',
+    'The model starts at 10% of target max HP and adds 0.03 percentage points per bonus physical power and 0.02 per magical power. This interprets later patch percentages using the per-point wording in 1.8. Record the execute indicator at fixed rank and target HP, changing one power stat at a time.',
+    {
+      likely: true,
+      sources: [
+        ['Patch 1.8', patch('v1-8-patch-notes')],
+        ['Patch 1.12', patch('v1-12-patch-notes')],
+        ['Patch 1.14.4', patch('v1.14.4_Patch_Notes')],
+        ['Patch 1.18.2', patch('Patch_Notes_1.18.2')],
+        ['Patch 1.19', patch('PatchNotes_1.19')],
+        ['1.19.1 export', data('12445-L12451')],
+      ],
+    },
   ],
   [
     167,
     'hero:akeron',
     'Does the bite heal scale with missing or maximum health?',
-    'Compare two nonlethal bites at different starting HP. Keep maximum HP and bite damage fixed, avoid overhealing and record the recovery.',
+    'The model uses missing health. Patch 1.8 and the 1.19.1 export agree. Patch 1.15.3 labels the adjustment as maximum health. Compare two nonlethal bites at different starting HP. Keep maximum HP and bite damage fixed, avoid overhealing and record the recovery.',
+    {
+      likely: true,
+      sources: [
+        ['Patch 1.8', patch('v1-8-patch-notes')],
+        ['Patch 1.15.3', patch('Patch_Notes_1.15.3')],
+        ['1.19.1 export', data('12445-L12451')],
+      ],
+    },
   ],
   [
     168,
     'hero:greystone',
     'How does missing HP change the heal between its minimum and maximum?',
-    'Record starting, maximum and restored HP at several starting health fractions. Keep rank and power fixed. The model uses a straight line.',
+    'The heal rises from 14/16/18% to 35/40/45% of maximum HP. Record starting, maximum and restored HP at several starting health fractions. Keep rank and power fixed. The model uses a straight line.',
+    {
+      sources: [
+        ['Patch 1.4.5', patch('v1-4-5-patch-notes')],
+        ['Patch 1.15.3', patch('Patch_Notes_1.15.3')],
+        ['1.19.1 export', data('24232-L24238')],
+      ],
+    },
   ],
   [
     163,
@@ -69,7 +92,16 @@ const open = [
     4,
     'hero:adele',
     'What is Queen’s Garden’s base cooldown at rank 2 or 3?',
-    'Patch 1.13.2 and the 1.19.1 export agree on 100s and 80s. Patch 1.14 gives 95s and 75s. Capture the rank and timer at zero haste. Rank 1 cannot distinguish them.',
+    'The model uses 120/100/80s. Patches 1.13.2 and 1.14 both start from 115/95/75s, but 1.14 gives 120/95/75s. The 1.19.1 export and wiki agree with 1.13.2. Record rank 2 or 3 with zero haste.',
+    {
+      likely: true,
+      sources: [
+        ['Patch 1.13.2', patch('1.13.2_Patch_Notes')],
+        ['Patch 1.14', patch('Patch_notes_1.14')],
+        ['1.19.1 export', data('36064-L36076')],
+        ['Wiki · Adele', 'https://predecessor.wiki.gg/wiki/Adele'],
+      ],
+    },
   ],
   [
     5,
@@ -87,7 +119,18 @@ const open = [
     12,
     'hero:dekker',
     'Does rank 3 Stasis Bomb start at 110 or 120 damage?',
-    'Capture the rank 3 ability card with zero magical power. For a hit, include the target’s magical armor.',
+    'The model uses 120, as listed in the 1.19.1 export and CheckTheMeta. Patch 1.12 and the wiki give 110. The wiki also retains an older stun duration. Show the rank 3 ability card at zero magical power.',
+    {
+      likely: true,
+      sources: [
+        ['Patch 1.12', patch('v1-12-patch-notes')],
+        ['Patch 1.12.6', patch('v1-12-6-patchnotes')],
+        ['Patch 1.19', patch('PatchNotes_1.19')],
+        ['1.19.1 export', data('16956-L16962')],
+        ['CheckTheMeta · Dekker', 'https://checkthemeta.com/predecessor/heroes/dekker'],
+        ['Wiki · Dekker', 'https://predecessor.wiki.gg/wiki/Dekker'],
+      ],
+    },
   ],
   [
     13,
@@ -123,7 +166,14 @@ const open = [
     18,
     'hero:neon',
     'Does Final Thread’s recast scale linearly with missing health?',
-    'Compare the same explosion at full, half and low HP with unchanged armor and power. Record HP just before each explosion and the damage.',
+    'The recast bonus caps at 90%. Compare the same explosion at full, half and low HP with unchanged armor and power. Record HP just before each explosion and the damage.',
+    {
+      sources: [
+        ['Patch 1.12', patch('v1-12-patch-notes')],
+        ['Patch 1.12.6', patch('v1-12-6-patchnotes')],
+        ['1.19.1 export', data('36722-L36727')],
+      ],
+    },
   ],
   [
     19,
@@ -131,7 +181,22 @@ const open = [
     'Is rank 1 Siphon’s cooldown 6.6s or 7s?',
     'At zero haste, capture the time from the first cast to ready. Only ranks 1–4 differ.',
   ],
-  [20, 'hero:shinbi', 'Is basic attack reach 300 or 1,300 units?', reach],
+  [
+    20,
+    'hero:shinbi',
+    'How far does Shinbi’s melee basic Kiba reach?',
+    'The model uses the wiki’s 300 units for Kiba. The export describes a melee attack but lists 1,300 under ATTACK_RANGE. Line Tempo is a separate spell. Its wolf travels 1,650 units in patch 1.19. Show Kiba’s last hit and first miss against a stationary target with a distance marker.',
+    {
+      sources: [
+        ['Patch 1.19', patch('PatchNotes_1.19')],
+        ['Patch 1.19.1', patch('Patch_Notes_1.19.1')],
+        ['Range stat', data('34977-L34980')],
+        ['Kiba', data('35314-L35320')],
+        ['Line Tempo', data('35354-L35361')],
+        ['Wiki hero data', 'https://predecessor.wiki.gg/wiki/Module%3AHeroes/data'],
+      ],
+    },
+  ],
   [21, 'hero:steel', 'How does the light punch scale with level?', growth],
   [22, 'hero:steel', 'How does the heavy punch scale with level?', growth],
   [
@@ -151,7 +216,13 @@ const open = [
     26,
     'augment:apex-hunter',
     'Is the swipe bonus 70% or 80% below 20% HP?',
-    'Compare matching swipes just above and below the threshold with unchanged power and target armor. Exclude other low-health effects.',
+    'Chrono Swipe deals 70% extra damage below 20% HP. Patch 1.7.3 updated the bonus under “Swipe” after 1.6.2. Patch 1.8 changed the threshold. The 1.19.1 description confirms both.',
+    [
+      ['Patch 1.6.2', patch('v1-6-2-patch-notes')],
+      ['Patch 1.7.3', patch('v1-7-3-patch-notes')],
+      ['Patch 1.8', patch('v1-8-patch-notes')],
+      ['1.19.1 export', data('25616-L25617')],
+    ],
   ],
   [
     27,
@@ -193,7 +264,15 @@ const open = [
     33,
     'augment:lust-for-blood',
     'Does healing at six bleeds cap at 13.5% or 11.3%?',
-    'At level 18, show the active bleed count and healing stat. Patch 1.13.2 raised the old 11.3% cap, which is still in the export.',
+    'The model uses 5–13.5% at full stacks. Patch 1.13.2 explicitly raised the maximum from 11.3%. The 1.19.1 export combines the new minimum with the older maximum. At level 18, show the six active bleeds and healing stat.',
+    {
+      likely: true,
+      sources: [
+        ['Patch 1.8', patch('v1-8-patch-notes')],
+        ['Patch 1.13.2', patch('1.13.2_Patch_Notes')],
+        ['1.19.1 export', data('32199-L32200')],
+      ],
+    },
   ],
   [
     34,
@@ -205,7 +284,14 @@ const open = [
     35,
     'augment:bringer-of-mercy',
     'Which running cooldowns receive the 0.75s refund?',
-    'Put Purge and a basic ability on cooldown. Hit an unshielded hero with Mercy without Ashbringer. Show each timer around the hit, including Mercy.',
+    'The wording covers running ability cooldowns, including Purge. Mercy’s own timer may start too late. Put Purge and a basic ability on cooldown. Hit an unshielded hero with Mercy without Ashbringer. Show each timer around the hit, including Mercy.',
+    {
+      sources: [
+        ['Patch 1.6', patch('v1-6-patch-notes')],
+        ['Patch 1.14', patch('Patch_notes_1.14')],
+        ['1.19.1 export', data('19700-L19701')],
+      ],
+    },
   ],
   [
     36,
@@ -224,7 +310,14 @@ const open = [
     39,
     'augment:war-anthem',
     'Does rank 5 March grant 5 or 50 power?',
-    'Use healing stance. Show physical power before and during March at rank 5. Only the last rank has conflicting values.',
+    'The model uses 50. The 1.19.1 export lists 14/23/32/41/50. The rework note ends in 5. The separate aura grants 5/7/9/11/13. Show physical power before and during rank 5 March in healing stance.',
+    {
+      likely: true,
+      sources: [
+        ['Patch 1.15.3', patch('Patch_Notes_1.15.3')],
+        ['1.19.1 export', data('3989-L3990')],
+      ],
+    },
   ],
   [
     40,
@@ -296,14 +389,26 @@ const open = [
   [
     52,
     'item:enras-blessing',
-    'Whose health determines the shield, and does it count base health?',
-    'Use a match clip with the wearer’s and ally’s max and bonus health, the wearer’s magical power and the shield amount. The model uses the wearer’s bonus health.',
+    'Whose maximum health determines Enra’s shield?',
+    'The shield includes 8% of maximum health, including base health. The model assumes the wearer’s HP. Compare shields after changing only the wearer’s health, with magical power and the recipient’s HP fixed.',
+    {
+      sources: [
+        ['Patch 1.10', patch('v1-10-echoes-of-immortals-patch-notes')],
+        ['1.19.1 export', data('45303-L45308')],
+      ],
+    },
   ],
   [
     53,
     'item:shadebinder',
     'Which haste bonuses increase the release damage?',
-    'Compare releases at fixed magical power and armor with and without a temporary haste bonus. Record both haste values and the separate release hits.',
+    'Shadebinder adds 100% of item ability haste. The model counts permanent item and crest stats. Compare releases with and without a temporary item haste bonus at the same power and target armor.',
+    {
+      sources: [
+        ['Patch 1.18.2', patch('Patch_Notes_1.18.2')],
+        ['1.19.1 export', data('52696-L52701')],
+      ],
+    },
   ],
   [
     54,
@@ -351,19 +456,40 @@ const open = [
     61,
     'hero:grim-exe',
     'How much missing mana does Energy Shield restore?',
-    'Show the shield rank, maximum mana and mana before and after a single spell block. The model starts at 15% at rank 1.',
+    'Blocking an ability restores 15/20/25/30/35% of missing mana by rank. Patch 1.7.3 fixed the scaling beyond rank 1.',
+    [
+      ['Patch 1.7.3', patch('v1-7-3-patch-notes')],
+      ['Patch 1.14', patch('Patch_notes_1.14')],
+      ['1.19.1 export', data('33363-L33369')],
+    ],
   ],
   [
     62,
     'hero:serath',
     'Does Chastise trigger The Nephilim’s innate bonus?',
-    'With no on-hit items, record physical power and each damage type on a single Chastise.',
+    'Chastise applies on-hit effects at 100%. The Nephilim describes its bonus as an on-hit effect. With no on-hit items, record physical power and each damage type on a single Chastise.',
+    {
+      sources: [
+        ['Patch 1.12', patch('v1-12-patch-notes')],
+        ['Patch 1.17', patch('Patch_Notes_1.17')],
+        ['The Nephilim', data('17599-L17605')],
+        ['Chastise', data('17613-L17619')],
+      ],
+    },
   ],
   [
     63,
     'hero:serath',
     'Does Heaven’s Fury trigger The Nephilim’s innate bonus?',
-    'With no on-hit items, record physical power and each damage type on one target during Heaven’s Fury.',
+    'Each strike applies on-hits at 35%. The Nephilim calls its bonus an on-hit effect. With no on-hit items, record physical power and each damage type on one target during Heaven’s Fury.',
+    {
+      sources: [
+        ['Patch 1.16', patch('Patch_Notes_1.16')],
+        ['Patch 1.17', patch('Patch_Notes_1.17')],
+        ['The Nephilim', data('17599-L17605')],
+        ['Heaven’s Fury', data('17639-L17645')],
+      ],
+    },
   ],
   [
     64,
@@ -375,7 +501,11 @@ const open = [
     65,
     'hero:twinblast',
     'Does each bullet trigger on-hit effects separately?',
-    'Fire once with a visible on-hit stack counter. Show the counter immediately before and after the pair.',
+    'Each ordinary LUNARI bullet applies on-hit effects at 55%. Item cooldowns and once-per-attack limits still apply. The model assumes both bullets land together and share a critical roll.',
+    [
+      ['Patch 1.12', patch('v1-12-patch-notes')],
+      ['1.19.1 export', data('27424-L27430')],
+    ],
   ],
   [
     66,
@@ -499,13 +629,25 @@ const estimates = [
     170,
     'hero:gadget',
     'How wide is Tesla Dome on the first pulse?',
-    'The initial radius is estimated at 500 units. Mark the first pulse separately from full expansion.',
+    'Tesla Dome begins at 500 units and grows to 800 in 2s. Show the first damage pulse separately from the cast, with a distance marker and timestamp.',
+    {
+      sources: [
+        ['Patch 1.4', patch('v1-4-patch-notes')],
+        ['1.19.1 export', data('9891-L9895')],
+      ],
+    },
   ],
   [
     171,
     'hero:feng-mao',
-    'How far away can another enemy cancel Hamstring’s isolation bonus?',
-    'Keep the main target and build fixed and vary the second target’s distance. Record the main damage at the boundary.',
+    'How far does each Hamstring swing reach for the isolation check?',
+    'Each swing checks whether it hit exactly one target. The remaining uncertainty is the reach of that swing. Move a second enemy across its edge and record both enemies’ damage on each swing.',
+    {
+      sources: [
+        ['Patch 1.4', patch('v1-4-patch-notes')],
+        ['1.19.1 export', data('18980-L18984')],
+      ],
+    },
   ],
   [
     172,
@@ -517,7 +659,11 @@ const estimates = [
     173,
     'hero:legion',
     'How wide is the mine spread?',
-    'On level ground, show the landing pattern from several casts at the same range.',
+    'Saturation Charge spreads ten mines within a 220-unit radius. The model estimates the landing pattern and each mine’s blast radius separately.',
+    [
+      ['Patch 1.19', patch('PatchNotes_1.19')],
+      ['1.19.1 export', data('21557-L21561')],
+    ],
   ],
   [
     174,
@@ -536,9 +682,25 @@ const estimates = [
     177,
     'hero:serath',
     'How long do Heaven’s Fury strikes take?',
-    'Record the first and last strike and the number of targets. The model allows one second.',
+    'Heaven’s Fury delivers five strikes over a 1s attack phase. The exact spacing between strikes remains an estimate.',
+    [
+      ['Patch 1.9', patch('v1-9-tempest-of-shadows-patch-notes')],
+      ['1.19.1 export', data('17641-L17645')],
+    ],
   ],
-  [178, 'hero:drongo', 'What is the radius of the gas cloud?', radius],
+  [
+    178,
+    'hero:drongo',
+    'What is the radius of the gas cloud?',
+    'The initial Gag Grenade explosion reaches 375 units. The model estimates 350 for the lingering cloud. Show the outermost target taking a later tick and the nearest one missed.',
+    {
+      sources: [
+        ['Patch 1.19', patch('PatchNotes_1.19')],
+        ['Gag Grenade', data('37326-L37330')],
+        ['Smog Therapy', data('37446-L37448')],
+      ],
+    },
+  ],
   [72, 'hero:argus', 'How far apart are Particle Shredder hits?', repeat],
   [73, 'augment:smog-therapy', 'How far from the gas center can allies heal?', radius],
   [
@@ -553,7 +715,18 @@ const estimates = [
     'How fast does Heat drain once decay starts?',
     'Record the Heat counter between two timestamps after decay starts. Keep Eden out of combat.',
   ],
-  [76, 'hero:feng-mao', 'What area does Earth Shatter cover?', radius],
+  [
+    76,
+    'hero:feng-mao',
+    'What area does Earth Shatter cover?',
+    'Patch 1.4 gives a width of 200 units. The model estimates a forward reach of 550. Show the farthest hit and nearest miss along the center line with a distance marker.',
+    {
+      sources: [
+        ['Patch 1.4', patch('v1-4-patch-notes')],
+        ['1.19.1 export', data('19006-L19010')],
+      ],
+    },
+  ],
   [
     77,
     'hero:gadget augment:auto-lock-amp',
@@ -574,10 +747,42 @@ const estimates = [
     'Show its first change of direction and the distance to the only nearby enemy.',
   ],
   [81, 'hero:iggy-scorch', 'How often does one turret fire?', repeat],
-  [82, 'hero:ikra', 'What is the bubble’s hit radius?', radius],
+  [
+    82,
+    'hero:ikra',
+    'What is the bubble’s hit radius?',
+    'Hydroclasm starts at 520 units. The Gloom adds up to 25% over 3s, reaching 650. The model assumes even growth.',
+    [
+      ['Hydroclasm', data('5243-L5247')],
+      ['The Gloom', data('5322-L5323')],
+    ],
+  ],
   [83, 'hero:kira', 'Which targets are within Purge’s radius?', radius],
-  [84, 'hero:lt-belica', 'How fast does the wave travel?', travel],
-  [85, 'hero:lt-belica', 'How long before the bomb explodes?', travel],
+  [
+    84,
+    'hero:lt-belica',
+    'How fast does the wave travel?',
+    'The wave starts after 0.35s and crosses its full length in 0.30s. Record the end of the line with a distance marker to establish speed in units per second.',
+    {
+      sources: [
+        ['Patch 1.19', patch('PatchNotes_1.19')],
+        ['Patch 1.19.1', patch('Patch_Notes_1.19.1')],
+        ['1.19.1 export', data('3234-L3238')],
+      ],
+    },
+  ],
+  [
+    85,
+    'hero:lt-belica',
+    'How long before the bomb explodes?',
+    'Void Bomb detonates after 1s. Innovation adds a second explosion 0.9s later. Patch 1.19.1 changes the radius to 420 units.',
+    [
+      ['Patch 1.19', patch('PatchNotes_1.19')],
+      ['Patch 1.12', patch('v1-12-patch-notes')],
+      ['Patch 1.19.1', patch('Patch_Notes_1.19.1')],
+      ['1.19.1 export', data('3208-L3212')],
+    ],
+  ],
   [86, 'hero:lt-belica', 'How far does Void Drone reach?', radius],
   [87, 'augment:shatterbloom', 'What is the healing field’s radius?', radius],
   [
@@ -607,7 +812,14 @@ const estimates = [
     96,
     'hero:steel augment:adaptive-force',
     'How wide is Force Shield?',
-    'Measure the gap between wall ends with a distance reference. Specify whether Adaptive Force is equipped.',
+    'Adaptive Force leaves 30% of the original width. Measure the gap between wall ends with a distance reference. Specify whether Adaptive Force is equipped.',
+    {
+      sources: [
+        ['Patch 1.6', patch('v1-6-patch-notes')],
+        ['Force Shield', data('7878-L7882')],
+        ['Adaptive Force', data('7942-L7943')],
+      ],
+    },
   ],
   [
     97,
@@ -621,14 +833,27 @@ const estimates = [
     100,
     'hero:wraith',
     'How wide is the snipe’s hit area?',
-    'Show a near miss and a hit at the same target distance with the aiming reticle visible.',
+    'Knock, Knock! has a projectile radius of 45 units, or a diameter of 90. The target’s collision size can widen the effective hit area.',
+    [
+      ['Patch 1.19', patch('PatchNotes_1.19')],
+      ['1.19.1 export', data('4516-L4520')],
+    ],
   ],
   [151, 'hero:wukong', 'How far can Body’s staff strike reach?', reach],
   [152, 'hero:wukong', 'How long is the staff windup?', travel],
   [153, 'hero:grim-exe', 'How far does Assault’s cleave reach?', radius],
   [154, 'hero:narbash', 'How far does Song of My People reach?', radius],
   [155, 'hero:narbash', 'How far does March reach?', radius],
-  [156, 'hero:wraith', 'What is the grenade’s blast radius?', radius],
+  [
+    156,
+    'hero:wraith',
+    'What is the grenade’s blast radius?',
+    'Peekaboo! explodes within 325 units. This measures the blast around the impact point.',
+    [
+      ['Patch 1.19', patch('PatchNotes_1.19')],
+      ['1.19.1 export', data('4542-L4546')],
+    ],
+  ],
   [157, 'hero:eden', 'How far can Plasma Claws reach?', reach],
   [158, 'hero:lt-belica augment:pulsefire-rounds', 'How far apart are the three bullets in a burst?', repeat],
   [
@@ -653,15 +878,38 @@ const estimates = [
     162,
     'minor:golden-mane minor:sub-surface',
     'Which abilities count as area damage?',
-    'Name the ability and component. Show matching hits with and without the blessing, keeping the target’s armor the same.',
+    'The model counts Thunk, Sacred Tome, Final Thread’s bomb and Rimefang as area damage based on their area or piercing descriptions. Internal tags remain uncertain. Name the ability and component. Show matching hits with and without the blessing, keeping the target’s armor the same.',
+    {
+      sources: [
+        ['Patch 1.12', patch('v1-12-patch-notes')],
+        ['Patch 1.18', patch('PatchNotes_1.18')],
+        ['Patch 1.19', patch('PatchNotes_1.19')],
+        ['Export L3864', data('3864-L3869')],
+        ['Export L8482', data('8482-L8487')],
+        ['Export L9138', data('9138-L9143')],
+        ['Export L36722', data('36722-L36727')],
+        ['Export L58219', data('58219-L58220')],
+        ['Export L59608', data('59608-L59609')],
+        ['Export L60514', data('60514-L60515')],
+      ],
+    },
   ],
 ]
 
 const byEntry = new Map()
 export const questions = []
 function add(rows, kind) {
-  for (const [number, entries, title, detail, sources] of rows) {
-    const question = { number, title, detail, sources, kind: sources ? 'resolved' : kind }
+  for (const [number, entries, title, detail, evidence] of rows) {
+    // A source can establish one part of a mechanic without settling the question.
+    const resolved = Array.isArray(evidence)
+    const question = {
+      number,
+      title,
+      detail,
+      sources: resolved ? evidence : evidence?.sources,
+      likely: evidence?.likely === true,
+      kind: resolved ? 'resolved' : kind,
+    }
     questions.push(question)
     for (const key of entries.split(' ')) {
       if (!byEntry.has(key)) byEntry.set(key, [])

@@ -242,16 +242,42 @@ test('Truesilver only explodes once when the shield ends', () => {
   close(a.damage, 100 + shield.initial * 0.4)
 })
 
+test('Shadebinder splashes 250 units from the target with equipment haste only', () => {
+  const a = fighter(0, 0, 'wraith', {
+    items: ['shadebinder'],
+    crest: 'winters-fury',
+    conditions: { drone: 1 },
+  })
+  const b = unit(5)
+  const edge = unit(6)
+  const outside = unit(7)
+  b.x = 500
+  edge.x = 750
+  outside.x = 751
+  a.foes = [b, edge, outside]
+  // Shadebinder and the crest grant 15 and 8 haste. The drone's 10 only shortens cooldowns.
+  close(a.stats.abilityHaste, 33)
+  for (const t of [0, 1]) strike(a, b, t)
+  close(edge.max - edge.hp, 0)
+  strike(a, b, 2)
+  close(edge.max - edge.hp, 25 + 0.25 * a.stats.magicalPower + 15 + 8)
+  close(outside.max - outside.hp, 0)
+})
+
 test('Vortex and Enra protection activate on control with independent cooldowns', () => {
   const { a, b } = pair('vortex-stone', 'dawnstar')
   a.cd = { primary: 12, ultimate: 25 }
-  b.allies.push(unit(6, 'enras-blessing'))
+  const wearer = unit(6, 'enras-blessing')
+  wearer.max = 4000
+  wearer.hp = 1500
+  b.allies.push(wearer)
   const protect = (target, amount, until) => target.shields.push({ amount, until })
   for (const t of [2, 3]) itemControl(a, b, t, { protect })
   close(a.cd.primary, 10)
   close(a.cd.ultimate, 25)
   assert.equal(a.shields.length, 1)
   assert.equal(b.shields.length, 1)
+  close(b.shields[0].amount, 50 + 0.3 * wearer.stats.magicalPower + 0.08 * wearer.max)
   close(a.shields[0].amount, a.max * 0.05)
   close(itemSpeed(a, 3, 0), 30)
   close(itemImpact(b, a, 3, 'magical', 'primary', 100), 95)

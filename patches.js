@@ -25,6 +25,8 @@ const card = (label, title, body, alert = false) => `<article class="panel">
   <small class="${alert ? 'alert' : ''}">${esc(label)}</small><h3>${esc(title)}</h3>${body}</article>`
 
 function articleCard(a) {
+  const reviewed = (a.reviewedBlocks ?? []).map(([line, , section]) =>
+    `<p>Reviewed for simulation · Extract L${line} · ${esc(section)}</p>`).join('')
   const missing = a.gaps.length
   const gapList = missing
     ? `<details><summary>${missing} unreadable ${missing === 1 ? 'block' : 'blocks'}</summary>
@@ -37,7 +39,7 @@ function articleCard(a) {
     [a.kind, a.date].filter(Boolean).join(' · '),
     a.title,
     `<p>${esc(a.scope)}</p>
-    ${a.heroCount ? `<button data-changes="${esc(slug(a))}">${count(a.heroCount)} hero records →</button>` : '<p>No hero records</p>'}${gapList}
+    ${a.heroCount ? `<button data-changes="${esc(slug(a))}">${count(a.heroCount)} hero records →</button>` : '<p>No hero records</p>'}${gapList}${reviewed}
     <div class="resources">${source(a.url, 'Original article')}${numbers}</div>`,
   )
 }
@@ -107,7 +109,7 @@ function explorer({ articles, changes, issues, totals }, names, abilities) {
   const byUrl = new Map(articles.map((a) => [a.url, a]))
   const options = {
     articles: {
-      hint: `${count(totals.gaps)} blocks could not be read. Open a flagged article to inspect those sections. Article counts include embedded hotfixes where recorded.`,
+      hint: `${count(totals.gaps)} unreadable blocks still need review. ${count(totals.reviewedBlocks)} have been reviewed for simulation. Article counts include embedded hotfixes where recorded.`,
       placeholder: 'Title, date or patch number',
       all: 'All articles',
       format: articleCard,
@@ -122,6 +124,7 @@ function explorer({ articles, changes, issues, totals }, names, abilities) {
             a.date,
             a.kind,
             a.scope,
+            ...(a.reviewedBlocks ?? []).map(([line, kind, section]) => `Reviewed L${line} ${kind} ${section}`),
             ...a.gaps.map(([line, kind]) => `L${line} ${kind}`),
           ].join(' '),
         ),

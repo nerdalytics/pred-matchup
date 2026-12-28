@@ -139,7 +139,8 @@ export function buildStats(db, player) {
       if (key==='mana') manaFromItems += amount*scale
     }
   }
-  const itemAbilityHaste=total.abilityHaste
+  // Orion and Shadebinder use the equipped items and crest before other haste sources.
+  const itemAbilityHaste=(total.abilityHaste??0)-(base.abilityHaste??0)
   const earned = killBonuses(player)
   add('health',earned.health)
   add('physicalPower',earned.harvest + earned.lumos)
@@ -210,7 +211,7 @@ export function buildStats(db, player) {
     base.attackRate=attackRate(player,base)
     total.attackRate=rate
   }
-  return {base,total,effects,manaFromItems,armorBasis,beforeUltimate,magicalPowerFactor,penetrationBasis}
+  return {base,total,effects,manaFromItems,itemAbilityHaste,armorBasis,beforeUltimate,magicalPowerFactor,penetrationBasis}
 }
 
 export function replaced(player, slot, id, consumed = []) {

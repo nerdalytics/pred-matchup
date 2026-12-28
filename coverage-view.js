@@ -117,6 +117,7 @@ const questionLabels = { source: 'Source gap', estimate: 'Estimate', resolved: '
 const statusFilters = {
   ...coverageLabels,
   open: 'Open questions',
+  likely: 'Likely answers',
   source: 'Source gaps',
   estimate: 'Estimates',
   resolved: 'Resolved',
@@ -131,14 +132,14 @@ export function questionLinks(type, id) {
     .join('')
 }
 
-function questionCard({ number, kind, title, detail, sources }) {
+function questionCard({ number, kind, title, detail, sources, likely }) {
   const links =
     sources
       ?.map(([label, url]) => `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)} ↗</a>`)
       .join(' ') ?? ''
-  return `<details class="coverage-question" data-question="${number}" data-kind="${kind}">
-    <summary><span>#${number}${kind === 'resolved' ? ' · Resolved' : ''}</span> ${esc(title)}</summary>
-    <p>${sources ? '' : `<strong>${questionLabels[kind]}</strong> · `}${esc(detail)}</p>
+  return `<details class="coverage-question" data-question="${number}" data-kind="${kind}"${likely ? ' data-likely' : ''}>
+    <summary><span>#${number}${likely ? ' · Likely' : kind === 'resolved' ? ' · Resolved' : ''}</span> ${esc(title)}</summary>
+    <p>${kind === 'resolved' ? '' : `<strong>${questionLabels[kind]}</strong> · `}${esc(detail)}</p>
     <div class="question-actions">${links}
       <button type="button" class="quiet" data-copy-question="${number}">Copy link to #${number}</button>
     </div>
@@ -205,7 +206,7 @@ export function coverageDialog(db) {
       <details class="rules">
         <summary>What the labels mean</summary>
         <p>Open a numbered question to see what would settle it. Share the number, game patch and a clip, screenshot or source. Type <b>#4</b> to find that question again.</p>
-        <p><b>Estimates</b> need measurements. <b>Resolved</b> means sources answer the question. A documented effect can still be missing from the fight.</p>
+        <p><b>Likely answers</b> remain open. The sources favor one answer but still disagree. <b>Estimates</b> need measurements. <b>Resolved</b> means sources answer the question. A documented effect can still be missing from the fight.</p>
         <p><b>Modeled</b> means the fight applies the listed effect. <b>Partial</b> marks missing or estimated mechanics.</p>
         <p><b>Build stats</b> covers calculated bonuses. <b>Outside combat</b> covers effects such as gold or minion kills. Equipped stats still count.</p>
         <p><b>Omitted</b> marks a missing combat rule. <b>Unreviewed</b> means coverage is unknown.</p>
@@ -244,6 +245,7 @@ async function copyQuestion(button) {
 
 function matchesStatus(node, status) {
   if (!status) return true
+  if (status === 'likely') return node.querySelector('[data-likely]')
   if (status === 'source') return node.hasAttribute('data-source-gap')
   if (status === 'open')
     return node.hasAttribute('data-source-gap') || node.querySelector('[data-kind=estimate]')
@@ -296,6 +298,7 @@ export function bindCoverage(dialog, reference) {
         card.hidden = Boolean(
           (number && question !== number) ||
             (current.status === 'open' && kind === 'resolved') ||
+            (current.status === 'likely' && !card.hasAttribute('data-likely')) ||
             (Object.hasOwn(questionLabels, current.status) && current.status !== kind),
         )
         if (card.hidden) continue

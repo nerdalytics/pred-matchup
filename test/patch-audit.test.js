@@ -174,3 +174,35 @@ test('retain exceptions when a banner is misnamed or interrupts the previous ski
   assert.equal(rows[0][2], 'Crunch · ReCrunch')
   assert.match(rows[1][2], /^Drongo/)
 })
+
+test('the two reviewed archive markers stay in evidence and keep the original hero sources', () => {
+  const { articles } = audit(archive, evidence, old, current)
+  for (const [suffix, line, count] of [
+    ['early-access-patch-v0-12-2', 115, 20],
+    ['early-access-balance-patch-v0-13-3', 132, 44],
+  ]) {
+    const article = articles.find((a) => a.url.endsWith(`/${suffix}`))
+    assert.deepEqual(evidence[suffix].gaps, [[line, 'embedded-entry-block']])
+    assert.deepEqual(article.gaps, [])
+    assert.equal(article.reviewedBlocks[0][0], line)
+    assert.equal(article.heroCount, count)
+  }
+  assert.deepEqual(articles.find((a) => a.url.endsWith('/early-access-patch-v0-13')).gaps, [
+    [327, 'embedded-entry-block'],
+  ])
+  const changed = structuredClone(archive)
+  changed.find((a) => a.version === '0.12.2').reviewedBlocks[0][0]++
+  assert.throws(() => audit(changed, evidence, old, current), /Stale block review/)
+})
+
+test('ordinary HTML table text survives extraction and an unavailable embed stays explicit', () => {
+  const lines = articleLines(
+    '<html><body><h1>Patch 0.13</h1><table><tr><td>20,000</td><td>Profile icon</td></tr></table><p>[Unsupported block type: embedded-entry-block]</p></body></html>',
+  )
+  assert.match(lines.join(' '), /20,000\s+Profile icon/)
+  const { gaps } = extract(lines, names)
+  assert.deepEqual(
+    gaps.map(([, kind]) => kind),
+    ['embedded-entry-block'],
+  )
+})

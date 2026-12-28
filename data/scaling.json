@@ -1091,14 +1091,15 @@
         "base": [
           70,
           95,
-          110,
+          120,
           145,
           170
         ],
         "terms": {
           "magicalPower": 45
         },
-        "source": "1.12.6"
+        "source": "https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L16956-L16962",
+        "note": "Rank 3 uses 120 from the 1.19.1 export. Patch 1.12 lists 110. Scaling follows 1.12.6."
       }
     ],
     "ultimate": [

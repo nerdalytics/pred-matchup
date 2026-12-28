@@ -1,5 +1,6 @@
 import { spendCharge } from './cooldowns.js'
 import { belica } from './belica.js'
+import { lineTempo } from './line-tempo.js'
 import { creditAid } from './aid.js'
 import { cleanse } from './cc.js'
 import { hitsPerCast } from './fight-profile.js'
@@ -262,13 +263,23 @@ function kwang({ a, b, t, slot, r, area, roll, strike, effects, rows }) {
   return true
 }
 
-function legion({ a, b, t, slot, r, rows, area, allies, repeat, roll, strike, effects }) {
+function legion({ a, b, t, slot, r, rows, area, allies, repeat, rng, roll, strike, effects }) {
   if (slot === 'primary') {
     const center = point(b)
     const hit = new Set()
-    repeat(10, 0.125, (time) => {
-      for (const x of area(center, 400, time))
-        if (roll() && strike(x, time, rows[0], hit.has(x) ? 0.25 : 1)) hit.add(x)
+    // Only the 220-unit spread is documented. Estimate ten positions
+    // across the disk with a golden-angle spiral and a seeded rotation.
+    // A 180-unit blast keeps the former 400-unit maximum footprint.
+    const rotation = rng() * 2 * Math.PI
+    repeat(10, 0.125, (time, i) => {
+      const radius = 220 * Math.sqrt((i - 1) / 9)
+      const angle = rotation + (10 - i) * Math.PI * (3 - Math.sqrt(5))
+      const mine = { x: center.x + radius * Math.cos(angle), y: center.y + radius * Math.sin(angle) }
+      for (const x of area(mine, 180, time))
+        if (roll() && strike(x, time, rows[0], hit.has(x) ? 0.25 : 1)) {
+          hit.add(x)
+          slow(x, time, 0.4, 1.5)
+        }
     })
   } else if (slot === 'secondary') {
     const standard = point(a)
@@ -657,8 +668,10 @@ function sevarog({ a, b, t, r, slot, roll, area, repeat, rows, strike, effects }
   return true
 }
 
-function shinbi({ a, b, t, slot, roll, repeat, rows, strike, area, effects }) {
-  if (slot === 'secondary') {
+function shinbi(ctx) {
+  const { a, b, t, slot, roll, repeat, rows, strike, area, effects } = ctx
+  if (slot === 'primary') lineTempo(ctx)
+  else if (slot === 'secondary') {
     speed(a, t, 0.2, 2.4)
     effects.protect(a, rows[1].value, t + 2.4, a, t)
     repeat(3, 0.8, (time, i) => {

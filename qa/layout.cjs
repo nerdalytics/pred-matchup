@@ -1221,7 +1221,7 @@ test('item goals follow the edited slot and sync with compact swap advice for th
   await choose('Filter items by stat or effect','physicalPower')
   const fit=await order()
   await button('Sort items').tap()
-  for(const name of ['Overpower enemy','Burst damage','Sustain','Survive burst','Anti-tank'])
+  for(const name of ['Overpower enemy','Burst damage','Sustain','Survive burst','Anti-tank','Tank','Support','Utility'])
     assert.ok(await sheet.getByRole('button',{name,exact:true}).isVisible(),name)
   assert.ok(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth))
   await sheet.locator('[data-option=overpower]').tap()
@@ -1869,7 +1869,18 @@ test('selected hero plans stay separate from confirmed gear and other players',a
   await profile.tap()
   const choices=page.locator('dialog.choice-sheet[open]')
   assert.deepEqual(await choices.locator('[data-option]').allTextContents(),
-    ['Hero fit','Overpower enemy','Burst damage','Sustain','Survive burst','Anti-tank'])
+    ['Hero fit','Overpower enemy','Burst damage','Sustain','Survive burst','Anti-tank','Tank','Support','Utility'])
+  if(process.env.SNAPSHOTS) await page.screenshot({path:join(process.env.SNAPSHOTS,'plan-profiles.png')})
+  for(const [key,metric] of [['frontline','% effective HP'],['support','aid/s'],['utility','utility pts']]){
+    await choices.locator(`[data-option=${key}]`).tap()
+    await choices.waitFor({state:'hidden'})
+    await overview.waitFor()
+    assert.equal(await profile.getAttribute('value'),key)
+    assert.ok((await page.locator('.plan-item').first().innerText()).includes(metric))
+    assert.match(await page.locator('.plan-item').nth(1).innerText(),/Stonewall\s*Recorded/)
+    await check(key)
+    await profile.tap()
+  }
   await choices.locator('[data-option=tank]').tap()
   await choices.waitFor({state:'hidden'})
   await overview.waitFor()

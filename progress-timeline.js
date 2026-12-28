@@ -7,7 +7,8 @@ const rates = {
   Jungle: { units: 3, siege: 0.08, leaders: 1.55, river: 0.16, kills: 0.24, takedowns: 0.52, wards: 0.18 },
   Midlane: { units: 6.6, siege: 0.42, leaders: 0.36, river: 0.22, kills: 0.21, takedowns: 0.45, wards: 0.1 },
   Carry: { units: 7.3, siege: 0.48, leaders: 0.28, river: 0.04, kills: 0.24, takedowns: 0.45, wards: 0.08 },
-  Support: { units: 0.95, siege: 0.06, leaders: 0.06, river: 0.02, kills: 0.08, takedowns: 0.55, wards: 0.3 },
+  // Leave lane and jungle last hits to teammates unless the player records them.
+  Support: { units: 0, siege: 0, leaders: 0, river: 0, kills: 0.08, takedowns: 0.55, wards: 0.3 },
 }
 
 export const scenarioFactors = [0.6, 1, 1.4]
@@ -27,7 +28,13 @@ function opportunities(role, factor, duration, observed) {
   if (observed.unitKills != null) {
     const n = observed.unitKills
     const sum = rate.units + rate.siege + rate.leaders + rate.kills
-    total.kills = Math.min(total.takedowns, Math.round((n * rate.kills) / sum))
+    // With no expected farm, the role proportions alone would classify
+    // every reported kill as a hero. Keep the hero estimate and assign
+    // the remainder to ordinary units. Only specific counts prove Harvest.
+    total.kills =
+      role === 'Support'
+        ? Math.min(n, total.kills)
+        : Math.min(total.takedowns, Math.round((n * rate.kills) / sum))
     total.siege = Math.floor((n * rate.siege) / sum)
     total.leaders = Math.floor((n * rate.leaders) / sum)
     total.units = n - total.siege - total.leaders - total.kills

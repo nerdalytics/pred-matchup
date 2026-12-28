@@ -61,7 +61,11 @@ export function projectItems(db, p, timeline, record) {
       if ((override && observed.has(override)) || Object.keys(values).some((key) => observed.has(key)))
         return 'recorded'
       Object.assign(c, values)
-      if (observed.has('unitKills') && (pool || fromFarm.has(id))) return 'mixed'
+      if (observed.has('unitKills') && (pool || fromFarm.has(id))) {
+        // A Support's overall count contributes nothing to Harvest.
+        if (id === 'manta-scythe' && p.role === 'Support') return 'estimated'
+        return 'mixed'
+      }
       if (observed.has('takedowns') && (pool || fromTakedowns.has(id))) return 'mixed'
       return 'estimated'
     }

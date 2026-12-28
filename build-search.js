@@ -1,4 +1,4 @@
-import { growthNote, purchaseOrder } from './item-growth.js'
+import { deferManta, growthNote, purchaseOrder, staleMantaSlot } from './item-growth.js'
 import { buildSignature, forecasts, progressionReport } from './build-progression.js'
 import { endMinute, scenarioFactors } from './progress-timeline.js'
 import { candidateRotation } from './rotation-estimate.js'
@@ -133,7 +133,7 @@ function compare(db, fightSettings, seat, focus, scenarios, plan, forecast) {
 
 function slotPicks(db, match, seat, player, slot, goal) {
   const empty = { ...player, items: player.items.with(slot, '') }
-  return suggestItems(db, replace(match, seat, empty), seat, goal)
+  return suggestItems(db, replace(match, seat, empty), seat, goal, match.players[seat])
 }
 
 // A different Eternal or purchase can invalidate an earlier synergy explanation.
@@ -204,7 +204,7 @@ export function buildChallenges(db, projected, seat, plan) {
     for (const [slot, id] of saved.items.entries()) {
       if (id) continue
       let best = -1
-      for (const { entry } of suggestItems(db, match, seat)) {
+      for (const { entry } of suggestItems(db, match, seat, undefined, saved)) {
         const candidate = { ...player, items: player.items.with(slot, entry.id) }
         const value = candidateRotation(db, candidate, opponents, trade)
         if (value > best) {
@@ -266,8 +266,11 @@ function goalValue(db, match, seat, goal, forecast) {
 export function communityPlans(db, match, seat, plan) {
   const saved = match.players[seat]
   const plans = []
+  const role = seat === 0 ? match.role : scoreboardMatch(db, match).players[seat].role
+  const deferred = !saved.items.includes('manta-scythe') && deferManta(db, saved, role)
   const observed = cores[saved.hero] ?? []
   for (const core of observed) {
+    if (deferred && core.items.includes('manta-scythe')) continue
     const player = { ...plan.player, items: saved.items.slice() }
     for (const id of core.items) {
       if (player.items.includes(id)) continue
@@ -276,7 +279,7 @@ export function communityPlans(db, match, seat, plan) {
       player.items[slot] = id
     }
     if (!core.items.every((id) => player.items.includes(id))) continue
-    const built = planBuild(db, replace(match, seat, player), seat, plan.goal)
+    const built = planBuild(db, replace(match, seat, player), seat, plan.goal, saved)
     if (built.player.items.every(Boolean))
       plans.push({
         ...plan,
@@ -328,7 +331,13 @@ export function searchBuild(db, input, seat, plan, onProgress = () => {}, refere
   // From scratch, the entered build still has an observed inventory and
   // may have a different crest path from the alternative shopping lists.
   let enteredPlan, fromInventory
-  if (known?.items?.length === 6 && known.items.every(Boolean) && !saved.items.some(Boolean)) {
+  // Do not call a revised suggestion "Current gear" after a role change.
+  if (
+    known?.items?.length === 6 &&
+    known.items.every(Boolean) &&
+    !saved.items.some(Boolean) &&
+    staleMantaSlot(db, known, saved.role) < 0
+  ) {
     const entered = replace(match, seat, { ...known, role: saved.role })
     enteredPlan = planBuild(db, entered, seat, plan.goal)
     fromInventory = forecasts(db, entered, seat, enteredPlan.futureCrest)

@@ -21,6 +21,12 @@ export function planButton(db, p) {
   return `<button class="plan-trigger" data-do="plan">${icon('spark', 17)}${p.planned ? 'Review plan' : 'Plan build'}</button>`
 }
 
+const profileTips = {
+  frontline: 'Tank values health, physical and magical armor, and regeneration throughout the fight.',
+  support: 'Aid per second estimates healing, shields and damage prevented for a nearby ally.',
+  utility: 'Utility points reward haste, spell shields and counters to the enemy team.',
+}
+
 const labels = {
   eternal: 'Eternal',
   first: 'Blessing 1',
@@ -281,6 +287,7 @@ export function previewPlan(db, context, plan, original, fresh = false, goal = p
       ${canTest ? `<button class="simulate-plan" data-plan-action="search">${icon('In game', 16)}Find best build</button>` : ''}
     </div>
     ${locked || fresh ? `<div class="plan-manage plan-scope"><span>${locked ? 'Six items fixed' : 'Preview only'}</span>${compareButton}</div>` : ''}
+    ${profileTips[goal] ? `<p class="tip profile-tip">${profileTips[goal]}</p>` : ''}
     ${plan.search ? scorePanel(db, match, seat, plan, start, showing, goal) : ''}
     <div role="status" data-plan-progress>${
       canTest

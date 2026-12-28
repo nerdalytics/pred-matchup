@@ -83,7 +83,7 @@ For several purchases, tap **Items** beside either team or tap an inventory slot
 
 The shop starts on **Tier 3**. **Hero fit** sorts items using [ability scaling, basic attack traits, class and role](item-fit.js). It gives [early stacking items](docs/early-items.md) a boost before the third completed purchase or minute 30. The quick grid holds its order while you tap. Reopen it to update the ranking. Use **Filters** to sort by name or price or narrow the list by class, stat or effect. **Clear filters** restores Hero fit and Tier 3.
 
-To compare purchases against an opponent, tap **Hero fit** and choose [**Overpower enemy**, **Burst damage**, **Sustain**, **Survive burst** or **Anti-tank**](docs/builds.md#sort-items-by-goal). Each change includes what you give up in the selected slot. The same goal applies to suggestions and swaps for this hero and game mode.
+Tap **Hero fit** to [compare purchases by goal](docs/builds.md#sort-items-by-goal). Choose **Tank** for health, armor and regeneration, **Support** for ally healing and shields, or **Utility** for haste, spell shields and matchup counters. For damage and personal survival, try **Overpower enemy**, **Burst damage**, **Sustain**, **Survive burst** or **Anti-tank**. Each change includes what you give up in the selected slot. The same goal applies to suggestions and swaps for this hero and game mode.
 
 Choose **Tier 1** or **Tier 2** for components, **Evolved** for earned upgrades or **All** to see everything. Open **Details** for stat changes and recipes. Tap **Quick** to return to the grid.
 
@@ -114,6 +114,8 @@ Estimates combine [base stats](data/hero-stats.md), [gear](data/item-stats.md), 
 ## Recommendations
 
 Open **Plan build** and choose a **Build profile**. The [quick plan](item-impact.js) considers the hero’s scaling, role and gear across item classes. The profile also sets the item goal for this hero and game mode. Recorded purchases stay in place.
+
+If you play the **Support role**, the planner assumes you leave farm to teammates. It considers [Manta Scythe](docs/early-items.md#manta-scythe) after five confirmed finished items. You can still add it yourself and enter the kills you earned.
 
 Changing your profile gives you a **Quick plan**. Tap [**Find best build**](docs/builds.md#comparing-builds) to test level 18 combinations in simulated fights. [**Progression**](docs/build-progression.md) shows estimated shopping times, stacks and evolutions for the build you select. Both teams keep recorded counts, including zero. Leave a field blank for an estimate. **Compare builds** shows the finalists, including compatible Pred.gg three-item cores. Tap one to see its six items and draft choices, then apply it or go **Back to best**. If you already entered six items, **Compare from scratch** includes them as a reference and leaves your scoreboard untouched.
 

@@ -41,9 +41,11 @@ These are configurable in the [model source](../progress-timeline.js). They are 
 | Jungle | 3.0 | 0.08 | 1.55 | 0.16 | 0.24 | 0.52 | 0.18 |
 | Midlane | 6.6 | 0.42 | 0.36 | 0.22 | 0.21 | 0.45 | 0.10 |
 | Carry | 7.3 | 0.48 | 0.28 | 0.04 | 0.24 | 0.45 | 0.08 |
-| Support | 0.95 | 0.06 | 0.06 | 0.02 | 0.08 | 0.55 | 0.30 |
+| Support | 0 | 0 | 0 | 0 | 0.08 | 0.55 | 0.30 |
 
-Ordinary farm excludes siege minions and camp leaders. River buffs are a subset of leaders. Takedowns include hero kills. [Manta Scythe](early-items.md#manta-scythe) counts siege minions and camp leaders only. Whole-match unit kills are divided among ordinary farm, siege minions, leaders and hero kills using role proportions. Deaths, monster spawn schedules and the teams’ shared supply of kills are not simulated.
+Ordinary farm excludes siege minions and camp leaders. River buffs are a subset of leaders. Takedowns include hero kills. [Manta Scythe](early-items.md#manta-scythe) counts siege minions and camp leaders only. For farming roles, whole-match unit kills are divided among ordinary farm, siege minions, leaders and hero kills using role proportions. Deaths, monster spawn schedules and the teams’ shared supply of kills are not simulated.
+
+On either team, [Support](../test/support-farming.test.js) leaves lane and jungle last hits to teammates in all three scenarios. Recorded unit kills first cover the estimated hero kills. The remainder count as ordinary units. Enter Manta’s qualifying kills separately to credit Harvest, even in a late build. Direct counters, including zero, take precedence. Takedowns, ward kills and support quest charges still count.
 
 ## Crests
 

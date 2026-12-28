@@ -10,6 +10,7 @@ import {
 } from './critical.js'
 import { ashRefund } from './fight-items.js'
 import { fightRanks, profileFor } from './fight-profile.js'
+import { deferManta } from './item-growth.js'
 import { itemFit } from './item-fit.js'
 import { newMatch } from './match.js'
 
@@ -110,8 +111,13 @@ function best(options, value) {
 // Rebuild around both purchases together, independently of the original
 // six. A projected match can contain all ten players' finished builds.
 // Keep that snapshot untouched and rank against a new inventory per pair.
-function seeded(db, locked, plan, pair, projected, seat, value) {
-  const player = { ...plan.player, items: locked.slice(), level: 18, ranks: fightRanks(plan.player, true) }
+function seeded(db, saved, plan, pair, projected, seat, value) {
+  const player = {
+    ...plan.player,
+    items: saved.items.slice(),
+    level: 18,
+    ranks: fightRanks(plan.player, true),
+  }
   for (const id of pair.items) {
     if (player.items.includes(id)) continue
     const slot = player.items.indexOf('')
@@ -121,7 +127,7 @@ function seeded(db, locked, plan, pair, projected, seat, value) {
   const match = { ...projected, players: projected.players.with(seat, player) }
   for (const [slot, id] of player.items.entries()) {
     if (id) continue
-    const options = suggestItems(db, match, seat)
+    const options = suggestItems(db, match, seat, undefined, saved)
     if (!options.length) return
     let pick = options[0].entry.id
     if (value) {
@@ -153,7 +159,10 @@ export function pairOptions(db, saved, plan, value, projected = newMatch(), seat
   const seen = new Set()
   // All fully recorded interactions share the very same starting inventory.
   // Rebuild around them once so they don't crowd out new purchases.
-  const interactions = synergyPairs(db, hero)
+  const deferred = !saved.items.includes('manta-scythe') && deferManta(db, saved, hero.role)
+  const interactions = synergyPairs(db, hero).filter(
+    (pair) => !deferred || !pair.items.includes('manta-scythe'),
+  )
   const held = interactions.find((pair) => contains(saved, pair))
   const optionsToTest = interactions.filter((pair) => !contains(saved, pair))
   if (held) optionsToTest.unshift(held)
@@ -163,7 +172,7 @@ export function pairOptions(db, saved, plan, value, projected = newMatch(), seat
     if (!options.length) continue
     for (const id of pair.items) uses.set(id, (uses.get(id) ?? 0) + 1)
     pairs.push(pair)
-    const rebuilt = seeded(db, saved.items, plan, pair, projected, seat, value)
+    const rebuilt = seeded(db, saved, plan, pair, projected, seat, value)
     if (rebuilt && !seen.has(key(rebuilt))) {
       seen.add(key(rebuilt))
       candidates.push(rebuilt)

@@ -13,7 +13,7 @@ import {rankedOrder} from './ranked-view.js'
 import {currentForm,rateBadge,rateSource,suggestedBans} from './ranked-form.js'
 import {fightPanel} from './fight-view.js'
 import {assembly} from './recipes.js'
-import {earlyPurchases,growthNote} from './item-growth.js'
+import {deferManta,earlyPurchases,growthNote} from './item-growth.js'
 import {itemFit} from './item-fit.js'
 import {goalLabels,itemGoal} from './item-goals.js'
 import {quickHeader,quickTile} from './quick-shop.js'
@@ -290,6 +290,7 @@ export function results(db, match, target, query, filter, shop = {}) {
   const buying = opening ? !opening.items[opening.slot] : slot>=0 && !p?.items?.[slot]
   const early = type==='item' && buying && (fit || goal)
     ? earlyPurchases(db,inventory,m.fight.minute) : null
+  const deferred = type==='item' && deferManta(db,inventory)
   const haste = gear && hasteSearch(terms.join(''))
   const before = gear && !target.fast ? buildStats(db, p) : null
   const skills = before ? calculate(db, p, before) : null
@@ -316,7 +317,8 @@ export function results(db, match, target, query, filter, shop = {}) {
       const searchable = `${name} ${searchText([entry.hint, ...entry.tags, ...bonuses, ...effects,growth ? `stacking stacks ${growth}` : '',type==='crest'?crestSearch(db,entry):''].join(' '))}`
       if (!terms.every(s => searchable.includes(s))) continue
     }
-    const priority = (fit || goal) && !named ? 1 : 0
+    const late = deferred && entry.id==='manta-scythe'
+    const priority = (fit || goal) && !named ? 1 : late && (fit || goal) ? 2 : 0
     const delta = goal && !conflicts(db,p,entry,slot) && p.items[slot]!==entry.id && goal.evaluate(slot,entry)
     const timing = early && !conflicts(db,inventory,entry,slot) ? early(entry) : 0
     const gain = goal ? delta ? delta.gain : -Infinity : fit ? fit(entry) + 8 * timing : 0
@@ -333,7 +335,7 @@ export function results(db, match, target, query, filter, shop = {}) {
     const previewHtml = gear && !unavailable ? comparison(db,p,m.layout,slot ?? type,entry.id,before.total,skills) : ''
     const pick = hero ?
       `<button ${attrs}>${art(entry)}<strong>${esc(entry.name)}</strong>${note ? `<small>${esc(note)}</small>` : ''}</button>` :
-      `<button ${attrs}>${art(entry, type)}<span><strong>${esc(entry.name)}</strong>${goalDelta(delta)}${timing ? earlyLabel(entry.id) : ''}<span class="reason">${abilityText(unavailable || entry.hint,m.layout)}</span></span>
+      `<button ${attrs}>${art(entry, type)}<span><strong>${esc(entry.name)}</strong>${goalDelta(delta)}${timing ? earlyLabel(entry.id) : ''}${late ? '<span class="early-buy">Support · Leave siege minions and camp leaders to teammates. Consider this for your last item.</span>' : ''}<span class="reason">${abilityText(unavailable || entry.hint,m.layout)}</span></span>
         ${entry.cost ? `<span class="cost">${icon('coin', 14)}${entry.cost}</span>` : ''}
         ${plan ? `<small class="single-slot">Edit slot ${slot+1} only</small>` : ''}
         ${previewHtml}</button>`

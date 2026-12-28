@@ -1,10 +1,10 @@
 import { stackNote } from './stacking.js'
-import { planningMinutes, purchaseOrder } from './item-growth.js'
+import { planningMinutes, purchaseOrder, staleMantaSlot } from './item-growth.js'
 import { canProtectAlly, isCandidate, suggestItems } from './advice.js'
 import { interactions } from './build-combinations.js'
 import { goalLabels, itemGoal } from './item-goals.js'
 import { scoreboardMatch } from './lanes.js'
-import { pickValue } from './planned.js'
+import { pickValue, syncPlanned } from './planned.js'
 import { xyrisFactor } from './kills.js'
 
 // These weights order candidates for a quick plan. They are never combat
@@ -452,10 +452,19 @@ function fillMinors(db, context, proposal) {
 
 // Re-score after every purchase. Items already in the match, including
 // components and evolved items, remain in their exact slots.
-export function planBuild(db, match, seat, goal) {
+export function planBuild(db, match, seat, goal, recorded = match.players[seat]) {
   const player = structuredClone(match.players[seat])
   const plan = { player, reasons: {} }
   if (!db.heroes.has(player?.hero)) return plan
+  // Reopen only an obsolete dashed slot, leaving the saved match intact.
+  if (player.planned) {
+    const role = seat === 0 ? match.role : scoreboardMatch(db, match).players[seat].role
+    const slot = staleMantaSlot(db, player, role)
+    if (slot >= 0) {
+      player.items[slot] = ''
+      syncPlanned(player)
+    }
+  }
   const c = context(db, match, seat, player)
   if (!player.augment) apply(plan, 'augment', augments(db, c)[0])
   const kit = plan.reasons.augment ? context(db, match, seat, player) : c
@@ -476,7 +485,7 @@ export function planBuild(db, match, seat, goal) {
   }
   for (const [slot, id] of player.items.entries()) {
     if (id) continue
-    const next = suggestItems(db, working, seat, plan.goal)[0]
+    const next = suggestItems(db, working, seat, plan.goal, recorded)[0]
     if (!next) break
     player.items[slot] = next.entry.id
     plan.reasons[slot] = next.goal ? `${next.goal.label} · ${next.goal.context}` : next.reason

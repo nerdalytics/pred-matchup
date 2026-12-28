@@ -106,6 +106,21 @@ test('control during the refund window denies basics and can delay the second sn
   assert.ok(resumed.events.includes('Knock Knock · second snipe'))
 })
 
+test('a point target 45 units off the snipe line intercepts it, one at 46 only takes the grenade', () => {
+  const a = sniper()
+  const back = target(5, 1200)
+  const edge = Object.assign(target(6, 500), { y: -45 })
+  const outside = Object.assign(target(7, 200), { y: 46 })
+  const enemies = [back, outside, edge]
+  fire(a, back, 'primary', 0, [a], enemies)
+  assert.equal(a.nanites.size, 3)
+  const before = outside.hp
+  fire(a, back, 'alternative', 0.75, [a], enemies)
+  close(outside.hp, before)
+  close(back.hp, before)
+  assert.ok(edge.hp < before)
+})
+
 test('only the first hero in line takes the snipe and spends their own mark', () => {
   const a = sniper({ items: ['alternator'], augment: 'mystic-marksman' })
   const front = target(6, 250)

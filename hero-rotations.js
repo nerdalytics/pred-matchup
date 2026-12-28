@@ -417,7 +417,7 @@ function wraith(ctx) {
     if (!roll() || gap(a, b) > snipeRange) return true
     // Peekaboo pierces. Knock, Knock! hits the first hero in the line.
     let target = b
-    for (const x of line(ctx, b, t, 70)) if (gap(a, x) < gap(a, target)) target = x
+    for (const x of line(ctx, b, t, 45)) if (gap(a, x) < gap(a, target)) target = x
     if (shieldBlocks(a, target, t, ctx.enemies, 'projectile')) return true
     const marked = a.nanites?.get(target) > t
     const damage = strike(target, t)

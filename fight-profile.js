@@ -297,6 +297,9 @@ export function hitValue(row, a, b) {
   return Math.max(0, amount * row.factor)
 }
 
+// An ordinary LUNARI attack has one combined base and two scaled on-hit contacts.
+export const lunariOnHit = 0.55
+
 export function basicHit(a, b) {
   const { p, basics, shots } = a
   if (p.hero === 'eden')

@@ -143,22 +143,24 @@ function frequency(a, t) {
   return Math.max(0, sum - count(a, 'rust'))
 }
 
-export function blessingBasic(a, b, t, raw, onHit, random, hit, heal) {
+// A follow-up bullet applies on-hit effects but carries no new basic attack.
+export function blessingBasic(a, b, t, raw, onHit, random, hit, heal, attackFactor = onHit) {
   if (a.exarchUntil > t || count(a, 'major-exarch-active')) hit(a, b, 0.1 * raw * onHit, 'magical', t)
   if (has(a, 'tri-core'))
     hit(a, b, 0.05 * raw * onHit, ['physical', 'magical', 'true'][Math.floor(random() * 3)], t)
   if (has(a, 'hellfire-strikes')) hit(a, b, levelAmount(a, 1.5, 1.25) * onHit, 'true', t)
-  if (has(a, 'the-maw') && fraction(b) < 0.45) hit(a, b, raw * 0.1 * onHit, 'true', t)
+  if (attackFactor && has(a, 'the-maw') && fraction(b) < 0.45) hit(a, b, raw * 0.1 * attackFactor, 'true', t)
   if (has(a, 'savage-strikes')) {
     const amount = (1.5 + 0.4 * (a.p.level - 1)) * (1 + stacks(a, 'savage', t))
     heal(a, hit(a, b, amount * onHit, 'physical', t), t)
-    timedStacks(a, 'savage', t, 3, 3)
+    if (attackFactor) timedStacks(a, 'savage', t, 3, 3)
   }
-  if (has(a, 'fervour'))
-    healParty(a, (levelAmount(a, 2, 0.5) + 0.05 * power(a, 'magicalPower')) * onHit, t, heal)
+  if (attackFactor && has(a, 'fervour'))
+    healParty(a, (levelAmount(a, 2, 0.5) + 0.05 * power(a, 'magicalPower')) * attackFactor, t, heal)
   if (has(a, 'taproot'))
     heal(a, (1 + 0.06 * Math.max(0, a.stats.physicalPower - a.base.physicalPower)) * onHit, t)
   if (has(a, 'dryads-boon')) for (const slot of basicSlots) reduceCooldown(a, slot, t, 0.15 * onHit)
+  if (!attackFactor) return
   if (has(a, 'icy-touch')) timedStacks(b, 'icy', t, 3, 4)
   if (has(a, 'lil-sucker')) {
     timedStacks(b, 'siphoned', t, 3, 3)
@@ -429,7 +431,7 @@ const areas = {
   dekker: 'pau',
   drongo: 'pau',
   eden: 'pau',
-  faith: 'pu',
+  faith: 'pau',
   'feng-mao': 'asu',
   gadget: 'pasu',
   gideon: 'pau',
@@ -439,7 +441,7 @@ const areas = {
   howitzer: 'pasu',
   'iggy-scorch': 'asu',
   ikra: 'psu',
-  kaelen: 'psu',
+  kaelen: 'pasu',
   kallari: 'u',
   khaimera: 'u',
   kira: 'pu',
@@ -451,8 +453,8 @@ const areas = {
   mourn: 'psu',
   murdock: 'au',
   muriel: 'pau',
-  neon: 'ps',
-  narbash: 'u',
+  neon: 'psu',
+  narbash: 'au',
   phase: 'p',
   rampage: 'pas',
   renna: 'pasu',

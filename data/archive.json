@@ -517,7 +517,8 @@
     "kind": "balance",
     "title": "Early Access Balance Patch V0.13.3",
     "date": "2023-12-14",
-    "scope": "Ability buffering, jungle objectives and bug fixes"
+    "scope": "Ability buffering, jungle objectives and bug fixes",
+    "reviewedBlocks": [[132, "embedded-entry-block", "After Controller Changes and Ability Buffering, before Jungle Changes"]]
   },
   {
     "url": "https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-13",
@@ -533,7 +534,8 @@
     "kind": "patch",
     "title": "Early Access Patch V0.12.2",
     "date": "2023-11-10",
-    "scope": "Projectile behavior and new account experience"
+    "scope": "Projectile behavior and new account experience",
+    "reviewedBlocks": [[115, "embedded-entry-block", "After Predecessor Newsletter, before Bug Fixes"]]
   },
   {
     "url": "https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-12",

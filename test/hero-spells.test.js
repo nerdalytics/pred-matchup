@@ -76,6 +76,26 @@ test('Akeron stacks a capped slow, heals on close bites and executes a wounded e
   close(b.hp, 0)
 })
 
+test('Consume checks post-bite HP against both power terms and excludes base physical power', () => {
+  for (const [items, threshold] of [
+    [[], 1000],
+    [['greatsword'], 1090], // 30 bonus physical power
+    [['prophecy'], 1150], // 75 magical power
+    [['greatsword', 'prophecy'], 1240],
+  ])
+    for (const delta of [0, -1]) {
+      const [a, b] = pair('akeron', { items })
+      const [pull, bite] = spell(a, 'ultimate').rows
+      b.x = 100
+      b.max = 10000
+      b.hp = threshold + delta + pull.value + bite.value
+      fire(a, b, 'ultimate', 0)
+      advance(a, 0, 0.25)
+      close(b.hp, delta ? 0 : threshold)
+      assert.equal(a.interactions.has('Consume execution increased maximum health'), delta < 0)
+    }
+})
+
 test('Argus stops firing when mana runs out or the target leaves range', () => {
   const [a, b] = pair('argus')
   const cost = spell(a, 'alternative').cost
@@ -161,6 +181,19 @@ test('Crunch repeats the last punch and spends Turbo on his third cast', () => {
   close(b.ccUntil, 2)
 })
 
+test('Gag Grenade reaches 375 on impact while the lingering gas uses its own boundary', () => {
+  const [a, b] = pair('drongo')
+  const edge = opponent(6, b.x + 375)
+  const outside = opponent(7, b.x + 376)
+  fire(a, b, 'primary', 0, [a], [b, edge, outside])
+  close(edge.max - edge.hp, spell(a, 'primary').rows[0].value)
+  close(outside.hp, outside.max)
+  advance(a, 0, 0.5)
+  // Both impacts apply the passive, only gas contact refreshes it.
+  assert.ok(b.burns.find((burn) => burn.key === 'drongo').until > 3)
+  close(edge.burns.find((burn) => burn.key === 'drongo').until, 3)
+})
+
 test('Drongo can connect twice with Old Rusty but the return pass misses a hidden enemy', () => {
   for (const escaped of [false, true]) {
     const [a, b] = pair('drongo')
@@ -213,6 +246,34 @@ test('Feng Mao gains isolated Hamstring damage, executes below threshold and can
   fire(a, d, 'ultimate', 1)
   close(a.mana, mp)
   close(a.shatterUntil, 0)
+})
+
+test('Hamstring checks isolation after each swing’s misses, blocks and kills', () => {
+  for (const mode of ['miss', 'block', 'kill']) {
+    const [a, b] = pair('feng-mao')
+    const other = opponent(6)
+    const rolls = [0, mode === 'miss' ? 1 : 0, 0, 0]
+    if (mode === 'block') other.fengWard = 1
+    if (mode === 'kill') other.hp = 1
+    fire(a, b, 'secondary', 0, [a], [b, other], () => rolls.shift())
+    close(b.max - b.hp, 2 * 110 + (mode === 'block' ? 2 : 1) * 65)
+    close(other.hp, mode === 'kill' ? 0 : mode === 'miss' ? other.max - 110 : other.max)
+  }
+})
+
+test('Earth Shatter hits a 200-unit forward strip up to its estimated reach', () => {
+  const [a, b] = pair('feng-mao')
+  b.x = 0
+  b.y = 500
+  const at = (i, x, y) => Object.assign(opponent(i, x), { y })
+  const edge = at(6, -100, 100)
+  const beside = at(7, 101, 500)
+  const behind = at(8, 0, -1)
+  const beyond = at(9, 0, 551)
+  fire(a, b, 'ultimate', 0, [a], [b, edge, beside, behind, beyond])
+  assert.ok(b.hp < b.max)
+  close(edge.hp, b.hp)
+  for (const x of [beside, behind, beyond]) close(x.hp, x.max)
 })
 
 test('Gadget empowers a delayed mine by shooting its target. Tesla Dome expands to catch a more distant enemy', () => {

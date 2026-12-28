@@ -19,6 +19,8 @@ export const magic = (a) =>
   (a.obeliskPower ?? 0) +
   blessingPower(a, 'magical')
 export const bonusHealth = (a) => Math.max(0, a.max - (a.base.health ?? a.max))
+// Patch 1.10 specifies maximum health. The wearer is the assumed source.
+export const enraShield = (wearer) => 50 + 0.3 * magic(wearer) + 0.08 * wearer.max
 export const missing = (a) => 1 - a.hp / a.max
 export const levelScale = (a, min, max) => min + ((max - min) * (a.p.level - 1)) / 17
 export const inRange = (a, b, r = 1000) => b.hp > 0 && gap(a, b) <= r

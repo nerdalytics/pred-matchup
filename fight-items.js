@@ -45,7 +45,8 @@ function hitRefunds(a, t, onHit, crit, effects) {
   if (!(has(a, 'rapid-rapier') || has(a, 'omen') || has(a, 'lightning-hawk') || has(a, 'storm-breaker')))
     return false
   const charges = a.momentum ?? a.p.conditions?.momentum ?? 0
-  const charged = charges === 100
+  // Reaching 100 on bullet one empowers the next attack.
+  const charged = charges === 100 && !effects.followUpBullet
   a.momentum = Math.min(100, (charged ? 0 : charges) + 12 * onHit)
   if (charged) {
     tracked(a, 'Momentum empowered a basic attack')
@@ -76,7 +77,7 @@ export function triggerItems(
   if (source === 'basic') basicEffects(a, b, t, onHit, crit, strike, area, effects)
   else spellTriggers(a, b, t, slot, strike, area, burn)
   if (!b.hp) return
-  if (has(a, 'vyzar-carapace') && !(a.smashReady > t)) {
+  if (!effects.followUpBullet && has(a, 'vyzar-carapace') && !(a.smashReady > t)) {
     a.scorn ??= new Map()
     const n = (a.scorn.get(b) ?? 0) + 1
     a.scorn.set(b, n)
@@ -93,7 +94,7 @@ export function triggerItems(
     const raw = b.max * 0.01 * (source === 'basic' ? 1 : 3.5)
     hit(a, b, raw * a.itemFactor * onHit, 'physical', t)
   }
-  if (b.hp && has(a, 'infernum')) {
+  if (b.hp && !effects.followUpBullet && has(a, 'infernum')) {
     const raw = kindle(a, b, t)
     if (raw) burn(b, a, 'cinder', raw * a.itemFactor, t, 2, 'physical')
   }
@@ -215,7 +216,7 @@ function basicEffects(a, b, t, onHit, crit, strike, area, effects) {
     strike(n)
   }
   repeatableHits(a, b, t, strike)
-  if (has(a, 'dawnstar')) stack(b, 'debilitated', t, 5, 3, a.melee ? 2 : 1)
+  if (!effects.followUpBullet && has(a, 'dawnstar')) stack(b, 'debilitated', t, 5, 3, a.melee ? 2 : 1)
   if (has(a, 'deathstalker')) stack(b, 'virulent', t, 4, 3)
   if (has(a, 'bandits-toll')) {
     const cooldowns = basicSlots.filter((slot) => a.cd[slot] > t).length
@@ -289,8 +290,8 @@ function basicEffects(a, b, t, onHit, crit, strike, area, effects) {
       if (has(a, 'spectra'))
         strike(((60 + 3 * a.p.level) * (1 + 0.75 * (1 - b.hp / b.max))) / onHit, 'magical')
       if (has(a, 'shadebinder'))
-        for (const c of area(b, 350))
-          strike((25 + 0.25 * ap + (a.stats.abilityHaste ?? 0)) / onHit, 'magical', c)
+        for (const c of area(b, 250))
+          strike((25 + 0.25 * ap + a.build.itemAbilityHaste) / onHit, 'magical', c)
       tracked(a, 'Three on-hit charges released')
     }
   }

@@ -56,14 +56,21 @@ export function audit(archive, evidence, ...histories) {
       )
       last = line
     }
+    const raw = evidence[item.url.split('/').pop()].gaps
+    const reviewed = item.reviewedBlocks ?? []
+    assert.equal(raw.length - item.gaps.length, reviewed.length, 'Stale block review')
+    for (const [line, kind, section] of reviewed) {
+      assert.ok(section && raw.some(([l, t]) => l === line && t === kind), 'Missing reviewed marker')
+    }
     for (const [line, kind] of item.gaps) assert.ok(Number.isInteger(line) && kind)
   }
-  const articles = result.articles.map(({ url, heroCount, rows, gaps }) => ({
+  const articles = result.articles.map(({ url, heroCount, rows, gaps, reviewedBlocks }) => ({
     url,
     heroCount,
     observations: rows.length,
     pairs: rows.filter((r) => r[5]).length,
     gaps,
+    reviewedBlocks,
     unlabeledPairs: rows.filter((r) => r[5] && (!r[2] || !r[3])).length,
   }))
   return { ...result, articles }
@@ -91,7 +98,7 @@ if (import.meta.main) {
   }
   mkdirSync('reports', { recursive: true })
   writeFileSync('reports/patch-audit.json', JSON.stringify(report, null, 2))
-  const summary = `## Patch audit\n\n${totals.articles} articles · ${totals.versions} versions · ${totals.heroRecords} hero records (${totals.community} from Wiki.gg)\n\n${totals.observations} numeric observations · ${totals.pairs} candidate transitions · ${totals.issues} discontinuities for review · ${totals.gaps} extraction gaps\n\n${articles.reduce((n, a) => n + a.unlabeledPairs, 0)} candidate transitions lack a named subject or stat. See the report for sources.\n`
+  const summary = `## Patch audit\n\n${totals.articles} articles · ${totals.versions} versions · ${totals.heroRecords} hero records (${totals.community} from Wiki.gg)\n\n${totals.observations} numeric observations · ${totals.pairs} candidate transitions · ${totals.issues} discontinuities for review · ${totals.gaps} open extraction gaps · ${totals.reviewedBlocks} reviewed blocks\n\n${articles.reduce((n, a) => n + a.unlabeledPairs, 0)} candidate transitions lack a named subject or stat. See the report for sources.\n`
   console.log(summary)
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary)
   if (process.argv.includes('--record'))

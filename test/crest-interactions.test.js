@@ -358,19 +358,29 @@ test('Iceskorn Talons persist on the ground and allies retain buffs for three se
 
 test('Winter’s Fury hits each enemy once as the zone expands, then debuffs expire independently', () => {
   const a = actor('winters-fury'),
-    b = foe(450),
-    c = foe(950, 6)
-  crest(a, b, 0, [a], [b, c])
+    b = foe(400),
+    c = foe(800, 6),
+    d = foe(801, 7)
+  crest(a, b, 0, [a], [b, c, d])
   advance(a, 0, 1.375)
   assert.equal(a.damage, 0)
-  advance(a, 1.375, 3)
-  close(a.damage, 100 + 0.2 * a.stats.magicalPower)
+  advance(a, 1.375, 1.5)
+  const hit = 100 + 0.2 * a.stats.magicalPower
+  close(a.damage, hit)
+  advance(a, 1.5, 2.875)
+  close(a.damage, hit)
+  advance(a, 2.875, 3)
+  close(a.damage, 2 * hit)
+  close(c.max - c.hp, hit)
+  close(d.max - d.hp, 0)
   assert.equal(b.slowDuration, 2.5)
   assert.equal(b.debuff.magicExpose, 0.1)
   const gravity = actor('gravitum')
   crest(gravity, b, 3, [gravity])
   upkeep(b, 4.5, 0.125)
+  upkeep(c, 4.5, 0.125)
   assert.equal(b.debuff.magicExpose, undefined)
+  assert.equal(c.debuff.magicExpose, 0.1)
   assert.equal(b.debuff.ground, true)
   upkeep(b, 5, 0.125)
   assert.equal(b.debuff.ground, undefined)

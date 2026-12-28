@@ -155,3 +155,28 @@ test('resolved documentation stays separate from missing combat rules and open m
   assert.ok(questionsOf('item', 'frosted-lure', 'estimate').includes(114))
   assert.deepEqual(questionsOf('item', 'frosted-lure', 'resolved'), [148])
 })
+
+test('patch answers keep their numbers and linked evidence can still leave a question open', () => {
+  const html = coverageDialog(db)
+  const find = (n) => questions.find((q) => q.number === n)
+  for (const n of [26, 61, 65, 82, 85, 100, 125, 134, 140, 156, 173, 177]) {
+    assert.equal(find(n).kind, 'resolved', n)
+    assert.ok(find(n).sources.length, n)
+  }
+  for (const n of [4, 12, 33, 39, 166, 167]) {
+    const q = find(n)
+    assert.ok(q.likely && q.kind === 'source' && q.sources.length >= 2, n)
+    assert.ok(html.includes(`data-question="${n}" data-kind="source" data-likely`))
+  }
+  assert.equal(find(20).kind, 'source')
+  assert.match(find(20).detail, /300 units for Kiba.*1,300.*Line Tempo.*1,650/)
+  assert.equal(find(171).kind, 'estimate')
+  assert.match(find(171).detail, /exactly one target/)
+  const revisions = new Set()
+  for (const q of questions)
+    for (const [label, url] of q.sources ?? []) {
+      assert.ok(label && new URL(url).protocol === 'https:', q.number)
+      if (url.includes('predecessor-patch-data')) revisions.add(url.split('/blob/')[1].split('/')[0])
+    }
+  assert.equal(revisions.size, 1)
+})

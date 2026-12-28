@@ -61,7 +61,9 @@ export const crestCoverage = {
   ),
   tempest: partial('Seven pulses, reduced repeat hits and healing based on damage. Estimated reach.'),
   typhoon: partial('On-hit stacks grant attack speed. Dash distance and direction estimated.'),
-  'winters-fury': partial('Expanding zone with a fading slow and magical damage exposure. Estimated reach.'),
+  'winters-fury': partial(
+    'Chillrend expands to 800 units over 3s. The model assumes a constant expansion speed.',
+  ),
   'nyr-warboots': modeled('Decaying movement speed and regeneration.'),
   razorback: modeled('Both armor bonuses and reflection of pre-mitigation damage.'),
   'saphirs-mantle': partial(

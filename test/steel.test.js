@@ -140,7 +140,10 @@ test('Adaptive Force uses shorter walls and a spare charge after the first expir
     b = foe()
   const barrier = spell(a, 'secondary')
   fire(a, b, 'secondary', 0)
-  b.y = 600
+  // The wall is halfway between them. The shot crosses at half the y offset.
+  b.y = 300
+  assert.ok(shieldBlocks(b, a, 1, [], 'basic'))
+  b.y = 302
   assert.equal(shieldBlocks(b, a, 1, [], 'basic'), false)
   close(a.cd.secondary, 0)
   assert.equal(steelReady(a, barrier, b, 1, 900), false)

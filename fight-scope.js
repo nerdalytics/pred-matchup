@@ -26,7 +26,7 @@ const timedNotes = {
   'frenzied-fighter':
     'Below 35% health, Berserk refreshes every simulation step. Its bonuses can linger for 7s after Bayle recovers.',
   'apex-hunter':
-    'Each swipe checks for health below 20% unless the bonus is forced on. The tooltip gives +70% damage, while patch 1.6.2 lists +80%.',
+    'Each swipe checks for health below 20% unless the bonus is forced on. A qualifying swipe deals 70% extra damage.',
   'bolster-bearicade':
     'Both armors rise by 15% at four live canisters. The model shares their 5s expiry. The manual switch forces the bonus.',
   'savage-shred':
@@ -218,7 +218,7 @@ const timedNotes = {
   'inner-fury':
     'Inner Fire gains range and two volleys. A 600-unit area around the target stands in for separate side-arrow paths.',
   'adaptive-force':
-    'Force Shield has a second charge. The model uses half the estimated wall width and waits for the first wall to expire.',
+    'Force Shield has a second charge. The model uses 30% of the estimated wall width and waits for the first wall to expire.',
   'colossal-crash':
     'Shield Slam reaches 1,430 units and hits within 770 after a 1s flight. The model assumes a 200-unit push.',
   'iron-resolve':
@@ -285,7 +285,6 @@ const sourceIssues = new Set([
   'axe-retrieval',
   'libellus',
   'court-of-roses',
-  'apex-hunter',
   'lust-for-blood',
   'deadly-finesse',
   'bringer-of-mercy',

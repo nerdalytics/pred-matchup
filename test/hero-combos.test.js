@@ -138,6 +138,28 @@ test('Kwang places the blade to deal true damage, recovers it and spends energy 
   fire(a, b, 'alternative', 4)
   assert.equal(a.shields.length, 1)
 })
+test('Legion spreads ten mines across a 220-unit disk with separate blasts and per-target falloff', () => {
+  const a = fighter(0, 0, 'legion')
+  const center = dummy()
+  // With zero rotation the final mine lands 220 units to the right.
+  const mine = dummy(6, center.x + 220)
+  const edge = dummy(7, mine.x + 180)
+  const outside = dummy(8, mine.x + 181)
+  const damage = spell(a, 'primary').rows[0].value
+  fire(a, center, 'primary', 0, [a], [center, mine, edge, outside])
+  advance(a, 0, 0.125)
+  close(center.max - center.hp, damage)
+  close(mine.hp, mine.max)
+  advance(a, 0.125, 1.125)
+  close(edge.hp, edge.max)
+  advance(a, 1.125, 1.25)
+  close(center.max - center.hp, damage * (1 + 6 * 0.25))
+  close(edge.max - edge.hp, damage)
+  close(edge.slow, 0.4)
+  close(edge.slowUntil, 2.75)
+  close(outside.hp, outside.max)
+})
+
 test('Legion rallies allies in the standard radius and stops healing once they leave', () => {
   const a = fighter(0, 0, 'legion'),
     ally = dummy(1),
@@ -259,7 +281,10 @@ test('Shinbi must earn Track and spends it on all marked enemies only', () => {
     far = dummy(7, 1100)
   fire(a, b, 'ultimate', 0)
   close(a.casts, 0)
-  for (let i = 0; i < 8; i++) fire(a, i % 2 ? b : other, 'primary', i * 0.5)
+  for (let i = 0; i < 8; i++) {
+    fire(a, i % 2 ? b : other, 'primary', i * 0.5)
+    advance(a, i * 0.5, (i + 1) * 0.5)
+  }
   const health = [b.hp, other.hp]
   fire(a, b, 'ultimate', 4, [a], [b, other, far])
   advance(a, 4, 6)
@@ -498,4 +523,14 @@ test('Kwang’s planted blade hits through 375 units from the blade, independent
   fire(a, b, 'alternative', 0.75, [a], [b, edge, outside])
   close(edge.max - edge.hp, 230)
   close(outside.hp, before)
+})
+
+test('rank 3 Stasis Bomb follows the 1.19.1 base damage while retaining its scaling', () => {
+  const a = fighter(0, 0, 'dekker', { level: 5, ranks: { primary: 1, secondary: 1, alternative: 3 } })
+  const b = dummy()
+  const bomb = spell(a, 'alternative').rows[0]
+  assert.deepEqual(bomb.base, [70, 95, 120, 145, 170])
+  assert.equal(bomb.terms[0].rate, 45)
+  fire(a, b, 'alternative', 0)
+  close(b.max - b.hp, 120)
 })

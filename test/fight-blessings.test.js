@@ -433,6 +433,19 @@ test('Satariel starts from entered stacks, applies Risen once and stops at six F
   close(c.damage, 1.084 * basicHit(c, b) + 1.5 + 1.25 * c.p.level)
 })
 
+test('Area damage reductions apply to radial and piercing spells even against a lone target', () => {
+  const mane = enemy('thraex', '', 'golden-mane')
+  const surface = enemy('vermis', '', 'sub-surface')
+  for (const hero of ['faith', 'kaelen', 'narbash', 'neon']) {
+    const caster = fighter(0, 0, hero)
+    const slot = hero === 'neon' ? 'ultimate' : 'alternative'
+    close(factor(caster, mane, 0, 'magical', slot), 1)
+    close(factor(caster, surface, 0, 'magical', slot), 0.93)
+    close(factor(caster, mane), 0.92)
+    close(factor(caster, surface), 1)
+  }
+})
+
 test('Thraex grants Rallying Roar in range, favors isolation and distinguishes area from targeted damage', () => {
   const a = actor('thraex', 'alphas-court', 'rallying-roar')
   const b = enemy('thraex', '', 'golden-mane')

@@ -40,6 +40,8 @@ The **Terrain** choice applies to the whole encounter. Spirit of Amir uses magic
 
 Set **Starting Momentum charges** or **Starting Tremor charges** in a hero’s conditions. Blank counts start at zero. [Momentum gains 12 charges per basic hit](https://www.predecessorgame.com/en-US/news/patch-notes/1.13.2_Patch_Notes). A hit at full charge spends the stored effect. Slows and immobilization drain Tremor. A full Tremor attack adds 40 damage plus [60% base physical power](https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes) and [4% bonus health](https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19). The model interpolates partial charges linearly. The reviewed data do not establish movement charge rates. Neither effect gains charges from distance traveled.
 
+[Shadebinder](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.18.2) hits the target and enemies within 250 units of it. Like Orion, it uses the [haste on equipped items and the crest](../stats.js). It excludes other sources such as Wraith’s drone. Whether temporary item buffs count remains unconfirmed.
+
 Unspecified radii use 350 game units for splash, 550 for nearby enemy effects, 700 for secondary projectile searches and 1,000 for ally auras. Explicit ranges such as Xenia's 200 units take precedence. Linear curves connect published scaling endpoints where intermediate values are missing. Travel bonuses outside combat stop at the first exchange of damage. The encounter has no return to base and no minions, monsters or ward kills. Stage changes and pre-fight stacks use the [recorded inputs](../kills.js).
 
 The [range tests](../test/fight-items-events.test.js) check both sides of these boundaries.

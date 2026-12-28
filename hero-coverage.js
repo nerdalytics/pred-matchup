@@ -8,7 +8,7 @@ export const heroCoverage = {
   adele: uncertain(
     'Iron Rose tracks tethers and pulses. Court of Roses requires a learned secondary and an ally. The fight uses 250 units for Acacia’s reach.',
   ),
-  akeron: partial('Consume uses the base execute threshold. Hunger and terrain dives are omitted.'),
+  akeron: partial('Consume estimates the execute threshold from bonus physical power and magical power. Hunger and terrain dives are omitted.'),
   argus: partial(
     'Particle Shredder can continue at rank 5. Each hit to HP refreshes Disintegration for 2s. Shot timing and aim are estimates.',
   ),
@@ -22,7 +22,7 @@ export const heroCoverage = {
   ),
   crunch: partial('Re-Crunch repeats a cast with Turbo tracking. Punches use one selected target.'),
   dekker: uncertain(
-    'Stasis Bomb uses 110 base damage at rank 3 from patch 1.12. The 1.19.1 export lists 120. Stun duration depends on range. Rocket Boots and vertical travel are omitted.',
+    'Stasis Bomb uses 120 base damage at rank 3 from the 1.19.1 export. Patch 1.12 lists 110. Stun duration depends on range. Rocket Boots and vertical travel are omitted.',
   ),
   drongo: partial('Old Rusty can detonate Rad Rounds. Its return path uses the same target.'),
   eden: partial(
@@ -67,7 +67,7 @@ export const heroCoverage = {
   ),
   legion: partial('Shots scale with penetration and Heavy Caliber. Reload timing is omitted. Mine scatter and grenade paths are approximate.'),
   'lt-belica': partial(
-    'Pulsefire Rounds assumes all three bullets land together. Void Drone can zap enemy casts. The model estimates wave travel, bomb timing and drone radius. Enemies do not attack drones.',
+    'Pulsefire Rounds assumes all three bullets land together. Void Drone can zap enemy casts. Void Bomb detonates after 1s. Wave length and drone radius are estimates. Enemies do not attack drones.',
   ),
   maco: partial(
     'Maco Gift can heal an ally or damage an enemy. Mach Speed and roll displacement are omitted.',
@@ -103,7 +103,7 @@ export const heroCoverage = {
     'Siphon steals max health. Colossal Blow uses an estimated knockback distance and recorded Souls.',
   ),
   shinbi: uncertain(
-    'Circle Rhythm shields twice. All-Kill tracks marked heroes. Wolf paths are approximate. Attack range sources disagree. The fight assumes 300 units.',
+    'Circle Rhythm shields twice. All-Kill tracks marked heroes. Line Tempo travels 1,650 units in a straight line. The fight estimates Kiba’s melee reach at 300 units.',
   ),
   skylar: partial(
     'Hypercharge tracks repeated hits and kills can explode. Air combat uses horizontal distance.',
@@ -119,11 +119,11 @@ export const heroCoverage = {
     'Harvest Nettles refunds 40% of its mana cost. Natural Infusion assumes a shared 6s expiry. Plant reach and placement are estimates.',
   ),
   twinblast: partial(
-    'Vaporize applies on-hit effects and Rocket Dash repositions. Ventilate spread and basic attack growth are estimates.',
+    'Each ordinary bullet applies on-hit effects at 55%. Both bullets share the hit and crit rolls. Rocket Dash repositions. Ventilate spread and basic attack growth are estimates.',
   ),
   valmont: partial('Exsanguinate uses swarm damage and healing. Lilith has no line-of-sight checks.'),
   wraith: partial(
-    'Wraith can weave basic attacks between snipes. The model assumes one detonation per mark and estimates grenade reach and projectile width. Sonar vision and terrain are omitted.',
+    'Wraith can weave basic attacks between snipes. The model assumes one detonation per mark. Peekaboo! explodes within 325 units. Knock, Knock! has a 45-unit projectile radius. Sonar vision and terrain are omitted.',
   ),
   wukong: partial(
     'Auto can switch between Body and Spirit. No height bonus or independent clone movement. Staff reach and windup use estimates.',

@@ -203,3 +203,23 @@ test('retry a transient missing article once without accepting a persistent 404'
   assert.equal(persistent.failed, true)
   assert.equal(persistent.counts.failed, 3)
 })
+
+test('a reviewed marker leaves other gaps, article changes and numeric mismatches visible', async () => {
+  const reviewedBlocks = [[115, 'embedded-entry-block', 'After newsletter']]
+  const raw = { ...source, gaps: [[115, 'embedded-entry-block']] }
+  const html = page('10 20 30 40 50')
+  const { fingerprint } = comparePage(html, raw)
+  const { result } = fixtures({
+    archive: [{ ...archive[0], reviewedBlocks }, ...archive.slice(1)],
+    evidence: { ...evidence, 'test-0': raw, 'test-1': raw },
+  })
+  const report = await result
+  assert.equal(report.articles[0].status, 'matched')
+  assert.equal(report.articles[1].status, 'review')
+  const extra = { ...raw, gaps: [...raw.gaps, [120, 'embedded-entry-block'], [115, 'heading-4']] }
+  assert.deepEqual(comparePage(html, extra, fingerprint, reviewedBlocks).gaps, extra.gaps.slice(1))
+  assert.equal(comparePage(page('10 20 40 50'), raw, undefined, reviewedBlocks).status, 'review')
+  const changed = comparePage(page('10 20 30 40 50 updated'), raw, fingerprint, reviewedBlocks)
+  assert.equal(changed.status, 'changed')
+  assert.deepEqual(changed.gaps, raw.gaps)
+})

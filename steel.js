@@ -201,7 +201,8 @@ function forceShield({ a, b, r, t, enemies, strike, effects }) {
   if (adaptive) spendCharge(a, t, 'secondary')
   const dir = direction(a, b)
   const center = offset(a, dir, Math.min(300, gap(a, b) / 2))
-  const wall = { ...center, dir, halfWidth: adaptive ? 250 : 500, until: t + 4 }
+  // The unmodified span is an estimate. Adaptive Force leaves 30% of it.
+  const wall = { ...center, dir, halfWidth: 500 * (adaptive ? 0.3 : 1), until: t + 4 }
   a.forceWall = wall
   const positions = new Map(enemies.map((x) => [x, point(x)]))
   const crossed = new Set()

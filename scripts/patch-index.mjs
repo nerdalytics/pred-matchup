@@ -1,6 +1,12 @@
 import { discontinuities } from './continuity.mjs'
 
 const subjects = new Set(['Equipment', 'Eternal', 'Systems', 'Augment'])
+// A review belongs to one exact marker in one archived article. Preserve
+// the raw extract so a new block or a different type remains visible.
+export function openBlocks(gaps, reviewedBlocks = []) {
+  return gaps.filter(([line, type]) => !reviewedBlocks.some(([l, t]) => l === line && t === type))
+}
+
 export function buildIndex(archive, evidence, ...histories) {
   const versions = Object.assign({}, ...histories.map((h) => h.patches))
   const changes = []
@@ -12,6 +18,7 @@ export function buildIndex(archive, evidence, ...histories) {
     observations: 0,
     pairs: 0,
     gaps: 0,
+    reviewedBlocks: 0,
     issues: 0,
   }
   for (const history of histories) {
@@ -29,7 +36,9 @@ export function buildIndex(archive, evidence, ...histories) {
   const records = Map.groupBy(changes, (c) => c.url)
   const other = { heroes: {} }
   const articles = archive.map((article) => {
-    const { rows, gaps, images = [] } = evidence[article.url.split('/').pop()]
+    const { rows, gaps: raw, images = [] } = evidence[article.url.split('/').pop()]
+    const gaps = openBlocks(raw, article.reviewedBlocks)
+    totals.reviewedBlocks += raw.length - gaps.length
     totals.observations += rows.length
     totals.gaps += gaps.length
     for (const [line, group, subject, stat, , before, after] of rows) {

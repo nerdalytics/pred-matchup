@@ -4,6 +4,7 @@ import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { setTimeout as delay } from 'node:timers/promises'
 import { parse } from 'parse5'
 import { numericTokens } from './extract.mjs'
+import { openBlocks } from './patch-index.mjs'
 
 const origin = 'https://www.predecessorgame.com'
 const index = `${origin}/en-US/news/patch-notes`
@@ -155,7 +156,7 @@ function replacements(rows, actual, shortages, text) {
   return changes
 }
 
-export function comparePage(html, evidence, reference) {
+export function comparePage(html, evidence, reference, reviewedBlocks) {
   const images = []
   const text = articleText(html, false, images)
   const fingerprint = createHash('sha256').update(text.trim()).digest('hex')
@@ -187,7 +188,7 @@ export function comparePage(html, evidence, reference) {
   }
   const incomplete = actual.length < expected.length * 0.65 || missing > Math.max(1, expected.length * 0.45)
   const changes = incomplete ? [] : replacements(rows, actual, shortages, text)
-  const gaps = evidence.gaps ?? []
+  const gaps = openBlocks(evidence.gaps ?? [], edited ? [] : reviewedBlocks)
   const status = incomplete
     ? 'incomplete'
     : edited || changes.length
@@ -271,7 +272,7 @@ export async function monitor({
     stopped = true
   }
   let failures = 0
-  for (const { url } of archive) {
+  for (const { url, reviewedBlocks } of archive) {
     const source = evidence[slug(url)]
     if (!source?.rows) {
       report.articles.push({ url, status: 'no baseline', gaps: source?.gaps ?? [] })
@@ -283,7 +284,12 @@ export async function monitor({
     }
     await pause(1000)
     try {
-      const result = comparePage(await download(url, request, pause), source, references[slug(url)])
+      const result = comparePage(
+        await download(url, request, pause),
+        source,
+        references[slug(url)],
+        reviewedBlocks,
+      )
       report.articles.push({ url, ...result })
       failures = result.status === 'incomplete' ? failures + 1 : 0
     } catch (error) {

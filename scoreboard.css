@@ -74,15 +74,15 @@
   text-align:center;
 }
 .lane-person img { -webkit-user-drag:none }
-.lane-copy { min-width:0 }
+.lane-copy { flex:1; min-width:0 }
 .lane-copy strong {
   display:block;
   font:700 clamp(.9rem,3.9svmin,1.13rem)/1.04 var(--display);
   overflow-wrap:anywhere;
   text-wrap:balance;
 }
-.lane-meta { display:flex; gap:.15rem; align-items:center; flex-wrap:wrap }
-.lane-meta .art { width:var(--unit); height:var(--unit);margin-top:.18rem }
+.lane-meta { display:flex; gap:.15rem; align-items:center }
+.lane-meta .art { flex:0 1 var(--unit); min-width:0; aspect-ratio:1; margin-top:.18rem; line-height:1 }
 .lane-meta .art:not(.eternal) { background:none }
 .lane-meta b { font-size:.63rem; color:var(--gold) }
 .lane-meta .guessed { color:var(--team); font-size:.8rem }

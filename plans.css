@@ -70,7 +70,8 @@
 .plan-choice {align-items:start; padding-block:.45rem; border-top:1px solid var(--line)}
 .plan-choice small {display:block; margin-bottom:.12rem}
 .plan-choice > svg {color:var(--gold)}
-.next-crest {font-size:.85rem; color:var(--gold)}
+.next-crest {display:flex; align-items:center; gap:.55rem; font-size:.85rem; color:var(--gold)}
+.next-crest .art {width:2rem; aspect-ratio:1; border-radius:.36rem}
 .plan-scores {border-left:3px solid #8cdfc1; padding:.6rem; margin-top:.55rem; background:#091321; font-size:.83rem}
 .plan-wins b,.plan-caption > span {color:#8cdfc1}
 .plan-sheet :is(.plan-scores,.plan-synergies,.plan-progression) summary {
@@ -108,8 +109,11 @@
 }
 .plan-compare .plan-option[aria-pressed=true] {border-color:var(--gold); background:#ffd0800d}
 .plan-caption,.plan-showing {display:flex; align-items:center; justify-content:space-between; gap:.35rem; flex-wrap:wrap}
-.plan-icons {display:grid; grid-template-columns:repeat(6,1fr); gap:.25rem; max-width:17rem}
-.plan-icons .art {width:100%; aspect-ratio:1; border-radius:.25rem}
+.plan-gallery {display:flex; align-items:center; flex-wrap:wrap; gap:.32rem .65rem}
+.plan-icons,.plan-draft-icons {display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.18rem; flex:6 1 9rem; max-width:17rem}
+.plan-draft-icons {grid-template-columns:repeat(5,minmax(0,1fr)); flex:5 1 7.5rem; max-width:14rem}
+.plan-gallery .art {width:100%; aspect-ratio:1; border-radius:.25rem}
+.plan-gallery .art.eternal {border-radius:50%}
 .plan-loadout {font-size:.8rem; line-height:1.35; overflow-wrap:anywhere; color:var(--gold)}
 .plan-diff,.plan-pairs {font-size:.76rem; line-height:1.32; color:#ccd7e5}
 .plan-pairs {color:var(--blue)}

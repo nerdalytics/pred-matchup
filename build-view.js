@@ -36,6 +36,11 @@ const labels = {
   crest: 'Crest',
 }
 
+function choiceArt(key, entry) {
+  if (!entry) return icon(key === 'augment' ? 'spark' : 'crystal', 20)
+  return art(entry, key === 'first' || key === 'second' ? 'minor' : key)
+}
+
 function synergyPanel(row) {
   const reasons = [...new Set([...(row.synergies ?? []), ...(row.pairs ?? []).map((pair) => pair.reason)])]
   if (!reasons.length) return ''
@@ -98,14 +103,17 @@ function comparisonList(db, result, start, showing) {
         const names = items.map((item) => item.name).join(', ')
         const pairs = row.pairs.map((pair) => pair.items.map((id) => db.items.get(id).name).join(' + '))
         const draft = choiceNames(db, row.player)
-        const crest = db.items.get(row.futureCrest?.id) ?? draft.crest
-        const picks = [crest, draft.augment, draft.eternal, draft.first, draft.second].filter(Boolean)
+        draft.crest = db.items.get(row.futureCrest?.id) ?? draft.crest
+        const picks = ['crest', ...draftKeys].filter((key) => draft[key])
         const label = rowName(row, i, start)
         const active = showing === row
         return `<button type="button" class="plan-option" data-preview="${i}" aria-pressed="${active}" aria-description="${esc(names)}">
         <span class="plan-caption"><b>${active ? '✓ ' : ''}${label}</b><span>${row.wins}/${trials} wins${row.draws ? ` · ${row.draws} drawn` : ''}</span></span>
-        <span class="plan-icons">${items.map((item) => art(item)).join('')}</span>
-        <span class="plan-loadout">${picks.map((entry) => esc(entry.name)).join(' · ')}</span>
+        <span class="plan-gallery">
+          <span class="plan-icons">${items.map((item) => art(item)).join('')}</span>
+          <span class="plan-draft-icons">${picks.map((key) => choiceArt(key, draft[key])).join('')}</span>
+        </span>
+        <span class="plan-loadout">${picks.map((key) => esc(draft[key].name)).join(' · ')}</span>
         <span class="plan-diff">${row.community ? `${coreBadge} ${coreLabel(row.community)} · ` : ''}${row.initial ? (row.recommended ? start : 'Starting build') : esc(changesFrom(base.player, row.player, base.futureCrest, row.futureCrest))}${!row.eligible ? ' · Below profile target' : ''}</span>
         ${pairs.length ? `<span class="plan-pairs">${esc(pairs.join(' · '))}</span>` : ''}
       </button>`
@@ -240,7 +248,7 @@ export function previewPlan(db, context, plan, original, fresh = false, goal = p
   const same = (key) => pickValue(original, key) === pickValue(p, key)
   const kept = original.planned && Object.keys(original.planned).every(same)
   const display = (key, entry) => `<div class="plan-choice">
-    ${entry?.image ? art(entry, key) : icon(key === 'augment' ? 'spark' : 'crystal', 20)}
+    ${choiceArt(key, entry)}
     <div><small>${labels[key]}</small><b>${esc(entry?.name ?? 'Open')}</b>${prior(key)}
       ${entry && reason(key) ? `<span class="${openKeys.includes(key) ? 'tip' : 'fixed'}">${esc(reason(key))}</span>` : ''}</div></div>`
   const early = earlyPurchases(db, seat === 0 ? { ...saved, role: match.role } : saved, match.fight.minute)
@@ -255,6 +263,7 @@ export function previewPlan(db, context, plan, original, fresh = false, goal = p
     )
     .join('')
   const status = (preview ?? plan).futureCrest
+  const nextCrest = db.items.get(status?.id)
   const base = initial ?? plan.player
   const reviewed =
     !fresh &&
@@ -300,10 +309,10 @@ export function previewPlan(db, context, plan, original, fresh = false, goal = p
     }</div>
     ${!fresh && !openKeys.length && !plan.futureCrest ? '<p class="tip">All picks are recorded. Compare a fresh build or choose a swap in the item list.</p>' : ''}
     ${synergyPanel(showing)}
-    ${gearReport(db, p.hero, showing.gear, match.explain, true)}
+    ${gearReport(db, p.hero, showing.gear, true)}
     <div class="plan-items">${list}</div>
     ${display('crest', names.crest)}
-    ${status ? `<p class="next-crest">Evolve toward <b>${esc(db.items.get(status.id)?.name)}</b><span class="tip">${esc(status.reason)}</span></p>` : ''}
+    ${nextCrest ? `<p class="next-crest">${art(nextCrest, 'crest')}<span>Evolve toward <b>${esc(nextCrest.name)}</b><span class="tip">${esc(status.reason)}</span></span></p>` : ''}
     <div class="plan-choices">${draftKeys.map((k) => display(k, names[k])).join('')}</div>
     ${deltas(db, original, p)}
     <div class="plan-manage">

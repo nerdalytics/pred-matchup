@@ -4,6 +4,7 @@ import { choiceButton } from './choices.js'
 import { scoreboardMatch } from './lanes.js'
 import { allied, canDelay, normalizeGroup, seats, styles } from './lineup.js'
 import { duelSeats, fightRanks } from './fight-profile.js'
+import { choices } from './loadout.js'
 import { art, esc, selected } from './ui.js'
 
 export const nameAt = (db, m, i) =>
@@ -207,7 +208,8 @@ function barrierReport(db, m, fighters) {
         const names = links.map((link) => `${esc(nameAt(db, m, link.seat))} ${frequency(link.barrier)}`)
         message = `Nearest ally protected in simulated fights · ${names.join(' · ')}`
       }
-      return `<p class="barrier-report"><b>${esc(seatLabel(db, m, f.seat))} · Court of Roses</b> ${message}</p>`
+      const { augment } = choices(db, p)
+      return `<p class="barrier-report fight-entry">${augment ? art(augment, 'augment') : ''}<span><b>${esc(seatLabel(db, m, f.seat))} · Court of Roses</b> ${message}</span></p>`
     })
     .join('')
 }
@@ -230,10 +232,11 @@ function aidReport(db, m, f) {
 function openingReport(db, hero, opening) {
   if (!hero || !opening) return ''
   const casts = opening.casts.map(({ slot, time, form }) => {
-    const name = db.abilities[hero][slot].name
+    const skill = db.abilities[hero][slot]
+    const { name } = skill
     const names = form ? name.split('/') : [name]
     const ability = names.length === 2 ? names[Number(form === 'Melee' || form === 'Body')] : name
-    return `<span>${esc(ability)}${form ? ` · ${esc(form)}` : ''} <b>${time.toFixed(1)}s</b></span>`
+    return `<div>${art(skill, 'ability')}<span>${esc(ability)}${form ? ` · ${esc(form)}` : ''}</span><b>${time.toFixed(1)}s</b></div>`
   })
   return `<details class="opening-casts"><summary>Most common opening · ${Math.round(opening.share * 100)}%</summary>${casts.join('')}</details>`
 }
@@ -245,12 +248,12 @@ export function fighterReport(db, m, fighters) {
   return `${barrierReport(db, m, fighters)}
     ${delayed.length ? `<p>Joined before the fight ended · ${delayed.map((f) => `${esc(nameAt(db, m, f.seat))} ${pct(f.joined)}%`).join(' · ')}</p>` : ''}
     <details class="rules fighter-results"><summary>Ability combos, survival & crowd control</summary>
-    ${m.explain ? '<p>Held counts full disables. Roots and silences count separately outside those holds. Each effect shows the share of trials where it happened.</p>' : ''}
-    ${fighters.some((f) => m.players[f.seat].hero && f.opening) && m.explain ? '<p>Openings show up to four casts, including misses. Times average seconds since arrival for that sequence.</p>' : ''}
+    <p class="tip">Held counts full disables. Roots and silences count separately outside those holds. Each effect shows the share of trials where it happened.</p>
+    ${fighters.some((f) => m.players[f.seat].hero && f.opening) ? '<p class="tip">Openings show up to four casts, including misses. Times average seconds since arrival for that sequence.</p>' : ''}
     ${fighters
       .map(
         (f) => `<div class="fighter-result">
-      <div><b class="${f.seat < 5 ? 'our-label' : 'their-label'}">${esc(nameAt(db, m, f.seat))}</b>${f.target >= 0 ? ` → ${esc(nameAt(db, m, f.target))}` : ''}</div>
+      <div>${m.players[f.seat].hero ? art(db.heroes.get(m.players[f.seat].hero), 'hero') : ''}<b class="${f.seat < 5 ? 'our-label' : 'their-label'}">${esc(nameAt(db, m, f.seat))}</b>${f.target >= 0 ? ` → ${esc(nameAt(db, m, f.target))}` : ''}</div>
       <strong>${pct(f.survived)}% alive</strong>
       <span>Held ${f.disabled.toFixed(1)}s · Longest chain ${f.longest.toFixed(1)}s</span>
       ${f.towerShots ? `<span>Tower · ${f.towerShots.toFixed(1)} shots · ${Math.round(f.towerDamage)} HP lost</span>` : ''}
@@ -265,7 +268,7 @@ export function fighterReport(db, m, fighters) {
               .join('')
           : ''
       }
-      ${gearReport(db, m.players[f.seat].hero, f.gear, m.explain)}
+      ${gearReport(db, m.players[f.seat].hero, f.gear)}
       ${openingReport(db, m.players[f.seat].hero, f.opening)}
       ${aidReport(db, m, f)}
     </div>`,

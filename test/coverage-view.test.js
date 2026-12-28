@@ -14,6 +14,8 @@ test('simulation coverage lists each catalog entry with its owner and review', (
   for (const [, type, status, body] of rows) {
     counts[type] = (counts[type] ?? 0) + 1
     assert.notEqual(status, 'unreviewed')
+    assert.ok(body.includes(`class="art ${type}"`))
+    assert.match(body, /<img [^>]+src="(?:https:\/\/|\.\/assets\/)[^"]+"/)
     assert.ok(body.includes(`<b>${coverageLabels[status]}</b>`))
     assert.match(body, /<p>[^<]+<\/p>/)
   }
@@ -78,10 +80,9 @@ test('source gaps surface conflicting base cooldowns and costs without changing 
   assert.match(timingGaps(db, 'kwang')[0], /Base cost.*75.*1\.13.*70/)
   assert.deepEqual(timingGaps({}, 'adele'), [])
   const html = coverageDialog(db)
-  assert.match(html, /data-source-gap>\s*<div><strong>Court of Roses/)
-  assert.match(html, /data-source-gap>\s*<div><strong>Countess/)
-  assert.match(html, /data-source-gap>\s*<div><strong>Heavy Metal/)
-  assert.match(html, /data-source-gap>\s*<div><strong>Solaris/)
-  assert.match(html, /data-source-gap>\s*<div><strong>Kira</)
-  assert.match(html, /data-source-gap>\s*<div><strong>Endless Hunt/)
+  const flagged = Array.from(html.matchAll(/<li [^>]*data-source-gap>([\s\S]*?)<\/li>/g), ([, row]) =>
+    row.match(/<strong>([^<]+)<\/strong>/)?.[1],
+  )
+  for (const name of ['Court of Roses', 'Countess', 'Heavy Metal', 'Solaris', 'Kira', 'Endless Hunt'])
+    assert.ok(flagged.includes(name), name)
 })

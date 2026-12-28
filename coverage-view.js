@@ -2,10 +2,10 @@ import { blessingCoverage } from './blessing-catalog.js'
 import { crestCoverage } from './crest-coverage.js'
 import { augmentCoverage } from './fight-scope.js'
 import { heroCoverage } from './hero-coverage.js'
-import { icon } from './icons.js'
+import { categoryIcon, icon } from './icons.js'
 import { itemCoverage } from './item-coverage.js'
 import { searchText } from './match.js'
-import { esc, selected } from './ui.js'
+import { art, esc, selected } from './ui.js'
 
 export const coverageLabels = {
   modeled: 'Modeled',
@@ -97,11 +97,12 @@ function catalogRows(db) {
     const category = owner ? `${owner} · ${types[type]}` : types[type]
     const gaps = type === 'hero' ? heroGaps(db, entry.id) : []
     rows.push(`<li data-coverage-row data-type="${type}" data-status="${status}"${sourceGap || gaps.length ? ' data-source-gap' : ''}>
+      ${art(entry, type)}<div class="coverage-copy">
       <div><strong>${esc(entry.name)}</strong> <b>${coverageLabels[status]}</b></div>
       <span>${esc(category)}${sourceGap || gaps.length ? ' · Source gap' : ''}</span>
       <p>${esc(note)}</p>
       ${gaps.map((gap) => `<p>${esc(gap)}</p>`).join('')}
-    </li>`)
+      </div></li>`)
   }
   for (const hero of db.heroes.values()) {
     add('hero', hero)
@@ -120,7 +121,7 @@ function filters(key, label, options) {
   const buttons = Object.entries({ '': 'All', ...options })
     .map(
       ([id, name]) =>
-        `<button type="button" data-coverage-${key}="${id}" ${selected(!id)}>${esc(name)}</button>`,
+        `<button type="button" data-coverage-${key}="${id}" ${selected(!id)}>${key === 'type' ? categoryIcon(id || 'all', 15) : ''}${esc(name)}</button>`,
     )
     .join('')
   return `<fieldset><legend>${label}</legend><div>${buttons}</div></fieldset>`
@@ -164,7 +165,7 @@ export function bindCoverage(dialog) {
   const summary = controls.querySelector('[data-coverage-summary]')
   const list = dialog.querySelector('.coverage-list')
   const count = dialog.querySelector('output')
-  const rows = Array.from(list.children, (node) => ({ node, text: searchText(node.textContent) }))
+  const rows = Array.from(list.children, (node) => ({ node, text: searchText(node.querySelector('.coverage-copy').textContent) }))
   const current = { type: '', status: '' }
   function update() {
     const terms = query.value.split(/\s+/).map(searchText).filter(Boolean)

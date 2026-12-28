@@ -70,7 +70,7 @@ function changesFrom(base, p) {
   if (items) {
     const slots = itemKeys.filter((k) => base.items[k] !== p.items[k]).map((k) => `#${Number(k) + 1}`)
     changed.push(slots.length === itemKeys.length ? 'Change all six slots' : `Swap ${slots.join(', ')}`)
-  }
+  } else if (itemKeys.some((k) => base.items[k] !== p.items[k])) changed.push('Change purchase order')
   if (base.crest !== p.crest) changed.push('Change crest')
   if (draftKeys.some((k) => pickValue(base, k) !== pickValue(p, k))) changed.push('Change draft')
   return changed.join(' · ') || 'Same items and draft'
@@ -101,6 +101,30 @@ function comparisonList(db, result, start, showing) {
   </details>`
 }
 
+const progressSources = { recorded: 'Recorded', estimated: 'Estimated', mixed: 'Recorded + estimated' }
+
+function progressionPanel({ progression }) {
+  if (!progression?.rows.length) return ''
+  const { duration, rows } = progression
+  const groups = rows.map(({ name, source, values }) => {
+    const same = values.every((value) => value === values[0])
+    return `<tbody>
+      <tr><th colspan="3" scope="rowgroup"><span>${esc(name)}</span>
+        <small class="${esc(source)}">${progressSources[source]}</small></th></tr>
+      <tr>${same ? `<td colspan="3">${esc(values[0])}</td>` : values.map((value) => `<td>${esc(value)}</td>`).join('')}</tr>
+    </tbody>`
+  })
+  return `<details class="plan-progression">
+    <summary>Progression · ${esc(duration)} min</summary>
+    <p>Both teams keep recorded counts, even zero. Estimates use role and farming pace. The simulation buys recorded gear first, then fills open slots in order.</p>
+    <p>The fight uses these estimates. Stat changes and applied plans only use recorded progress.</p>
+    <table aria-label="Progression at minute ${esc(duration)}">
+      <thead><tr><th scope="col">Conservative</th><th scope="col">Typical</th><th scope="col">Strong</th></tr></thead>
+      ${groups.join('')}
+    </table>
+  </details>`
+}
+
 function scorePanel(db, match, seat, plan, start, showing, goal) {
   const { search: result } = plan
   const { tested, itemSets, trials, before, after, focusSeats, filled, changed, comparisons } = result
@@ -126,7 +150,8 @@ function scorePanel(db, match, seat, plan, start, showing, goal) {
     <details class="plan-method">
       <summary>Fight details</summary>
       ${line('team', '5v5 score')}${line('focus', focus)}
-      <p>${itemSets} item ${itemSets === 1 ? 'set' : 'sets'} tested across ${tested} builds. The same items can have different draft choices or crests.</p>
+      <p>${itemSets} item ${itemSets === 1 ? 'set' : 'sets'} tested across ${tested} builds. Purchase order, draft choices and crests can differ.</p>
+      <p>Half the trials use typical progress. The other half split evenly between conservative and strong progress.</p>
       <p>${group}. We rank builds by 5v5 wins, then draws and fight scores. Scores combine results, survivors and health on a scale of 0–100.</p>
       ${result.goalFloor ? `<p>To earn a recommendation, a build must keep at least ${Math.round(result.goalFloor * 100)}% of the starting build’s estimated profile value.</p>` : ''}
       <p>We projected gear or choices for ${filled} other players and sampled ${result.sampled} missing heroes. Leads at the time limit count as wins. These fights can’t predict the whole match.</p>
@@ -138,7 +163,7 @@ function scorePanel(db, match, seat, plan, start, showing, goal) {
       : `<strong>Preview · ${rowName(showing, comparisons.indexOf(showing), start)}</strong><button class="link" data-plan-action="best">Back to best</button>
     <span class="preview-outcome">${showing.community ? `${coreBadge} ` : ''}${showing.wins}/${trials} wins · 5v5 score ${score(showing.team)} · ${focus} ${score(showing.focus)}${showing.eligible ? '' : ' · Below profile target'}</span>`
   }
-  </div>${observedCore(db, showing.community)}`
+  </div>${progressionPanel(showing)}${observedCore(db, showing.community)}`
 }
 
 function deltas(db, original, p) {
@@ -197,12 +222,12 @@ export function previewPlan(db, context, plan, original, fresh = false, goal = p
       item
         ? `<div class="plan-item">
     ${art(item)}<div><b>${i + 1} · ${esc(item.name)}</b>${prior(String(i))}
-    ${!saved.items[i] && !showing.reference && early(item) ? `<span class="early-buy">Buy early · ${esc(growthNote(item.id))}</span>` : ''}
+    ${!saved.items[i] && !showing.reference && early(item) ? `<span class="early-buy">${plan.search ? 'Stacks' : 'Buy early'} · ${esc(growthNote(item.id))}</span>` : ''}
     <span class="${saved.items[i] ? 'fixed' : 'tip'}">${esc(reason(String(i)) ?? item.hint)}</span></div></div>`
         : '',
     )
     .join('')
-  const status = plan.futureCrest
+  const status = (preview ?? plan).futureCrest
   const base = initial ?? plan.player
   const reviewed =
     !fresh &&

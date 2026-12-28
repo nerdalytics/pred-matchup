@@ -87,7 +87,7 @@ function questFields(path, crest) {
 }
 
 export function killGroups(db, p) {
-  const fields = [field('unitKills', 'Unit kills', 500)]
+  const fields = [field('unitKills', 'Unit kills', 500), field('takedowns', 'Takedowns', 30)]
   if (hasMinor(p, 'bottomless-vial')) fields.push(field('riverBuffs', 'River buff kills', 30))
   if (hasMinor(p, 'forage')) fields.push(field('forageKills', 'Minions and monsters killed', 500))
   const groups = [{ id: 'match', name: 'Whole match', fields }]
@@ -100,21 +100,27 @@ export function killGroups(db, p) {
   return groups
 }
 
+export function questCredit(path, { kills = 0, hits = 0, charges = 0, restored = 0 }) {
+  const rule = stageRules[path.start]
+  if (rule) return kills * rule[0] + hits * rule[1]
+  return path.resource === 'gold' ? charges * 15 : restored
+}
+
 export function questProgress(db, p) {
   const path = stage(db, p)
   if (!path) return
   const c = (suffix) => count(p, p.crest + suffix)
-  const rule = stageRules[path.start]
-  const value = rule
-    ? c('Kills') * rule[0] + c('Hits') * rule[1]
-    : path.resource === 'gold'
-      ? c('Charges') * 15
-      : c('Restored')
+  const value = questCredit(path, {
+    kills: c('Kills'),
+    hits: c('Hits'),
+    charges: c('Charges'),
+    restored: c('Restored'),
+  })
   return {
     value: Math.min(value, path.amount),
     goal: path.amount,
     resource: path.resource,
-    estimated: !!rule,
+    estimated: !!stageRules[path.start],
     next: path.start === p.crest ? db.items.get(path.middle).name : 'Return to base to choose a final crest',
   }
 }

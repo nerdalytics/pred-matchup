@@ -100,7 +100,7 @@ const timedNotes = {
   'combat-thrusters':
     'Make It Rain applies rank-based movement speed during its 4s hover. The fight tracks horizontal travel only.',
   'hold-this':
-    'Each damaging direct Molotov hit adds 5 to later explosions in this fight. Earlier stacks and extra heroes caught in the blast are omitted.',
+    'Each previous hero hit and each damaging direct Molotov hit adds 5 to later explosions. Extra heroes caught in the blast are omitted.',
   'turret-maniac':
     'Up to four turrets can fire. Enemies cannot attack them, so the health penalty has no effect.',
   'the-gloom':
@@ -186,7 +186,7 @@ const timedNotes = {
   communion:
     'Mortal Coil loses its execute. Allies heal from damage to enemies marked by a pulse while those enemies remain within 600 units of the center.',
   netherward:
-    'Renna gets a 2s shield on cast, even if all three Soulfire hits miss. Each hit rolls aim separately.',
+    'Renna gets a 2s shield on cast, even if every Soulfire hit misses. Each hit rolls aim separately.',
   'hellfire-blast':
     'The bonus applies to every fourth landed shot. Misses do not advance the count, and reload timing is simplified.',
   'wardens-leash':

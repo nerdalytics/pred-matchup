@@ -62,6 +62,8 @@ function conditionalStats(p, base, total, add) {
   }
   if (p.hero === 'greystone') add('physicalArmor',(4+.5*(p.level-1))*(2-p.hp/100))
   if (p.hero === 'gadget' && c.fda) add('magicalPower',Math.floor(c.fda/6))
+  if (p.hero === 'akeron' && p.augment !== 'roar-of-torment') add('health',c.consumeHealth)
+  if (p.hero === 'zarus') add('physicalPower',c.coliseumPower)
   if (p.hero === 'narbash' && c.nearby) {
     const gain = c.nearby * (2 + 0.5*(p.level-1))
     add('physicalPower',gain)
@@ -157,6 +159,14 @@ export function buildStats(db, player) {
   const bonus = key => (total[key] ?? 0) - (base[key] ?? 0)
   const inputs = {...total, bonusHealth:bonus('health'), maxMana:total.mana,
     bonusMana:bonus('mana'), bonusManaRegen:bonus('manaRegen'), itemAbilityHaste}
+  // Executioner's Path scales once with the penetration from other sources.
+  // Leave the passive preview on the same basis as the granted stat.
+  const penetrationBasis=total.physicalPenetration ?? 0
+  if (player.hero==='feng-mao' && c.uniqueTakedowns) {
+    const tier = c.uniqueTakedowns>=5 ? 2 : c.uniqueTakedowns>=3 ? 1 : 0
+    const row = db.scaling?.['feng-mao']?.passive?.[tier]
+    if (row) add('physicalPenetration',row.base + penetrationBasis*row.terms.physicalPenetration/100)
+  }
   if (earned.magic===400) add('magicalPower',.03*inputs.bonusMana)
   if (earned.physical===400) add('physicalPower',.025*inputs.bonusMana)
   for (const rule of statRules) {
@@ -200,7 +210,7 @@ export function buildStats(db, player) {
     base.attackRate=attackRate(player,base)
     total.attackRate=rate
   }
-  return {base,total,effects,manaFromItems,armorBasis,beforeUltimate,magicalPowerFactor}
+  return {base,total,effects,manaFromItems,armorBasis,beforeUltimate,magicalPowerFactor,penetrationBasis}
 }
 
 export function replaced(player, slot, id, consumed = []) {

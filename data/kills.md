@@ -13,7 +13,7 @@ Count the individual units credited by the game. A scoreboard creep score (CS) c
 
 Use the whole-match total for blessings. Enter kills separately for each item **while owned** and for the **current crest stage**. For example, with 140 unit kills this match and five siege minions and six camp leaders since buying Manta Scythe, enter 140, 5 and 6 respectively. This gives +5.5 physical power from the passive. Never add those 11 kills to the 140 a second time.
 
-Counters can be entered independently for a partial scoreboard. An empty field contributes zero. Specialized entries do not imply a known whole-match count. Swapping gear removes that passive's counters. A Font component and its upgrade share one counter. Earlier kills will never be credited automatically to a newly purchased item.
+Counters can be entered independently for a partial scoreboard. An empty field contributes zero on the scoreboard. [Find best build](../docs/build-progression.md) estimates missing progress for both teams. Record zero to disable the estimate. Whole-match takedowns stay with the hero across blessing changes. Specialized entries do not imply a known whole-match count. Swapping gear removes that passive's counters. A Font component and its upgrade share one counter. Earlier kills will never be credited automatically to a newly purchased item.
 
 The reference for current item names and values is the [1.19.1 community export](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json), checked against [item effects](modifiers.json). These are the standard rules. The limited-time **Overclocked** section of [patch 1.18](https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18) lists distinct amounts, including 1 power for a Manta camp leader. Selecting Other does not enable those variants.
 
@@ -27,7 +27,7 @@ The reference for current item names and values is the [1.19.1 community export]
 | Alchemical Rod → Azure Core and Soul Chalice → Resolution | Each passive grants 4 mana per other unit or 15 per camp leader, up to 400 mana. On reaching the cap, Font converts 3% of bonus mana to additional magical power. Potent Font grants 2.5% of bonus mana as physical power. Omeda's [technical notes](https://www.predecessorgame.com/en-US/news/patch-notes/early-access-patch-v0-18-technical-details) establish the bonus-mana basis. The newer export supplies current values. |
 | Luxforge Lantern | Add 2 physical power per ward kill or takedown, up to 30. |
 
-[Forage and Voracity](blessings.json), Lucky Feather and Orb of Growth show extra gold, XP or evolution progress. They never spend gold, level a hero, evolve an item or grant health for a kill that happened before the simulated fight. Enter current health and observed gear separately.
+[Forage and Voracity](blessings.json), Lucky Feather and Orb of Growth show extra gold, XP or evolution progress. They never change the inventory or level on the scoreboard. [Find best build](../docs/project-items.md) can evolve the Orb in its projected fights. Enter current health and observed gear separately.
 
 ## Crest progress
 

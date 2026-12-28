@@ -1,4 +1,6 @@
-import { purchaseOrder } from './item-growth.js'
+import { growthNote, purchaseOrder } from './item-growth.js'
+import { buildSignature, forecasts, progressionReport } from './build-progression.js'
+import { endMinute, scenarioFactors } from './progress-timeline.js'
 import { candidateRotation } from './rotation-estimate.js'
 import { buildStats } from './stats.js'
 import { cores, patch } from './community-cores.js'
@@ -12,8 +14,9 @@ import { combatMatch, scoreboardMatch } from './lanes.js'
 
 // Fixed work per search. A worker can be terminated at any time without
 // touching the user's match. Every variant sees exactly the same opposition.
-const screening = 4
-const validation = 16
+const [slow, typical, fast] = scenarioFactors
+const screening = scenarioFactors
+const validation = [slow, typical, fast, typical, typical, fast, typical, slow]
 const goalFloor = 0.8
 
 function focusGroup(match, seat) {
@@ -31,32 +34,40 @@ function replace(match, seat, player) {
 // Evaluate at level 18, retaining all reported purchases and draft choices.
 // Plan known heroes against the same visible information as the control.
 // An unknown hero receives a new profile for each matched pair.
-function opponents(db, match, seat, control) {
+function opponents(db, match, seat, control, fight) {
   const visible = replace({ ...match, players: match.players.map((p) => ({ ...p, level: 18 })) }, seat, {
     ...control,
     level: 18,
   })
-  const profile = (p, i) =>
-    profileFor(
-      db,
-      { ...p, level: 18, role: i === 0 ? match.role : p.role },
-      match.fight.objectives,
-      i,
-      match.fight.minute,
-    )
-  const players = visible.players.map((p, i) => (i !== seat && p.hero ? planBuild(db, visible, i).player : p))
-  const fixed = players.map((p, i) => (i !== seat && p.hero ? profile(p, i) : undefined))
-  const projected = { ...match, players: players.with(seat, match.players[seat]) }
-  const trials = (seed, count) => {
+  function prepare(context, i) {
+    const plan = planBuild(db, context, i)
+    const project = forecasts(db, context, i, plan.futureCrest)
+    const projected = new Map()
+    return {
+      typical: project(plan.player).player,
+      profile(factor) {
+        if (!projected.has(factor)) {
+          const { player } = project(plan.player, factor)
+          projected.set(factor, profileFor(db, player, fight.objectives, i, fight.minute))
+        }
+        return projected.get(factor)
+      },
+    }
+  }
+  const fixed = visible.players.map((p, i) => (i !== seat && p.hero ? prepare(visible, i) : undefined))
+  const projected = { ...match, players: match.players.map((p, i) => fixed[i]?.typical ?? p) }
+  const trials = (seed, paces) => {
     const rng = sequence(seed)
-    return Array.from({ length: count / 2 }, (_, index) => {
+    // Each pair shares both the roster and pace. Validation gives each
+    // extreme two pairs (one split and one grouped) and typical play four.
+    return paces.map((factor, index) => {
       const players = sampleTeams(db, match, rng)
       const context = replace({ ...match, players }, seat, { ...control, level: 18 })
       const roster = players.map((_, i) => {
         if (i === seat) return undefined
-        return fixed[i] ?? profile(planBuild(db, context, i).player, i)
+        return (fixed[i] ?? prepare(context, i)).profile(factor)
       })
-      return { roster, seed: Math.floor(rng() * 4294967296), split: index % 2 === 1 }
+      return { roster, factor, seed: Math.floor(rng() * 4294967296), split: index % 2 === 1 }
     })
   }
   return { projected, trials }
@@ -70,15 +81,8 @@ function points(result, left, right) {
   return 50 * score + 25 + 12.5 * ((ours.alive + ours.health) / left - (theirs.alive + theirs.health) / right)
 }
 
-function compare(db, match, seat, focus, scenarios, plan) {
-  const role = seat === 0 ? match.role : match.players[seat].role
-  const tested = profileFor(
-    db,
-    { ...plan.player, role, level: 18 },
-    match.fight.objectives,
-    seat,
-    match.fight.minute,
-  )
+function compare(db, fightSettings, seat, focus, scenarios, plan, forecast) {
+  const tested = new Map()
   const left = focus.seats.filter((i) => i < 5).length
   const perspective = (n) => (seat < 5 ? n : 100 - n)
   const pairs = []
@@ -87,18 +91,22 @@ function compare(db, match, seat, focus, scenarios, plan) {
   let draws = 0
   let totalTeam = 0
   let totalFocus = 0
-  for (const { roster, seed, split } of scenarios) {
-    const profiles = roster.with(seat, tested)
+  for (const { roster, seed, split, factor } of scenarios) {
+    if (!tested.has(factor)) {
+      const { player } = forecast(plan.player, factor)
+      tested.set(factor, profileFor(db, player, fightSettings.objectives, seat, fightSettings.minute))
+    }
+    const profiles = roster.with(seat, tested.get(factor))
     let paired = 0
     for (const reverse of [false, true]) {
-      const fight = skirmish(profiles, match.fight, seed, undefined, { split, reverse, track: seat })
+      const fight = skirmish(profiles, fightSettings, seed, undefined, { split, reverse, track: seat })
       gear.push(fight.gear)
       const team = perspective(points(fight, 5, 5))
       if (fight.score === 0.5) draws++
       else if (fight.score === Number(seat < 5)) wins++
       const selected = perspective(
         points(
-          skirmish(profiles, match.fight, seed, focus, { split, reverse }),
+          skirmish(profiles, fightSettings, seed, focus, { split, reverse }),
           left,
           focus.seats.length - left,
         ),
@@ -218,9 +226,18 @@ export function buildChallenges(db, projected, seat, plan) {
   return alternatives
 }
 
-// Treat two purchase orders of the same completed build as one experiment.
-function signature({ player: p }) {
-  return JSON.stringify([p.crest, p.eternal, p.minors, p.augment, p.items.toSorted(), p.conditions])
+// Give a second stacking purchase the first window. If there is only
+// one, compare an early purchase with a late one. Leave locked slots alone.
+export function alternateOrder(saved, plan) {
+  const { player } = plan
+  const open = player.items.flatMap((id, i) => (id && !saved.items[i] ? [i] : []))
+  const stacking = open.filter((i) => growthNote(player.items[i]))
+  if (open.length < 2 || !stacking.length) return
+  const a = open[0]
+  const b = stacking.find((i) => i !== a) ?? open.at(-1)
+  const items = player.items.with(a, player.items[b]).with(b, player.items[a])
+  const reasons = { ...plan.reasons, [a]: plan.reasons[b], [b]: plan.reasons[a] }
+  return { ...plan, player: { ...player, items }, reasons }
 }
 
 function rank(a, b) {
@@ -241,12 +258,12 @@ function improves(current, base) {
 
 // Keep the requested goal meaningful when a build with a very different
 // playstyle happens to win a few more of the opening fights.
-function goalValue(db, match, seat, goal) {
+function goalValue(db, match, seat, goal, forecast) {
   const meter = itemGoal(db, match, seat, goal)
   if (!meter) return
   const values = new WeakMap()
   return (player) => {
-    if (!values.has(player)) values.set(player, meter.value({ ...player, level: 18 }))
+    if (!values.has(player)) values.set(player, meter.value(forecast(player).player))
     return values.get(player)
   }
 }
@@ -306,17 +323,35 @@ export function searchBuild(db, input, seat, plan, onProgress = () => {}, refere
   const focus = focusGroup(scoreboardMatch(db, input), seat)
   const saved = match.players[seat]
   onProgress(0)
-  const { projected, trials } = opponents(db, match, seat, plan.player)
+  const fight = { ...match.fight, minute: endMinute(match.fight.minute) }
+  const known = reference?.hero === saved.hero ? reference : undefined
+  const project = forecasts(db, match, seat, plan.futureCrest, known)
+  // From scratch, the entered build still has an observed inventory and
+  // may have a different crest path from the alternative shopping lists.
+  let enteredPlan, fromInventory
+  if (known?.items?.length === 6 && known.items.every(Boolean) && !saved.items.some(Boolean)) {
+    const entered = replace(match, seat, { ...known, role: saved.role })
+    enteredPlan = planBuild(db, entered, seat, plan.goal)
+    fromInventory = forecasts(db, entered, seat, enteredPlan.futureCrest)
+  }
+  const forecast = (p, factor) => (p === enteredPlan?.player ? fromInventory : project)(p, factor)
+  const keys = new WeakMap()
+  const signature = ({ player }) => {
+    if (!keys.has(player)) keys.set(player, buildSignature(player, forecast))
+    return keys.get(player)
+  }
+  const { projected, trials } = opponents(db, match, seat, plan.player, fight)
   const scouts = trials(11731, screening)
   onProgress(10)
-  const value = goalValue(db, match, seat, plan.goal)
+  const value = goalValue(db, { ...projected, fight }, seat, plan.goal, forecast)
   const minimum = value && goalFloor * value(plan.player)
   const eligible = (row) => !(minimum > 0) || value(row.plan.player) >= minimum
   const results = new Map()
   const probe = (inputPlan, keepOrder = false) => {
     const candidate = keepOrder || inputPlan === plan ? inputPlan : purchaseOrder(db, match, seat, inputPlan)
     const key = signature(candidate)
-    if (!results.has(key)) results.set(key, compare(db, match, seat, focus, scouts, candidate))
+    if (!results.has(key)) results.set(key, compare(db, fight, seat, focus, scouts, candidate, forecast))
+    return results.get(key)
   }
   const { pairs, candidates } = pairOptions(db, saved, plan, value, projected, seat)
   const options = [
@@ -356,23 +391,29 @@ export function searchBuild(db, input, seat, plan, onProgress = () => {}, refere
   // Compare entered gear from scratch without disturbing the current match.
   // Never bring it into a search that must keep individual recorded picks.
   const benchmarks = new Map()
-  for (const candidate of communityPlans(db, projected, seat, plan)) {
-    probe(candidate)
-    benchmarks.set(results.get(signature(candidate)), { community: candidate.community })
+  const reorder = alternateOrder(saved, plan)
+  if (reorder) {
+    const row = probe(reorder, true)
+    if (row.plan === reorder) benchmarks.set(row, {})
   }
-  if (reference?.hero === saved.hero && reference.items.every(Boolean) && !saved.items.some(Boolean)) {
-    const current = planBuild(db, replace(match, seat, { ...reference, role: saved.role }), seat, plan.goal)
-    probe(current, true)
-    const row = results.get(signature(current))
+  for (const { plan: lead } of leaders.slice(0, 2)) {
+    const other = alternateOrder(saved, lead)
+    if (other) probe(other, true)
+  }
+  for (const candidate of communityPlans(db, projected, seat, plan)) {
+    benchmarks.set(probe(candidate), { community: candidate.community })
+  }
+  if (enteredPlan) {
+    const row = probe(enteredPlan, true)
     // The same set may already be in the search under a different purchase
     // order. Share its trials, but show the recorded plan in Current gear.
-    benchmarks.set(row, { ...benchmarks.get(row), reference: current })
+    benchmarks.set(row, { ...benchmarks.get(row), reference: enteredPlan })
   }
   const rows = ranked()
   const finalists = shortlist(rows, results.get(signature(plan)), pairs, benchmarks.keys(), eligible)
   const fresh = trials(97739, validation)
   const compared = finalists.map((row, i) => {
-    const current = compare(db, match, seat, focus, fresh, row.plan)
+    const current = compare(db, fight, seat, focus, fresh, row.plan, forecast)
     onProgress(70 + Math.round((25 * (i + 1)) / finalists.length))
     return { ...current, ...benchmarks.get(row), eligible: eligible(row) }
   })
@@ -398,6 +439,8 @@ export function searchBuild(db, input, seat, plan, onProgress = () => {}, refere
     return {
       player,
       reasons,
+      futureCrest: displayed.futureCrest,
+      progression: progressionReport(db, player, forecast),
       synergies: interactions(db, player),
       gear: row.gear,
       ...scores(row),
@@ -420,7 +463,7 @@ export function searchBuild(db, input, seat, plan, onProgress = () => {}, refere
       itemSets: new Set(rows.map(({ plan }) => plan.player.items.toSorted().join(','))).size,
       goalFloor: minimum > 0 ? goalFloor : undefined,
       comparisons,
-      trials: validation,
+      trials: validation.length * 2,
       changed: winner !== baseline,
       original: winner === baseline ? undefined : (baseline.reference ?? baseline.plan).player,
       before: scores(baseline),

@@ -13,7 +13,7 @@ const nearby = (a, b, r) => b.hp > 0 && gap(a, b) <= r
 const team = (a) => a.allies ?? [a]
 const foes = (a) => a.foes ?? []
 const active = (slot) => slot === 'ultimate' || basicSlots.includes(slot)
-const minute = (a) => Math.max(a.minute ?? 0, count(a, 'minutes'))
+const minute = (a) => a.p.conditions?.minutes ?? a.minute ?? 0
 const event = (a, label) => a.interactions?.add(label)
 const missing = (a) => Math.max(0, (a.stats.mana ?? 0) - a.mana)
 const mana = (a, amount) => {
@@ -493,7 +493,7 @@ export function blessingFactor(a, b, t, kind, slot) {
   if (has(b, 'prima-donna')) factor *= 1.06
   if (has(b, 'immaculate') && fraction(b) > 0.85) factor *= 0.9
   if (has(a, 'fragrance') && kind === 'magical' && gap(a, b) <= 800) factor *= 1.04
-  if (a.lotusDamage) factor *= 1 + a.lotusDamage
+  if (a.p.eternal === 'lotus') factor *= 1 + 0.01 * count(a, 'lotusDamage') + (a.lotusDamage ?? 0)
   if (has(a, 'masterpiece')) factor *= 1 + 0.04 * masterpiece(a, t)
   if (a.ironUntil > t) factor *= 1.06
   if (has(a, 'jealousy')) factor *= 1.01 + 0.07 * Math.min(1, (1 - fraction(a)) / 0.8)

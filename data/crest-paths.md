@@ -6,7 +6,7 @@ The crest picker keeps the equipped path first. Searching for “Sharpshooter”
 
 ## Evolution
 
-Complete the quest once for the middle crest. Repeat it with the middle crest, then return to base and pick one of four final crests. The picker records observed choices. It does not track minions, earned gold, quest progress or shop visits.
+Complete the quest once for the middle crest. Repeat it with the middle crest, then return to base and pick one of four final crests. The picker records observed choices. Under **Unit kills**, enter progress for the current stage. [Find best build](../docs/build-progression.md#crests) estimates missing quest progress for combat without changing the recorded crest.
 
 | Start | Middle | Goal in each stage | Final choices |
 | --- | --- | --- | --- |

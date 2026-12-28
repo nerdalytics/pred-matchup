@@ -707,6 +707,7 @@ function iggy({ a, b, t, r, slot, area, repeat, roll, strike, rows }) {
     a.oil = { x: b.x, y: b.y, row: rows[1], until: t + 5 }
   } else if (slot === 'alternative') {
     const center = { x: b.x, y: b.y }
+    if (a.p.augment === 'hold-this') a.molotovBonus ??= 5 * (a.p.conditions.molotovHits ?? 0)
     if (roll()) fire(b, t, rows[0], 1, a.molotovBonus ?? 0)
     repeat(5, 0.5, (time) => {
       for (const x of area(center, 350, time)) fire(x, time, rows[1], 0.2)

@@ -106,6 +106,7 @@ export function calculate(db, p, build = buildStats(db,p), ranks = fightRanks(p)
         const baseRate = at(ratios,index)
         const rate = scaling ? baseRate + scaling.points * (values[scaling.field] ?? 0) / scaling.per : baseRate
         let input = values[field] ?? 0
+        if (p.hero==='feng-mao' && slot==='passive' && field==='physicalPenetration') input = build.penetrationBasis ?? input
         if (p.hero==='steel' && slot==='passive') input = build.armorBasis[field] ?? input
         if (p.hero==='rampage' && slot==='ultimate' && field==='health' && p.conditions?.behemoth) input=build.beforeUltimate
         return {field, baseRate, rate, input, amount:row.step ? Math.floor(input / row.step) : input * rate / 100}

@@ -62,16 +62,19 @@ export function controls(db,p) {
       }
     }
   }
-  if (p.eternal === 'nihil') {
-    count('doom','Doom stacks')
-    count('takedowns','Takedowns')
-  }
+  if (p.eternal === 'lotus') count('lotusDamage','Lotus damage rolls')
+  if (p.eternal === 'nihil') count('doom','Doom stacks')
   const stance = stances[p.hero]
   if (stance) fields.set(stance.id,{id:stance.id,name:'Combat stance',max:1,stance:true})
   if (p.hero === 'sevarog') count('souls','Souls',9999)
   if (p.hero === 'narbash') count('nearby','Nearby heroes',9)
   if (p.augment === 'master-of-spears') toggle('augment-zarus-master-of-spears-active','Preview thrown Spear of Nyr')
   if (p.hero === 'gadget') count('fda','FDA stacks')
+  if (p.hero === 'renna') count('essence','Essence collected',9999)
+  if (p.hero === 'feng-mao') count('uniqueTakedowns','Different heroes taken down',5)
+  if (p.hero === 'akeron' && p.augment !== 'roar-of-torment') count('consumeHealth','Permanent HP from Consume')
+  if (p.hero === 'zarus') count('coliseumPower','Permanent physical power from Coliseum')
+  if (p.hero === 'iggy-scorch' && p.augment === 'hold-this') count('molotovHits','Previous Molotov explosion hits on heroes')
   if (p.hero === 'rampage') toggle('jungle','In jungle')
   if (p.hero === 'rampage') toggle('behemoth','Behemoth active')
   if (p.hero === 'terra') {
@@ -93,6 +96,8 @@ export function controls(db,p) {
   if (p.items.includes('forticus')) count('forticus','Forticus stacks')
   if (p.items.includes('citadel')) count('citadel','Enemies in Citadel range',5)
   if (p.items.includes('crystalline-cuirass')) count('cuirass','Cuirass stacks',5)
+  if (p.items.includes('alternator')) count('alternatorHits','Alternator · Alternate casts that damaged heroes',15)
+  if (p.items.includes('catalytic-drive')) count('driveExecutions','Catalytic Drive · Executions',20)
   if (p.items.includes('malady')) count('demise','Starting Demise stacks · Malady')
   if (p.items.includes('soulbinder')) count('farseer','Starting Farseer stacks · Soulbinder')
   if (p.items.includes('gaia-greaves')) count('tremor','Starting Tremor charges',100)

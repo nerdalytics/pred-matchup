@@ -84,7 +84,7 @@ function killSlider(p, group, { id, name, range, max }) {
     <label><span>${esc(name)} <output>${value}</output></span>
       <input type="range" min="0" max="${Math.max(range, value)}" step="1" value="${value}" data-kills data-condition="${esc(id)}" aria-label="${title}">
     </label>
-    <input type="number" inputmode="numeric" min="0" max="${max}" step="1" value="${value}" data-condition="${esc(id)}" aria-label="Exact count · ${title}">
+    <input type="number" inputmode="numeric" min="0" max="${max}" step="1" placeholder="–" value="${p.conditions[id] ?? ''}" data-condition="${esc(id)}" aria-label="Exact count · ${title}">
   </div>`
 }
 
@@ -103,7 +103,7 @@ export function killsPanel(db, p) {
   const groups = killGroups(db, p)
   return `${stackingPanel(db,p)}<details class="rules kills">
     <summary>Unit kills <b>${p.conditions.unitKills ?? 0}</b></summary>
-    <p>Count each unit once. Creep score (CS) can award several points for one kill.</p>
+    <p>Count each unit once. Creep score (CS) can award several points for one kill. Leave counts blank for estimates in Find best build. Enter 0 to record none.</p>
     ${groups
       .map((group) => {
         const period = group.id === 'match' ? '' : group.id === p.crest ? ' · This stage' : ' · While owned'
@@ -123,14 +123,14 @@ export function killsPanel(db, p) {
 export function conditions(db, p) {
   const fields = controls(db, p).filter((field) => !field.kill && !field.stance)
   return `${killsPanel(db, p)}<details class="rules conditions"><summary>Stacks & active effects</summary>
-    <p>Enter observed counts and toggle active effects. Use Other bonus HP for extra health the calculator hasn’t counted.</p>
+    <p>Enter observed counts and toggle active effects. Find best build estimates missing progress. Enter 0 to record none or clear a count to allow estimates. Use Other bonus HP for extra health the calculator hasn’t counted.</p>
     <div class="scenario">
       ${fields
         .map(({ name, id, max, toggle, initial = 0 }) => {
-          const value = p.conditions[id] ?? initial
+          const value = p.conditions[id] ?? (toggle ? initial : '')
           const props = toggle
             ? `type="checkbox" ${value ? 'checked' : ''}`
-            : `type="number" inputmode="numeric" min="0" max="${max}" step="1" value="${value}"`
+            : `type="number" inputmode="numeric" min="0" max="${max}" step="1" placeholder="–" value="${value}"`
           return `<label>${esc(name)}<input ${props} data-condition="${esc(id)}"></label>`
         })
         .join('')}

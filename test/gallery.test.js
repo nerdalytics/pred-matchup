@@ -61,3 +61,31 @@ test('stacking includes hero and crest mechanics and distinguishes camp buffs fr
   assert.deepEqual(names('stacks', 'kira dusk'), [])
   assert.match(iconDetails(findIcons(catalog, 'stacks', 'manta')[0]), /Seedlings and Shaper are unconfirmed/)
 })
+
+test('recipes link each component in order, preserving repeated icons, prices and combine fees', () => {
+  for (const row of catalog.filter((r) => r.kind === 'item')) {
+    const { id, evolvesFrom } = row.entry
+    const recipe = db.recipes[id]
+    const parts = evolvesFrom ? [evolvesFrom] : recipe.parts
+    const html = iconDetails(row)
+    const buttons = [...html.matchAll(/<button [^>]*data-recipe-item="([^"]+)"[^>]*>(.*?)<\/button>/gs)]
+    assert.deepEqual(
+      buttons.map((match) => match[1]),
+      parts,
+      id,
+    )
+    for (const [, part, markup] of buttons) {
+      const component = db.items.get(part)
+      assert.ok(markup.includes(`src="${component.image}"`), part)
+      assert.ok(markup.includes(component.name), part)
+      assert.ok(markup.includes(component.cost.toLocaleString('en')), part)
+    }
+    if (evolvesFrom) {
+      assert.match(html, /Evolves from/)
+    } else if (parts.length) {
+      assert.ok(html.includes(`${recipe.fee.toLocaleString('en')} gold`), id)
+    } else assert.doesNotMatch(html, /icon-recipe/)
+  }
+  assert.deepEqual(names('item', 'Malady Honed Kris Pendant 550'), ['Malady'])
+  assert.deepEqual(names('item', 'evolves from Orb of Growth'), ['Orb Of Enlightenment'])
+})

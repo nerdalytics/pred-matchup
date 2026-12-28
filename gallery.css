@@ -1,5 +1,20 @@
 .early-buy { display:block; font-size:.78rem; font-weight:550; color:var(--gold); margin:.18rem 0 }
-.icon-browser:not([hidden]), .icon-detail:not([hidden]) {
+#app:has(.icon-catalog) {
+  display:flex;
+  flex-direction:column;
+  height:100dvh;
+  min-height:21rem;
+}
+#app:has(.icon-catalog) header { flex:none }
+main:has(> .icon-catalog) { display:flex; flex:1; min-height:0; padding-block:var(--gap) max(var(--gap),env(safe-area-inset-bottom,0px)) }
+.icon-catalog {
+  min-width:0;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:.9rem;
+  overflow:hidden;
+}
+.icon-catalog, .icon-browser:not([hidden]), .icon-detail:not([hidden]) {
   display:flex;
   flex-direction:column;
   min-height:0;
@@ -11,11 +26,11 @@
   align-items:center;
   gap:.65rem;
 }
-.icon-tools > div { margin-top:.5rem }
-.icon-tools .pick-field { width:min(53%,13rem); font-size:.875rem; padding:.45rem .65rem }
+.icon-tools > div { margin-top:.5rem; gap:clamp(.3rem,2svmin,.65rem) }
+.icon-tools .pick-field { flex:1; max-width:13rem; font-size:.875rem; padding:.45rem .65rem; border:1px solid var(--line); background:#080f1c; color:var(--gold) }
 .icon-tools .icon-names { font-size:.84rem; padding-inline:.65rem; color:var(--muted); border:1px solid var(--line) }
 .icon-tools .icon-names[aria-pressed=true] { border-color:var(--gold); color:var(--gold); background:#ffd0800d }
-.icon-tools output, .icon-actions span { color:var(--muted); font-size:.84rem; margin-left:auto; font-variant-numeric:tabular-nums }
+.icon-tools output, .icon-steps span { color:var(--muted); font-size:.84rem; margin-left:auto; font-variant-numeric:tabular-nums }
 .icon-results, .icon-info { overflow-y:auto; overscroll-behavior:contain; padding:.75rem .85rem 1.15rem; flex:1 }
 .icon-results section { padding:0; margin:0; background:none; border:0 }
 .icon-results section + section { margin-top:1.2rem }
@@ -34,7 +49,13 @@
 .icon-browser .art:is(.minor,.augment,.item,.crest) img,.icon-detail .art:is(.minor,.augment,.item,.crest) img { object-fit:contain }
 .icon-results:not(.show-names) .icon-name { display:none }
 .icon-results.show-names .icon-grid { grid-template-columns:repeat(auto-fill, minmax(4.85rem,1fr)); gap:.9rem .55rem }
-.icon-actions { padding:.35rem .85rem; border-bottom:1px solid var(--line) }
+.icon-actions { padding:.35rem .7rem; border-bottom:1px solid var(--line); background:#101a28 }
+.icon-actions [data-back] { padding-inline:.35rem; margin-left:0; flex:none; font-size:.9rem; gap:.4rem }
+.icon-steps:not([hidden]) { display:flex; gap:clamp(.3rem,1.8svmin,.60rem); align-items:center; margin-left:auto }
+.icon-actions [data-parent]:not([hidden]) { min-width:0; margin-left:auto; padding-inline:.55rem; background:#213043 }
+.icon-actions [data-parent] span { white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+.icon-actions [data-parent] svg { transform:rotate(180deg) }
+.icon-actions [hidden] { display:none }
 .icon-actions button[data-step] { width:var(--tap); background:#213043 }
 .icon-actions button[data-step="-1"] svg { transform:rotate(180deg) }
 .icon-title { gap:1rem; margin:.35rem 0 1rem }
@@ -42,7 +63,7 @@
 .icon-title .art.eternal { border-radius:50% }
 .icon-title h3 { font-size:clamp(1.13rem,5.1svmin,1.52rem); line-height:1.2; margin:.22rem 0; overflow-wrap:anywhere }
 .icon-title small { font-size:.81rem; color:var(--muted) }
-.icon-info { line-height:1.5; padding:1rem 1.2rem 1.6rem; color:#d5dfe9; font-size:.95rem; overflow-wrap:anywhere }
+.icon-info { line-height:1.5; padding:1rem clamp(.8rem,4svmin,1.2rem) 1.6rem; color:#d5dfe9; font-size:.95rem; overflow-wrap:anywhere }
 .icon-info h3,.icon-info h4 { color:white }
 .icon-info h4 { margin:1.05rem 0 .22rem }
 .icon-info dl { margin:.95rem 0 0; background:#080f1c; padding:.62rem .9rem; border-radius:.65rem }
@@ -54,3 +75,16 @@
 .crest-stacks strong,.crest-stacks span { display:block; color:var(--gold) }
 .crest-stacks span { margin-top:.32rem; color:#baddf5 }
 .stacking .link { font-size:.88rem; padding-inline:0 }
+
+.icon-recipe-title { display:flex; align-items:center; gap:.75rem; flex-wrap:wrap }
+.icon-recipe-title .cost { font-size:.86rem; font-weight:550 }
+.icon-recipe { display:flex; gap:clamp(.15rem,1svmin,.45rem); padding-top:.35rem }
+.icon-recipe > span { align-self:center; color:var(--muted) }
+.icon-recipe button {
+  flex:1 1 0; max-width:8rem; flex-direction:column; justify-content:start;
+  padding:.55rem .18rem; gap:.35rem; font-size:.78rem; line-height:1.25;
+  overflow-wrap:anywhere; text-wrap:balance; background:#0b1421; border:1px solid var(--line)
+}
+.icon-recipe button:is(:hover,:focus-visible,:active) { border-color:var(--gold); background:#ffd0800d }
+.icon-recipe .art { width:clamp(2.6rem,14svmin,3.5rem); max-width:100%; aspect-ratio:1; border-radius:.45rem }
+.icon-recipe button .cost { margin-top:auto; font-weight:550 }

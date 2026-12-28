@@ -1,6 +1,6 @@
 import { critMultiplier } from './critical.js'
 import { disintegrate } from './argus.js'
-import { refund as refundBasics } from './cooldowns.js'
+import { mercyRefund, refund as refundBasics } from './cooldowns.js'
 import { basicHit, hitValue } from './fight-profile.js'
 import { control, log, refund, schedule, slow, tier, value } from './hero-timing.js'
 import { physical } from './item-helpers.js'
@@ -119,7 +119,8 @@ function augmentHit(a, b, t, slot, lost, e) {
   if (id === 'lust-for-blood' && fullBloodlust(a, b, t))
     e.heal(a, lost * (0.05 + 0.005 * (a.p.level - 1)), t, a)
   if (slot === 'effect') return
-  if (id === 'bringer-of-mercy' && slot === 'alternative') reduce(a, t, 0.75, [...skills, 'ultimate'])
+  const saved = mercyRefund(a.p, slot)
+  if (saved) reduce(a, t, saved, [...skills, 'ultimate'])
   if (id === 'siphoning-purge' && slot === 'ultimate') e.heal(a, lost * 0.25, t, a)
   if (id === 'neverending-chase') refund(a, 'secondary', t, 0.03)
   if (id === 'deadly-finesse' && slot === 'alternative') {
@@ -506,6 +507,13 @@ export function heroTakedown(a, b, t) {
 
   const h = a.p.hero
   if (a.p.augment === 'execution-mandate') for (const s of skills) refund(a, s, t, 0.4)
+  if (a.p.augment === 'endless-hunt') {
+    if (refundBasics(a, t, null, 1)) a.resets++
+    // Both stat readers share the entered total. Keep new stacks local to this trial.
+    a.stats = { ...a.stats, physicalPenetration: (a.stats.physicalPenetration ?? 0) + 1 }
+    a.build = { ...a.build, total: a.stats }
+    log(a, 'Endless Hunt · gained physical penetration')
+  }
   if (h === 'feng-mao') {
     refund(a, 'alternative', t, 0.8)
     if (a.tower && a.side !== a.tower.side) a.diveExitUntil = t + 3

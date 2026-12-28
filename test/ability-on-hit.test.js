@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { basic } from '../combat-effects.js'
+import { basicHit } from '../fight-profile.js'
 import { skirmish } from '../fight.js'
 import { fightSettings } from '../match.js'
 import { advance, close, fighter, fire, spell } from '../qa/fight-fixture.js'
@@ -14,6 +15,68 @@ function target(index = 5) {
 
 const pair = ['ashbringer', 'solaris']
 
+for (const attack of ['Mercy', 'basic']) {
+  test(`a finishing ${attack} spends Solarblade before Kira switches targets`, () => {
+    for (const lethal of [false, true]) {
+      const a = fighter(0, 0, 'kira', { items: [...pair, 'imperator'], augment: 'bringer-of-mercy' })
+      const b = target()
+      const c = target(6)
+      const crit = () => 0
+      a.hp -= 700
+      a.ravenAt = 10
+      a.cd = { primary: 11, ultimate: 23 }
+      if (lethal) b.hp = 1
+      if (attack === 'Mercy') fire(a, b, 'alternative', 1, [a], [b, c], crit)
+      else {
+        fire(a, b, 'secondary', 0, [a], [b, c], crit)
+        basic(a, b, 1, crit, [b, c])
+      }
+      assert.equal(b.hp === 0, lethal)
+      const flat = attack === 'Mercy' ? 0.75 : 0
+      close(a.cd.primary, 1 + (10 - flat) * 0.88)
+      close(a.itemRefunds.primary, (10 - flat) * 0.12)
+      close(a.cd.ultimate, 23 - flat)
+      assert.equal(a.itemRefunds.ultimate, undefined)
+      const { damage, healing } = a
+      assert.equal(healing > 0, !lethal)
+      basic(a, c, 1.5, crit, [b, c])
+      close(a.damage - damage, basicHit(a, c) * 1.8)
+      close(a.healing, healing)
+      close(a.bladeReady, 2.5)
+      close(a.bladeUntil, 0)
+    }
+  })
+}
+
+test('Mercy distinguishes a block, full absorption and damage through a shield', () => {
+  for (const outcome of ['blocked', 'absorbed', 'partial']) {
+    const a = fighter(0, 0, 'kira', { items: pair, augment: 'bringer-of-mercy' })
+    const b = target()
+    a.ravenAt = 10
+    a.cd = { primary: 11, secondary: 1, ultimate: 23 }
+    if (outcome === 'blocked') b.forceWall = { x: 50, y: 0, dir: { x: 1, y: 0 }, halfWidth: 100, until: 2 }
+    const amount = outcome === 'partial' ? 10 : 1000
+    b.shields.push({ amount, until: 3 })
+    fire(a, b, 'alternative', 1)
+    assert.equal(b.shields[0].amount === amount, outcome === 'blocked')
+    const damaged = outcome === 'partial'
+    assert.equal(b.hp < b.max, damaged)
+    close(a.cd.secondary, 1)
+    close(a.cd.ultimate, damaged ? 22.25 : 23)
+    close(a.cd.primary, damaged ? 9.14 : 11)
+    close(a.cd.alternative, 1 + (damaged ? 3 * 0.88 : 3.75))
+    if (damaged) {
+      close(a.itemRefunds.primary, 9.25 * 0.12)
+      close(a.itemRefunds.alternative, 3 * 0.12)
+      assert.deepEqual(Object.keys(a.itemRefunds), ['primary', 'alternative'])
+      close(a.bladeReady, 2.5)
+    } else {
+      assert.equal(a.itemRefunds, undefined)
+      close(a.bladeUntil, 5)
+    }
+  }
+})
+
 test('Mercy shares one crit roll with Solarblade and Chrono Strikes, without an extra basic attack', () => {
   for (const crit of [false, true]) {
     const a = fighter(0, 0, 'kira', { items: pair })
@@ -22,8 +85,9 @@ test('Mercy shares one crit roll with Solarblade and Chrono Strikes, without an 
     a.ravenAt = 10
     a.cd = { primary: 12, secondary: 22, ultimate: 32 }
     const mercy = spell(a, 'alternative')
-    // Hit on both rolls. These items give 40% crit, 95 power and 20 haste.
-    fire(a, b, 'alternative', 2, [a], [b], () => (crit ? 0.1 : 0.7))
+    // Both shots land. A separate Solarblade roll would give the opposite result.
+    const rolls = [0.1, crit ? 0.1 : 0.7]
+    fire(a, b, 'alternative', 2, [a], [b], () => rolls.shift() ?? (crit ? 0.7 : 0.1))
     const remaining = crit ? 0.88 : 0.92
     close(a.cd.alternative, 2 + (4.5 / 1.2) * remaining)
     close(a.cd.primary, 2 + 10 * remaining)
@@ -86,6 +150,29 @@ test('a critical Inner Fire volley spends one reduced-strength refund for the en
   fire(a, b, 'ultimate', 0)
   advance(a, 0, 3.5)
   close(a.cd.primary, 0.25 + 9.75 * (1 - 0.12 * 0.3))
+})
+
+test('a lethal first Vaporize hit spends the charge and refund before the next target and projectile', () => {
+  const a = fighter(0, 0, 'twinblast', { items: pair })
+  const front = target()
+  const back = target(6)
+  front.hp = 1
+  back.x = 200
+  a.hp -= 500
+  a.cd = { alternative: 11, ultimate: 23 }
+  fire(a, back, 'primary', 0, [a], [front, back])
+  advance(a, 0, 0.125)
+  close(front.hp, 0)
+  const first = back.max - back.hp
+  assert.ok(first > 0)
+  advance(a, 0.125, 0.25)
+  close(back.max - back.hp, first * 2)
+  close(a.healing, 0)
+  close(a.bladeReady, 1.625)
+  const saved = (11 - 0.125) * 0.08 * 0.75
+  close(a.itemRefunds.alternative, saved)
+  close(a.cd.alternative, 11 - saved)
+  close(a.cd.ultimate, 23)
 })
 
 test('more Mercy casts produce more Solarblade damage and healing during the same fight', () => {

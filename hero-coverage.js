@@ -49,17 +49,19 @@ export const heroCoverage = {
   'iggy-scorch': partial(
     'Fire ignites Slick and oil pools. Turret cadence is estimated and turrets cannot be attacked.',
   ),
-  ikra: partial('Sovereigns shorten Hydroclasm. Harbinger hits refund Brine. Bubble geometry is approximate.'),
+  ikra: partial(
+    'Sovereigns shorten Hydroclasm. Harbinger hits refund Brine. Bubble geometry is approximate.',
+  ),
   kaelen: partial('Razorstorm uses spin damage and Frostfall uses landing damage. Flight height is omitted.'),
   kallari: partial(
     'Dagger, dash and slash use target damage formulas. Extra jumps and map vision are omitted.',
   ),
   khaimera: partial('Rage, Unleash and Invigorate interact during combat. Leap paths ignore terrain.'),
-  kira: partial(
-    'Mercy applies Vengeance and on-hit effects. Purge uses an estimated 800-unit radius. Kira holds her position during the channel and cannot dash in the model.',
+  kira: uncertain(
+    'Mercy applies Vengeance and on-hit effects on HP loss. The model assumes 65% of bonus crit damage and one roll shared with Solarblade. Purge uses an estimated 800-unit radius and Kira stays still during the channel.',
   ),
-  kwang: partial(
-    'Energized bolts refund time when a target loses health. Blade placement and teleport paths are simplified.',
+  kwang: uncertain(
+    'The model assumes Energized refunds time only if a bolt reaches hero HP. Blade placement and teleport paths are simplified.',
   ),
   legion: partial('Basic shots use physical penetration. Mine scatter and grenade paths are approximate.'),
   'lt-belica': partial(

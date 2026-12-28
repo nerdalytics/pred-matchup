@@ -100,7 +100,7 @@ const timedNotes = {
   'lane-lurker':
     'Rage regeneration uses the level-based penalty. The fight has no minions to generate additional Rage.',
   'bringer-of-mercy':
-    'Mercy costs 10 less mana. Its 0.75s cooldown refund requires hero HP loss, so a fully shielded hit grants none.',
+    'Mercy costs 10 less mana. The model assumes HP loss triggers the 0.75s refund on all running abilities, including the ultimate. Full shields prevent it.',
   'siphoning-purge':
     'Purge heals from hero HP lost. The model splits its damage into ten equal pulses over 2.5s.',
   lenore:
@@ -179,6 +179,8 @@ const timedNotes = {
     'Hover lasts 4.25s and missiles fire in pairs. During Hypercharge the model estimates their interval from bonus attack speed.',
   'plasma-barrage':
     'The refund follows an unblocked attachment. After 0.75s the explosion checks missing HP for each hero within an assumed 350 units.',
+  'endless-hunt':
+    'Each kill or assist resets basic abilities and adds 1 physical penetration. The model counts damage assists within 5s and applies the reset before item refunds.',
   'inner-fury':
     'Inner Fire gains range and two volleys. A 600-unit area around the target stands in for separate side-arrow paths.',
   'adaptive-force':
@@ -245,6 +247,8 @@ const sourceIssues = new Set([
   'apex-hunter',
   'lust-for-blood',
   'deadly-finesse',
+  'bringer-of-mercy',
+  'endless-hunt',
   'lenore',
   'nightmare-extractor',
   'war-anthem',

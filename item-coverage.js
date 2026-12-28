@@ -1,7 +1,10 @@
 // Reviewed against data/items.json, data/modifiers.json and the pinned effect export
 // linked in data/fight-items.md. New catalogue entries deliberately have no fallback.
+const sourceIssues = new Set(['ashbringer', 'giants-ring', 'imperator', 'omen', 'solaris'])
 const effects = (status, entries) =>
-  Object.fromEntries(Object.entries(entries).map(([id, note]) => [id, { status, note }]))
+  Object.fromEntries(
+    Object.entries(entries).map(([id, note]) => [id, { status, note, sourceGap: sourceIssues.has(id) }]),
+  )
 const components = [
   'banded-emerald',
   'blood-tome',
@@ -103,7 +106,8 @@ export const itemCoverage = {
     forticus: 'Shield, growing health and speed. Hero size omitted.',
     'frosted-lure': 'Timed wave, slow and shield use an estimated radius.',
     frostguard: 'Nearby Stifle pulses use an estimated radius.',
-    'giants-ring': 'Cooldown refunds and ultimate mitigation. Hero size omitted.',
+    'giants-ring':
+      'The model counts shielded basic hits for refunds and ignores blocked projectiles. Ultimate mitigation applies. Hero size is omitted.',
     'helix-treads': 'Refund and penetration use mobility-tagged casts only.',
     inquisition: 'Cast pulse uses an estimated radius.',
     'lightning-hawk': 'Charges on hits. Movement charge rate unavailable.',
@@ -115,7 +119,7 @@ export const itemCoverage = {
     mindrazor: 'Mana conversion applies. Splash falloff uses an estimated radius.',
     nightfall: 'Spell healing and takedown shield with interpolated level scaling.',
     'nuclear-rounds': 'Linear critical chance scaling between published endpoints.',
-    omen: 'Hits charge damage and cooldown refund. No movement charges.',
+    omen: 'Hits build Momentum. Movement also grants charges in game, but the rate is unknown and the model omits them.',
     'onixian-quiver': 'Melee crit and mitigation. No extra ranged projectile collision.',
     'orb-of-growth': 'Healing on cast. Evolution at base stays manual.',
     overlord: 'Kill stacks and cleave. Splash falloff uses an estimated radius.',
@@ -147,7 +151,8 @@ export const itemCoverage = {
     'aegis-of-agawar': 'Armor rises at low health. Bonus health grants power.',
     alternata: 'Alternate damage and refund of other basic cooldowns.',
     'amulet-of-chaos': 'Takedowns refund basic cooldowns and missing mana.',
-    ashbringer: 'Basic hits and the first on-hit per cast refund non-ultimate cooldowns. Crits refund more.',
+    ashbringer:
+      'Basic hits and the first eligible on-hit per cast refund basic cooldowns. Crits refund more. The model applies Bringer of Mercy first. The order is unverified.',
     'astral-catalyst': 'Shield damage and ultimate refund on kills or assists.',
     augmentation: 'Cast primes the next basic attack using base power.',
     'azure-core': 'Recorded mana stacks and low-health shield.',
@@ -176,7 +181,8 @@ export const itemCoverage = {
     'heretics-blade': 'Bonus on controlled targets and post-ultimate slow.',
     'hexbound-bracers': 'Flat basic reduction and mana recovery.',
     'horned-plate': 'Basic attackers receive reduced healing.',
-    imperator: 'Adds 30 points of critical damage. Ability crits use their own effectiveness.',
+    imperator:
+      'The model adds 30 percentage points before scaling the crit bonus for each ability. The stacking order is unverified.',
     infernum: 'Per-attacker marks trigger a burn scaled by armor and power.',
     kingsbane: 'Damage increases on consecutive hits and resets after a gap.',
     legacy: 'Low health cleanses and briefly grants control immunity.',
@@ -207,7 +213,7 @@ export const itemCoverage = {
     'serrated-blade': 'Physical damage reduces healing.',
     'sky-splitter': 'Current health damage accounts for ranged penalty and minimum.',
     solaris:
-      'Casting primes Solarblade. The model shares the triggering hit’s crit roll for damage and healing.',
+      'The next eligible hit spends Solarblade, even on a kill. The model assumes a shared crit roll and no healing if the target died before the bonus damage.',
     'spear-of-desolation': 'Ultimate haste and post-cast damage window.',
     spectra: 'Third-hit damage scales with level and missing health.',
     'spectral-schematics': 'Immobilization adds current-health damage.',

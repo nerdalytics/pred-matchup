@@ -21,7 +21,7 @@ export const ashRefund = (chance) => 0.08 + 0.04 * chance
 
 // A successful hit can be lethal. These effects change the attacker
 // even when there is no target left for damage riders to strike.
-export function hitRefunds(a, t, onHit, crit, effects) {
+function hitRefunds(a, t, onHit, crit, effects) {
   if (has(a, 'ashbringer') && !effects.repeatOnHit)
     refund(a, t, 'Ashbringer refunded cooldowns', ashRefund(Number(crit)) * onHit)
   if (!(has(a, 'rapid-rapier') || has(a, 'omen') || has(a, 'lightning-hawk') || has(a, 'storm-breaker')))
@@ -50,13 +50,12 @@ export function triggerItems(
   slot,
 ) {
   if (b.buff.stasis || b.stoneUntil > t) return
-  const charged = source === 'basic' && hitRefunds(a, t, onHit, crit, effects)
-  if (!b.hp) return
+  if (!b.hp && source !== 'basic') return
   const scale = (a.itemFactor ?? 1) * onHit
   const strike = (value, kind = 'physical', target = b, critical = false) =>
     hit(a, target, value * scale, kind, t, 'effect', critical)
   const area = (origin, radius) => near(origin, enemies.length ? enemies : [b], radius)
-  if (source === 'basic') basicEffects(a, b, t, onHit, crit, strike, area, effects, charged)
+  if (source === 'basic') basicEffects(a, b, t, onHit, crit, strike, area, effects)
   else spellTriggers(a, b, t, slot, strike, area, burn)
   if (!b.hp) return
   if (has(a, 'vyzar-carapace') && !(a.smashReady > t)) {
@@ -147,7 +146,16 @@ function secondaryHits(a, b, t, strike, ratio) {
   if (has(a, 'resolution')) rider(0.025 * (a.stats.mana ?? 0))
 }
 
-function basicEffects(a, b, t, onHit, crit, strike, area, effects, charged) {
+function basicEffects(a, b, t, onHit, crit, strike, area, effects) {
+  const charged = hitRefunds(a, t, onHit, crit, effects)
+  // The next hit spends the charge even if its base damage finishes the target.
+  const blade = a.bladeUntil > t
+  if (blade) {
+    a.bladeReady = t + solarCooldown
+    a.bladeUntil = 0
+    tracked(a, 'Cast empowered a basic attack')
+  }
+  if (!b.hp) return
   const heal = (amount) => effects.heal?.(a, amount, t)
   const ad = physical(a)
   const ap = magic(a)
@@ -219,9 +227,7 @@ function basicEffects(a, b, t, onHit, crit, strike, area, effects, charged) {
     const count = previous?.until > t ? previous.count : 0
     a.interstellar.set(b, { until: t + 3.5, count: Math.min(8, count + onHit) })
   }
-  if (a.bladeUntil > t) {
-    a.bladeReady = t + solarCooldown
-    a.bladeUntil = 0
+  if (blade) {
     if (has(a, 'augmentation')) strike(0.9 * a.base.physicalPower)
     if (has(a, 'crescelia')) strike(50 + 0.2 * ap, 'magical')
     if (has(a, 'spell-slasher')) strike(45)
@@ -233,7 +239,6 @@ function basicEffects(a, b, t, onHit, crit, strike, area, effects, charged) {
         slow(c, t, 0.35, 1.5)
       }
     }
-    tracked(a, 'Cast empowered a basic attack')
   }
   if (a.blitzUntil > t) {
     a.blitzReady = t + 8

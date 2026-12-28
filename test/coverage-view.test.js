@@ -77,4 +77,7 @@ test('source gaps surface conflicting base cooldowns and costs without changing 
   assert.match(html, /data-source-gap>\s*<div><strong>Court of Roses/)
   assert.match(html, /data-source-gap>\s*<div><strong>Countess/)
   assert.match(html, /data-source-gap>\s*<div><strong>Heavy Metal/)
+  assert.match(html, /data-source-gap>\s*<div><strong>Solaris/)
+  assert.match(html, /data-source-gap>\s*<div><strong>Kira</)
+  assert.match(html, /data-source-gap>\s*<div><strong>Endless Hunt/)
 })

@@ -33,6 +33,7 @@
   --pad: clamp(.85rem, 3svmin, 2rem);
   --gap: clamp(.7rem, 1.5svmin, 1.2rem);
   --safe-x: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
   --tap: 44px;
   font: 100%/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
   color: #f3f6fc;
@@ -43,7 +44,7 @@
 body {
   margin: 0;
   min-height: 100svh;
-  padding-bottom: env(safe-area-inset-bottom, 0);
+  padding-bottom: var(--safe-bottom);
   isolation: isolate;
 }
 body::before {
@@ -167,33 +168,35 @@ nav button[aria-pressed=true] {
 }
 .mode svg { position: absolute; pointer-events: none; right: clamp(.25rem, 1.2svmin, .6rem); color: var(--muted) }
 .mode .pick-field { padding-inline: clamp(.42rem, 2svmin, 1rem) clamp(1.4rem, 6svmin, 1.8rem); font-weight: 600; font-size: clamp(.77rem, 3.5svmin, .85rem); border-radius: inherit }
+/* Keep both teams alongside each other on a short, wide phone. */
+.roles, .pick-order, .teams { --draft-gap: clamp(.15rem, 4svh - .7rem, .75rem) }
 .roles {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: .7rem clamp(1rem, 3vw, 2.25rem);
-  margin-block: clamp(1rem, 2.5vw, 1.9rem);
+  margin-block: var(--draft-gap);
 }
 .roles h2 { color: #ccd4df }
 .role-options {
   display: grid;
-  flex: 1 1 32rem;
+  flex: 1 1 clamp(25rem, 80svh, 32rem);
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: clamp(.25rem, 1vw, .8rem);
+  gap: clamp(.25rem, 1svmin, .8rem);
 }
 .role-options button {
   flex-wrap: wrap;
   align-content: center;
-  padding: .68rem clamp(.1rem, 1.2vw, .85rem);
-  gap: .22rem .7rem;
+  padding: clamp(.1rem, 5svh - 1rem, .68rem) clamp(.1rem, 1.2svmin, .85rem);
+  gap: .22rem clamp(.25rem, 1svh, .7rem);
   color: #c7d2df;
   background: #0e1929eb;
   border: 1px solid #91aac440;
-  font-size: clamp(.65rem, 2.95vw, .95rem);
-  min-height: 3.6rem;
+  font-size: clamp(.65rem, min(2.95vw, 3.8svh), .95rem);
+  min-height: clamp(var(--tap), 10svh, 3.6rem);
 }
 .role-options button span { flex-basis: min(100%, 4.1em) }
-.role-options button svg { width: clamp(1.3rem, 4vw, 1.65rem) }
+.role-options button svg { width: clamp(1.12rem, 5svh, 1.65rem) }
 .role-options button[aria-pressed=true] {
   color: var(--gold);
   border-color: #f4bf65;
@@ -203,7 +206,7 @@ nav button[aria-pressed=true] {
 .teams {
   display: grid;
   position: relative;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, clamp(16.5rem, 62svh, 26rem)), 1fr));
   grid-auto-rows: 1fr;
   gap: clamp(1.5rem, 4.7vw, 3.75rem);
 }
@@ -217,7 +220,8 @@ nav button[aria-pressed=true] {
   padding-top: clamp(.45rem, 1.1vw, .8rem);
   box-shadow: 0 .4rem 1.8rem #0208132e;
 }
-.team .row { min-height: 44px; margin-bottom: clamp(.5rem, 1vw, .9rem); gap: clamp(.25rem, 1.2vw, .45rem) }
+.team { padding: clamp(.15rem, 4svh - .75rem, .8rem) clamp(.45rem, min(5svh - .7rem, 5vw - .45rem), 1.35rem) var(--draft-gap) }
+.team .row { min-height: var(--tap); margin-bottom: clamp(.1rem, 2svh - .3rem, .3rem); gap: clamp(.25rem, 1.2vw, .45rem) }
 .team h2,.equipment h2 { color: var(--team); font-size: clamp(1rem, 5.2svmin - .08rem, 1.45rem); gap: clamp(.25rem, 1.2vw, .45rem) }
 .count { font-variant-numeric: tabular-nums; color: #bec9d5; font-size: clamp(.7rem, 3.2vw, .8rem) }
 .team h2 svg { width: clamp(1rem, 4.8vw, 1.32rem) }
@@ -234,7 +238,7 @@ nav button[aria-pressed=true] {
 }
 .ban .art { filter: grayscale(.45); border-radius: inherit }
 .ban:has(.art)::after { content: ""; height: 2px; width: 100%; background: var(--red); transform: rotate(-45deg); position: absolute }
-.slots { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: clamp(.25rem, .85vw, .65rem) }
+.slots { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: clamp(.25rem, .85svmin, .65rem) }
 .slot {
   position: relative;
   aspect-ratio: .79;
@@ -254,7 +258,7 @@ nav button[aria-pressed=true] {
   bottom: 0;
   left: 0;
   right: 0;
-  font: 700 clamp(.85rem, 2vw, 1.08rem)/1.1 var(--display);
+  font: 700 clamp(.7rem, 3.4svmin, 1rem)/1.1 var(--display);
   padding: .95em .05em .48em;
   overflow-wrap: anywhere;
 }
@@ -519,21 +523,47 @@ dialog.wide[open]:has(> .picker-controls) {
   scroll-margin-block: .7rem;
 }
 .profile {
-  margin-block: var(--gap);
+  --space: clamp(.3rem, 1.4svmin, .85rem);
+  margin-block: var(--space);
+  padding: clamp(.5rem, 2.45svmin, 1.4rem);
   background: linear-gradient(110deg, #162e41f5, #0d1624ef 65%);
   border-color: #42607c;
 }
-.members { padding: 0 0 .7rem; margin-bottom: 1rem; border-bottom: 1px solid var(--line) }
+.members { padding: 0 0 var(--space); margin-bottom: var(--space); border-bottom: 1px solid var(--line) }
 .members .art { width: 1.9rem; aspect-ratio: 1; border-radius: 50% }
 .members button { gap: .45rem }
-.portrait { gap: .5rem clamp(.55rem, 2vw, 1.2rem) }
-.portrait .art { width: clamp(3.2rem, 9vw, 5rem); aspect-ratio: 1; border-radius: .7rem; border: 1px solid #ffd08085 }
+.hero-heading {
+  --face: clamp(2.75rem, 12svmin, 5rem);
+  gap: var(--space) clamp(.8rem, 3svmin, 2rem);
+  align-items: flex-start;
+}
+.hero-identity { flex: 1 1 20rem; min-width: 0 }
+.portrait { gap: var(--space) clamp(.5rem, 2svmin, 1.2rem) }
+.portrait .art { width: var(--face); aspect-ratio: 1; border-radius: .7rem; border: 1px solid #ffd08085 }
 .portrait > div { flex: 1 1 5rem; min-width: 0; overflow-wrap: anywhere }
-.portrait h2 { font-size: clamp(1.6rem, 5vw, 2.25rem) }
+.portrait h2 { font-size: clamp(1.35rem, 5.9svmin, 2.25rem) }
 .portrait .link { flex: none }
-.portrait small { color: var(--blue); font-size: .68rem }
-.context { margin-block: .45rem; min-height: 1.5rem }
-.context .link { font-size: .79rem }
+.portrait small { display: block; color: var(--blue); font-size: .68rem }
+.profile .context p { margin-top: .2rem; font-size: clamp(.75rem, 3.2svmin, .81rem) }
+.hero-heading .build-tools { min-height: var(--face); margin: 0; gap: var(--space) clamp(.7rem, 3svmin, 1rem) }
+.hero-heading button { font-size: clamp(.75rem, 3.4svmin, .84rem) }
+.hero-heading .plan-trigger { padding-inline: clamp(.42rem, 1.7svmin, .75rem) }
+.profile .inventory { margin-top: var(--space); gap: var(--space) }
+.profile .specials {
+  flex-basis: 14.5rem;
+  grid-template-columns: minmax(6.125rem, 2fr) minmax(0, 3fr);
+  gap: var(--space);
+}
+.profile .level { padding-inline: .4rem }
+.profile .gear {
+  flex-basis: 17.5rem;
+  max-width: clamp(17.5rem, 88svmin, 31.25rem);
+  margin-inline: auto;
+  gap: clamp(.125rem, 1.5svmin - .1875rem, .65rem);
+}
+.profile .loadout { margin-block: var(--space) 0; padding-block: 0 }
+.profile .loadout summary { gap: var(--space); font-size: clamp(.85rem, 3.6svmin, .94rem) }
+.profile .profile-advice > summary { min-height: var(--tap); padding-block: .75rem }
 .profile-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,24rem),1fr)); gap: var(--gap); align-items: start }
 .panel h2 svg, .skill small { color: var(--gold) }
 .panel .row a, .source {

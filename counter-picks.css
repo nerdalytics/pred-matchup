@@ -2,9 +2,9 @@
   display:flex;
   align-items:center;
   flex-wrap:wrap;
-  gap:.45rem 1rem;
-  margin-block:.6rem;
-  padding:.55rem .65rem;
+  gap:.45rem clamp(.4rem,4svh - .5rem,1rem);
+  margin-block:var(--draft-gap);
+  padding:clamp(.125rem,4svh - .8rem,.55rem) clamp(.35rem,1.5svh,.65rem);
   border:1px solid var(--line);
   border-radius:.8rem;
   background:#0c1625f5;
@@ -14,12 +14,13 @@
   align-items:center;
   grid-template-columns:auto repeat(2,minmax(0,1fr));
   gap:.35rem;
-  flex:1 1 16rem;
+  flex:1 1 clamp(13rem,35svh,16rem);
 }
 .pick-order small { margin-right:.45rem; color:#ccd4df }
 .pick-order [data-first-pick=us], .pick-order [data-side=Dawn] { --side:var(--blue) }
 .pick-order [data-first-pick=them], .pick-order [data-side=Dusk] { --side:#ffac68 }
 .pick-order button {
+  gap:clamp(.2rem,1svh,.45rem);
   background:#080f1c99;
   font-size:.88rem;
   color:var(--side);
@@ -46,7 +47,7 @@
   display:grid;
   grid-template-columns:repeat(6,minmax(0,1fr));
   gap:.2rem;
-  flex:2 1 20rem;
+  flex:2 1 clamp(14rem,40svh,20rem);
 }
 .pick-order li {
   color:var(--side);
@@ -63,23 +64,40 @@
 .pick-order li[aria-current=step] { background:var(--side); color:#071321 }
 .pick-order p {
   display:flex;
-  flex:1 1 16rem;
-  gap:.25rem .4rem;
+  flex:1 1 clamp(9rem,32svh,16rem);
+  gap:.1rem .4rem;
   align-items:center;
   flex-wrap:wrap;
   justify-content:space-between;
   color:#c6d5e6;
-  font-size:clamp(.74rem,3.3vw,.84rem);
+  font-size:clamp(.74rem,3.25svmin,.84rem);
 }
 .pick-order strong, .pick-order .picking { color:var(--gold); font-weight:700 }
-.roles:has(+ .pick-order) { margin-block:.75rem; row-gap:.42rem }
-.teams.ranked { gap:var(--gap); grid-auto-rows:auto }
+.roles:has(+ .pick-order) { row-gap:.42rem }
+.teams.ranked { gap:clamp(.45rem,2svh,var(--gap)); grid-auto-rows:auto }
 .ranked .team[data-side=Dusk] { --team:#ffac68; --tint:#43281d; --low:#ffa75e54 }
 .ranked .team[data-side=Dawn] { --team:var(--blue); --tint:#0e334a; --low:#89dfff40 }
-.ranked .team .row { margin-bottom:.3rem }
-.ranked .team h2 { font-size:clamp(1rem,4.7vw,1.42rem) }
-.swap-tip { font-size:clamp(.75rem,3.25vw,.87rem); color:#ccd9e9; margin-bottom:.3rem }
-.ranked .slot { aspect-ratio:1 }
+.ranked .team h2 { font-size:clamp(1rem,4.7svmin,1.42rem) }
+/* Let the swap hint share the space next to the ban controls. */
+.ranked .allies {
+  display:grid;
+  align-content:start;
+  align-items:center;
+  grid-template-columns:auto 1fr auto;
+  column-gap:.3rem;
+}
+.ranked .allies .row { display:contents }
+.ranked .allies .bans { grid-area:1/3/3 }
+.ranked .swap-tip {
+  grid-column:1/3;
+  color:#ccd9e9;
+  font-size:clamp(.75rem,3.25svmin,.87rem);
+  line-height:1.2;
+  text-wrap:balance;
+  margin:0;
+}
+.ranked .allies .slots { grid-column:1/-1; margin-top:clamp(.1rem,2svh - .3rem,.3rem) }
+.ranked .slot { aspect-ratio:1; max-height:clamp(var(--tap),100svh - 21rem,9rem) }
 .ranked .slot.mine:not(.picked) svg { margin:0 }
 .ranked .mine:not(.picked) .seat-name { display:none }
 .ranked [data-position] {

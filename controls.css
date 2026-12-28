@@ -1,6 +1,6 @@
 /* Default buttons stay visible in compact mode. */
 .controls-trigger { gap:.36rem }
-main > .build-tools, .profile > .build-tools {
+main > .build-tools {
   justify-content:flex-start;
   gap:.5rem 1rem;
   margin-top:var(--gap);

@@ -77,7 +77,7 @@ function team(db, m, side) {
       <span class="count">${players.filter(p => p.hero).length}/5</span>
       ${ranked ? `<div class="bans"><small>Bans</small>${bans}</div>` : ''}
     </div>
-    ${ranked && !side ? '<p class="swap-tip">Tap your pick number. Drag to swap.</p>' : ''}
+    ${ranked && !side ? '<p class="swap-tip">Tap your number. Drag to swap.</p>' : ''}
     <div class="slots">${picks}</div>
   </section>`
 }

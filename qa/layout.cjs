@@ -2112,6 +2112,74 @@ for (const hero of ['eden','wukong']) test(`${hero} can lock both stances and re
   assert.deepEqual(errors,[])
 })
 
+test('phone landscape keeps the draft, hero controls and Icons usable above the home indicator',async t=>{
+  const browser=await driver.launch()
+  t.after(()=>browser.close())
+  const errors=[]
+  const page=await fixturePage(browser,errors,{hasTouch:true,isMobile:true,viewport:{width:393,height:852}})
+  await page.goto(base)
+  await page.locator('.teams.ranked').waitFor()
+  await page.evaluate(()=>document.fonts.ready)
+  const tab=name=>page.locator(`[data-view="${name}"]`).tap()
+  // Neither browser fixture provides the phone's cutout or home indicator.
+  const rotate=async (width,height,safe)=>{
+    await page.setViewportSize({width,height})
+    await page.evaluate(x=>{
+      document.documentElement.style.setProperty('--safe-x',`${x}px`)
+      document.documentElement.style.setProperty('--safe-bottom','21px')
+    },safe)
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0)
+  }
+  const inReach=async (selector,count,safe)=>{
+    const buttons=await page.locator(selector).evaluateAll((nodes,safe)=>nodes.map(el=>{
+      const {top,bottom,left,right,width,height}=el.getBoundingClientRect()
+      return top>=0 && bottom<=innerHeight-21 && left>=safe && right<=innerWidth-safe && width>=44 && height>=44
+    }),safe)
+    assert.equal(buttons.length,count,selector)
+    assert.ok(buttons.every(Boolean),`${selector} at ${page.viewportSize().width}`)
+  }
+  const sizes=[[768,353,54],[844,390,60],[874,402,62]]
+  for(const [w,h,safe] of sizes){
+    await rotate(w,h,safe)
+    await inReach('.teams [data-seat],.teams [data-ban]',14,safe)
+    await inReach('.role-options button,.pick-order button,.teams [data-position]',12,safe)
+  }
+  await tab('Heroes')
+  for(const [w,h,safe] of sizes){
+    await rotate(w,h,safe)
+    await inReach('.profile .gear button',6,safe)
+    await inReach('.profile .plan-trigger,.profile .controls-trigger,.profile .loadout > summary,.profile-advice > summary',4,safe)
+  }
+  await tab('Icons')
+  const grid=page.locator('.icon-results')
+  const singleScroll=async pane=>{
+    assert.equal(await page.evaluate(()=>document.scrollingElement.scrollHeight-innerHeight),0)
+    assert.ok(await pane.evaluate(el=>el.scrollHeight>el.clientHeight && el.getBoundingClientRect().bottom<=innerHeight-21))
+  }
+  for(const [w,h,safe] of [[320,568,0],[568,320,0],[844,306,60],[393,852,0],...sizes]){
+    await rotate(w,h,safe)
+    await singleScroll(grid)
+    if(w>h) await inReach('.icon-tools input,.icon-tools button',3,safe)
+    if(w>=844 && h>=390){
+      const rows=await grid.evaluate(el=>{
+        const bottom=el.getBoundingClientRect().bottom
+        const boxes=[...el.querySelector('.icon-grid').children].map(icon=>icon.getBoundingClientRect())
+        return new Set(boxes.filter(box=>box.bottom<=bottom && box.width>=44).map(box=>box.y)).size
+      })
+      assert.ok(rows>=4,`only ${rows} complete icon rows at ${w}×${h}`)
+    }
+  }
+  await page.getByRole('searchbox').fill('demise')
+  await grid.locator('[title=Malady]').tap()
+  await singleScroll(page.locator('.icon-info'))
+  await page.locator('[data-back]').tap()
+  await grid.locator('#help').tap()
+  await page.locator('#dialog [data-do=close]').first().tap()
+  await tab('Draft')
+  await page.locator('body > footer #help').waitFor()
+  assert.deepEqual(errors,[])
+})
+
 test('Icons opens without a hero, searches by owner or effect and preserves the match', async t=>{
   const browser=await driver.launch()
   t.after(()=>browser.close())

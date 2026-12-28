@@ -79,21 +79,25 @@ export function profile(db, m, recent, advice='') {
   const p = against(db,m,seat)
   const hero = db.heroes.get(p.hero)
   const trial = seat === 'trial'
+  const clear = trial && (p.crest || p.items.some(Boolean)) ? '<button data-do="clearTrial" class="link">Clear items</button>' : ''
   const members = m.players.map((member, n) => member.hero ?
     `<button data-member="${n}" ${selected(n === seat)}>${art(db.heroes.get(member.hero))}${who(n)}</button>` : '').join('')
   return `<section class="profile panel">
     ${members ? `<div class="members chips" role="group" aria-label="Choose a build">
       <button data-member="trial" ${selected(trial)}>Test build</button>${members}</div>` : ''}
-    <div class="row portrait">
-      ${art(hero)}<div><small>${hero.roles.join(' · ')}</small><h2>${esc(hero.name)}</h2></div>
-      ${control('Browse heroes', 'browse')}
+    <div class="row hero-heading">
+      <div class="hero-identity">
+        <div class="row portrait">
+          ${art(hero)}<div><small>${hero.roles.join(' · ')}</small><h2>${esc(hero.name)}</h2></div>
+          ${control('Browse heroes', 'browse')}
+        </div>
+        <div class="context"><p class="reason">${trial ? 'Test build · Separate from your match' :
+          `Editing the match build for ${seat === 0 ? 'your hero' : who(seat)}.`}</p></div>
+      </div>
+      ${buildTools(db,p,clear)}
     </div>
-    <div class="row context"><p class="reason">${trial ? 'Test build · Separate from your match' :
-      `Editing the match build for ${seat === 0 ? 'your hero' : who(seat)}.`}</p>
-      ${trial && (p.crest || p.items.some(Boolean)) ? '<button data-do="clearTrial" class="link">Clear items</button>' : ''}</div>
     ${inventory(db, p, false)}
     ${recentChanges(recent)}
-    ${buildTools(db,p)}
     ${loadout(db,p,seat,false,false,m.layout)}
     ${advice?`<details class="profile-advice" data-effect="advice"><summary>Item suggestions</summary>${advice}</details>`:''}
     ${targetPanel(db,p)}

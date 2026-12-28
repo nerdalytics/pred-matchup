@@ -151,7 +151,7 @@ export function createGallery(db) {
           <button type="button" class="icon-names" aria-pressed="false">Names</button>
           <output aria-live="polite"></output></div>
       </div>
-      <div class="icon-results" aria-label="Matching icons"></div>
+      <div class="icon-results" aria-label="Matching icons"><div class="icon-groups"></div></div>
     </div>
     <div class="icon-detail" hidden>
       <div class="icon-actions">
@@ -181,7 +181,7 @@ export function createGallery(db) {
     rows = findIcons(catalog, state.kind, state.query)
     browser.querySelector('output').textContent = rows.length.toLocaleString('en')
     let index = 0
-    list.innerHTML =
+    list.querySelector('.icon-groups').innerHTML =
       Object.entries(categories)
         .map(([kind, heading]) => {
           const group = rows.filter((row) => row.kind === kind)

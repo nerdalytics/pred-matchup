@@ -7,12 +7,14 @@ import {
 } from './fight-blessings.js'
 import {
   alternataRefund,
+  energizedRefund,
   mercyRefund,
   timewarpPeriod,
   timewarpSeconds,
   volcanicaRefund,
 } from './cooldowns.js'
 import { abilityCritEffect, basicCritRate, critChance, critMultiplier } from './critical.js'
+import { libellusSeconds } from './faith.js'
 import { edenOnHit } from './eden.js'
 import { xyrisFactor } from './kills.js'
 import { basicHit, drainRatio, hitValue, hitsPerCast, profileFor } from './fight-profile.js'
@@ -83,9 +85,19 @@ function averageBasic(a, b) {
   return sum / length
 }
 
+// The shortlist assumes one basic between damaging casts. In a timed fight
+// Kwang can combine stacks, and a stored tome may expire before the next hit.
+function castFollowUp(a) {
+  if (a.p.hero === 'kwang') return { row: a.passive, refund: energizedRefund(a.p) }
+  if (a.p.augment === 'libellus') {
+    const row = a.basics.find((r) => r.label === 'Small tome')
+    if (row) return { row, refund: libellusSeconds }
+  }
+}
+
 // Each hit removes a fraction of the remaining wait. For fractional
 // reductions k and flat reductions f per second, dR/dt = -(1 + f) - kR.
-function cooldownEstimate(a, seconds, rate) {
+function cooldownEstimate(a, seconds, rate, followUp) {
   const has = (id) => a.p.items.includes(id)
   const ash = has('ashbringer') ? ashRefund(rate) : 0
   const onHit = !ash || a.p.hero !== 'eden' ? 1 : (4 * edenOnHit(a) + edenOnHit({ ...a, shots: 5 })) / 5
@@ -93,6 +105,12 @@ function cooldownEstimate(a, seconds, rate) {
   const pulse = has('timewarp')
     ? (Math.floor((seconds - 0.001) / timewarpPeriod) * timewarpSeconds) / seconds
     : 0
+  let followUpRate = 0
+  if (followUp) {
+    for (const spell of a.spells)
+      if (spell.cooldown >= 1 && spell.rows.some((row) => row.damage)) followUpRate += 1 / spell.cooldown
+    followUpRate = Math.min(followUpRate, a.stats.attackRate) * followUp.refund
+  }
   const otherCasts = has('volcanica') || has('alternata') ? a.spells.filter((s) => s.cooldown >= 1) : []
   const mercy = a.p.hero === 'kira' && a.spells.find((s) => s.slot === 'alternative')
   const refund = mercy ? mercyRefund(a.p, mercy.slot) : 0
@@ -100,7 +118,7 @@ function cooldownEstimate(a, seconds, rate) {
     const { slot, cooldown } = spell
     if (cooldown < 1) return cooldown
     if (slot === 'ultimate') return cooldown / (1 + refund * mercyRate)
-    let flat = pulse + refund * mercyRate
+    let flat = pulse + followUpRate + refund * mercyRate
     let fraction = basics + ash * mercyRate
     for (const other of otherCasts) {
       if (other.slot === slot) continue
@@ -152,7 +170,8 @@ function rotation(source, target, seconds, targetHp, recovery = false) {
   }
   // Approximate repeat casts for the quick sort. The fight model handles
   // individual hits, misses, cast order, charges and actual proc timing.
-  const intervalFor = cooldownEstimate(a, seconds, rate)
+  const followUp = castFollowUp(a)
+  const intervalFor = cooldownEstimate(a, seconds, rate, followUp)
   let casts = 0,
     mercyHits = 0
   for (const spell of a.spells) {
@@ -190,6 +209,7 @@ function rotation(source, target, seconds, targetHp, recovery = false) {
   const rider = basicItemBonus(a, b)
   hit(base + rider, kind, 'basic', shots * (1 - rate))
   hit(base * multiplier + rider, kind, 'basic', shots * rate, true)
+  if (followUp) hit(hitValue(followUp.row, a, b), 'magical', 'effect', Math.min(casts, shots))
   if (p.hero === 'murdock') hit(hitValue(a.passive, a, b), kind, 'basic', Math.floor(shots / 6))
   for (const row of a.basics) {
     if (row.label === 'On-hit bonus') hit(hitValue(row, a, b), row.kind, 'effect', shots)

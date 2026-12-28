@@ -17,6 +17,18 @@ The [1.15 notes](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_No
 
 [Patch 1.12](https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes) and the [1.19.1 description](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L26231) give 0.5 seconds per Energized stack, up to three stacks. [The bolt](../hero-events.js) must damage at least one enemy hero. The refund applies once per bolt across basic abilities, including when a nearby hero takes the damage. Shield interaction is an assumption. The simulator uses [health lost](../combat-effects.js), so a bolt fully absorbed on every target spends the stacks without a refund.
 
+[Slayer of the Heavens](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L26271-L26274) increases both [damage](https://www.predecessorgame.com/en-US/news/patch-notes/v1-10-2-patch-notes) and [cooldown reduction](https://www.predecessorgame.com/en-US/news/patch-notes/v1-6-2-patch-notes) by 25%. A damaging bolt removes up to 0.625 seconds per stack, or 1.875 seconds with three. The [ability preview and fight](scaling.json) use the export’s 18 base values from 10 to 67, which match the 1.12 endpoints. Adding the menu’s separate “+4 per level” again would exceed that range. Slayer multiplies the full bolt damage, including the base and 20% of magical power.
+
+## Zarus · Flow State
+
+[Flow State](https://www.predecessorgame.com/en-US/news/patch-notes/v1-6-patch-notes) reduces Evade’s starting cooldown by 15% and resets Evade on a [takedown](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L20989-L20992). The [fight](../attack-chains.js) credits kills and qualifying damage assists, using the same estimated assist window as Endless Hunt. The reset happens before takedown items, so a ready Evade earns no extra refund. Other abilities retain their own timers.
+
+## Zarus · Master of Spears
+
+[Spear of Nyr](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L20875-L20888) lists the throw cooldown. A thrust refunds 60%, leaving 40%. With [Master of Spears](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L21004-L21007), the throw takes [1.5 times the thrust duration](https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes). At rank five before haste, a thrust takes 4 seconds and the throw takes 6 instead of 10. **Preview thrown Spear of Nyr** selects which timer the ability card shows.
+
+[Patch 1.4](https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes) gives the ranges for each form. The [fight](../fight.js) allows a cast up to 2,100 units away. It [chooses a thrust](../hero-rotations.js) within 550 units and a throw farther out. This automatic choice approximates the player's release timing. [Timed fights](../test/zarus-range.test.js) check both sides of each range boundary with and without the augment.
+
 [Regression tests](../test/hero-refunds.test.js) cover these interactions.
 
 ## Kira · Bringer of Mercy

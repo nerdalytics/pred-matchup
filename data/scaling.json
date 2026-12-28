@@ -3112,10 +3112,53 @@
       {
         "label": "Energized strike",
         "kind": "magical",
+        "base": [
+          10,
+          12,
+          14,
+          16,
+          18,
+          21,
+          24,
+          27,
+          30,
+          33,
+          37,
+          41,
+          45,
+          49,
+          53,
+          57,
+          62,
+          67
+        ],
+        "levels": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18
+        ],
         "terms": {
           "magicalPower": 20
         },
-        "source": "1.12"
+        "source": "1.12",
+        "also": [
+          "https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L26231"
+        ]
       }
     ],
     "secondary": [

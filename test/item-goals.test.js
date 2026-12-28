@@ -245,3 +245,29 @@ test('quick comparisons and a fixed 20s fight both credit additional damaging Me
     assert.ok(value(augmented) > value(p), goal)
   }
 })
+
+test('Libellus and Energized need trained casts to improve the quick attack comparison', () => {
+  for (const [hero, augment] of [['kwang', 'slayer-of-the-heavens'], ['faith', 'libellus']]) {
+    const m = newMatch()
+    const base = { ...player(hero), level: 18 }
+    m.players[0] = base
+    const ranks = { primary: 0, secondary: 0, alternative: 0, ultimate: 0 }
+    for (const goal of ['burst', 'overpower']) {
+      const { value } = itemGoal(db, m, 0, goal)
+      close(value({ ...base, ranks, augment }), value({ ...base, ranks }))
+      assert.ok(value({ ...base, augment }) > value(base), `${hero} ${goal}`)
+    }
+  }
+})
+
+test('one Binding Verse adds one noncritical tome in a burst, with more casts over time', () => {
+  const m = newMatch()
+  const ranks = { primary: 5, secondary: 0, alternative: 0, ultimate: 0 }
+  const p = { ...player('faith'), level: 18, ranks, items: ['imperator'] }
+  m.players[0] = p
+  const withTome = { ...p, augment: 'libellus' }
+  const burst = itemGoal(db, m, 0, 'burst').value
+  close(burst(withTome) - burst(p), 76)
+  const long = itemGoal(db, m, 0, 'overpower').value
+  assert.ok(long(withTome) - long(p) > 2 * 76)
+})

@@ -6,7 +6,7 @@ import {choiceButton,numbers} from './choices.js'
 import {movementChanges,skillTravel} from './movement.js'
 import {esc, art, title} from './ui.js'
 import {abilities, buildStats, format, replaced} from './stats.js'
-import {attributes, calculate, compareSkills, cooldownHaste, cooldownTiming, maxRank, outputs, ratingPercent, remainingArmor, specialEffects} from './scaling.js'
+import {abilityCost, attributes, calculate, compareSkills, cooldownHaste, cooldownTiming, exportSource, maxRank, outputs, ratingPercent, remainingArmor, specialEffects} from './scaling.js'
 
 const number = n => format('',n)
 const interval = values => values.map(number).join('–')
@@ -92,7 +92,22 @@ function stanceTiming(db,hero,slot,rank,total) {
   return `<div class="timing">${values.join('')}${sourceLink(db,'1.14')}${hero==='wukong' && slot==='alternative' ? ` ${sourceLink(db,'1.17')}` : ''}</div>`
 }
 
-function skill(db,p,slot,rows,total,layout,ranks) {
+function costLabel(db,p,slot,rank,build) {
+  const patch = db.timings.heroes?.[p.hero]?.[slot]?.cost
+  const costs = db.combat?.[p.hero]?.[slot]?.cost
+  const listed = patch?.values[rank-1] ?? patch?.values[0]
+  const base = costs?.[rank-1] ?? costs?.[0] ?? listed
+  if (base == null) return ''
+  const {value,rule} = abilityCost(build,slot,base)
+  if (!patch && !rule) return ''
+  const conflict = listed != null && listed !== base
+  const source = conflict ? link(exportSource,'1.19.1 estimate') : patch && sourceLink(db,patch.version)
+  return `<span>Cost ${value} ${rule ? link(rule.url,rule.name) : source}</span>${conflict ?
+    `<span>Sources differ. Patch ${sourceLink(db,patch.version)} lists ${listed} mana.</span>` : ''}`
+}
+
+function skill(db,p,slot,rows,build,layout,ranks) {
+  const {total} = build
   const info = db.abilities[p.hero][slot]
   const count = ['basic','passive'].includes(slot) ? 0 : rankLimit(p.hero,slot)
   const rank = Math.min(maxRank(db,p.hero,slot), ranks[slot] ?? 1)
@@ -100,8 +115,7 @@ function skill(db,p,slot,rows,total,layout,ranks) {
   delete unlocked[slot]
   const autoRank = p.ranks[slot] == null ? ranks[slot] : fightRanks({...p,ranks:unlocked})[slot]
   const auto = autoRank ? `Auto · ${autoRank}` : 'Auto · –'
-  const timings = db.timings.heroes?.[p.hero]?.[slot]
-  const cost = timings?.cost
+  const cost = costLabel(db,p,slot,rank,build)
   const cooldown = rows.find(row=>row.kind === 'cooldown')
   const formulas = rows.filter(row=>row.kind !== 'cooldown')
   const fallback = info.mechanic ? `<p class="unverified">${esc(info.mechanic)} ${sourceLink(db,info.reference)}</p>` :
@@ -115,7 +129,7 @@ function skill(db,p,slot,rows,total,layout,ranks) {
     <p class="reason">${esc(info.hint)}</p>
     ${stanceTiming(db,p.hero,slot,rank,total) || (cooldown || cost ? `<div class="timing">
       ${cooldown ? `<span>Cooldown ${cooldown.start !== cooldown.value ? `${number(cooldown.start)} → ` : ''}${number(cooldown.value)}s ${cooldown.conflict ? link(cooldown.source,'1.19.1 estimate') : sourceLink(db,cooldown.source)}</span>` : ''}
-      ${cost ? `<span>Cost ${cost.values[rank-1] ?? cost.values[0]} ${sourceLink(db,cost.version)}</span>` : ''}
+      ${cost}
       ${slot === 'ultimate' && cooldown ? `<span class="haste-detail"><span>${number(total.abilityHaste ?? 0)} ability haste</span> + <span>${number(total.ultimateHaste ?? 0)} ultimate haste</span> = <b>${number(cooldown.haste)} total</b></span>` : ''}
       ${cooldown?.conflict ? `<span>Sources differ. Patch ${sourceLink(db,cooldown.conflict.version)} lists ${number(cooldown.conflict.listed)}s before haste.</span>` : ''}
     </div>` : '')}
@@ -156,7 +170,7 @@ export function kit(db, p, layout) {
     ${p.target?`<p class="reason">Armor estimates use ${esc(p.target.hero.name)}’s recorded build. Shields, other damage reductions and negative armor are excluded.</p>`:''}
     ${specialEffects(build).map(r=>`<p class="bonus-event">${esc(r.name)} · ${r.amount == null ? `${esc(r.text)} Active damage shows the full range where applicable. The exact curve is unknown.` :
       `+${number(r.amount)} damage per eligible ability hit, once per target every ${r.intervalSeconds}s.`}</p>`).join('')}
-    ${Object.keys(abilities).map(slot => skill(db,p,slot,rows.filter(r=>r.slot === slot),build.total,layout,ranks)).join('')}
+    ${Object.keys(abilities).map(slot => skill(db,p,slot,rows.filter(r=>r.slot === slot),build,layout,ranks)).join('')}
     <div class="source">${link(hero.url,`${hero.name} on Predecessor`)}</div>
   </section>`
 }

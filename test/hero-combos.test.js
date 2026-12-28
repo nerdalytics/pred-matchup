@@ -4,9 +4,11 @@ import test from 'node:test'
 import { advance, close, db, fighter, fire, spell } from '../qa/fight-fixture.js'
 import { attackInterval, basic, heal, upkeep } from '../combat-effects.js'
 import { basicHit, hitValue } from '../fight-profile.js'
+import { kit } from '../ability-view.js'
+import { skirmish } from '../fight.js'
 import { itemRebirth } from '../fight-items.js'
 import { fightPanel } from '../fight-view.js'
-import { newMatch, player } from '../match.js'
+import { fightSettings, newMatch, player } from '../match.js'
 import { combos } from '../hero-combos.js'
 
 function dummy(i = 5, x = 100) {
@@ -319,10 +321,42 @@ test('the explanation includes selected hero, crest, gear and both minor blessin
   assert.doesNotMatch(report, /undefined|Unreviewed/)
 })
 
+test('The Rumbling requires the full 35 mana before a cast', () => {
+  const side = { aim: 100, blink: 'off' }
+  const settings = fightSettings({ seconds: 5, sides: [side, side] })
+  for (const mana of [34, 35]) {
+    const a = fighter(0, 0, 'rampage', { level: 1, ranks: { secondary: 1 }, augment: 'the-rumbling' })
+    a.stats.mana = mana
+    const profiles = [a]
+    profiles[5] = dummy()
+    profiles[5].spells = []
+    const result = skirmish(profiles, settings, 1, { seats: [0, 5], plans: {} })
+    assert.equal(result.fighters[0].openingCasts.length, mana === 35 ? 1 : 0)
+  }
+})
+
+test('The Rumbling pays once, counts the extra mana for Memory Leak and keeps its slow after both hits', () => {
+  const a = fighter(0, 0, 'rampage', {
+    augment: 'the-rumbling',
+    eternal: 'demiurge',
+    minors: ['', 'memory-leak'],
+  })
+  assert.ok(kit(db, a.p).includes('Cost 35 '))
+  const mana = a.mana
+  fire(a, dummy(), 'secondary', 0)
+  advance(a, 0, 0.5)
+  close(a.mana, mana - 35)
+  close(a.manaCharges, 1.4)
+  close(a.slow, 0.6)
+  close(a.slowUntil, 0.8)
+  close(spell(fighter(0, 0, 'rampage'), 'secondary').cost, 30)
+})
+
 test('Mercy spends less mana and refunds all current cooldowns only on a hit', () => {
   const a = fighter(0, 0, 'kira', { augment: 'bringer-of-mercy' })
   const b = dummy()
   const cost = spell(fighter(0, 0, 'kira'), 'alternative').cost
+  assert.ok(kit(db, a.p).includes('Cost 20 '))
   const mana = a.mana
   a.cd.primary = 6
   fire(a, b, 'alternative', 0)
@@ -442,4 +476,26 @@ test('Warden’s Leash exposes the ally target control on the board', () => {
   m.players[0].augment = 'wardens-leash'
   assert.match(board(), /data-can-aid[^>]*data-fighter="0"/)
   assert.match(board(), />Rescue</)
+})
+
+test('Light of the Heavens shows the simulated mana cost and the conflicting patch value', () => {
+  const a = fighter(0, 0, 'kwang')
+  const mana = a.mana
+  fire(a, dummy(), 'alternative', 0)
+  close(mana - a.mana, 75)
+  const card = kit(db, a.p).split('data-ability="alternative"')[1].split('</article>')[0]
+  assert.match(card, /Cost 75 .*1\.19\.1 estimate/)
+  assert.match(card, /Patch .*1\.13 .* lists 70 mana/)
+})
+
+test('Kwang’s planted blade hits through 375 units from the blade, independent of the caster', () => {
+  const a = fighter(0, 0, 'kwang')
+  const b = dummy(5, 800)
+  fire(a, b, 'primary', 0)
+  const edge = dummy(6, 1175)
+  const outside = dummy(7, 1176)
+  const before = outside.hp
+  fire(a, b, 'alternative', 0.75, [a], [b, edge, outside])
+  close(edge.max - edge.hp, 230)
+  close(outside.hp, before)
 })

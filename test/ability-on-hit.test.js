@@ -231,3 +231,16 @@ test('Alternate Reality boosts Knock, Knock! exactly once, including Mystic Mark
     }
   }
 })
+
+test('Dusk and Amulet of Chaos cannot overfill mana on a multi-kill', () => {
+  const kira = fighter(0, 0, 'kira', { items: ['amulet-of-chaos'] })
+  const enemies = [target(5), target(6), target(7)]
+  for (const enemy of enemies) {
+    basic(kira, enemy, 0, () => 1, enemies)
+    enemy.hp = 1
+  }
+  fire(kira, enemies[0], 'primary', 1, [kira], enemies)
+  assert.equal(kira.earnedTakedowns, 3)
+  assert.equal(kira.mana, kira.stats.mana)
+  assert.equal(kira.resets, 1)
+})

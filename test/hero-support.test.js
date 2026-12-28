@@ -208,3 +208,24 @@ test('Dekker catches multiple heroes in a Stasis Bomb and fences their movement 
   supportFence(c, 4.2)
   close(c.x, 3000)
 })
+
+test('Shatterbloom and Verdant Embrace only heal allies still inside the field on each tick', () => {
+  for (const [hero, augment, slot, first, tick, total] of [
+    ['maco', 'shatterbloom', 'ultimate', 1.25, 40, 800],
+    ['the-fey', 'verdant-embrace', 'alternative', 0.5, 7.5, 60],
+  ]) {
+    const caster = fighter(0, 0, hero, { augment })
+    const ally = fighter(1, 200, 'steel')
+    const foe = fighter(5, 200, 'murdock')
+    caster.hp -= 1000
+    ally.hp -= 1000
+    const initial = caster.hp
+    fire(caster, foe, slot, 0, [caster, ally])
+    advance(caster, 0, first)
+    close(ally.healing, tick)
+    ally.x += 401
+    advance(caster, first, 6)
+    close(ally.healing, tick)
+    close(caster.hp - initial, total)
+  }
+})

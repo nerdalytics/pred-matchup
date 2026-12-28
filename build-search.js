@@ -197,9 +197,15 @@ function rotation(db, p, opponents, trade) {
   let damage = 0
   for (const target of opponents) {
     const slots = {}
+    let tome = 0
     for (const row of rows) {
       if (!['physical', 'magical', 'true'].includes(row.kind) || !(row.value > 0)) continue
       const armor = Math.max(0, effectiveArmor(p, build, row.kind, row.slot, target))
+      if (row.label === 'Small tome') {
+        // A tome supplements the basic and cannot inherit its crit multiplier.
+        tome = (row.value * 100) / (100 + armor)
+        continue
+      }
       const effect = abilityCritEffect(p, row.slot)
       const hits =
         row.slot === 'basic'
@@ -208,6 +214,10 @@ function rotation(db, p, opponents, trade) {
             ? hitsPerCast({ p, stats: build.total }, row) * expectedCrit(p, chance, effect)
             : 1
       slots[row.slot] = Math.max(slots[row.slot] ?? 0, (hits * row.value * 100) / (100 + armor))
+    }
+    if (tome) {
+      const casts = ['primary', 'secondary', 'alternative', 'ultimate'].filter((slot) => slots[slot]).length
+      damage += tome * Math.min(casts, (trade ? 4 : 1) * attackRate)
     }
     damage += Object.values(slots).reduce((a, b) => a + b, 0)
   }

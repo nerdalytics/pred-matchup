@@ -1,6 +1,7 @@
 import { critChance, critMultiplier, imperatorPoints, rollAbilityCrit } from './critical.js'
 import { wukong } from './wukong.js'
 import { shiftEden, edenContact, edenHeat, edenOnHit } from './eden.js'
+import { releaseTome, storeTome } from './faith.js'
 import { shieldBlocks } from './steel.js'
 import { creditAid } from './aid.js'
 import {
@@ -364,6 +365,7 @@ export function basic(a, b, t, random, enemies = []) {
   if (a.buff.onHit) raw += a.buff.onHit * onHit
   raw += gear.basicItemBonus(a, b) * onHit
   const damage = hit(a, b, raw, a.p.hero === 'grim-exe' ? 'magical' : 'physical', t, 'basic', crit)
+  if (a.libellus?.length) releaseTome(a, b, t, hit)
   if (a.p.hero === 'grim-exe' && damage) pulsefire(a, b, t, hit)
   if (a.p.hero === 'skylar' && damage) missile(a, b, t, hit)
   if (a.p.hero === 'aurora') auroraBasic(a, b, t, damage, enemies, hit)
@@ -668,6 +670,7 @@ export function cast(a, b, spell, t, rng, accuracy, allies, minute, enemies) {
     }
   } else if (!free) a.mana = Math.max(0, a.mana - cost)
   if (eternal(a, 'aion') && a.aion.length < 5) a.aion.push(t + 8)
+  if (a.p.hero === 'faith' && a.p.augment === 'libellus') storeTome(a, t)
   gear.itemCast(a, spell, t, enemies ?? [b], itemEffects)
   blessings.blessingCast(a, spell, t, allies, enemies ?? [b], protect)
   hero.prepareCast(a, b, spell, t, enemies)
@@ -727,7 +730,7 @@ export function cast(a, b, spell, t, rng, accuracy, allies, minute, enemies) {
     }
     if (killed) {
       a.cd.primary = t
-      a.mana += 0.35 * cost
+      a.mana = Math.min(a.stats.mana, a.mana + 0.35 * cost)
       a.resets++
     }
     return

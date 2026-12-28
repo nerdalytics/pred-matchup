@@ -429,6 +429,8 @@ function help() {
     <button class="secondary" data-do="coverage">Simulation coverage</button>
     <h3>Ability buttons</h3>
     <p>Pick a hero and open Controls next to Plan build. Choose PlayStation, Xbox or Keyboard to see the default buttons for that hero. The same buttons appear beside ability ranks and item comparisons. The game’s cast setting controls how an ability fires.</p>
+    <h3>Icons</h3>
+    <p>Browse icons without selecting a hero. Filter by category, search a name or effect and tap an icon for details. Names adds labels. Choose Stacking to see what grants stacks across the whole catalogue.</p>
     <h3>Build plans</h3>
     <p>Select any hero and tap Plan build. Proposals use that hero’s team, opponents, lane and scaling. Fill gaps keeps recorded choices. Dashed borders mark proposed gear. It affects fights. Tap a proposed item to replace or record it. Review plan lets you clear suggestions or mark them all as recorded.</p>
     <p>Choose a Build profile to guide the starting plan and the combinations tested. The profile also sets your item goal for this hero and game mode. Quick plan suggests items without running fights. Select Find best build to test level 18 combinations against the same opponents. The planner ranks builds by 5v5 wins, then draws and fight scores. If none improve your plan, you keep it.</p>
@@ -436,8 +438,8 @@ function help() {
     <h3>Draft</h3><p>Choose your role, then tap a suggestion to pick it. Use the + slots to add heroes in any order. Tap a portrait to change or remove it. Select an Eternal, one minor blessing from each group and one hero augment. Tap the count under any hero to finish their draft choices. Unknown choices can stay blank.</p>
     <p>In Ranked, choose Dawn or Dusk and enter two bans per team in any order. Tap your team pick number or drag between teammates to record a swap. On a keyboard, focus a hero slot and press left or right. Dawn picks first. Both players in a pair can pick in either order. Standard and Other allow mirror picks and have no bans.</p>
     <h3>In game</h3><p>Drag a portrait up or down to change lanes, or use the arrow keys. A ? means the app suggested that lane. Fights and the item picker use it immediately. Drop a portrait on its lane label to confirm it, or use Confirm lanes for both teams. Tap a player’s item row and then a purchase to return to the board. For several purchases, tap Items on either team or open a slot. Each purchase fills the next empty slot. Switch players by portrait. Undo reverses that player’s last change. To replace or remove an item, tap its slot first. Each tap saves immediately.</p>
-    <p>Hero fit puts items that suit the hero’s scaling and role first. Use Filters to change the order, class or stat for this hero and game mode. Choose Clear filters to restore Hero fit and Tier 3. Open Details to compare stats and abilities or assemble a recipe. Tap a suggested item to see its effect and add it to your build.</p>
-    <p>Choose a goal in Sort items or Sort suggestions to rank both lists. Overpower enemy estimates damage over the fight. Burst damage covers the opening three seconds. Sustain estimates your own health recovery per second. Survive burst measures effective health against the enemy damage mix. Each estimate includes what you give up by replacing an item. Choose Find best build to test combinations in combat.</p>
+    <p>Hero fit gives suitable stacking items an early boost. Open Stacking opportunities under a build to see which kills, hits or takedowns count. Enter observed progress under Unit kills or Stacks &amp; active effects. Use Filters to change the order, class or stat for this hero and game mode. Choose Clear filters to restore Hero fit and Tier 3. Open Details to compare stats and abilities or assemble a recipe. Tap a suggested item to see its effect and add it to your build.</p>
+    <p>Choose a goal in Sort items or Sort suggestions to rank both lists. Overpower enemy estimates damage over the fight. Anti-tank compares pressure against your chosen target or the most durable known enemy. Without a target it uses an example tank. Burst damage covers the opening three seconds. Sustain estimates your own health recovery per second. Survive burst measures effective health against the enemy damage mix. Each estimate includes what you give up by replacing an item. Choose Find best build to test combinations in combat.</p>
     <h3>Fight estimate</h3><p>Tap fighters to include them. Drag a hero to an enemy to focus them, or to a teammate for healing or shielding when available. Repeat to clear. Solid lines show your choices. Dashed lines show simulated targets. Green includes automatic protection. Open Simulation gaps under the diagram to check assumptions for this board. Simulated wins include the advantage at the time limit. A real match also depends on players, objectives and terrain.</p>
     <h3>Heroes</h3><p>Browse any hero to try gear without changing the match. Compatible test items stay equipped when you switch heroes. Select a player to edit their match build instead.</p>
     <p>BAT means Basic Attack Timer. Your attack speed affects how often most heroes attack. See Movement &amp; Blink for jump stats and ability distances. Set the hero level to estimate base stats. Each item shows the change from the current build, including any stats lost in a swap. Percent stats show changes in percentage points. Change an ability’s rank to see its ratios. Open Patch history for the original changes.</p>
@@ -445,7 +447,7 @@ function help() {
     <p>Estimates include gear and supported effects from draft choices. Open Stacks &amp; active effects to record temporary bonuses and stacks. Descriptions can include effects the estimates leave out.</p>
     <h3>Why these picks?</h3><p>Suggestions start with your role. Your hero sets the build type. Enemy healing, armor and other threats raise matching counters. Ally abilities and purchases affect which gaps to fill. No other player’s role is assumed.</p>
     <p>In Ranked, tap a ban slot for suggestions. <a href="https://pred.gg/heroes" target="_blank" rel="noopener noreferrer">Pred.gg</a> supplies win rates across all roles and ranks. We give smaller samples less weight. These averages influence draft recommendations only. Fight estimates use your match settings.</p>
-    <p>With six items, a suggested swap names the slot to replace. Best match looks for new counters or upgrades to unfinished gear. Goals require an estimated gain of at least 1% or 1 HP/s. Swaps that leave a threat uncovered or sacrifice evolved gear or Overlord stacks stay under “Compare only”. Check lost passives and the full price before buying.</p>
+    <p>With six items, a suggested swap names the slot to replace. Best match looks for new counters or upgrades to unfinished gear. Goals require an estimated gain of at least 1% or 1 HP/s. Swaps that leave a threat uncovered or sacrifice evolved gear or recorded item stacks stay under “Compare only”. Check lost passives and the full price before buying.</p>
     <h3>Patch audit</h3><p><a href="./patches.html">Browse the archive</a> to review source numbers and conflicting values. Community figures are labeled in each hero’s patch history.</p>
     <h3>Match data</h3><p>This browser saves your match locally and keeps the address up to date. Share includes the full scoreboard and saved shop searches. Some images load from external sites. Use Reset to start over.</p>
     <p>Unofficial fan project. Predecessor and game art belong to their respective owners. No affiliation with Omeda Studios.</p>
@@ -502,6 +504,16 @@ function action(name) {
       return open(dialogHead(`${db.heroes.get(p.hero).name} · Controls`)+controlsSheet(db,p,match.layout))
     }
     case 'plan': return planForSelection()
+    case 'stacks':
+    case 'icons':
+      target = null
+      open(`${dialogHead('Icons')}<div class="info" data-loading-icons>Loading icons…</div>`,true)
+      return import('./gallery.js').then(({openGallery})=>{
+        if (dialog.open && dialog.querySelector('[data-loading-icons]')) openGallery(db,dialog,open,dialogHead,name==='stacks'?'stacks':'all')
+      }).catch(()=>{
+        const message = dialog.querySelector('[data-loading-icons]')
+        if (message) message.textContent='Could not load icons. Check your connection and try again.'
+      })
     case 'coverage':
       open(coverageDialog(db), true)
       return bindCoverage(dialog)
@@ -958,6 +970,7 @@ async function start() {
     }
   }
   draw()
+  if (location.hash === '#icons' || location.hash === '#stacks') action(location.hash.slice(1))
   if (location.hash === '#coverage' || location.hash === '#coverage/source') {
     action('coverage')
     if (location.hash === '#coverage/source') dialog.querySelector('[data-coverage-status="source"]').click()

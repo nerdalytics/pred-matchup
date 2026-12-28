@@ -1,3 +1,4 @@
+import { purchaseOrder } from './item-growth.js'
 import { candidateRotation } from './rotation-estimate.js'
 import { buildStats } from './stats.js'
 import { cores, patch } from './community-cores.js'
@@ -312,7 +313,8 @@ export function searchBuild(db, input, seat, plan, onProgress = () => {}, refere
   const minimum = value && goalFloor * value(plan.player)
   const eligible = (row) => !(minimum > 0) || value(row.plan.player) >= minimum
   const results = new Map()
-  const probe = (candidate) => {
+  const probe = (inputPlan, keepOrder = false) => {
+    const candidate = keepOrder || inputPlan === plan ? inputPlan : purchaseOrder(db, match, seat, inputPlan)
     const key = signature(candidate)
     if (!results.has(key)) results.set(key, compare(db, match, seat, focus, scouts, candidate))
   }
@@ -360,9 +362,11 @@ export function searchBuild(db, input, seat, plan, onProgress = () => {}, refere
   }
   if (reference?.hero === saved.hero && reference.items.every(Boolean) && !saved.items.some(Boolean)) {
     const current = planBuild(db, replace(match, seat, { ...reference, role: saved.role }), seat, plan.goal)
-    probe(current)
+    probe(current, true)
     const row = results.get(signature(current))
-    benchmarks.set(row, { ...benchmarks.get(row), reference: true })
+    // The same set may already be in the search under a different purchase
+    // order. Share its trials, but show the recorded plan in Current gear.
+    benchmarks.set(row, { ...benchmarks.get(row), reference: current })
   }
   const rows = ranked()
   const finalists = shortlist(rows, results.get(signature(plan)), pairs, benchmarks.keys(), eligible)
@@ -382,12 +386,13 @@ export function searchBuild(db, input, seat, plan, onProgress = () => {}, refere
       i !== seat && (!p.crest || !p.eternal || !p.augment || p.minors.includes('') || p.items.includes('')),
   ).length
   const comparisons = compared.map((row) => {
-    const { player } = row.plan
-    const reasons = { ...row.plan.reasons }
-    if (row !== baseline) {
+    const displayed = row.reference ?? row.plan
+    const { player } = displayed
+    const reasons = { ...row.plan.reasons, ...displayed.reasons }
+    if (row !== baseline || row.reference) {
       // Only the recommendation needs the expensive slot-by-slot analysis.
       // Avoid stale explanations on previews that replaced a synergy partner.
-      if (row === winner) Object.assign(reasons, explain(db, match, seat, row.plan))
+      if (row === winner) Object.assign(reasons, explain(db, match, seat, displayed))
       else for (const [i, id] of player.items.entries()) reasons[i] = db.items.get(id)?.hint
     }
     return {
@@ -407,7 +412,7 @@ export function searchBuild(db, input, seat, plan, onProgress = () => {}, refere
   const recommended = comparisons.find((row) => row.recommended)
   onProgress(100)
   return {
-    ...winner.plan,
+    ...(winner.reference ?? winner.plan),
     reasons: recommended.reasons,
     synergies: recommended.synergies,
     search: {
@@ -417,7 +422,7 @@ export function searchBuild(db, input, seat, plan, onProgress = () => {}, refere
       comparisons,
       trials: validation,
       changed: winner !== baseline,
-      original: winner === baseline ? undefined : plan.player,
+      original: winner === baseline ? undefined : (baseline.reference ?? baseline.plan).player,
       before: scores(baseline),
       after: scores(winner),
       focusSeats: [...focus.seats],

@@ -19,11 +19,23 @@ import { libellusSeconds } from './faith.js'
 import { edenOnHit } from './eden.js'
 import { xyrisFactor } from './kills.js'
 import { basicHit, drainRatio, hitValue, hitsPerCast, profileFor } from './fight-profile.js'
-import { basicItemBonus, repeatableHits, solarDamage, solarCooldown, ashRefund } from './fight-items.js'
+import {
+  basicItemBonus,
+  repeatableHits,
+  solarDamage,
+  solarCooldown,
+  ashRefund,
+  kindle,
+  corrodeDuration,
+  magnifyDuration,
+  megacosmDamage,
+  noxiaMark,
+} from './fight-items.js'
 import { itemArmor, itemHealing, itemImpact } from './item-stats-combat.js'
 import { thresholdShield } from './item-events.js'
 import { combatMatch, scoreboardMatch } from './lanes.js'
 import { prune } from './loadout.js'
+import { player as newPlayer } from './match.js'
 import { replaced } from './stats.js'
 import { effectiveArmor } from './targets.js'
 
@@ -32,9 +44,10 @@ export const goalLabels = {
   burst: 'Burst damage',
   sustain: 'Sustain',
   defend: 'Survive burst',
+  tank: 'Anti-tank',
 }
 
-function opponents(db, match, seat) {
+function opponents(db, match, seat, tank) {
   const { players, fight } = match
   const p = players[seat]
   const role = (i) => (i === 0 ? match.role : players[i].role)
@@ -49,9 +62,32 @@ function opponents(db, match, seat) {
     focus,
     duel,
     foes.find((i) => players[i].hero === p.opponent),
-    foes.find((i) => role(seat) && role(i) === role(seat)),
+    tank ? undefined : foes.find((i) => role(seat) && role(i) === role(seat)),
   ].find((i) => foes.includes(i))
-  return target == null ? foes : [target]
+  if (target != null) return [target]
+  return tank && p.opponent === 'manual' ? [] : foes
+}
+
+// Use the same mixed incoming damage as the defensive comparison. Select
+// one complete opponent once so changing items cannot move the goalposts.
+function mixedDamage({ physicalArmor, magicalArmor }) {
+  return 50 / (100 + physicalArmor) + 50 / (100 + magicalArmor)
+}
+
+function tankTarget(db, p, targets) {
+  if (targets.length) {
+    const durability = ({ stats }) => stats.health / mixedDamage(stats)
+    const target = targets.reduce((a, b) => (durability(b) > durability(a) ? b : a))
+    return { target, name: db.heroes.get(target.p.hero).name }
+  }
+  const steel = newPlayer('steel')
+  // With no opposing picks the HP field is editable even without switching
+  // the target selector to Custom HP.
+  if (p.opponent === 'manual' || p.targetMax !== steel.targetMax)
+    return { target: neutralTarget(p), name: 'custom target' }
+  steel.level = 18
+  steel.items = ['stonewall', 'raiment-of-renewal', 'void-helm', 'unbroken-will', 'fire-blossom', 'overlord']
+  return { target: profileFor(db, steel), name: 'example tank (Steel)', example: true }
 }
 
 // Shortlist estimates use the same trained spells and conversions as a fight.
@@ -96,13 +132,16 @@ function castFollowUp(a) {
   }
 }
 
+function averageOnHit(a) {
+  return a.p.hero === 'eden' ? (4 * edenOnHit(a) + edenOnHit({ ...a, shots: 5 })) / 5 : 1
+}
+
 // Each hit removes a fraction of the remaining wait. For fractional
 // reductions k and flat reductions f per second, dR/dt = -(1 + f) - kR.
-function cooldownEstimate(a, seconds, rate, followUp) {
+function cooldownEstimate(a, seconds, rate, followUp, attackRate) {
   const has = (id) => a.p.items.includes(id)
   const ash = has('ashbringer') ? ashRefund(rate) : 0
-  const onHit = !ash || a.p.hero !== 'eden' ? 1 : (4 * edenOnHit(a) + edenOnHit({ ...a, shots: 5 })) / 5
-  const basics = ash * onHit * (a.stats.attackRate ?? 1)
+  const basics = ash * averageOnHit(a) * attackRate
   const pulse = has('timewarp')
     ? (Math.floor((seconds - 0.001) / timewarpPeriod) * timewarpSeconds) / seconds
     : 0
@@ -110,7 +149,7 @@ function cooldownEstimate(a, seconds, rate, followUp) {
   if (followUp) {
     for (const spell of a.spells)
       if (spell.cooldown >= 1 && spell.rows.some((row) => row.damage)) followUpRate += 1 / spell.cooldown
-    followUpRate = Math.min(followUpRate, a.stats.attackRate ?? 1) * followUp.refund
+    followUpRate = Math.min(followUpRate, attackRate) * followUp.refund
   }
   const otherCasts = has('volcanica') || has('alternata') ? a.spells.filter((s) => s.cooldown >= 1) : []
   const mercy = a.p.hero === 'kira' && a.spells.find((s) => s.slot === 'alternative')
@@ -138,14 +177,79 @@ function cooldownEstimate(a, seconds, rate, followUp) {
   return (spell) => (spell === mercy ? mercyInterval : interval(spell, 1 / mercyInterval))
 }
 
-// Hold the target at the selected health to compare uninterrupted pressure.
-function rotation(source, target, seconds, targetHp, recovery = false) {
+// Mean number of stacks before a hit, assuming evenly spaced hits. The
+// first hit earns no reduction. A long enough gap loses the stack.
+function priorStacks(hits, seconds, cap, duration) {
+  if (hits <= 1 || seconds / hits >= duration) return 0
+  return hits <= cap + 1 ? (hits - 1) / 2 : cap - (cap * (cap + 1)) / (2 * hits)
+}
+
+function shredEstimate(p, shots, casts, seconds) {
+  const physical = p.items.some((id) => ['basilisk', 'viper', 'ruthless-broadsword'].includes(id))
+  const magical = p.items.includes('magnify')
+  if (!physical && !magical) return p
+  const conditions = { ...p.conditions }
+  if (physical && !conditions.corrode)
+    conditions.corrode = priorStacks(shots + casts, seconds, 6, corrodeDuration)
+  if (magical && !conditions.magnify) conditions.magnify = priorStacks(casts, seconds, 5, magnifyDuration)
+  return { ...p, conditions }
+}
+
+// Only these three item effects need individual contact times. Use a
+// single contact per damaging cast and space basics across the window.
+// All timers and stacks live on throwaway actors, never the saved profile.
+function pressureItems(a, b, attacks, shots, seconds, hit) {
+  const infernum = a.p.items.includes('infernum')
+  const noxia = a.p.items.includes('noxia')
+  const megacosm = a.p.items.includes('megacosm')
+  if (!infernum && !noxia && !megacosm) return
+  const gap = seconds / shots
+  let next = gap / 2
+  function ignite(time) {
+    const damage = kindle(a, b, time)
+    if (damage) hit(damage * a.itemFactor, 'physical', 'effect', Math.min(1, (seconds - time) / 2))
+  }
+  function basicsUntil(end) {
+    if (!infernum) return
+    for (; next < end; next += gap) ignite(next)
+  }
+  let burnUntil = 0
+  for (let t = 0; t < seconds; ) {
+    const spell = attacks.find((s) => s.ready <= t)
+    if (!spell) {
+      t = Math.min(...attacks.map((s) => s.ready))
+      continue
+    }
+    basicsUntil(t)
+    spell.ready = t + spell.interval
+    if (infernum) {
+      ignite(t)
+      // Like the fight, Mercy also delivers one on-hit contact.
+      if (a.p.hero === 'kira' && spell.slot === 'alternative') ignite(t)
+    }
+    if (noxia) hit(noxiaMark(a, b, t, spell.slot) * a.itemFactor, 'magical', 'effect', 1)
+    if (megacosm) {
+      // Refreshing Star extends the burn without overlapping ticks.
+      const end = Math.min(t + 3, seconds)
+      hit(megacosmDamage(b) * a.itemFactor, 'magical', 'effect', (end - Math.max(t, burnUntil)) / 3)
+      burnUntil = end
+    }
+    t += 0.75
+  }
+  basicsUntil(seconds)
+}
+
+// Hold the target at one health fraction to compare uninterrupted pressure.
+function rotation(source, target, seconds, targetHp, recovery = false, tank = false) {
   const a = actor(source, 0)
   const b = actor(target, a.melee ? 200 : Math.min(1500, a.range))
   b.hp = (b.max * targetHp) / 100
+  // Do not assume a frontline target is isolated for Manta Scythe.
+  if (tank) b.frontline = true
   a.foes = [b]
   b.foes = [a]
   const { stats, p } = a
+  let attacker = p
   const has = (id) => p.items.includes(id)
   const duel = (a.fixedDuel ? 1.05 : 1) * (b.fixedDuel ? 0.95 : 1)
   const chance = critChance(a)
@@ -157,7 +261,7 @@ function rotation(source, target, seconds, targetHp, recovery = false) {
     if (!(value > 0 && count > 0)) return
     const defense = (b.stats[`${kind}Armor`] ?? 0) + blessingArmor(b, kind, 0)
     const base = kind === 'true' ? 0 : itemArmor(a, b, 0, kind, defense, slot, critical)
-    const armor = effectiveArmor(p, a.build, kind, slot, { [`${kind}Armor`]: base })
+    const armor = effectiveArmor(attacker, a.build, kind, slot, { [`${kind}Armor`]: base })
     const power = value * blessingFactor(a, b, 0, kind, slot) * (kind === 'true' ? 1 : xyrisFactor(p) * duel)
     const net = Math.max(0, armor - blessingPenetration(a, kind))
     const amount = itemImpact(a, b, 0, kind, slot, (power * 100) / (100 + net), critical) * count
@@ -173,7 +277,9 @@ function rotation(source, target, seconds, targetHp, recovery = false) {
   // Approximate repeat casts for the quick sort. The fight model handles
   // individual hits, misses, cast order, charges and actual proc timing.
   const followUp = castFollowUp(a)
-  const intervalFor = cooldownEstimate(a, seconds, rate, followUp)
+  const attackRate = (stats.attackRate ?? 1) * (tank ? tank.contact : 1)
+  const intervalFor = cooldownEstimate(a, seconds, rate, followUp, attackRate)
+  const attacks = []
   let casts = 0,
     mercyHits = 0
   for (const spell of a.spells) {
@@ -199,6 +305,13 @@ function rotation(source, target, seconds, targetHp, recovery = false) {
     const count = cooldown >= 1 ? Math.max(1, seconds / interval) : 1
     if (mercy) mercyHits += count
     casts += count
+    attacks.push({ best, kind, slot, count, interval: cooldown >= 1 ? interval : seconds, ready: 0 })
+  }
+  // Allow a short cast animation before resuming fire. The simulator handles
+  // actual interruptions, movement and combo timing separately.
+  const shots = attackRate * Math.max(seconds * 0.25, seconds - 0.4 * casts)
+  if (tank) attacker = shredEstimate(p, shots + mercyHits, casts, seconds)
+  for (const { best, kind, slot, count } of attacks) {
     const effect = abilityCritEffect(p, slot)
     const probability = effect ? chance : 0
     hit(best, kind, slot, count * (1 - probability))
@@ -206,13 +319,12 @@ function rotation(source, target, seconds, targetHp, recovery = false) {
     hit(a.extra, 'magical', 'effect', count)
     if (has('mutilator')) hit(b.max * 0.035 * a.itemFactor, 'physical', 'effect', count)
   }
-  // Allow a short cast animation before resuming fire. The simulator handles
-  // actual interruptions, movement and combo timing separately.
-  const shots = (stats.attackRate ?? 1) * Math.max(seconds * 0.25, seconds - 0.4 * casts)
+  if (tank) pressureItems(a, b, attacks, shots, seconds, hit)
+  const onHit = tank ? averageOnHit(a) : 1
   const base = averageBasic(a, b)
   const multiplier = critMultiplier(p)
   const kind = p.hero === 'grim-exe' ? 'magical' : 'physical'
-  const rider = basicItemBonus(a, b)
+  const rider = basicItemBonus(a, b) * onHit
   hit(base + rider, kind, 'basic', shots * (1 - rate))
   hit(base * multiplier + rider, kind, 'basic', shots * rate, true)
   if (followUp) hit(hitValue(followUp.row, a, b), 'magical', 'effect', Math.min(casts, shots))
@@ -228,9 +340,11 @@ function rotation(source, target, seconds, targetHp, recovery = false) {
     const burn = hitValue(a.basics[1], a, b) * (1 + terminalBonus(p, targetHp / 100))
     hit(burn, 'magical', 'effect', shots * burnShare(seconds))
   }
-  repeatableHits(a, b, 0, (amount, type = 'physical') => hit(amount * a.itemFactor, type, 'effect', shots))
-  if (has('mutilator')) hit(b.max * 0.01 * a.itemFactor, 'physical', 'effect', shots)
-  if (has('overlord')) hit(a.max * 0.01 * a.itemFactor, 'physical', 'effect', shots)
+  const procs = shots * onHit + (tank ? mercyHits : 0)
+  if (tank && mercyHits) hit(rider, 'physical', 'effect', mercyHits)
+  repeatableHits(a, b, 0, (amount, type = 'physical') => hit(amount * a.itemFactor, type, 'effect', procs))
+  if (has('mutilator')) hit(b.max * 0.01 * a.itemFactor, 'physical', 'effect', procs)
+  if (has('overlord')) hit(a.max * 0.01 * a.itemFactor, 'physical', 'effect', procs)
   if (has('solaris')) {
     // At most one charge per cast. Mercy can consume its own charge.
     const charges = Math.min(casts, shots + mercyHits, Math.ceil(seconds / solarCooldown))
@@ -240,8 +354,8 @@ function rotation(source, target, seconds, targetHp, recovery = false) {
     healing += 0.5 * (damage - before)
   }
   const pain = has('cursed-scroll') ? 20 + 0.02 * a.max : 0
-  if (pain) hit(pain * a.itemFactor, 'physical', 'effect', shots)
-  const strain = Math.min(Math.max(0, a.hp - a.max * 0.35), pain * shots)
+  if (pain) hit(pain * a.itemFactor, 'physical', 'effect', procs)
+  const strain = Math.min(Math.max(0, a.hp - a.max * 0.35), pain * procs)
   const shields = shieldPool(b)
   if (has('demon-edge') || has('astral-catalyst'))
     damage += Math.min(shields, damage * (has('demon-edge') ? 0.45 : 0.4))
@@ -282,7 +396,7 @@ export function itemGoal(db, input, seat, order) {
   if (!db.combat?.[p?.hero] || !db.scaling?.[p.hero] || !db.heroStats?.[p.hero]) return null
   const peak = (match.view === 'Draft' && input.players[0] !== input.trial) || fight.peak
   const seconds = order === 'burst' || order === 'defend' ? 3 : fight.seconds
-  const foes = opponents(db, scoreboardMatch(db, input), seat)
+  const foes = opponents(db, scoreboardMatch(db, input), seat, order === 'tank')
   const key = JSON.stringify([
     order,
     seat,
@@ -303,27 +417,42 @@ export function itemGoal(db, input, seat, order) {
   })
   const saved = structuredClone(p)
   const targets = foes.map((i) => profile(structuredClone(players[i]), i))
-  const versus =
-    foes.length === 1
+  const tank = order === 'tank' ? tankTarget(db, p, targets) : null
+  // Follow item-impact.js for casters who poke from outside basic
+  // attack range. An uninterrupted basic stream overvalues physical items.
+  if (tank) {
+    const build = db.heroes.get(p.hero).build
+    tank.contact = build === 'mage' || build === 'enchanter' ? 0.35 : 1
+  }
+  const versus = tank
+    ? `${tank.name} · ${Math.round(tank.target.stats.health)} HP`
+    : foes.length === 1
       ? db.heroes.get(players[foes[0]].hero).name
       : foes.length
         ? `${foes.length} enemies`
         : order === 'defend'
           ? 'mixed damage'
           : 'no armor'
-  const context = `${seconds}s vs ${versus}${peak ? ' · Lv 18' : ''}`
+  const context = `${seconds}s vs ${versus}${peak ? ' · Lv 18' : tank?.example ? ' · target Lv 18' : ''}`
   const recovery = order === 'sustain'
   const defense = order === 'defend'
-  if (!targets.length) targets.push(neutralTarget(p))
+  if (!tank && !targets.length) targets.push(neutralTarget(p))
   function value(player) {
     const hero = profile(player, seat)
+    if (tank) {
+      // Sample both halves of the HP bar. A current-health rider cannot
+      // keep dealing its opening damage for the entire fight.
+      const pressure = (fraction) =>
+        rotation(hero, tank.target, seconds, player.targetHp * fraction, false, tank).damage
+      return (pressure(0.75) + pressure(0.25)) / 2
+    }
     let total = 0
     for (const enemy of targets) {
       if (defense) {
-        const { health, physicalArmor, magicalArmor } = hero.stats
+        const { health } = hero.stats
         const incoming = enemy.spells
           ? rotation(enemy, hero, seconds, player.hp).damage
-          : 50 / (100 + physicalArmor) + 50 / (100 + magicalArmor)
+          : mixedDamage(hero.stats)
         total += (health + shieldPool(actor(hero, 0))) / Math.max(0.01, incoming)
       } else {
         const result = rotation(hero, enemy, seconds, player.targetHp, recovery)

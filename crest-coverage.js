@@ -40,7 +40,7 @@ export const crestCoverage = {
     'Stores recent damage, then dashes, hits and slows nearby enemies. Area classification and reach estimated.',
   ),
   ortus: partial(
-    'Movement, power and takedown refresh. Assumes a five-second assist window and no previous stacks.',
+    'Enter starting Ortus stacks in Stacks & active effects. Takedowns during Limit Breaker refresh it. Assumes a five-second assist window.',
   ),
   witchstalker: modeled('Cleanse empowers the next damage instance. Actual damage controls healing.'),
   'abyssal-dart': partial(
@@ -57,7 +57,7 @@ export const crestCoverage = {
   'time-flux-band': modeled('Speed, position rewind, basic ability resets and missing mana restoration.'),
   voidgazer: partial('Damage, slow and caster-only exposure. Assumes a clear projectile path.'),
   obelisk: partial(
-    'Next basic gains damage. Death within three seconds adds a soul. Starts with zero souls.',
+    'Enter starting souls in Stacks & active effects. Gain a soul when the marked hero dies within 3s of the enhanced basic. Farming is outside the fight.',
   ),
   tempest: partial('Seven pulses, reduced repeat hits and healing based on damage. Estimated reach.'),
   typhoon: partial('On-hit stacks grant attack speed. Dash distance and direction estimated.'),

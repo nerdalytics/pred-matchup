@@ -1163,9 +1163,9 @@
   "obelisk": [
     {
       "name": "Condemn",
-      "text": "Empower a basic hit for 50 + 15% magical power. If the target dies within 3s, gain a soul worth 6 future damage and 1 magical power.",
+      "text": "Every 12s, empower the next basic attack for 50 + 15% magical power + 6 per Soul in bonus damage. If that target dies within 3s of the hit, gain a Soul worth 1 magical power.",
       "scope": "basic",
-      "url": "https://statz.gg/predecessor/items"
+      "url": "https://www.predecessorgame.com/en-US/news/patch-notes/V1-13-patchnotes"
     }
   ],
   "oblivion-crown": [

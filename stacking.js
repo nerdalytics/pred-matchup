@@ -1,0 +1,87 @@
+import { growthNote } from './item-growth.js'
+import { choices } from './loadout.js'
+
+// The discovery filter includes match-long progression outside the six item
+// slots. Temporary combat stacks and fixed stat conversions stay separate.
+const crests = {
+  obelisk:
+    'Every 12s, empower a basic attack. If that target dies within 3s, gain 1 magical power and 6 damage on future Condemn hits per soul.',
+  ortus:
+    'Activate before a takedown. Each takedown in the 7s window adds 3 permanent physical power and restarts the window. Cooldown 90s.',
+  'saphirs-mantle':
+    'Hit nearby heroes with Atlas. After 6s, keep 20% of its damage as permanent max health. Cooldown 75s.',
+}
+const skills = {
+  'gadget.passive':
+    'Earn 1 FDA stack per minion or monster kill, 5 per ability cast that damages heroes and 20 per takedown. Every 6 stacks give 1 magical power.',
+  'sevarog.passive':
+    'Kill enemies with abilities. Each soul grants 2 health. Reach new tiers at 40, 80, 120 and 160 souls.',
+  'feng-mao.passive':
+    'Takedowns on 1, 3 and 5 different heroes grant 3, 7 and 12 bonus physical penetration respectively.',
+  'akeron.ultimate':
+    'Execute a hero with Consume for 100, 125 or 150 permanent max health, depending on rank.',
+  'zarus.ultimate':
+    'If the target dies during the 4s Coliseum, keep 5, 8 or 11 physical power, depending on rank.',
+  'renna.passive': 'Collect Essence near fallen units to improve abilities. Heroes always drop Essence.',
+}
+const perks = new Set([
+  'nothin-but-net',
+  'soul-shards',
+  'hold-this',
+  'ram',
+  'spectral-bounty',
+  'endless-hunt',
+  'sanguine-banquet',
+  'the-ascended',
+  'xyris',
+  'lotus',
+  'satariel',
+  'nihil',
+  'glacier',
+  'bone-collector',
+  'tithe-of-death',
+  'cannibalism',
+  'bottomless-vial',
+])
+
+export const campLeaders =
+  'Count the largest monster in a camp, Red, Blue, Gold, Cyan, river buffs, Fangtooth, Primal Fangtooth, Mini Prime and Orb Prime. Seedlings and Shaper are unconfirmed.'
+
+export function stackNote(id) {
+  return growthNote(id) ?? crests[id] ?? skills[id]
+}
+
+export function perkNote(entry) {
+  if (perks.has(entry?.id)) return entry.text
+}
+
+// Show the ratios by ability, even when the ability deals physical damage.
+// A ratio does not imply the spell itself can activate Condemn.
+export function magicRatios(db, hero) {
+  const rows = []
+  for (const [slot, parts] of Object.entries(db.scaling?.[hero] ?? {})) {
+    const rates = parts
+      .filter((row) => ['physical', 'magical', 'true'].includes(row.kind))
+      .map((row) => row.terms.magicalPower)
+      .filter((rate) => Number.isFinite(rate) && rate > 0)
+    if (rates.length) rows.push([db.abilities[hero][slot].name, Math.max(...rates)])
+  }
+  return rows
+}
+
+export function stackSources(db, p) {
+  const sources = []
+  const add = (name, note) => {
+    if (name && note) sources.push({ name, note })
+  }
+  for (const [slot, ability] of Object.entries(db.abilities?.[p.hero] ?? {}))
+    add(ability.name, stackNote(`${p.hero}.${slot}`))
+  for (const id of [p.crest, ...p.items]) {
+    const note = stackNote(id)
+    if (note) add(db.items.get(id)?.name, note)
+  }
+  const { minors, augment, deity } = choices(db, p)
+  for (const entry of [augment, ...minors]) add(entry?.name, perkNote(entry))
+  if (deity) add(db.eternals.get(p.eternal).name, perkNote({ ...deity, id: p.eternal }))
+  return sources
+}

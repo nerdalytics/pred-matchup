@@ -15,9 +15,27 @@ import {
 import { basicSlots, refund } from './cooldowns.js'
 import { gap } from './position.js'
 
+export const corrodeDuration = 3
+export const magnifyDuration = 3.5
 export const solarCooldown = 1.5
 export const solarDamage = (a, chance) => (45 + 0.35 * bonusPower(a)) * expectedCrit(a.p, chance)
 export const ashRefund = (chance) => 0.08 + 0.04 * chance
+
+// The fight and the planner share the trigger rules. The planner supplies
+// estimated contact times, while the fight uses the actual sequence.
+export const megacosmDamage = (b) => 0.025 * b.max + 0.06 * (b.max - b.base.health)
+export function noxiaMark(a, b, t, slot) {
+  if (a.darkReady > t) return 0
+  a.eyes ??= new Map()
+  const mark = a.eyes.get(b)
+  if (mark?.until > t && mark.slot !== slot) {
+    a.darkReady = t + 8
+    a.eyes.clear()
+    return 0.06 * b.max
+  }
+  a.eyes.set(b, { slot, until: t + 3 })
+  return 0
+}
 
 // A successful hit can be lethal. These effects change the attacker
 // even when there is no target left for damage riders to strike.
@@ -75,22 +93,27 @@ export function triggerItems(
     const raw = b.max * 0.01 * (source === 'basic' ? 1 : 3.5)
     hit(a, b, raw * a.itemFactor * onHit, 'physical', t)
   }
-  if (!b.hp || !a.p.items.includes('infernum') || b.cinderUntil > t) return
+  if (b.hp && has(a, 'infernum')) {
+    const raw = kindle(a, b, t)
+    if (raw) burn(b, a, 'cinder', raw * a.itemFactor, t, 2, 'physical')
+  }
+}
 
+export function kindle(a, b, t) {
   // Each attacker's stacks are separate. A burning target cannot accumulate
   // more stacks until the damage ends. See data/fight-items.md.
+  if (b.cinderUntil > t) return 0
   b.kindling ??= new Map()
   const stacks = (b.kindling.get(a) ?? []).filter((until) => until > t)
   stacks.push(t + 2.5)
   if (stacks.length < 4) {
     b.kindling.set(a, stacks)
-    return
+    return 0
   }
   b.kindling.clear()
   b.cinderUntil = t + 2
   const bonusArmor = Math.max(0, b.stats.physicalArmor - b.base.physicalArmor)
-  const raw = b.max * ((4 + 0.015 * bonusPower(a)) / 100) * (1 + 0.008 * bonusArmor)
-  burn(b, a, 'cinder', raw * a.itemFactor, t, 2, 'physical')
+  return b.max * ((4 + 0.015 * bonusPower(a)) / 100) * (1 + 0.008 * bonusArmor)
 }
 export { itemCoverage } from './item-coverage.js'
 export {
@@ -294,15 +317,12 @@ function spellTriggers(a, b, t, slot, strike, area, burn) {
     for (const other of area(b, 350)) strike(50 + 0.18 * ap, 'magical', other)
     tracked(a, 'Combustion triggered Pyro')
   }
-  if (has(a, 'noxia') && !(a.darkReady > t)) {
-    a.eyes ??= new Map()
-    const mark = a.eyes.get(b)
-    if (mark?.until > t && mark.slot !== slot) {
-      a.darkReady = t + 8
-      a.eyes.clear()
-      strike(0.06 * b.max, 'magical')
+  if (has(a, 'noxia')) {
+    const damage = noxiaMark(a, b, t, slot)
+    if (damage) {
+      strike(damage, 'magical')
       tracked(a, 'Noxia detonated a mark')
-    } else a.eyes.set(b, { slot, until: t + 3 })
+    }
   }
   if (has(a, 'voidbinder'))
     burn(b, a, 'voidfire', (30 + 0.06 * ap) * (2 - b.hp / b.max) * (a.itemFactor ?? 1), t, 3, 'magical')

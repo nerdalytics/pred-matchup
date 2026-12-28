@@ -1,0 +1,56 @@
+.early-buy { display:block; font-size:.78rem; font-weight:550; color:var(--gold); margin:.18rem 0 }
+.icon-browser:not([hidden]), .icon-detail:not([hidden]) {
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+  flex:1;
+}
+.icon-tools { padding:.65rem .85rem; border-bottom:1px solid var(--line); background:#101a28 }
+.icon-tools > div, .icon-actions, .icon-title {
+  display:flex;
+  align-items:center;
+  gap:.65rem;
+}
+.icon-tools > div { margin-top:.5rem }
+.icon-tools .pick-field { width:min(53%,13rem); font-size:.875rem; padding:.45rem .65rem }
+.icon-tools .icon-names { font-size:.84rem; padding-inline:.65rem; color:var(--muted); border:1px solid var(--line) }
+.icon-tools .icon-names[aria-pressed=true] { border-color:var(--gold); color:var(--gold); background:#ffd0800d }
+.icon-tools output, .icon-actions span { color:var(--muted); font-size:.84rem; margin-left:auto; font-variant-numeric:tabular-nums }
+.icon-results, .icon-info { overflow-y:auto; overscroll-behavior:contain; padding:.75rem .85rem 1.15rem; flex:1 }
+.icon-results section { padding:0; margin:0; background:none; border:0 }
+.icon-results section + section { margin-top:1.2rem }
+.icon-results h3 { font:700 1.11rem var(--display); text-transform:uppercase; letter-spacing:.05em; margin:0 0 .55rem }
+.icon-results h3 small { font:500 .78rem system-ui; color:var(--muted); margin-left:.25rem }
+.icon-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(clamp(3rem,13svmin,4rem),1fr));
+  align-items:start;
+  gap:.46rem;
+}
+.icon-grid button { display:grid; grid-template-columns:100%; align-content:start; gap:.3rem; font-size:.73rem; line-height:1.24; overflow-wrap:anywhere }
+.icon-grid .art { width:100%; aspect-ratio:1; border-radius:.58rem; background:#0b1421; border:1px solid var(--line) }
+.icon-grid .art.eternal { border-radius:50% }
+.icon-grid button:hover .art, .icon-grid button:focus-visible .art { border-color:var(--gold) }
+.icon-browser .art:is(.minor,.augment,.item,.crest) img,.icon-detail .art:is(.minor,.augment,.item,.crest) img { object-fit:contain }
+.icon-results:not(.show-names) .icon-name { display:none }
+.icon-results.show-names .icon-grid { grid-template-columns:repeat(auto-fill, minmax(4.85rem,1fr)); gap:.9rem .55rem }
+.icon-actions { padding:.35rem .85rem; border-bottom:1px solid var(--line) }
+.icon-actions button[data-step] { width:var(--tap); background:#213043 }
+.icon-actions button[data-step="-1"] svg { transform:rotate(180deg) }
+.icon-title { gap:1rem; margin:.35rem 0 1rem }
+.icon-title .art { width:clamp(4.5rem,24svmin,7rem); aspect-ratio:1; border-radius:.75rem; background:#08111f }
+.icon-title .art.eternal { border-radius:50% }
+.icon-title h3 { font-size:clamp(1.13rem,5.1svmin,1.52rem); line-height:1.2; margin:.22rem 0; overflow-wrap:anywhere }
+.icon-title small { font-size:.81rem; color:var(--muted) }
+.icon-info { line-height:1.5; padding:1rem 1.2rem 1.6rem; color:#d5dfe9; font-size:.95rem; overflow-wrap:anywhere }
+.icon-info h3,.icon-info h4 { color:white }
+.icon-info h4 { margin:1.05rem 0 .22rem }
+.icon-info dl { margin:.95rem 0 0; background:#080f1c; padding:.62rem .9rem; border-radius:.65rem }
+.icon-info dl div { display:flex; justify-content:space-between; padding:.23rem 0 }
+.icon-info dd { color:#86e3c2; margin-left:.6rem; font-weight:660 }
+.icon-growth { color:var(--gold); font-size:.88rem; margin-top:.75rem }
+
+.crest-route .crest-stacks { border-inline-start:2px solid var(--gold); padding-left:.65rem; line-height:1.55 }
+.crest-stacks strong,.crest-stacks span { display:block; color:var(--gold) }
+.crest-stacks span { margin-top:.32rem; color:#baddf5 }
+.stacking .link { font-size:.88rem; padding-inline:0 }

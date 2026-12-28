@@ -1395,7 +1395,7 @@
     "tier": "crest",
     "builds": ["mage"],
     "tags": ["magical", "health", "haste", "attacks", "scaling"],
-    "hint": "Finish enemies with empowered basics to gain lasting magic power.",
+    "hint": "Gain lasting magical power when a target dies within 3s of your empowered basic attack.",
     "image": "https://statz.gg/images/predecessor/item-images/Obelisk.webp"
   },
   {

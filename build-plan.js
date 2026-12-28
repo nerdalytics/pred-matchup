@@ -1,6 +1,8 @@
+import { stackNote } from './stacking.js'
+import { planningMinutes, purchaseOrder } from './item-growth.js'
 import { canProtectAlly, isCandidate, suggestItems } from './advice.js'
 import { interactions } from './build-combinations.js'
-import { goalLabels } from './item-goals.js'
+import { goalLabels, itemGoal } from './item-goals.js'
 import { scoreboardMatch } from './lanes.js'
 import { pickValue } from './planned.js'
 import { xyrisFactor } from './kills.js'
@@ -41,6 +43,10 @@ function context(db, match, seat, player) {
   const support = role === 'Support' || (!role && hero.build === 'enchanter')
   const mage =
     uses('magicalPower') && (has('magical') || owns('magical') || player.augment === 'mystic-marksman')
+  // A physical hit can still scale strongly with magical power (Vaporize).
+  // Admit an Occult route without treating every physical carry as a mage.
+  const primary = db.scaling[player.hero]?.primary ?? []
+  const hybrid = primary.some(row => row.kind === 'physical' && row.terms.magicalPower >= 100)
   const tank = has('tank') || hero.build === 'tank'
   const jungle = role === 'Jungle' || (!role && hero.roles.length === 1 && hero.roles[0] === 'Jungle')
   const attacks =
@@ -50,6 +56,7 @@ function context(db, match, seat, player) {
     player,
     support,
     mage,
+    stackMagic: (mage || hybrid) && !support && m.fight.minute < planningMinutes,
     tank,
     jungle,
     ranged,
@@ -365,7 +372,7 @@ function crests(db, c, path) {
     'rogue-crest': c.physical && (c.burst || c.poke) ? (c.attacks ? 4 : 6) : 0,
     'warrior-crest': c.physical && c.melee ? 6 : 0,
     'magician-crest': c.mage && c.hasMana ? (c.ranged ? 6 : 4) : 0,
-    'occult-crest': c.mage ? (c.melee || c.onHit ? 6 : 3) : 0,
+    'occult-crest': c.stackMagic && c.ranged ? 5 : c.mage ? (c.melee || c.onHit ? 6 : 3) : 0,
     'titan-crest': c.tank ? 7 : c.melee ? 3 : 0,
     'consort-crest': c.support ? (c.ranged ? 9 : 7) : 0,
     'guardian-crest': c.support ? (c.melee ? 9 : 7) : 0,
@@ -387,7 +394,7 @@ function crests(db, c, path) {
     soulbearer: c.long ? 3 : 1,
     'time-flux-band': c.dive ? 4 : 1,
     voidgazer: c.poke ? 4 : 2,
-    obelisk: c.attacks ? 3 : 1,
+    obelisk: c.stackMagic && c.ranged ? 5 : c.attacks ? 3 : 1,
     tempest: c.melee ? 4 : 1,
     typhoon: c.attacks ? 4 : 1,
     'winters-fury': c.divers ? 4 : 2,
@@ -413,7 +420,7 @@ function crests(db, c, path) {
     for (const entry of rank(
       branch.finals.map((id) => db.items.get(id)),
       weights,
-      (e) => e.hint,
+      (e) => stackNote(e.id) ?? e.hint,
     )) {
       options.push({
         ...entry,
@@ -471,8 +478,20 @@ export function planBuild(db, match, seat, goal) {
     player.items[slot] = next.entry.id
     plan.reasons[slot] = next.goal ? `${next.goal.label} · ${next.goal.context}` : next.reason
   }
-  if (plan.goal) plan.synergies = interactions(db, player)
-  return plan
+  const ordered = purchaseOrder(db, match, seat, plan)
+  if (ordered !== plan && Object.hasOwn(goalLabels, plan.goal)) {
+    // A gain describes the purchase at that point in the build. Recompute
+    // against the preceding items if we changed the order of the purchases.
+    player.items = match.players[seat].items.slice()
+    for (const [slot, id] of ordered.player.items.entries()) {
+      if (!id || player.items[slot]) continue
+      const gain = itemGoal(db, working, seat, plan.goal)?.evaluate(slot, db.items.get(id))
+      if (gain) ordered.reasons[slot] = `${gain.label} · ${gain.context}`
+      player.items[slot] = id
+    }
+  }
+  if (plan.goal) ordered.synergies = interactions(db, ordered.player)
+  return ordered
 }
 
 // One candidate per field per round so a small simulation budget explores

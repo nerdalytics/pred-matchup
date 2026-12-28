@@ -219,7 +219,7 @@ function collect(a, b, t) {
     for (const [actor, end] of b.condemned) {
       if (end <= t || !actor.hp) continue
       actor.souls = (actor.souls ?? 0) + 1
-      actor.obeliskPower = actor.souls
+      actor.obeliskPower = actor.souls * (actor.build?.magicalPowerFactor ?? 1)
       actor.interactions?.add('Obelisk collected a soul')
     }
   if (b.ortus)

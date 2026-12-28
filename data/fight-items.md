@@ -44,6 +44,15 @@ Unspecified radii use 350 game units for splash, 550 for nearby enemy effects, 7
 
 These are estimates of a short fight. The simulation samples player actions, groups some multi-hit spells, refreshes some repeated burns and uses discrete ticks. These choices affect outcomes for shields, cooldowns and stacks. Identical item hits do not have separate replay logs. [Demiurge](blessings.json) scales item damage. When a named passive already has a fixed input in the build, the simulator avoids adding those same stacks again.
 
+## Permanent stacks before a fight
+
+Enter stacks already earned with **Malady** or **Soulbinder** under **Stacks & active effects**. Each count starts at zero unless entered. Match links preserve the counts for each player. Removing the item clears its count. A simulated fight never writes newly earned stacks back to the saved build.
+
+- [Malady · Demise](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L45234-L45239) adds 4 damage per existing stack when damaging a hero below 40% health. The simulator checks the target’s remaining health after the hit. It awards a stack for the next trigger. A takedown resets the 45-second cooldown and keeps the earned stacks. Demise adds no physical power to the build.
+- [Soulbinder · Farseer](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L38707-L38720) grants 1 magical power per stack. Ability damage to a hero at 1,450 units or farther can grant a stack every [8 seconds](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15). Recorded stacks contribute to ability previews and starting stats. In the model, newly earned power takes effect at the next simulation tick with the same permanent magical power multipliers, including Oblivion Crown. The simulation does not recalculate other starting stats such as Gideon’s mana.
+
+Neither effect lists a stack cap in the 1.19.1 export. [Tests](../test/stacked-passives.test.js) check the starting counts, new gains, sales and shared builds. See [unit kills](kills.md) for passives earned by farming.
+
 ## Mutilator
 
 Mutilate deals 1% of the target’s maximum health as physical damage on a basic attack. Devour applies [3.5 times that amount](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.18.2) on an ability. The [20 damage cap](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16) applies only to minions and monsters. See effects 86477 and 86478 in the [1.19.1 export](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json).

@@ -1,3 +1,4 @@
+import { earlyPurchases, growthNote } from './item-growth.js'
 import { gearReport } from './gear-view.js'
 import { art, esc } from './ui.js'
 import { icon } from './icons.js'
@@ -190,11 +191,13 @@ export function previewPlan(db, context, plan, original, fresh = false, goal = p
     ${entry?.image ? art(entry, key) : icon(key === 'augment' ? 'spark' : 'crystal', 20)}
     <div><small>${labels[key]}</small><b>${esc(entry?.name ?? 'Open')}</b>${prior(key)}
       ${entry && reason(key) ? `<span class="${openKeys.includes(key) ? 'tip' : 'fixed'}">${esc(reason(key))}</span>` : ''}</div></div>`
+  const early = earlyPurchases(db, seat === 0 ? { ...saved, role: match.role } : saved, match.fight.minute)
   const list = items
     .map((item, i) =>
       item
         ? `<div class="plan-item">
     ${art(item)}<div><b>${i + 1} · ${esc(item.name)}</b>${prior(String(i))}
+    ${!saved.items[i] && !showing.reference && early(item) ? `<span class="early-buy">Buy early · ${esc(growthNote(item.id))}</span>` : ''}
     <span class="${saved.items[i] ? 'fixed' : 'tip'}">${esc(reason(String(i)) ?? item.hint)}</span></div></div>`
         : '',
     )

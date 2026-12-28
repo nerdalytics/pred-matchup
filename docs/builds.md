@@ -10,6 +10,8 @@ Select a hero on either team and tap **Plan build**. Choose an enemy hero to see
 
 The [quick planner](../build-plan.js) chooses an augment, an Eternal, its two blessings and a crest. It [ranks purchases](../advice.js) again after each item. It considers [stat gains and ability scaling](../item-impact.js), role, allies, opposing threats and existing equipment. Items from multiple classes can suit the same hero. For attack-focused builds the ranker weighs four seconds of basic attacks against an ability rotation. This is a ranking assumption. The simulator uses attack timing for each hero. The gold total uses full item prices before recipe credit.
 
+[Stacking purchases](early-items.md) get more time to grow in the first few slots. Check **Stacking opportunities** in the player editor for the exact triggers. Enter earned stacks separately.
+
 ## Sort items by goal
 
 Open **Plan build → Build profile**. Keep **Hero fit** for the usual matchup recommendations or choose a specific goal. Changing the profile stops an active search and rebuilds the preview around recorded purchases. Apply it when you want to update the scoreboard.
@@ -18,6 +20,7 @@ The profile follows the selected hero and game mode. The same goals are availabl
 
 | Goal | What the change measures |
 | --- | --- |
+| [**Anti-tank**](anti-tank.md) | Sustained damage against a durable target, including health-based damage, penetration and armor shred |
 | **Overpower enemy** | Damage over the selected fight duration, including basic attacks between casts |
 | **Burst damage** | Damage in the first three seconds |
 | **Sustain** | Personal HP recovered per second through regeneration and damage dealt, less modeled self-damage |
@@ -25,9 +28,9 @@ The profile follows the selected hero and game mode. The same goals are availabl
 
 For example, a swap that loses damage can still improve durability. Check the opponent and time above the list. A positive damage change of 10% means the estimated rotation deals 10% more damage against that target. It says nothing about your odds of winning.
 
-The [comparison](../item-goals.js) uses a preferred attack target, then a selected duel opponent, a named ability target or the opposing hero in the same lane. Otherwise it averages the known opponents. With no opponents entered it uses the target health setting and zero armor for attacks, or an even physical and magical damage mix for defense. Build profiles and Draft use level 18. The in-game and test-build shops use the entered levels unless you choose the level 18 comparison.
+[Anti-tank](anti-tank.md) has its own target selection. The other [comparisons](../item-goals.js) use a preferred attack target, then a selected duel opponent, a named ability target or the opposing hero in the same lane. Otherwise it averages the known opponents. With no opponents entered it uses the target health setting and zero armor for attacks, or an even physical and magical damage mix for defense. Build profiles and Draft use level 18. The in-game and test-build shops use the entered levels unless you choose the level 18 comparison.
 
-The [swap rules](../advice.js) require a gain of at least 1% in damage or durability, or 1 HP/s for Sustain. Losing a unique counter, an evolved item or a stacked Overlord keeps a swap in **Compare only**. Switch to **Hero fit** in the shop or **Best match** in suggestions to leave goal sorting.
+The [swap rules](../advice.js) require a gain of at least 1% in damage or durability, or 1 HP/s for Sustain. Losing a unique counter, an evolved item or recorded item stacks keeps a swap in **Compare only**. Switch to **Hero fit** in the shop or **Best match** in suggestions to leave goal sorting.
 
 These are quick estimates. They hold target health fixed, use the strongest damage row per trained skill and assume uninterrupted attacks. They include selected on-hit effects, critical hits and armor, but omit misses, mana limits, crowd control, combo timing and many conditional effects.
 

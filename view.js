@@ -1,3 +1,4 @@
+import {stackNote} from './stacking.js'
 import {abilityText} from './controls.js'
 import {adviceSeat,buildContext} from './build-context.js'
 import {buildTools} from './build-view.js'
@@ -12,6 +13,7 @@ import {rankedOrder} from './ranked-view.js'
 import {currentForm,rateBadge,rateSource,suggestedBans} from './ranked-form.js'
 import {fightPanel} from './fight-view.js'
 import {assembly} from './recipes.js'
+import {earlyPurchases,growthNote} from './item-growth.js'
 import {itemFit} from './item-fit.js'
 import {goalLabels,itemGoal} from './item-goals.js'
 import {quickHeader,quickTile} from './quick-shop.js'
@@ -33,7 +35,8 @@ const roleButton = (role, current) => `<button data-role="${role}" ${selected(ro
 
 export function toolbar(m) {
   return `<nav aria-label="Sections">${['Draft', 'In game', 'Heroes'].map(v =>
-      `<button data-view="${v}" ${selected(m.view === v)}>${icon(v === 'Heroes' ? 'user' : v, 21)}${v}</button>`).join('')}</nav>
+      `<button data-view="${v}" ${selected(m.view === v)}>${icon(v === 'Heroes' ? 'user' : v, 21)}${v}</button>`).join('')}
+      <button data-do="icons" aria-haspopup="dialog">${icon('grid',21)}Icons</button></nav>
     <label class="mode">
       ${choiceButton('Game mode','id="mode"',names(modes),m.mode)}
     </label>`
@@ -116,6 +119,10 @@ function equipment(db, m, recent) {
   </section>`
 }
 
+function earlyLabel(id) {
+  return `<span class="early-buy">Buy early · ${esc(growthNote(id))}</span>`
+}
+
 function goalContext(order, goal) {
   if (!goal) return ''
   const metric = order === 'sustain' ? ' (HP/s)' : ''
@@ -147,13 +154,13 @@ export function itemPicks(db, m) {
     </details>
     ${goalContext(shop.order,picks[0]?.goal)}
     ${!picks.length ? '<p class="reason">No suggestions match. Clear the filters or choose an inventory slot to browse all items.</p>' : ''}
-    <div class="items">${shown.map(({entry, reason, kind, swap, swaps, fit, goal}) => `
+    <div class="items">${shown.map(({entry, reason, kind, swap, swaps, fit, goal, early}) => `
       <button class="item-card" data-details="${entry.id}">
         ${art(entry)}
         <span class="item-text"><span class="item-meta">${goal ? goalDelta(goal) : `<small class="${kind}">${kind}</small>`}<span class="cost">${icon('coin', 14)}${entry.cost}</span></span>
         <strong>${esc(entry.name)}</strong>
         ${full ? `<span class="swap-label ${swap?'':'compare-only'}">${swap ? `Replace #${swap.slot+1} · ${esc(swap.old.name)}` : goal ? `Compare only · #${swaps[0].slot+1}` : 'Compare only'}</span>` : ''}
-        <span class="reason">${abilityText(goal ? entry.hint : reason,m.layout)}${!goal && fit && fit!==reason ? ` ${esc(fit)}`:''}</span></span>
+        ${early ? earlyLabel(entry.id) : ''}<span class="reason">${abilityText(goal ? entry.hint : reason,m.layout)}${!goal && fit && fit!==reason ? ` ${esc(fit)}`:''}</span></span>
       </button>`).join('')}
     </div>
     ${picks.length>Math.min(6,shortlist.length) ? control(m.showAll?'Show shortlist':`Show all ${picks.length}${full?' comparisons':' suggestions'}`,'moreItems') : ''}
@@ -273,8 +280,16 @@ export function results(db, match, target, query, filter, shop = {}) {
   const gear = type === 'item' || type === 'crest'
   const context = type==='item' && isGoal(shop.order) && slot>=0 && buildContext(db,m,seat)
   const goal = context && itemGoal(db,context.match,context.seat,shop.order)
+  const buyer = seat===0 && p.hero ? {...p,role:m.role} : p
   const fit = type==='item' && (!shop.order || shop.order==='fit' || (!goal && isGoal(shop.order)))
-    ? itemFit(db, seat===0 && p.hero ? {...p,role:m.role} : p) : null
+    ? itemFit(db,buyer) : null
+  // Keep the tap grid stable across rapid edits, including a switch to another
+  // player and back. The next session uses the latest recorded purchases.
+  const opening = target.fast && target.session?.[seat]?.[0]?.previous
+  const inventory = opening ? {...buyer,items:opening.items} : buyer
+  const buying = opening ? !opening.items[opening.slot] : slot>=0 && !p?.items?.[slot]
+  const early = type==='item' && buying && (fit || goal)
+    ? earlyPurchases(db,inventory,m.fight.minute) : null
   const haste = gear && hasteSearch(terms.join(''))
   const before = gear && !target.fast ? buildStats(db, p) : null
   const skills = before ? calculate(db, p, before) : null
@@ -297,12 +312,14 @@ export function results(db, match, target, query, filter, shop = {}) {
       if (haste && !keys.includes(haste)) continue
       const bonuses = keys.map(key => stats[key])
       const effects = gear ? db.modifiers[entry.id]?.flatMap(e => [e.name,e.text]) ?? [] : []
-      const searchable = `${name} ${searchText([entry.hint, ...entry.tags, ...bonuses, ...effects,type==='crest'?crestSearch(db,entry):''].join(' '))}`
+      const growth = gear && stackNote(entry.id)
+      const searchable = `${name} ${searchText([entry.hint, ...entry.tags, ...bonuses, ...effects,growth ? `stacking stacks ${growth}` : '',type==='crest'?crestSearch(db,entry):''].join(' '))}`
       if (!terms.every(s => searchable.includes(s))) continue
     }
     const priority = (fit || goal) && !named ? 1 : 0
     const delta = goal && !conflicts(db,p,entry,slot) && p.items[slot]!==entry.id && goal.evaluate(slot,entry)
-    const gain = goal ? delta ? delta.gain : -Infinity : 0
+    const timing = early && !conflicts(db,inventory,entry,slot) ? early(entry) : 0
+    const gain = goal ? delta ? delta.gain : -Infinity : fit ? fit(entry) + 8 * timing : 0
     if (target.fast) {
       rows.push({entry, content:quickTile(entry,delta), score:priority, gain})
       continue
@@ -316,7 +333,7 @@ export function results(db, match, target, query, filter, shop = {}) {
     const previewHtml = gear && !unavailable ? comparison(db,p,m.layout,slot ?? type,entry.id,before.total,skills) : ''
     const pick = hero ?
       `<button ${attrs}>${art(entry)}<strong>${esc(entry.name)}</strong>${note ? `<small>${esc(note)}</small>` : ''}</button>` :
-      `<button ${attrs}>${art(entry, type)}<span><strong>${esc(entry.name)}</strong>${goalDelta(delta)}<span class="reason">${abilityText(unavailable || entry.hint,m.layout)}</span></span>
+      `<button ${attrs}>${art(entry, type)}<span><strong>${esc(entry.name)}</strong>${goalDelta(delta)}${timing ? earlyLabel(entry.id) : ''}<span class="reason">${abilityText(unavailable || entry.hint,m.layout)}</span></span>
         ${entry.cost ? `<span class="cost">${icon('coin', 14)}${entry.cost}</span>` : ''}
         ${plan ? `<small class="single-slot">Edit slot ${slot+1} only</small>` : ''}
         ${previewHtml}</button>`
@@ -325,7 +342,7 @@ export function results(db, match, target, query, filter, shop = {}) {
     rows.push({entry, content, preview:previewHtml, gain, score: gear ? priority : (unavailable ? 4 : 0) + (terms.length && !name.includes(terms.join('')) ? 2 : 0)})
   }
   if (type==='crest') return crestResults(db,p,rows,shop,query)
-  const compareRows = (a,b) => a.score - b.score || b.gain - a.gain || (fit && fit(b.entry)-fit(a.entry)) || compareItems(a.entry,b.entry,shop.order)
+  const compareRows = (a,b) => a.score - b.score || b.gain - a.gain || compareItems(a.entry,b.entry,shop.order)
   const form = hero && m.view==='Draft' ? currentForm(db,m) : null
   const banning = type==='ban'
   const personal = type==='hero' && seat===0 && (m.firstPick || form)
@@ -368,7 +385,7 @@ function compareSwap(db,p,layout,id,option,first) {
 export function details(db, m, id, seat=adviceSeat(m)) {
   const context = buildContext(db,m,seat)
   const {order} = shopFor(m,'suggested',seat)
-  const {entry, reason, kind, swaps, swap, goal} = suggestItems(db,context.match,context.seat,order).find(r => r.entry.id === id)
+  const {entry, reason, kind, swaps, swap, goal, early} = suggestItems(db,context.match,context.seat,order).find(r => r.entry.id === id)
   const p = against(db,m,seat)
   const add=seat===0 ? 'Add to your build' : seat==='trial'?'Add to test build':`Add to ${esc(db.heroes.get(p.hero).name)}`
   const free = p.items.indexOf('')
@@ -379,6 +396,6 @@ export function details(db, m, id, seat=adviceSeat(m)) {
     ${swaps.map((option,i)=>compareSwap(db,p,m.layout,id,option,i===0)).join('')}`
   return `${dialogHead(entry.name)}<div class="info"><div class="current">${art(entry)}<span><span class="cost">${icon('coin', 16)}${entry.cost} gold</span>
     <p>${abilityText(entry.hint,m.layout)}</p></span></div>
-    ${goalContext(order,goal)}${goal && free>=0 ? goalDelta(goal) : ''}
+    ${early ? earlyLabel(id) : ''}${goalContext(order,goal)}${goal && free>=0 ? goalDelta(goal) : ''}
     ${goal || kind === 'Core' ? '' : `<p><b>${kind}</b> · ${esc(reason)}</p>`}${gearEffects(db,[id],'Item effects',m.layout)}${estimate(db, p)}${recipePanel(db,p,m.layout,entry,plan)}${action}</div>`
 }

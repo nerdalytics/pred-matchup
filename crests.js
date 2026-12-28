@@ -1,3 +1,4 @@
+import { magicRatios, stackNote } from './stacking.js'
 import { icon } from './icons.js'
 import { art, esc } from './ui.js'
 import { crestCoverage } from './crest-coverage.js'
@@ -31,7 +32,17 @@ function compare({ entry, preview }, db) {
     </h3><p>${esc(effect)}</p>${preview}</section>`
 }
 
-function renderPath(db, path, equipped, found, expanded) {
+function stacking(db, hero, entry) {
+  const note = stackNote(entry.id)
+  if (!note) return ''
+  const ratios = entry.id === 'obelisk' ? magicRatios(db,hero) : []
+  const scaling = ratios.map(([ability,rate])=>`${esc(ability)} ${rate}%`).join(' · ')
+  return `<p class="crest-stacks"><strong>${esc(entry.name)} · Stacking</strong> ${esc(note)}
+    ${scaling ? `<span>Highest listed magical power ratio per ability · ${scaling}</span>` : ''}</p>`
+}
+
+function renderPath(db, path, player, found, expanded) {
+  const equipped = player.crest
   const starter = db.items.get(path.start)
   const middle = db.items.get(path.middle)
   const stages = [path.start, path.middle].map((id) => found.get(id))
@@ -63,6 +74,7 @@ function renderPath(db, path, equipped, found, expanded) {
         <div class="crest-finals">${finals.map((row) => choice(row, equipped)).join('')}</div>`
           : ''
       }
+      ${finals.map(row=>stacking(db, player.hero, row.entry)).join('')}
       <details class="crest-compare">
         <summary>Effects &amp; stat changes ${icon('down', 15)}</summary>
         <p>Fight estimates include listed stats. Some active effects are approximate.
@@ -93,5 +105,5 @@ export function crestResults(db, p, rows, shop, query) {
   )
   const expanded = paths.length === 1 || Boolean(query.trim())
   return `<p class="crest-instruction">Tap any stage to record the crest on the scoreboard.</p>
-    ${paths.map((path) => renderPath(db, path, p.crest, found, expanded)).join('')}${other}`
+    ${paths.map((path) => renderPath(db, path, p, found, expanded)).join('')}${other}`
 }

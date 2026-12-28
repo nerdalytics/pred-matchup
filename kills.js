@@ -162,7 +162,7 @@ export function killNotes(db, p, id) {
   if (id === 'manta-scythe')
     return [
       `Insatiable Harvest +${b.harvest} physical power`,
-      'Count a buff only if it earned a camp leader stack.',
+      'Include river, Gold, Cyan, Red and Blue buffs. Count Seedlings or Shaper only if you saw a stack.',
     ]
   if (id === 'luxforge-lantern') return [`Lumos +${b.lumos}/30 physical power`]
   if (id === 'overlord')

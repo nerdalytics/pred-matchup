@@ -13,7 +13,9 @@ export function rulesVersion(root) {
     for (const match of code.matchAll(/(?:from\s+|import\s*\(?\s*)['"]\.\/([\w.-]+\.js)['"]/g))
       visit(match[1])
   }
-  visit('tournament-worker.js')
+  // Include generation and combat, excluding browser storage and transport.
+  visit('tournament-run.js')
+  visit('tournament-pool.js')
   return createHash('sha256')
     .update(JSON.stringify([...seen]))
     .digest('hex')

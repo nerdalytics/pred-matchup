@@ -76,7 +76,11 @@ The working match still saves automatically. **Reset** keeps named saves. Cleari
 
 ## Compare builds across the roster
 
-Open **Builds → Build tournament** from any tab. You can start with an empty draft. Choose a pool and tap **Prepare builds** to see how many fights it would take. Preparation runs no duels. Your saved builds and current lineup stay separate. Each build has six different Tier 3 purchases. Swapping two ordinary items counts once. Moving a stacking or evolving item to a new slot counts separately. Expand **Purchase costs** to check how much you need on an early recall. The tournament reserves stacking slots and orders the other items by [recipe affordability](docs/builds.md#planning-for-early-recalls).
+Open **Builds → Build tournament** from any tab. You can start with an empty draft. With the default 20-second timer, choose **Every build**, **Nine profiles** or **Hero fit** and tap **Load results**. GitHub has already simulated these matchups. The app downloads only your chosen pool and keeps a copy when your browser allows it.
+
+**Every build** opens paused after nine full rounds. Review the standings or tap **Finish one round** to run round ten on your device. **Hero fit** and **Nine profiles** open with their complete standings. If shared results are unavailable, you can start a local tournament. For a different duration, change the timer in **In game** and tap **Prepare builds**. Preparation runs no tournament duels.
+
+Your saved builds and current lineup stay separate. Each build has six different Tier 3 purchases. Swapping two ordinary items counts once. Moving a stacking or evolving item to a new slot counts separately. Expand **Purchase costs** to check how much you need on an early recall. The tournament reserves stacking slots and orders the other items by [recipe affordability](docs/builds.md#planning-for-early-recalls).
 
 - **[Evolutionary search](docs/builds.md#evolutionary-search)** improves builds for one hero or the roster. Choose a role and a ranking, then **Prepare search**. Use **Tank 1v1** to judge solo durability against physical, magical and hybrid heroes. **Tank 2v2** tests mixed damage with both enemies focusing you. **Support** tests how well you protect a teammate.
 - **Hero fit** gives every hero one build. Start here for a complete comparison.

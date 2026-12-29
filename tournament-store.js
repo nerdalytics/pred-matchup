@@ -68,7 +68,7 @@ export function tournamentStore(change, exportRevision) {
           if (!result) store.clear()
           else {
             if (change.manifest) store.put(change.manifest, 'manifest')
-            if (change.pairs?.length) store.put(change.pairs, Number(progress.result.state.done))
+            if (change.pairs?.length) store.put(change.pairs, Number(progress.result?.state.done ?? 0))
             // Evolutionary rankings only grow. Append new finalists and save
             // the cursor atomically without cloning the history on every tick.
             if (result.state.discoveries) {

@@ -161,7 +161,7 @@ jobs:
           # A same-repo PR changing partitioning proves parity against a known
           # result. Normal PRs use only the small offline tests.
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]] &&
-            git diff --quiet HEAD^1 HEAD -- scripts/partition-tournament.mjs; then
+            git diff --quiet HEAD^1 HEAD -- scripts/partition-tournament.mjs scripts/shared-rounds.mjs; then
             exit 0
           fi
           tag=$(node scripts/publish-rankings.mjs key)
@@ -207,8 +207,33 @@ jobs:
           if-no-files-found: error
           overwrite: true
 
+  rounds:
+    needs: lookup
+    if: needs.lookup.outputs.mode == 'generate' || needs.lookup.outputs.mode == 'compare'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - *tournament_checkout
+      - *tournament_node
+      - name: Simulate the assigned pairings from the first nine rounds
+        env:
+          PART: ${{ matrix.part }}
+          COUNT: ${{ strategy.job-total }}
+        run: node scripts/shared-rounds.mjs run "$PART" "$COUNT" "$RUNNER_TEMP/rounds"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rounds-${{ matrix.part }}
+          path: ${{ runner.temp }}/rounds
+          retention-days: 3
+          if-no-files-found: error
+          overwrite: true
+
   assemble:
-    needs: [lookup, opponents]
+    needs: [lookup, opponents, rounds]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -226,6 +251,18 @@ jobs:
           done
           node scripts/partition-tournament.mjs merge "$RUNNER_TEMP/parts" "$RUNNER_TEMP/tournament-results.json"
           sha256sum "$RUNNER_TEMP/tournament-results.json" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: rounds-*
+          path: ${{ runner.temp }}/groups
+      - name: Check the entire round schedule and assemble duel records
+        run: |
+          mkdir "$RUNNER_TEMP/rounds"
+          for file in "$RUNNER_TEMP"/groups/rounds-*/*.json; do
+            ln "$file" "$RUNNER_TEMP/rounds/"
+          done
+          node scripts/shared-rounds.mjs merge "$RUNNER_TEMP/rounds" "$RUNNER_TEMP/shared-rounds.json"
+          sha256sum "$RUNNER_TEMP/shared-rounds.json" >> "$GITHUB_STEP_SUMMARY"
       - name: Compare all finalists and scores byte for byte with the published search
         if: needs.lookup.outputs.mode == 'compare'
         env:
@@ -233,13 +270,16 @@ jobs:
           TAG: ${{ needs.lookup.outputs.tag }}
         run: |
           mkdir -p "$RUNNER_TEMP/expected"
-          gh release download "$TAG" --pattern tournament-results.json --dir "$RUNNER_TEMP/expected"
+          gh release download "$TAG" --pattern tournament-results.json --pattern shared-rounds.json --dir "$RUNNER_TEMP/expected"
           cmp "$RUNNER_TEMP/expected/tournament-results.json" "$RUNNER_TEMP/tournament-results.json"
+          cmp "$RUNNER_TEMP/expected/shared-rounds.json" "$RUNNER_TEMP/shared-rounds.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: needs.lookup.outputs.mode == 'generate'
         with:
           name: tournament-export
-          path: ${{ runner.temp }}/tournament-results.json
+          path: |
+            ${{ runner.temp }}/tournament-results.json
+            ${{ runner.temp }}/shared-rounds.json
           retention-days: 3
           if-no-files-found: error
           overwrite: true
@@ -260,6 +300,8 @@ jobs:
       manifest: ${{ steps.stage.outputs.manifest }}
       revision: ${{ steps.stage.outputs.revision }}
       overall: ${{ steps.stage.outputs.overall }}
+      rounds: ${{ steps.stage.outputs.rounds }}
+      checkpoint: ${{ steps.stage.outputs.checkpoint }}
     steps:
       - *tournament_checkout
       - *tournament_node
@@ -278,10 +320,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.lookup.outputs.tag }}
         run: |
-          gh release download "$TAG" --pattern tournament-results.json --dir "$RUNNER_TEMP"
+          gh release download "$TAG" --pattern tournament-results.json --pattern shared-rounds.json --dir "$RUNNER_TEMP"
           echo "Reusing $TAG." >> "$GITHUB_STEP_SUMMARY"
       - name: Validate the export and rebuild every ranking for Pages
-        run: node scripts/publish-rankings.mjs stage "$RUNNER_TEMP/tournament-results.json" "$RUNNER_TEMP/site"
+        run: |
+          node scripts/publish-rankings.mjs stage "$RUNNER_TEMP/tournament-results.json" "$RUNNER_TEMP/site"
+          node scripts/publish-rounds.mjs "$RUNNER_TEMP/shared-rounds.json" "$RUNNER_TEMP/site"
       - name: Retain the validated result for later deployments
         if: needs.lookup.outputs.mode == 'generate'
         env:
@@ -291,17 +335,18 @@ jobs:
           # A retry after publication may still have the earlier lookup output.
           if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --silent 2>"$RUNNER_TEMP/lookup"; then
             mkdir -p "$RUNNER_TEMP/expected"
-            gh release download "$TAG" --pattern tournament-results.json --dir "$RUNNER_TEMP/expected"
+            gh release download "$TAG" --pattern tournament-results.json --pattern shared-rounds.json --dir "$RUNNER_TEMP/expected"
             cmp "$RUNNER_TEMP/expected/tournament-results.json" "$RUNNER_TEMP/tournament-results.json"
+            cmp "$RUNNER_TEMP/expected/shared-rounds.json" "$RUNNER_TEMP/shared-rounds.json"
             exit 0
           elif ! grep -q 'HTTP 404' "$RUNNER_TEMP/lookup"; then
             cat "$RUNNER_TEMP/lookup" >&2
             exit 1
           fi
-          gh release create "$TAG" "$RUNNER_TEMP/tournament-results.json" \
+          gh release create "$TAG" "$RUNNER_TEMP/tournament-results.json" "$RUNNER_TEMP/shared-rounds.json" \
             --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "Tournament ${TAG:14:12}" \
-            --notes "Evolutionary search for all heroes and rankings. Three generations, 20-second base duration. Open the JSON in Builds → Build tournament → Open results file."
+            --notes "Evolutionary search for all heroes and rankings. Three generations, 20-second base duration. Shared rounds cover the first nine rounds of Every build. Open either JSON in Builds → Build tournament → Open results file."
           echo "Generated $TAG." >> "$GITHUB_STEP_SUMMARY"
       - name: Check main again after simulation and fingerprint the published rankings
         id: stage
@@ -318,6 +363,8 @@ jobs:
           echo "manifest=$(sha256sum rankings.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "revision=$revision" >> "$GITHUB_OUTPUT"
           echo "overall=$(jq -er '.files["rankings/overall.json"]' rankings.json)" >> "$GITHUB_OUTPUT"
+          echo "rounds=$(sha256sum tournament-results.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "checkpoint=$(jq -er '.files.all' tournament-results.json)" >> "$GITHUB_OUTPUT"
           echo "ready=true" >> "$GITHUB_OUTPUT"
       - name: Upload the tested site and validated rankings
         if: steps.stage.outputs.ready == 'true'
@@ -363,12 +410,15 @@ jobs:
           MANIFEST: ${{ needs.tournament.outputs.manifest }}
           REVISION: ${{ needs.tournament.outputs.revision }}
           OVERALL: ${{ needs.tournament.outputs.overall }}
+          ROUNDS: ${{ needs.tournament.outputs.rounds }}
+          CHECKPOINT: ${{ needs.tournament.outputs.checkpoint }}
         run: |
           base=https://nerdalytics.github.io/pred-matchup/
           files=(index.html patches.html data/audit.json)
+          checkpoint="data/rounds/$CHECKPOINT.bin"
           ranking="data/tournaments/$REVISION/rankings/overall.json"
           if [[ "$PUBLICATION" == workflow ]]; then
-            files+=(version.json data/ranked-form.json data/rankings.json "$ranking")
+            files+=(version.json data/ranked-form.json data/rankings.json "$ranking" data/tournament-results.json "$checkpoint")
           fi
           for attempt in {1..20}; do
             head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
@@ -381,6 +431,8 @@ jobs:
               url="${base}${file#index.html}?verify=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$attempt"
               case "$file" in
                 data/ranked-form.json) expected="$RANKED_DIGEST" ;;
+                data/tournament-results.json) expected="$ROUNDS" ;;
+                "$checkpoint") expected="$CHECKPOINT" ;;
                 data/rankings.json) expected="$MANIFEST" ;;
                 "$ranking") expected="$OVERALL" ;;
                 *) expected=$(sha256sum "$file" | cut -d' ' -f1) ;;

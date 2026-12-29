@@ -1,3 +1,4 @@
+import { openRounds } from './published-rounds.js'
 import { alternateRoles } from './evolution.js'
 import { buildPool, poolMode } from './tournament-pool.js'
 import { createRun } from './tournament-run.js'
@@ -10,7 +11,7 @@ let engine, state, limit
 let reused = 0
 async function matchingReport(data) {
   try {
-    const file = data.imported ?? (await publishedResults())
+    const file = data.imported ?? (data.manifest.shared ? null : await publishedResults())
     if (file?.seconds === data.manifest.fight.seconds) return readResults(data.db, file, data.balance)
   } catch {
     // The local simulator stays available offline and after a balance update.
@@ -24,6 +25,13 @@ self.onmessage = async ({ data }) => {
       throw new Error('Balance or simulation changed. Reload before continuing.')
     if (data.prepare) {
       const { db, mode, seconds } = data
+      // Load verified standings before generating even the opening builds.
+      // An unavailable publication falls back to a local, unstarted preview.
+      const shared = await openRounds(db, data.balance, mode, seconds).catch(() => undefined)
+      if (shared) {
+        self.postMessage(shared)
+        return
+      }
       const groups = []
       for (const id of db.heroes.keys()) {
         const [builds] = buildPool(db, poolMode(mode, id, data.settings), [id])

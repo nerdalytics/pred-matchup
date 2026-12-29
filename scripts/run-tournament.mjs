@@ -39,7 +39,8 @@ for serial evaluation. You can change the worker count on resume.
 Ctrl+C pauses at a checkpoint. Continue with --resume --run and the same
 --out path. Never publish the private .sqlite checkpoint.
 The default output is reports/tournament-results.json.
-Copy the finished JSON to data/tournament-results.json to publish it.`
+Open the JSON in Builds → Build tournament → Open results file.
+GitHub Actions publishes the shared evolutionary rankings automatically.`
 
 function parseOptions(args) {
   const { values } = parseArgs({

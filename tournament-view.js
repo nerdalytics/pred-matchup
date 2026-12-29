@@ -1,5 +1,6 @@
 import { evolutionResults, readEvolutionResults, goalLabels } from './evolution.js'
 import { chooseEvolution, showEvolution } from './evolution-view.js'
+import { openRankings } from './published-rankings.js'
 import { showRanking } from './tournament-ranking.js'
 import { makeResults, maxBytes, maxPairs, publishedResults, readResults } from './tournament-results.js'
 import { createRun } from './tournament-run.js'
@@ -104,12 +105,24 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
   const fileInput = root.querySelector('[data-import-results]')
   const note = root.querySelector('[data-cache-note]')
   let imported,
-    request = 0,
+    request,
     baseReused = 0
   function leaveRanking() {
+    request?.abort()
+    error.textContent = ''
     ranking.replaceChildren()
     if (progress) summary()
     else choose()
+  }
+  function showResults() {
+    portable.hidden = true
+    body.replaceChildren()
+    table.replaceChildren()
+    ranking.innerHTML = '<button data-return-tournament class="link">‹ Back to tournament</button><div></div>'
+    const back = ranking.querySelector('button')
+    back.onclick = leaveRanking
+    back.focus()
+    return ranking.lastElementChild
   }
   async function localFile() {
     const checkpoint = progress
@@ -118,18 +131,26 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     return makeResults(manifest, engine, checkpoint.state, pairs)
   }
   async function openResults(source, download = false) {
-    const id = ++request
+    request?.abort()
+    request = new AbortController()
+    const { signal } = request
     error.textContent = ''
     try {
-      let file
-      if (source === 'published') file = await publishedResults()
-      else if (source === 'local') file = await localFile()
+      let file, view
+      if (source === 'published') {
+        view = showResults()
+        view.innerHTML = '<p role="status">Checking published rankings…</p>'
+        const catalog = await openRankings(db, balance, signal)
+        if (signal.aborted || !alive()) return
+        if (catalog) return showEvolution(db, view, catalog, preview, trial, signal)
+        file = await publishedResults()
+      } else if (source === 'local') file = await localFile()
       else {
         if (source.size > maxBytes) throw new Error('Choose a results file under 64 MB.')
         file = JSON.parse(await source.text())
       }
       if (!file) throw new Error('No results have been published yet. Open an exported tournament JSON file.')
-      if (id !== request || !alive() || worker) return
+      if (signal.aborted || !alive() || worker) return
       const evolved = file.version === 2
       const report = evolved ? readEvolutionResults(db, file, balance) : readResults(db, file, balance)
       if (download) {
@@ -147,18 +168,16 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
           report.seconds +
           's tournament duels will reuse these results while this window is open.'
       }
-      body.replaceChildren()
-      table.replaceChildren()
-      ranking.innerHTML =
-        '<button data-return-tournament class="link">‹ Back to tournament</button><div></div>'
-      ranking.querySelector('button').onclick = leaveRanking
       const render = evolved ? showEvolution : showRanking
-      render(db, ranking.lastElementChild, report, preview, trial)
-      ranking.querySelector('button').focus()
+      render(db, view ?? showResults(), report, preview, trial)
     } catch (reason) {
-      if (id === request && alive())
-        error.textContent =
-          reason instanceof SyntaxError ? 'Invalid JSON. Open a Pred Matchup results file.' : reason.message
+      if (signal.aborted || !alive()) return
+      if (source === 'published') {
+        ranking.lastElementChild.innerHTML = '<button class="secondary">Retry published rankings</button>'
+        ranking.lastElementChild.querySelector('button').onclick = () => openResults('published')
+      }
+      error.textContent =
+        reason instanceof SyntaxError ? 'Invalid JSON. Open a Pred Matchup results file.' : reason.message
     }
   }
   root.querySelector('[data-published-results]').onclick = () => openResults('published')
@@ -174,6 +193,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
   }
   const life = new AbortController()
   function dispose() {
+    request?.abort()
     stop()
     life.abort()
   }
@@ -371,6 +391,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
   }
 
   async function pause() {
+    if (!worker) return
     stop()
     if (pending) await pending.catch(() => {})
     if (alive()) progress ? summary() : choose()
@@ -403,7 +424,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       const job = new Worker(new URL('./tournament-worker.js', import.meta.url), { type: 'module' })
       worker = job
       baseReused = progress?.reused ?? 0
-      request++
+      request?.abort()
       portable.hidden = true
       if (prepare) {
         body.innerHTML = `<div class="save-current"><strong data-trial-status>Preparing builds…</strong>

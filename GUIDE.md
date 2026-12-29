@@ -125,6 +125,15 @@ When you return to an open page, the [update check](update.js) can reload a new 
 
 Open **Icons** next to **Heroes** without selecting a player. Search by name, owner, effect or ingredient. Tap the tag button (**Names**) for captions. Tap a result to inspect it. Use the arrows to move through the filtered list. Switching to your match and back restores your place.
 
+Tap a group heading to hide or show its icons. For example, tap **Items** above the first grid to collapse all item groups, then open **Tier 3**. A search temporarily shows matches in hidden groups. Clearing the search restores your choices.
+
+Each category has its own sort menu. Tap **Name** to choose an attribute, then the arrow to reverse the order. The selected values appear below the icons. Entries without that attribute come last in either direction.
+
+- **Items** group by tier or use. Compare prices, stats and [recipe payments](docs/builds.md#planning-for-early-recalls). Search **smite** to find [Hunt](https://nerdalytics.github.io/pred-matchup/#icons/item/hunt) and [Wild Hunt](https://nerdalytics.github.io/pred-matchup/#icons/item/wild-hunt). [Potions, vision tools, jungle gear and tonics](data/utility-icons.md) stay outside the six equipment slots.
+- **Crests** group by starting crest. **Heroes** appear under every listed role but count once in the search total. Sort heroes by level 1 stats.
+- **Abilities** and **Augments** group by hero. Compare ability slots or rank 1 cooldowns.
+- **Eternals** group by family. **Blessings** group by Eternal. Choose **Blessing row** to see which choices share a row.
+
 The **?** button stays in the header across all four tabs. Turn it on to see what the fight model uses when viewing an augment, Eternal or blessing. Turn it off for a compact view. Your choices, their icons and the **Names** setting stay intact.
 
 Tap any component in a recipe to inspect its stats and ingredients. For example, open [Malady](https://nerdalytics.github.io/pred-matchup/#icons/item/malady), then tap either **Honed Kris** and follow it to **Shortsword**. The parent button and browser Back take you up one level. **Results** or the active **Icons** tab takes you straight to the grid with your search, category and scroll position intact. Browsing a recipe never equips an item.

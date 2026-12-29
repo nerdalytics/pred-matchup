@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { findIcons, galleryEntries, iconDetails } from '../gallery.js'
+import { galleryGroups, sectionMarkup } from '../gallery-groups.js'
+import { sortOptions } from '../gallery-sort.js'
 import { db } from '../qa/fight-fixture.js'
 
 const catalog = galleryEntries(db)
@@ -9,7 +11,7 @@ const names = (kind, query = '') => findIcons(catalog, kind, query).map((row) =>
 test('each gallery entry has artwork and a readable detail page, including shared artwork', () => {
   const groups = Object.groupBy(catalog, (row) => row.kind)
   assert.deepEqual(Object.fromEntries(Object.entries(groups).map(([k, rows]) => [k, rows.length])), {
-    item: 219,
+    item: 233,
     crest: 48,
     hero: 57,
     ability: 342,
@@ -25,6 +27,9 @@ test('each gallery entry has artwork and a readable detail page, including share
 })
 
 test('icon search includes the owner, effect, recipe, stat and item tier', () => {
+  assert.equal(names('item', 'Tier 1').length, 19)
+  assert.equal(names('item', 'tier 2').length, 57)
+  assert.equal(names('item', 'tier 3').length, 140)
   assert.equal(names('ability', 'Kira').length, 6)
   assert.equal(names('augment', 'kira').length, 3)
   assert.deepEqual(names('minor', 'collector xyris'), ['Bone Collector'])
@@ -63,7 +68,9 @@ test('stacking includes hero and crest mechanics and distinguishes camp buffs fr
 })
 
 test('recipes link each component in order, preserving repeated icons, prices and combine fees', () => {
-  for (const row of catalog.filter((r) => r.kind === 'item')) {
+  const equipment = catalog.filter((r) => r.kind === 'item' && !r.utility)
+  assert.equal(equipment.length, 219)
+  for (const row of equipment) {
     const { id, evolvesFrom } = row.entry
     const recipe = db.recipes[id]
     const parts = evolvesFrom ? [evolvesFrom] : recipe.parts
@@ -88,4 +95,83 @@ test('recipes link each component in order, preserving repeated icons, prices an
   }
   assert.deepEqual(names('item', 'Malady Honed Kris Pendant 550'), ['Malady'])
   assert.deepEqual(names('item', 'evolves from Orb of Growth'), ['Orb Of Enlightenment'])
+})
+
+test('grouping keeps each owner, role, crest path and Eternal family together', () => {
+  const groups = Object.fromEntries(galleryGroups(catalog).map(({ kind, groups }) => [kind, groups]))
+  assert.deepEqual(
+    groups.item.map((g) => [g.name, g.rows.length]),
+    [
+      ['Tier 3', 140],
+      ['Tier 2', 57],
+      ['Tier 1', 19],
+      ['Evolved', 3],
+      ['Potions', 2],
+      ['Vision', 6],
+      ['Jungle', 2],
+      ['Tonics', 4],
+    ],
+  )
+  assert.equal(groups.hero.length, 5)
+  for (const hero of db.heroes.values()) {
+    const roles = groups.hero.filter((g) => g.rows.some((row) => row.entry === hero)).map((g) => g.name)
+    assert.deepEqual(roles.sort(), hero.roles.toSorted())
+  }
+  for (const [kind, count, perOwner] of [
+    ['augment', 57, 3],
+    ['ability', 57, 6],
+    ['minor', 16, 6],
+  ]) {
+    assert.equal(groups[kind].length, count)
+    for (const { name, rows } of groups[kind]) {
+      assert.equal(rows.length, perOwner)
+      assert.ok(rows.every((r) => r.owner.name === name))
+    }
+  }
+  assert.equal(groups.eternal.length, 6)
+  assert.equal(groups.crest.length, db.crestPaths.length)
+  for (const { start, middle, finals } of db.crestPaths) {
+    const path = groups.crest.find((g) => g.name === db.items.get(start).name)
+    assert.deepEqual(path.rows.map((r) => r.entry.id).sort(), [start, middle, ...finals].sort())
+  }
+})
+
+test('the displayed grids and detail navigation share the same order and skip hidden groups', () => {
+  const matches = findIcons(catalog, 'item', '')
+  const [section] = galleryGroups(matches, { item: { key: 'cost', reverse: true } })
+  const visible = []
+  const markup = sectionMarkup(
+    section,
+    'Items',
+    sortOptions(matches),
+    ['item:Tier 1', 'item:Tier 2'],
+    visible,
+  )
+  assert.equal(visible.length, 233 - 19 - 57)
+  assert.ok(!visible.some((r) => ['Tier 1', 'Tier 2'].includes(r.group)))
+  assert.equal(visible[0].entry.id, 'oblivion-crown')
+  assert.deepEqual(
+    [...markup.matchAll(/data-index="(\d+)"/g)].map((m) => Number(m[1])),
+    visible.map((_, i) => i),
+  )
+  assert.equal((markup.match(/<summary>/g) ?? []).length, 8)
+  for (const group of galleryGroups(catalog)) {
+    const rendered = sectionMarkup(
+      group,
+      group.kind,
+      sortOptions(catalog.filter((r) => r.kind === group.kind)),
+      [],
+      [],
+    )
+    assert.doesNotMatch(rendered, /undefined|\bNaN\b|\[object Object\]/)
+  }
+})
+
+test('jungle gear can be found as smite and Hunt is a stacking opportunity outside the six slots', () => {
+  assert.deepEqual(names('item', 'smite'), ['Hunt', 'Wild Hunt'])
+  assert.deepEqual(names('stacks', 'smite'), ['Hunt'])
+  assert.deepEqual(names('growth', 'smite'), [])
+  assert.match(iconDetails(findIcons(catalog, 'item', 'evolved smite')[0]), /1,200 true damage/)
+  for (const row of catalog.filter((r) => r.utility))
+    assert.doesNotMatch(iconDetails(row), /data-recipe-item/)
 })

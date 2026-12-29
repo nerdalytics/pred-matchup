@@ -1,10 +1,14 @@
 import { choiceButton } from './choices.js'
 import { coverageFor, coverageLabels, questionLinks } from './coverage-view.js'
 import { categoryIcon, icon } from './icons.js'
+import { galleryGroups, sectionMarkup } from './gallery-groups.js'
+import { sortOptions } from './gallery-sort.js'
+import { purchaseCosts } from './purchase-costs.js'
 import { stackNote, campLeaders, perkNote } from './stacking.js'
 import { searchText } from './match.js'
 import { abilities, format, stats } from './stats.js'
 import { art, esc } from './ui.js'
+import { utilityIcons } from './utility-icons.js'
 
 const categories = {
   item: 'Items',
@@ -29,14 +33,16 @@ const label = {
 // Keep each owner even if the same artwork is used by more than one perk.
 export function galleryEntries(db) {
   const groups = Object.fromEntries(Object.keys(categories).map((kind) => [kind, []]))
-  function add(kind, entry, owner = '', details = '', fields = {}) {
+  function add(kind, entry, owner, details = '', fields = {}) {
     const { name, hint, text, roles, tags, builds } = entry
-    const type = [owner, label[kind], details].filter(Boolean).join(' · ')
+    const type = [owner?.name, label[kind], details].filter(Boolean).join(' · ')
     const description = text || hint || ''
     const parts = [
       name,
       type,
       categories[kind],
+      fields.group,
+      entry.aliases,
       description,
       ...(roles ?? []),
       ...(tags ?? []),
@@ -50,15 +56,24 @@ export function galleryEntries(db) {
       fields.fee && `${fields.fee} gold`,
       fields.extra,
     ]
-    const search = searchText(parts.filter(Boolean).join(' '))
-    groups[kind].push({ kind, entry, type, description, search, ...fields })
+    // Keep field boundaries so the end of "Megacosm" and the start of
+    // "Item" never combine to match "smite".
+    const search = parts.filter(Boolean).map(searchText).join(' ')
+    groups[kind].push({ kind, entry, type, description, search, owner, ...fields })
   }
+  const paths = new Map()
+  for (const { start, middle, finals } of db.crestPaths)
+    for (const id of [start, middle, ...finals]) paths.set(id, db.items.get(start))
   for (const entry of db.items.values()) {
     const { id, tier, evolvesFrom } = entry
     const recipe = db.recipes[id]
     const rank = evolvesFrom ? 'Evolved' : recipe?.tier ? `Tier ${recipe.tier}` : ''
     const parts = evolvesFrom ? [evolvesFrom] : recipe?.parts
-    add(tier === 'crest' ? 'crest' : 'item', entry, '', rank, {
+    const path = paths.get(id)
+    add(tier === 'crest' ? 'crest' : 'item', entry, undefined, rank, {
+      group: path?.name ?? rank,
+      portrait: path,
+      purchase: purchaseCosts(db, id),
       stats: Object.entries(db.itemStats[id] ?? {}),
       effects: db.modifiers[id],
       components: parts?.map((part) => db.items.get(part)).filter(Boolean),
@@ -67,17 +82,25 @@ export function galleryEntries(db) {
       extra: id === 'manta-scythe' ? campLeaders : '',
     })
   }
+  for (const entry of utilityIcons)
+    add('item', entry, undefined, entry.group, { group: entry.group, utility: true, note: entry.note })
   for (const hero of db.heroes.values()) {
-    add('hero', hero, '', hero.roles.join(' / '))
+    add('hero', hero, undefined, hero.roles.join(' / '), { heroStats: db.heroStats[hero.id] })
     for (const [slot, entry] of Object.entries(db.abilities[hero.id]))
-      add('ability', entry, hero.name, abilities[slot], { note: stackNote(`${hero.id}.${slot}`) })
-    for (const entry of db.augments[hero.id]) add('augment', entry, hero.name, '', { note: perkNote(entry) })
+      add('ability', entry, hero, abilities[slot], {
+        note: stackNote(`${hero.id}.${slot}`),
+        slot,
+        combat: db.combat[hero.id]?.[slot],
+      })
+    for (const entry of db.augments[hero.id]) add('augment', entry, hero, '', { note: perkNote(entry) })
   }
   for (const eternal of db.eternals.values()) {
     const perks = db.blessings.eternals[eternal.id]
     const major = { ...eternal, text: perks.text }
-    add('eternal', major, '', '', { note: perkNote(major) })
-    for (const entry of perks.minor.flat()) add('minor', entry, eternal.name, '', { note: perkNote(entry) })
+    add('eternal', major, undefined, perks.group, { group: perks.group, note: perkNote(major) })
+    for (const [index, choices] of perks.minor.entries())
+      for (const entry of choices)
+        add('minor', entry, eternal, `Row ${index + 1}`, { blessingRow: index + 1, note: perkNote(entry) })
   }
   return Object.values(groups).flatMap((rows) =>
     rows.sort((a, b) => a.entry.name.localeCompare(b.entry.name, 'en')),
@@ -85,12 +108,16 @@ export function galleryEntries(db) {
 }
 
 export function findIcons(rows, kind, query) {
-  const terms = query.split(/\s+/).map(searchText).filter(Boolean)
+  const terms = query
+    .replace(/\btier\s+([123])\b/gi, 'tier$1')
+    .split(/\s+/)
+    .map(searchText)
+    .filter(Boolean)
   return rows.filter(
     (row) =>
       (kind === 'all' ||
         row.kind === kind ||
-        (row.note && (kind === 'stacks' || (kind === 'growth' && row.kind === 'item')))) &&
+        (row.note && (kind === 'stacks' || (kind === 'growth' && row.kind === 'item' && !row.utility)))) &&
       terms.every((part) => row.search.includes(part)),
   )
 }
@@ -120,10 +147,10 @@ export function iconDetails(row) {
     .join('')
   return `<div class="icon-title">${art(entry, row.kind)}<div><small>${esc(type)}</small>
     <h3>${esc(entry.name)}</h3>
-    ${entry.cost ? `<span class="cost">${icon('coin', 15)}${entry.cost.toLocaleString('en')} gold</span>` : ''}</div></div>
+    ${entry.cost || (row.utility && entry.cost === 0) ? `<span class="cost">${icon('coin', 15)}${entry.cost.toLocaleString('en')} gold</span>` : ''}</div></div>
     ${description && description !== note ? `<p${effects?.length ? ' class="tip"' : ''}>${esc(description)}</p>` : ''}
     ${note ? `<p class="icon-growth"><strong>Stacking</strong> · ${esc(note)}</p>` : ''}
-    ${review ? `<p class="tip icon-review"><strong>${icon('help', 16)}Fight model · ${coverageLabels[review.status]}</strong>${esc(review.note)}${questionLinks(row.kind,entry.id)}</p>` : ''}
+    ${review ? `<p class="tip icon-review"><strong>${icon('help', 16)}Fight model · ${coverageLabels[review.status]}</strong>${esc(review.note)}${questionLinks(row.kind, entry.id)}</p>` : ''}
     ${row.extra ? `<p>${esc(row.extra)}</p>` : ''}
     ${lines ? `<dl>${lines}</dl>` : ''}
     ${recipeLinks(row)}
@@ -173,28 +200,79 @@ export function createGallery(db) {
   const parent = detail.querySelector('[data-parent]')
   const steps = detail.querySelector('.icon-steps')
   const info = detail.querySelector('.icon-info')
-  const fresh = (kind = 'all') => ({ kind, query: '', labels: false, offset: 0, trail: [], depth: 0 })
-  let rows, state, pendingLink
+  const fresh = (kind = 'all') => ({
+    kind,
+    query: '',
+    labels: false,
+    offset: 0,
+    trail: [],
+    depth: 0,
+    sorts: {},
+    hidden: [],
+    searchHidden: [],
+  })
+  // Each category has independent sort controls. Filtering must not remove
+  // a selected attribute just because no match currently has that stat.
+  const options = Object.fromEntries(
+    Object.entries(Object.groupBy(catalog, (row) => row.kind)).map(([kind, entries]) => [
+      kind,
+      sortOptions(entries),
+    ]),
+  )
+  let rows, state, pendingLink, sections
+  // A search also finds icons in folded groups. Only fold the current
+  // matches until the query changes, leaving the user's normal view intact.
+  const hiddenGroups = () => (state.query.trim() ? 'searchHidden' : 'hidden')
+  const viewKey = (view) =>
+    JSON.stringify([view.kind, view.query, view.sorts, view.hidden, view.searchHidden])
   function render() {
-    rows = findIcons(catalog, state.kind, state.query)
+    const matches = findIcons(catalog, state.kind, state.query)
     category.querySelector('svg:first-child')?.remove()
     category.insertAdjacentHTML('afterbegin', categoryIcon(state.kind, 17))
-    browser.querySelector('output').textContent = rows.length.toLocaleString('en')
-    let index = 0
+    browser.querySelector('output').textContent = matches.length.toLocaleString('en')
+    rows = []
+    sections = galleryGroups(matches, state.sorts)
     list.querySelector('.icon-groups').innerHTML =
-      Object.entries(categories)
-        .map(([kind, heading]) => {
-          const group = rows.filter((row) => row.kind === kind)
-          if (!group.length) return ''
-          const buttons = group.map((row) => {
-            const name = esc(row.entry.name)
-            return `<button data-index="${index++}" title="${name}" aria-label="${name} · ${esc(row.type)}">
-          ${art(row.entry, row.kind)}<span class="icon-name">${name}</span></button>`
-          })
-          return `<section><h3>${categoryIcon(kind, 16)}${heading} <small>${group.length}</small></h3><div class="icon-grid">${buttons.join('')}</div></section>`
-        })
+      sections
+        .map((section) =>
+          sectionMarkup(
+            section,
+            categories[section.kind],
+            options[section.kind],
+            state[hiddenGroups()],
+            rows,
+          ),
+        )
         .join('') || '<p>No matching icons. Try another name or category.</p>'
     list.scrollTop = 0
+  }
+
+  function changeSection(control) {
+    const kind = control.closest('section').dataset.iconSection
+    const section = sections.find((s) => s.kind === kind)
+    const group = control.closest('[data-icon-group]')
+    const groupIndex = group && section.groups.findIndex((g) => g.id === group.dataset.iconGroup)
+    const hidden = hiddenGroups()
+    let focus
+    if (control.matches('summary, [data-icon-fold]')) {
+      const ids = group ? [group.dataset.iconGroup] : section.groups.map((g) => g.id)
+      const close = ids.some((id) => !state[hidden].includes(id))
+      state[hidden] = state[hidden].filter((id) => !ids.includes(id))
+      if (close) state[hidden].push(...ids)
+      focus = group ? 'summary' : '[data-icon-fold]'
+    } else {
+      const direction = control.hasAttribute('data-icon-direction')
+      state.sorts[kind] = direction ? { key: section.key, reverse: !section.reverse } : { key: control.value }
+      focus = direction ? '[data-icon-direction]' : '[data-icon-sort]'
+    }
+    const offset = list.scrollTop
+    state.selected = undefined
+    render()
+    const updated = list.querySelector(`[data-icon-section="${kind}"]`)
+    const target = group ? updated.querySelectorAll('summary')[groupIndex] : updated.querySelector(focus)
+    list.scrollTop = offset
+    target.focus({ preventScroll: true })
+    capture()
   }
 
   // A recipe can point outside the current filter. Store the result index
@@ -283,8 +361,10 @@ export function createGallery(db) {
   names.onclick = () => {
     state.labels = list.classList.toggle('show-names')
     names.setAttribute('aria-pressed', String(state.labels))
+    capture()
   }
   field.oninput = category.onchange = () => {
+    state.searchHidden = []
     state.query = field.value
     state.kind = category.value
     state.offset = 0
@@ -292,7 +372,17 @@ export function createGallery(db) {
     render()
   }
   category.addEventListener('change', () => remember())
+  list.onchange = (event) => {
+    if (event.target.matches('[data-icon-sort]')) changeSection(event.target)
+  }
   list.onclick = (event) => {
+    const control = event.target.closest(
+      '[data-icon-group] > summary, [data-icon-fold], [data-icon-direction]',
+    )
+    if (control) {
+      event.preventDefault()
+      return changeSection(control)
+    }
     const button = event.target.closest('[data-index]')
     if (!button) return
     state.selected = Number(button.dataset.index)
@@ -324,8 +414,8 @@ export function createGallery(db) {
     const next = fromTab
       ? { ...state, depth: 0 }
       : (bookmark ?? fresh(stacks || location.hash === '#stacks' ? 'stacks' : 'all'))
-    const refresh = !state || next.kind !== state.kind || next.query !== state.query
-    state = next
+    const refresh = !state || viewKey(state) !== viewKey(next)
+    state = { ...fresh(), ...next }
     main.replaceChildren(root)
     field.value = state.query
     category.value = state.kind

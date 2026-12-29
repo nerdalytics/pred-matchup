@@ -1,6 +1,7 @@
 import { alternateFit } from './item-fit.js'
 import { killBonuses } from './kills.js'
 import { scoreboardMatch } from './lanes.js'
+import { affordableFirst } from './purchase-costs.js'
 
 // Compare opportunities to stack, not unlike units such as mana, XP and HP.
 // An uncapped effect benefits from the entire ownership window. Overlord
@@ -87,14 +88,21 @@ export function earlyPurchases(db, p, minute = 0) {
   }
 }
 
-// Reorder only purchases chosen for empty slots. Keep equal priorities stable.
-export function purchaseOrder(db, match, seat, plan) {
+// Keep purchases already in the match fixed. The search sometimes tests a
+// specific growth order. In that case only order the ordinary purchases.
+export function purchaseOrder(db, match, seat, plan, keepGrowth = false) {
   const saved = scoreboardMatch(db, match).players[seat]
-  const buyer = seat === 0 ? { ...saved, role: match.role } : saved
-  const early = earlyPurchases(db, { ...buyer, augment: plan.player.augment }, match.fight.minute)
-  const slots = plan.player.items.flatMap((id, i) => (id && !saved.items[i] ? [i] : []))
-  const counts = plan.player.items.map((id) => (id && early(db.items.get(id)) ? events(db, buyer, id) : 0))
-  const order = slots.toSorted((a, b) => (counts[a] === counts[b] ? 0 : counts[b] - counts[a]))
+  const chosen = plan.player.items
+  const slots = chosen.flatMap((id, i) => (id && !saved.items[i] ? [i] : []))
+  if (slots.length < 2) return plan
+  let timed = slots
+  if (!keepGrowth) {
+    const buyer = seat === 0 ? { ...saved, role: match.role } : saved
+    const early = earlyPurchases(db, { ...buyer, augment: plan.player.augment }, match.fight.minute)
+    const counts = chosen.map((id) => (id && early(db.items.get(id)) ? events(db, buyer, id) : 0))
+    timed = slots.toSorted((a, b) => (counts[a] === counts[b] ? 0 : counts[b] - counts[a]))
+  }
+  const order = affordableFirst(db, timed, (i) => (growthNote(chosen[i]) ? undefined : chosen[i]))
   if (order.every((key, i) => key === slots[i])) return plan
   const items = plan.player.items.slice()
   const reasons = { ...plan.reasons }

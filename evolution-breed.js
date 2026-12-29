@@ -34,11 +34,23 @@ function replace(db, p, outgoing, choices, rng) {
 // determines parent selection. Every generation tests each draft choice in
 // isolation on the leader, even if all the initial profiles used the same kit.
 export function breed(db, ranked, generation, seed) {
-  const best = ranked[0]?.player
-  if (!best || !ranked.every(({ player: p }) => p.hero === best.hero && p.role === best.role))
+  const leader = ranked[0]?.player
+  if (!leader || !ranked.every(({ player: p }) => p.hero === leader.hero && p.role === leader.role))
     throw new Error('Breeding needs ranked builds for one hero and role.')
   const rng = sequence(seed ^ Math.imul(generation, 2654435761))
   const pick = (list) => list[Math.floor(rng() * list.length)]
+  const purchases = [...db.items.values()]
+    .filter((item) => item.tier === 'complete' && !item.evolvesFrom)
+    .map((item) => item.id)
+  // Draw mutations from the same catalogue positions regardless of how
+  // expensive it is to buy each item. Only growth positions define a variant.
+  // add() restores purchase order before any child enters a fight.
+  function mutationOrder(p) {
+    const ordinary = purchases.filter((id) => p.items.includes(id) && !growthNote(id))
+    let next = 0
+    return { ...p, items: p.items.map((id) => (growthNote(id) ? id : ordinary[next++])) }
+  }
+  const best = mutationOrder(leader)
   const gear = inventories(db, best.hero)
   const drafts = loadouts(db, best.hero)
   const seen = new Set()
@@ -63,9 +75,6 @@ export function breed(db, ranked, generation, seed) {
   }
   const offer = (label, p) => add(`G${generation} · ${label}`, p)
   const slots = best.items.map((_, i) => i)
-  const purchases = [...db.items.values()]
-    .filter((item) => item.tier === 'complete' && !item.evolvesFrom)
-    .map((item) => item.id)
   for (const count of [1, 2]) {
     const removed = shuffle(slots, rng).slice(0, count)
     offer(count === 1 ? 'One item' : 'Two items', replace(db, best, removed, purchases, rng))
@@ -104,7 +113,7 @@ export function breed(db, ranked, generation, seed) {
     if (differences.length < 2) continue
     const removed = shuffle(differences, rng).slice(0, Math.floor(differences.length / 2))
     const parent = { ...best, eternal: mate.eternal, minors: mate.minors }
-    if (offer('Crossover', replace(db, parent, removed, mate.items, rng))) break
+    if (offer('Crossover', replace(db, parent, removed, mutationOrder(mate).items, rng))) break
   }
 
   // At least one entrant comes from the entire shop, independent of the

@@ -438,8 +438,13 @@ export function searchBuild(
   const minimum = value && goalFloor * value(plan.player)
   const eligible = (row) => !(minimum > 0) || value(row.plan.player) >= minimum
   const results = new Map()
-  const probe = (inputPlan, keepOrder = false) => {
-    const candidate = keepOrder || inputPlan === plan ? inputPlan : purchaseOrder(db, match, seat, inputPlan)
+  const probe = (inputPlan, keepGrowth = false) => {
+    // A user's original build is the control. Preserve the entire entered
+    // order even when cheaper first buys are available in the same six.
+    const candidate =
+      inputPlan === plan || inputPlan === enteredPlan
+        ? inputPlan
+        : purchaseOrder(db, match, seat, inputPlan, keepGrowth)
     const key = signature(candidate)
     if (!results.has(key))
       results.set(key, compare(db, fight, seat, focus, scouts, candidate, forecast, runFight))
@@ -504,15 +509,16 @@ export function searchBuild(
   // Never bring it into a search that must keep individual recorded picks.
   const reorder = alternateOrder(saved, plan)
   if (reorder) {
+    const before = results.size
     const row = probe(reorder, true)
-    if (row.plan === reorder) benchmarks.set(row, {})
+    if (results.size > before) benchmarks.set(row, {})
   }
   for (const { plan: lead } of leaders.slice(0, 2)) {
     const other = alternateOrder(saved, lead)
     if (other) probe(other, true)
   }
   if (enteredPlan) {
-    const row = probe(enteredPlan, true)
+    const row = probe(enteredPlan)
     // The same set may already be in the search under a different purchase
     // order. Share its trials, but show the recorded plan in Current gear.
     benchmarks.set(row, { ...benchmarks.get(row), reference: enteredPlan })

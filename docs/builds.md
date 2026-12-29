@@ -14,6 +14,20 @@ Damage type determines which armor reduces a hit. The [ability ratios](../data/s
 
 [Stacking purchases](early-items.md) get more time to grow in the first few slots. Check **Stacking opportunities** in the player editor for the exact triggers. Enter earned stacks separately.
 
+## Planning for early recalls
+
+Open **Purchase costs** in a build or tournament result. Each row gives the cheapest starting part, the fee to finish the item and its full cost. An early trip to base with 500 gold buys a Shortsword toward Imperator, but it buys nothing toward Oblivion Crown.
+
+| Tier 3 item | Cheapest start | Largest single payment | Finish fee | Total |
+| --- | ---: | --- | ---: | ---: |
+| Lightning Hawk | 350 | Sabre, 650 | 450 | 3,100 |
+| Imperator | 350 | Greatsword, 1,200 | 950 | 3,400 |
+| Oblivion Crown | 1,150 | Two Potent Staffs at 1,150 each, plus an equally large finish fee | 1,150 | 3,450 |
+
+The [ordering rule](../purchase-costs.js) works from the [parts and fees](../data/recipes.json) and [shop prices](../data/items.json). It keeps the chosen six items and reserves the stacking and evolution slots first. For the other slots, it favors a cheaper starting part. When starts cost the same, it favors recipes that spread spending across smaller payments. A lower total price breaks the next tie. Equal costs keep the original relative order.
+
+Each base component counts once per copy. An upgrade adds just its fee. To give larger payments more weight, the planner multiplies each payment by its share of total gold and adds the results. This estimates how difficult it is to spend gold on an early recall. It assumes room to buy components and makes no prediction about actual recall times, ganks or the combat value of an individual component. [Tests](../test/purchase-costs.test.js) cover the full catalogue and a Grim.EXE build.
+
 ## Change purchase order
 
 Drag an item in the player editor, Heroes inventory or quick shop. An occupied destination shifts the intervening items one slot. An empty destination leaves a gap at the starting slot. Use the left and right arrow keys on a focused item for one step at a time. **Undo** restores the previous order.
@@ -133,7 +147,7 @@ The search covers a limited set of combinations. Missing gear, [partial effects]
 
 [Prepare builds](../GUIDE.md#compare-builds-across-the-roster) freezes the duel duration and [quick builds](../tournament-pool.js) without reading personal saves or ranked form. The [full pool](../tournament-space.js) counts sets of six distinct Tier 3 purchases with at most one member per exclusive group and combines them with [roles and draft choices](../tournament-loadouts.js). Evolutions come from progression. A saved build’s gear and choices can recur naturally. Custom levels, recorded counters, consumable settings and manual ability orders are outside this search.
 
-The [growth list](../item-growth.js) determines which items keep their exact purchase slots, including those that stack toward evolution. Each six-item set without growth items appears once per draft and role. A set with one growth item has six placements, and two have 30. All pools use catalogue order to fill the other slots. Because [purchase timing](../progress-timeline.js) depends on gold spent, different prices of ordinary items could shift the actual stacking window. The tournament estimates it once for that representative order. Manual builds keep their original order.
+The [growth list](../item-growth.js) determines which items keep their exact purchase slots, including those that stack toward evolution. Each six-item set without growth items appears once per draft and role. A set with one growth item has six placements, and two have 30. All pools use [recipe costs](#planning-for-early-recalls) to fill the other slots before simulating fights. Since [purchase timing](../progress-timeline.js) depends on gold spent, an earlier item’s price can change how long the next item has to stack. The tournament simulates one order per set of growth positions. Manual builds keep their original order.
 
 Each [pairing](../tournament-engine.js) runs six level 18 duels at 30 minutes. Both sides use the same farming rate for each of three projections, with the action order reversed for the second fight at each rate. Both sides kite with 80% aim and automatic Blink. Fixed seeds make the results repeatable. A win earns one point and a draw earns half. The displayed score averages the fractions earned against each opposing hero. Matchup leads at the time limit count. A duel leaves out teammate synergies, and [partial or missing effects](../data/combat.md) can skew the rankings.
 
@@ -180,7 +194,7 @@ The [scenarios](../evolution-fights.js) award up to 100 points. A win earns the 
 
 Tank 1v1 shows separate averages against physical, magical and hybrid heroes. Tank 2v2 pairs a physical or hybrid rival with a magical mage and a magical rival with a physical marksman. Expand a build to see both attackers. [Hero tags](../data/heroes.json) guide pairing. Each [hit](../combat-effects.js) uses its own damage type and the corresponding armor after penetration. Absorption counts damage prevented by armor and shield capacity actually spent, capped at base health for scoring. Health lost earns no absorption credit.
 
-Scaling buys only what the [income estimate](../progress-timeline.js) allows at the early checkpoints, including eligible mana components. Ordinary purchases fill their slots in catalogue order. Stacking and evolving purchases keep their timing. The 30-minute test uses the completed inventory. These tests use standard progression with no live match observations.
+Scaling buys only what the [income estimate](../progress-timeline.js) allows at the early checkpoints, including eligible mana components. Ordinary purchases follow the same [affordability rule](#planning-for-early-recalls) used for the full build. Stacking and evolving purchases keep their assigned slots. Buying a different item first can change the Scaling and Comeback results. The 30-minute test uses the completed inventory. These tests use standard progression with no live match observations.
 
 ## Export and publish tournament results
 

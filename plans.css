@@ -74,19 +74,29 @@
 .next-crest .art {width:2rem; aspect-ratio:1; border-radius:.36rem}
 .plan-scores {border-left:3px solid #8cdfc1; padding:.6rem; margin-top:.55rem; background:#091321; font-size:.83rem}
 .plan-wins b,.plan-caption > span {color:#8cdfc1}
-.plan-sheet :is(.plan-scores,.plan-synergies,.plan-progression) summary {
+:is(.plan-sheet :is(.plan-scores,.plan-synergies,.plan-progression),.purchase-costs) summary {
   display:flex; align-items:center; gap:.52rem; min-height:var(--tap); cursor:pointer;
   color:var(--gold); list-style:none; font-weight:600;
 }
-.plan-sheet :is(.plan-scores,.plan-synergies,.plan-progression) summary::-webkit-details-marker {display:none}
-.plan-sheet :is(.plan-scores,.plan-synergies,.plan-progression) summary::before {
+:is(.plan-sheet :is(.plan-scores,.plan-synergies,.plan-progression),.purchase-costs) summary::-webkit-details-marker {display:none}
+:is(.plan-sheet :is(.plan-scores,.plan-synergies,.plan-progression),.purchase-costs) summary::before {
   content:""; width:.42rem; height:.42rem; border:solid currentColor;
   border-width:2px 2px 0 0; transform:rotate(45deg);
 }
 .plan-sheet :is(.plan-scores,.plan-synergies) details[open] summary::before,
-.plan-progression[open] summary::before {transform:rotate(135deg)}
-:is(.plan-scores,.plan-progression) p {color:#becddd; line-height:1.35; font-size:.79rem; margin:.25rem 0}
-.plan-progression {font-size:.84rem; margin-bottom:.35rem}
+:is(.plan-progression,.purchase-costs)[open] summary::before {transform:rotate(135deg)}
+:is(.plan-scores,.plan-progression,.purchase-costs) p {color:#becddd; line-height:1.35; font-size:.79rem; margin:.25rem 0}
+:is(.plan-progression,.purchase-costs) {font-size:.84rem; margin-bottom:.35rem}
+.build-ranking [data-rank-row] .purchase-costs summary {padding-right:0}
+.purchase-costs ol {margin:0; padding:0; font-variant-numeric:tabular-nums}
+.purchase-costs li {
+  display:grid; grid-template-columns:1.75rem minmax(0,1fr) max-content; gap:.1rem .4rem;
+  padding:.48rem 0; align-items:center; border-top:1px solid var(--line); line-height:1.35;
+}
+.purchase-costs .art {width:1.75rem; aspect-ratio:1; border-radius:.35rem}
+.purchase-steps,.purchase-part {grid-column:2/-1; color:#becddd; font-size:.8rem}
+.purchase-part {display:flex; align-items:center; gap:.3rem; color:var(--gold); margin-top:.12rem}
+.purchase-part .art {width:1.25rem}
 .plan-progression table {table-layout:fixed; margin-top:.5rem; font-size:.77rem; line-height:1.4}
 .plan-progression thead th {
   position:sticky; top:-.6rem; padding:.46rem .1rem;

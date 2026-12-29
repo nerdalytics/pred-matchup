@@ -78,14 +78,14 @@ The working match still saves automatically. **Reset** keeps named saves. Cleari
 
 Open **Builds → Build tournament** from any tab. You can start with an empty draft. With the default 20-second timer, choose **Every build**, **Nine profiles** or **Hero fit** and tap **Load results**. GitHub has already simulated these matchups. The app downloads only your chosen pool and keeps a copy when your browser allows it.
 
-**Every build** opens paused after nine full rounds. Review the standings or tap **Finish one round** to run round ten on your device. **Hero fit** and **Nine profiles** open with their complete standings. If shared results are unavailable, you can start a local tournament. For a different duration, change the timer in **In game** and tap **Prepare builds**. Preparation runs no tournament duels.
+**Every build** opens paused after 40 full rounds. Open **Improvements by round** to see which heroes gained a stronger build, by how much and which build it beat. Tap **Finish one round** to run round 41 on your device. **Hero fit** and **Nine profiles** open with their complete standings. If shared results are unavailable, you can start a local tournament. For a different duration, change the timer in **In game** and tap **Prepare builds**. Preparation runs no tournament duels.
 
 Your saved builds and current lineup stay separate. Each build has six different Tier 3 purchases. Swapping two ordinary items counts once. Moving a stacking or evolving item to a new slot counts separately. Expand **Purchase costs** to check how much you need on an early recall. The tournament reserves stacking slots and orders the other items by [recipe affordability](docs/builds.md#planning-for-early-recalls).
 
 - **[Evolutionary search](docs/builds.md#evolutionary-search)** improves builds for one hero or the roster. Choose a role and a ranking, then **Prepare search**. Use **Tank 1v1** to judge solo durability against physical, magical and hybrid heroes. **Tank 2v2** tests mixed damage with both enemies focusing you. **Support** tests how well you protect a teammate.
 - **Hero fit** gives every hero one build. Start here for a complete comparison.
 - **Nine profiles** compares the distinct builds suggested for each hero’s first listed role.
-- **Every build** includes all five roles, final crests, draft choices and legal six-item combinations. It starts with suggested builds. The full search is too large to finish on a phone or desktop. Use **Finish one round** to add one build per hero and stop once they’ve all faced the field.
+- **Every build** includes all five roles, final crests, draft choices and legal six-item combinations. The first nine rounds cover the suggested profiles. Rounds 10–20 explore hero-specific items and synergies. Two generations of ten rounds each test variations on the strongest builds so far. The remaining combinations start in round 41. The full search is too large to finish on a phone or desktop. Use **Finish one round** to add one build per hero and stop once they’ve all faced the field.
 
 For a [counterbuild](docs/builds.md#counter-by-matchup), choose **Evolutionary search → Counter**. Leave **All opponents** selected to find a separate build against each enemy. Pick one opponent to narrow the search. For example, choose Kira as your hero and Steel as the opponent. The search first finds Steel’s winning builds in the other nine rankings, then tests Kira against those builds. In **All rankings**, the opponent filter applies only to Counter.
 
@@ -97,7 +97,7 @@ While paused or finished, search for a hero and tap a build to try it in **Heroe
 
 Open **Builds → Build tournament → Published rankings** for the latest verified search. Overall opens first. Switch rankings to load one at a time. For **Counter**, choose the opposing hero, then search for your own hero. Reopening a ranking uses its cached copy when available. Choose **All rankings (ZIP)** to download every ranking. Unzip it and use **Open results file** with any individual JSON.
 
-When a local run is paused or complete, tap **Rank builds** to see it alongside the hero names or **Export results** to download a copy. Export before exceeding two million pairings. A results file keeps tested matchups separate from your saved builds, notes and current match.
+When a local run is paused or complete, tap **Rank builds** to see it alongside the hero names or **Export results** to download a copy. Export before exceeding three million pairings. A results file keeps tested matchups separate from your saved builds, notes and current match.
 
 Evolutionary search shows finished rankings directly. Choose a ranking, then expand a finalist for its score by opponent. For **Counter**, select the enemy first and search for your hero. Expand a finalist to see how it scored against each of that enemy’s winning builds. Compare the two challengers with Hero fit and tap **Try in Heroes**. The [score guide](docs/builds.md#reading-the-scores) explains what each ranking rewards.
 

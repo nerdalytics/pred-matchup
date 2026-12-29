@@ -38,7 +38,7 @@ async function inflate(bytes) {
     const { done, value } = await reader.read()
     if (done) return JSON.parse(await new Blob(chunks).text())
     size += value.length
-    if (size > limit) {
+    if (size > 2 * limit) {
       await reader.cancel()
       throw new Error('Tournament checkpoint too large.')
     }

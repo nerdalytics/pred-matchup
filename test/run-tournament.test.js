@@ -192,3 +192,16 @@ test('the runner rejects ambiguous ranking settings and invalid worker counts be
   await assert.rejects(run(['--mode', 'evolution', '--goal', 'opponent', '--opponent', '']), /opponent/)
   await assert.rejects(run(['--mode', 'evolution', '--generations', '21']), /generations/)
 })
+
+test('a CLI export can seed a fresh run without replaying duels or changing the result', async (t) => {
+  const first = setup(t)
+  const next = setup(t)
+  const args = ['--run', '--seconds', '5', '--workers', '1']
+  await first.run(args)
+  const reuse = ['--reuse', first.out]
+  await assert.rejects(next.run([...args, ...reuse, '--mode', 'evolution']), /Duel reuse/)
+  await assert.rejects(next.run([...args, ...reuse, '--seconds', '6']), /duration/)
+  await next.run([...args, ...reuse])
+  assert.ok(next.log.includes('Reused 3 published pairings.'))
+  assert.equal(readFileSync(first.out, 'utf8'), readFileSync(next.out, 'utf8'))
+})

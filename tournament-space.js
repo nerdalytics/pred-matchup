@@ -79,6 +79,14 @@ function gcd(a, b) {
   return a
 }
 
+// FNV-1a on the hero ID keeps sampling independent of worker and roster order.
+// Scale the seed across the whole space below so even the high item ranks vary.
+export function heroSeed(hero) {
+  let n = 2166136261
+  for (const character of hero) n = Math.imul(n ^ character.charCodeAt(0), 16777619)
+  return n >>> 0
+}
+
 // Bring the quick builds to the front. Each later rank still
 // occurs exactly once. A coprime stride mixes gear, roles and draft choices
 // instead of repeating one inventory for tens of thousands of duels.
@@ -101,6 +109,7 @@ export function fullSpace(db, hero, preferred = []) {
   const holes = [...reserved].sort((a, b) => (a < b ? -1 : 1))
   const prefix = BigInt(labels.length)
   const rest = length - prefix
+  const offset = (BigInt(heroSeed(hero)) * rest) / 2n ** 32n
   let stride = rest > 1n ? (rest * 618033988749894848n) / 1000000000000000000n : 1n
   while (rest > 1n && gcd(stride, rest) !== 1n) stride++
   function at(index) {
@@ -108,12 +117,12 @@ export function fullSpace(db, hero, preferred = []) {
     let rank
     if (index < prefix) rank = labels[Number(index)].rank
     else {
-      rank = ((index - prefix) * stride + rest / 2n) % rest
+      rank = ((index - prefix) * stride + offset) % rest
       for (const skip of holes) if (rank >= skip) rank++
     }
     const p = drafts.at(Number(rank % n))
     p.items = gear.at(rank / n)
     return { player: p, name: labels[Number(index)]?.name ?? `Build ${(index + 1n).toString()}` }
   }
-  return { length, at }
+  return { length, prefix: labels.length, at }
 }

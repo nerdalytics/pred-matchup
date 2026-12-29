@@ -1,8 +1,7 @@
 import { evolution } from './evolution.js'
 import { fightSettings } from './match.js'
 import { tournament } from './tournament-engine.js'
-import { fullSpace } from './tournament-space.js'
-import { streamTournament } from './tournament-stream.js'
+import { adaptiveRun } from './tournament-adaptive.js'
 
 // Recreate the schedule from its frozen opening builds. No saved builds,
 // match edits or live recommendations enter a run after preparation.
@@ -25,11 +24,9 @@ export function createRun(db, config, report) {
       ? (i, j) => report.lookup(index(i), index(j))
       : undefined
   if (mode === 'all') {
-    const spaces = groups.map((group) => fullSpace(db, group[0].player.hero, group))
-    if (spaces.length < 2 || spaces.some((s) => !s.length)) throw new Error('Missing hero loadouts')
-    const engine = streamTournament(db, spaces, fight, lookup)
+    const engine = adaptiveRun(db, groups, fight, lookup)
     entrant = engine.entrant
-    return { ...engine, builds: spaces.reduce((sum, s) => sum + s.length, 0n) }
+    return engine
   }
   if (!['fit', 'profiles'].includes(mode)) throw new Error('Unknown build pool')
   const entries = groups.flat()

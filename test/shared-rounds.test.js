@@ -26,10 +26,15 @@ function paths(t) {
 }
 
 test('parallel parts match serial Every build and leave the next round unscored', async (t) => {
-  const { parts, out, merge } = paths(t)
-  await runRounds(1, 2, parts, db)
-  await runRounds(0, 2, parts, db)
-  await merge()
+  const { parts, out } = paths(t)
+  let previous
+  for (const stage of [20, 30, sharedRounds]) {
+    const dir = parts + stage
+    const target = stage === sharedRounds ? out : out + stage
+    for (const index of [1, 0]) await runRounds(index, 2, dir, db, undefined, stage, previous)
+    await mergeRounds(dir, target, db, groups, stage, previous)
+    previous = target
+  }
   const balance = await balanceKey(db, rulesVersion(new URL('../', import.meta.url).pathname))
   const fight = fightSettings({ seconds: sharedSeconds, minute: 30, peak: true })
   const config = { mode: 'all', groups, balance, fight }
@@ -42,7 +47,12 @@ test('parallel parts match serial Every build and leave the next round unscored'
   const expected = makeResults(config, engine, state, pairs)
   assert.equal(readFileSync(out, 'utf8'), JSON.stringify(expected))
   const cached = createRun(db, config, readResults(db, expected, balance))
-  assert.deepEqual(cached.tasks(cached.start(), count + 1), engine.tasks(state, 1))
+  const reused = cached.batch(cached.start(), count, null, [])
+  assert.deepEqual(reused, state)
+  assert.deepEqual(cached.tasks(reused, 1), engine.tasks(state, 1))
+  assert.throws(() => cached.tasks(cached.start(), count), /generation/)
+  await assert.rejects(runRounds(0, 1, parts, db, undefined, 30, out), /preceding/)
+  await assert.rejects(mergeRounds(parts + 20, out, db, groups, 40), /stage/)
 })
 
 test('incomplete or damaged shared rounds never become a resumable export', async (t) => {
@@ -68,7 +78,7 @@ test('incomplete or damaged shared rounds never become a resumable export', asyn
   await runRounds(0, 2, parts, db, workers)
   await assert.rejects(merge(), /mismatched/)
   await runRounds(1, 2, parts, db, workers)
-  assert.equal(scored, sharedRounds ** 2)
+  assert.equal(scored, 20 ** 2)
   const path = join(parts, 'rounds-0.json')
   const original = JSON.parse(readFileSync(path))
   rmSync(path)

@@ -3,7 +3,8 @@ import { chooseEvolution, showEvolution } from './evolution-view.js'
 import { openRounds } from './published-rounds.js'
 import { openRankings } from './published-rankings.js'
 import { showRanking } from './tournament-ranking.js'
-import { makeResults, maxBytes, maxPairs, publishedResults, readResults } from './tournament-results.js'
+import { fightsPerPair } from './tournament-engine.js'
+import { makeResults, maxBytes, maxPairs, publishedResults, readResults, resultsBlob } from './tournament-results.js'
 import { sharedRounds, sharedSeconds, unpackPairs } from './tournament-checkpoint.js'
 import { createRun } from './tournament-run.js'
 import { balanceKey, tournamentStore } from './tournament-store.js'
@@ -12,7 +13,7 @@ import { art, esc, selected } from './ui.js'
 const pools = {
   all: [
     'Every build',
-    'Six different Tier 3 items, all five roles and every final crest, Eternal, blessing pair and augment.',
+    'Explore each hero’s item synergies, then evolve the strongest builds. After round 40, keep searching all roles, items, crests and draft choices.',
   ],
   profiles: [
     'Nine profiles',
@@ -26,6 +27,14 @@ const pauseButton = '<button class="secondary" data-pause>Pause</button>'
 const discardButton = '<button class="secondary" data-discard>Discard run</button>'
 const warning =
   'The full search is too large to finish on a phone or desktop. Each round adds one build per hero. Choose Finish one round to pause automatically. Storage use grows with each round.'
+
+function phase(round) {
+  if (round <= 9) return 'Profiles'
+  if (round <= 20) return 'Exploration'
+  if (round <= 30) return 'Generation 1'
+  if (round <= 40) return 'Generation 2'
+  return 'Remaining builds'
+}
 
 function results(db, root, engine, progress, preview, trial) {
   const groups = new Map()
@@ -111,6 +120,48 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
   let imported,
     request,
     baseReused = 0
+  function roundHistory(history, entrant, heroCount = db.heroes.size) {
+    const panel = document.createElement('details')
+    panel.className = 'round-history'
+    panel.innerHTML = `<summary>Improvements by round · ${num(history.length)}</summary>
+    <p class="save-meta">How many heroes got a stronger build? Each new build must beat its hero’s best earlier build against the same opponents. Gains show percentage points.</p>`
+    for (const { round, gains } of history.toReversed()) {
+      const row = document.createElement(gains.length ? 'details' : 'div')
+      const label = `Round ${round} · ${phase(round)}`
+      if (!gains.length) {
+        row.className = 'save-meta'
+        row.textContent = `${label} · ${round === 1 ? 'Baseline' : 'No gains'}`
+      } else {
+        row.innerHTML = `<summary><span>${esc(label)}</span><b>${gains.length} of ${heroCount}</b></summary>`
+        row.ontoggle = () => {
+          if (!row.open || row.querySelector('details')) return
+          const total = 2 * fightsPerPair * round * (heroCount - 1)
+          for (const [index, previous, extra] of gains.toSorted((a, b) => b[2] - a[2])) {
+            const current = entrant((round - 1) * heroCount + index)
+            const prior = entrant((previous - 1) * heroCount + index)
+            const hero = db.heroes.get(current.player.hero)
+            const gain = ((100 * extra) / total).toLocaleString('en', { maximumSignificantDigits: 3 })
+            const winner = document.createElement('details')
+            winner.innerHTML = `<summary>${art(hero, 'hero')} ${esc(hero.name)} <b>+${gain}</b></summary>
+            <p class="save-meta">Round ${esc(previous)} · ${esc(prior.name)} → Round ${esc(round)} · ${esc(current.name)}</p>`
+            winner.ontoggle = () => {
+              if (!winner.open || winner.querySelector('button')) return
+              winner.insertAdjacentHTML(
+                'beforeend',
+                `<div class="save-card">${preview(current.player)}
+              <button class="primary" data-try-gain>Try in Heroes</button></div>`,
+              )
+              winner.querySelector('[data-try-gain]').onclick = () => trial(current.player)
+            }
+            row.append(winner)
+          }
+        }
+      }
+      panel.append(row)
+    }
+    return panel
+  }
+
   function leaveRanking() {
     request?.abort()
     error.textContent = ''
@@ -132,7 +183,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     const checkpoint = progress
     const pairs = await tournamentStore(undefined, checkpoint.revision)
     if (manifest.mode === 'evolution') return evolutionResults(manifest, engine, checkpoint.state)
-    return makeResults(manifest, engine, checkpoint.state, unpackPairs(engine, pairs))
+    return makeResults(manifest, engine, checkpoint.state, unpackPairs(engine, pairs, true))
   }
   async function openResults(source, download = false) {
     request?.abort()
@@ -161,7 +212,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       const report = evolved ? readEvolutionResults(db, file, balance) : readResults(db, file, balance)
       if (download) {
         const link = document.createElement('a')
-        link.href = URL.createObjectURL(new Blob([JSON.stringify(file)], { type: 'application/json' }))
+        link.href = URL.createObjectURL(resultsBlob(file))
         link.download = 'tournament-results.json'
         link.click()
         setTimeout(() => URL.revokeObjectURL(link.href), 30000)
@@ -175,7 +226,12 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
           's tournament duels will reuse these results while this window is open.'
       }
       const render = evolved ? showEvolution : showRanking
-      render(db, view ?? showResults(), report, preview, trial)
+      const container = view ?? showResults()
+      render(db, container, report, preview, trial)
+      if (report.improvements?.length) {
+        const entries = new Map(report.rows.map((row) => [row.index, row]))
+        container.prepend(roundHistory(report.improvements, (index) => entries.get(index)))
+      }
     } catch (reason) {
       if (signal.aborted || !alive()) return
       if (source === 'published') {
@@ -383,12 +439,16 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       ${manifest.shared && current ? `<p class="save-meta">Shared results · ${full ? `First ${sharedRounds} rounds from GitHub` : 'All duels from GitHub'}</p>` : ''}
       <p data-reused class="save-meta">${num(progress.reused ?? 0)} pairings reused</p>
       <div class="save-tools">${actions}</div>
-      ${done && current && !worker ? (done <= maxPairs ? '<div class="save-tools"><button class="secondary" data-local-ranks>Rank builds</button><button class="secondary" data-export-results>Export results</button></div>' : '<p>Above two million pairings, only local standings are available.</p>') : ''}
+      ${done && current && !worker ? (done <= maxPairs ? '<div class="save-tools"><button class="secondary" data-local-ranks>Rank builds</button><button class="secondary" data-export-results>Export results</button></div>' : `<p>Above ${num(maxPairs)} pairings, only local standings are available.</p>`) : ''}
       </div>
       <p class="save-meta">${!current ? 'Discard these results and prepare a new run to use the current balance.' : complete ? 'Complete for this pool. These are simulated duels, not team win rates.' : full ? warning : 'Progress saves after each batch. Closing or hiding this window pauses the run.'}</p>
       ${done && !complete && current ? `<p>${worker ? 'Pause to see results.' : engine.through?.(progress.state.depth) === done ? 'Partial results · Every build tested has faced the full field so far.' : 'Partial results · Builds may have faced different opponents.'}</p>` : ''}`
       table.replaceChildren()
-      if (current && !worker && done) results(db, table, engine, progress, preview, trial)
+      if (current && !worker && done) {
+        results(db, table, engine, progress, preview, trial)
+        if (full && progress.state.improvements.length)
+          body.append(roundHistory(progress.state.improvements, engine.entrant, manifest.groups.length))
+      }
     }
     showProgress()
     const bind = (selector, fn) => body.querySelector(selector)?.addEventListener('click', fn)

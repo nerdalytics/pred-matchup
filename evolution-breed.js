@@ -8,7 +8,7 @@ export const populationSize = 12
 
 // Fisher-Yates with the simulation's seeded stream. Never shuffle the parents
 // or catalogue in place because a checkpoint must produce the same children.
-function shuffle(values, rng) {
+export function shuffle(values, rng) {
   const copy = [...values]
   for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1))

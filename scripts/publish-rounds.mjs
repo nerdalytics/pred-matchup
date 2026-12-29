@@ -49,7 +49,9 @@ export function stageRounds(file, site, db, balance) {
       balance,
       seconds: sharedSeconds,
       rounds: sharedRounds,
-      groups,
+      groups: engine.frozen?.() ?? groups,
+      parents: state.parents,
+      improvements: state.improvements,
       rows: state.rows,
       scores: scores.toString('base64'),
     }

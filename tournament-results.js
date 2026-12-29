@@ -1,3 +1,4 @@
+import { importImprovements } from './tournament-improvements.js'
 import { player } from './match.js'
 import { inventories } from './tournament-space.js'
 import { loadouts } from './tournament-loadouts.js'
@@ -5,8 +6,46 @@ import { fightsPerPair } from './tournament-engine.js'
 
 // A portable file contains build identities and integer matchup counts.
 // Never include user saves, notes, match state or a trusted ranking.
-export const maxPairs = 2_000_000
+export const maxPairs = 3_000_000
 export const maxBytes = 64 * 1024 * 1024
+
+// Shared rounds alone can hold millions of duels. Iterate their implicit
+// schedule on demand instead of keeping a second, expanded table on a phone.
+export class PackedPairs {
+  constructor(engine, chunks) {
+    this.engine = engine
+    this.chunks = chunks
+    this.length = chunks[0].length + chunks.length - 1
+  }
+
+  *[Symbol.iterator]() {
+    const packed = this.chunks[0]
+    let k = 0
+    for (const { i, j } of this.engine.schedule(this.engine.start(), packed.length)) {
+      const score = packed[k++]
+      yield [i, j, score >> 3, score & 7]
+    }
+    for (let n = 1; n < this.chunks.length; n++) yield this.chunks[n]
+  }
+}
+
+export function resultsBlob(file) {
+  const type = 'application/json'
+  if (!(file.pairs instanceof PackedPairs)) return new Blob([JSON.stringify(file)], { type })
+  const { pairs, ...header } = file
+  const parts = [JSON.stringify(header).slice(0, -1), ',"pairs":[']
+  let rows = []
+  for (const pair of pairs) {
+    rows.push(JSON.stringify(pair))
+    if (rows.length === 8192) {
+      parts.push(new Blob([rows.join(',')]))
+      rows = []
+    }
+  }
+  if (rows.length) parts.push(new Blob([rows.join(',')]))
+  const chunks = parts.slice(2).flatMap((chunk, index) => (index ? [',', chunk] : [chunk]))
+  return new Blob([parts[0], parts[1], ...chunks, ']}'], { type })
+}
 
 function describe(p) {
   return [p.hero, p.role, p.items, p.crest, p.eternal, p.minors, p.augment]
@@ -49,7 +88,7 @@ export function readResults(db, file, balance) {
     !Array.isArray(builds) ||
     builds.length < 2 ||
     builds.length > 4096 ||
-    !Array.isArray(pairs) ||
+    (!Array.isArray(pairs) && !(pairs instanceof PackedPairs)) ||
     !pairs.length ||
     pairs.length > maxPairs
   )
@@ -134,8 +173,17 @@ export function readResults(db, file, balance) {
     balance,
     rows: rows.filter((r) => r.played),
     pairs: pairs.length,
+    improvements: mode === 'all' ? importImprovements(builds, pairs, db.heroes.size) : [],
     lookup,
-    indexOf: (p) => entries.get(JSON.stringify(describe(p))) ?? -1,
+    indexOf(p) {
+      // Ignore ordinary-item permutations only. Growth slots, role and
+      // every draft choice on each side still participate in the lookup.
+      const gear = byHero.get(p.hero)?.gear
+      if (!gear) return -1
+      const rank = gear.indexOf(p.items)
+      if (rank < 0n) return -1
+      return entries.get(JSON.stringify(describe({ ...p, items: gear.at(rank) }))) ?? -1
+    },
   }
 }
 

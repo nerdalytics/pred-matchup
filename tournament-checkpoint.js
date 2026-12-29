@@ -1,18 +1,22 @@
 import { fightSettings } from './match.js'
 import { createRun } from './tournament-run.js'
-import { maxPairs } from './tournament-results.js'
+import { maxPairs, PackedPairs } from './tournament-results.js'
 
-export const sharedRounds = 9
+export const sharedRounds = 40
 export const sharedSeconds = 20
 
 // One byte per scheduled pairing. Build indices are implicit. Only an export
 // or a head-to-head query needs to expand the published prefix into records.
-export function unpackPairs(engine, chunks) {
+export function unpackPairs(engine, chunks, lazy = false) {
   const packed = chunks[0]
   if (!(packed instanceof Uint8Array)) return chunks
-  const pairs = engine.tasks(engine.start(), packed.length)
-  for (const [k, score] of packed.entries()) pairs[k].push(score >> 3, score & 7)
-  return pairs.concat(chunks.slice(1))
+  if (!engine.schedule) {
+    const pairs = engine.tasks(engine.start(), packed.length)
+    for (const [k, score] of packed.entries()) pairs[k].push(score >> 3, score & 7)
+    return pairs.concat(chunks.slice(1))
+  }
+  const pairs = new PackedPairs(engine, chunks)
+  return lazy ? pairs : Array.from(pairs)
 }
 
 function invalid() {
@@ -40,7 +44,7 @@ export function restoreRounds(db, file, balance, mode) {
     if (
       !Array.isArray(group) ||
       !group.length ||
-      group.length > (mode === 'fit' ? 1 : sharedRounds) ||
+      (mode === 'all' ? group.length !== sharedRounds : group.length > (mode === 'fit' ? 1 : 9)) ||
       group.some(
         ({ player, name }) => player.hero !== hero || player.level !== 18 || typeof name !== 'string',
       )
@@ -53,7 +57,13 @@ export function restoreRounds(db, file, balance, mode) {
   const { builds, total, fightsPerPair } = engine
   const state =
     mode === 'all'
-      ? { rows, depth: BigInt(sharedRounds), done: engine.through(BigInt(sharedRounds)) }
+      ? {
+          rows,
+          parents: file.parents,
+          improvements: file.improvements,
+          depth: BigInt(sharedRounds),
+          done: engine.through(BigInt(sharedRounds)),
+        }
       : { rows, done: total }
   engine.validate(state)
   const pairs = Uint8Array.from(atob(scores), (c) => c.charCodeAt(0))

@@ -207,7 +207,9 @@ jobs:
           if-no-files-found: error
           overwrite: true
 
-  rounds:
+  # Freeze one generation at a time. Shards start at the last verified
+  # checkpoint and only simulate the new portion of the schedule.
+  rounds20:
     needs: lookup
     if: needs.lookup.outputs.mode == 'generate' || needs.lookup.outputs.mode == 'compare'
     runs-on: ubuntu-24.04
@@ -215,30 +217,112 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [0, 1, 2, 3, 4, 5, 6, 7]
-    steps:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    env: &explore
+      THROUGH: '20'
+      PREVIOUS: ''
+      MERGED: rounds20.json
+    steps: &score_rounds
       - *tournament_checkout
       - *tournament_node
-      - name: Simulate the assigned pairings from the first nine rounds
+      - &previous_rounds
+        if: env.PREVIOUS != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: checkpoint-${{ env.PREVIOUS }}
+          path: ${{ runner.temp }}
+      - name: Score new pairings through round ${{ env.THROUGH }}
         env:
           PART: ${{ matrix.part }}
           COUNT: ${{ strategy.job-total }}
-        run: node scripts/shared-rounds.mjs run "$PART" "$COUNT" "$RUNNER_TEMP/rounds"
+        run: |
+          prior=()
+          if [[ -n "$PREVIOUS" ]]; then prior=("$RUNNER_TEMP/rounds$PREVIOUS.json"); fi
+          node scripts/shared-rounds.mjs run "$PART" "$COUNT" "$RUNNER_TEMP/rounds" "$THROUGH" "${prior[@]}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: rounds-${{ matrix.part }}
+          name: rounds-${{ env.THROUGH }}-${{ matrix.part }}
           path: ${{ runner.temp }}/rounds
           retention-days: 3
           if-no-files-found: error
           overwrite: true
 
-  assemble:
-    needs: [lookup, opponents, rounds]
+  merge20:
+    needs: rounds20
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    env: *explore
+    steps: &merge_rounds
+      - *tournament_checkout
+      - *tournament_node
+      - *previous_rounds
+      - &download_parts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: rounds-${{ env.THROUGH }}-*
+          path: ${{ runner.temp }}/groups
+      - &merge_parts
+        name: Validate every pairing through round ${{ env.THROUGH }}
+        run: |
+          mkdir "$RUNNER_TEMP/rounds"
+          for file in "$RUNNER_TEMP"/groups/rounds-"$THROUGH"-*/*.json; do
+            ln "$file" "$RUNNER_TEMP/rounds/"
+          done
+          prior=()
+          if [[ -n "$PREVIOUS" ]]; then prior=("$RUNNER_TEMP/rounds$PREVIOUS.json"); fi
+          node --max-old-space-size=6144 scripts/shared-rounds.mjs merge "$RUNNER_TEMP/rounds" "$RUNNER_TEMP/$MERGED" "$THROUGH" "${prior[@]}"
+          sha256sum "$RUNNER_TEMP/$MERGED" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checkpoint-${{ env.THROUGH }}
+          path: ${{ runner.temp }}/${{ env.MERGED }}
+          retention-days: 3
+          if-no-files-found: error
+          overwrite: true
+
+  rounds30:
+    needs: merge20
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy: &evolution_shards
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    env: &first_generation
+      THROUGH: '30'
+      PREVIOUS: '20'
+      MERGED: rounds30.json
+    steps: *score_rounds
+
+  merge30:
+    needs: rounds30
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env: *first_generation
+    steps: *merge_rounds
+
+  rounds40:
+    needs: merge30
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy: *evolution_shards
+    env: &second_generation
+      THROUGH: '40'
+      PREVIOUS: '30'
+      MERGED: shared-rounds.json
+    steps: *score_rounds
+
+  assemble:
+    needs: [lookup, opponents, rounds40]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env: *second_generation
     steps:
       - *tournament_checkout
       - *tournament_node
+      - *previous_rounds
+      - *download_parts
+      - *merge_parts
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: opponents-*
@@ -251,18 +335,6 @@ jobs:
           done
           node scripts/partition-tournament.mjs merge "$RUNNER_TEMP/parts" "$RUNNER_TEMP/tournament-results.json"
           sha256sum "$RUNNER_TEMP/tournament-results.json" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: rounds-*
-          path: ${{ runner.temp }}/groups
-      - name: Check the entire round schedule and assemble duel records
-        run: |
-          mkdir "$RUNNER_TEMP/rounds"
-          for file in "$RUNNER_TEMP"/groups/rounds-*/*.json; do
-            ln "$file" "$RUNNER_TEMP/rounds/"
-          done
-          node scripts/shared-rounds.mjs merge "$RUNNER_TEMP/rounds" "$RUNNER_TEMP/shared-rounds.json"
-          sha256sum "$RUNNER_TEMP/shared-rounds.json" >> "$GITHUB_STEP_SUMMARY"
       - name: Compare all finalists and scores byte for byte with the published search
         if: needs.lookup.outputs.mode == 'compare'
         env:
@@ -325,7 +397,8 @@ jobs:
       - name: Validate the export and rebuild every ranking for Pages
         run: |
           node scripts/publish-rankings.mjs stage "$RUNNER_TEMP/tournament-results.json" "$RUNNER_TEMP/site"
-          node scripts/publish-rounds.mjs "$RUNNER_TEMP/shared-rounds.json" "$RUNNER_TEMP/site"
+          node --max-old-space-size=6144 scripts/publish-rounds.mjs "$RUNNER_TEMP/shared-rounds.json" "$RUNNER_TEMP/site"
+          jq -e '.rounds == 40' "$RUNNER_TEMP/site/data/tournament-results.json"
       - name: Retain the validated result for later deployments
         if: needs.lookup.outputs.mode == 'generate'
         env:
@@ -346,7 +419,7 @@ jobs:
           gh release create "$TAG" "$RUNNER_TEMP/tournament-results.json" "$RUNNER_TEMP/shared-rounds.json" \
             --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "Tournament ${TAG:14:12}" \
-            --notes "Evolutionary search for all heroes and rankings. Three generations, 20-second base duration. Shared rounds cover the first nine rounds of Every build. Open either JSON in Builds → Build tournament → Open results file."
+            --notes "Evolutionary search for all heroes and rankings. Three generations, 20-second base duration. Every build includes 40 shared rounds covering nine profiles, hero-specific exploration and two generations of evolved builds. Open either JSON in Builds → Build tournament → Open results file."
           echo "Generated $TAG." >> "$GITHUB_STEP_SUMMARY"
       - name: Check main again after simulation and fingerprint the published rankings
         id: stage

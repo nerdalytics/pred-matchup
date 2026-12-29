@@ -1,4 +1,4 @@
-import { duels, fightsPerPair } from './tournament-engine.js'
+import { duels, fightsPerPair, pairingBatches } from './tournament-engine.js'
 
 const natural = (n) => typeof n === 'bigint' && n >= 0n
 const count = (n) => Number.isSafeInteger(n) && n >= 0
@@ -170,30 +170,29 @@ export function streamTournament(db, spaces, fight, lookup) {
     row[2 + opponent] += 2 * wins + draws
   }
 
-  function batch(state, size, onPair) {
+  function* pairings(state, size) {
     if (!natural(size) && !count(size)) throw new RangeError('Invalid pairing count')
     let { block, schedule } = inspect(state)
+    let depth = state.depth
     const stop = state.done + BigInt(size)
-    while (block && state.done < stop) {
-      const i = encode(block.a, state.depth)
-      const j = encode(block.b, block.offset)
-      const cached = lookup?.(i, j)
-      const result = cached ?? duel(i, j)
-      const { wins, draws } = result
-      onPair?.(i, j, result, Boolean(cached))
-      record(state, i, block.b, wins, draws)
-      record(state, j, block.a, fightsPerPair - wins - draws, draws)
-      state.done++
+    for (let at = state.done; block && at < stop; at++) {
+      const { a, b } = block
+      const i = encode(a, depth)
+      const j = encode(b, block.offset)
       block.offset++
-      if (block.offset !== block.end) continue
-      block = schedule.next().value
+      if (block.offset === block.end) block = schedule.next().value
       if (!block) {
-        state.depth++
-        schedule = round(lengths, state.depth)
+        depth++
+        schedule = round(lengths, depth)
         block = schedule.next().value
       }
+      yield { i, j, cached: lookup?.(i, j), a, b, depth }
     }
-    return state
+  }
+  function commit(state, { i, j, a, b, depth }, { wins, draws }) {
+    record(state, i, b, wins, draws)
+    record(state, j, a, fightsPerPair - wins - draws, draws)
+    state.depth = depth
   }
   function validate(state) {
     inspect(state)
@@ -207,5 +206,14 @@ export function streamTournament(db, spaces, fight, lookup) {
   // The next fair comparison point, even when some heroes exhaust their
   // inventories earlier than others.
   const through = (depth) => pairs(lengths.map((n) => minimum(n, depth)))
-  return { total, fightsPerPair, start, batch, validate, standings, entrant, through }
+  return {
+    total,
+    fightsPerPair,
+    start,
+    ...pairingBatches(pairings, duel, commit),
+    validate,
+    standings,
+    entrant,
+    through,
+  }
 }

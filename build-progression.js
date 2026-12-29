@@ -6,12 +6,17 @@ import { projectHeroes } from './project-heroes.js'
 
 // A search forecasts disposable combat profiles. Neither the proposal the
 // user can apply nor a saved player ever acquires this hypothetical progress.
-export function projectBuild(db, input, { saved, minute, role, futureCrest, reference }, factor = 1) {
-  const p = { ...input, level: 18, role, items: input.items.slice() }
+export function projectBuild(
+  db,
+  input,
+  { saved, minute, role, futureCrest, reference, level = 18, duration },
+  factor = 1,
+) {
+  const p = { ...input, level, role, items: input.items.slice() }
   // From scratch drops inventory locks. Preserve observations whenever a
   // candidate uses the same source, and prune those that no longer apply.
   prune(db, p, { ...reference?.conditions, ...input.conditions, ...saved.conditions })
-  const timeline = timelineFor(db, p, saved, minute, factor)
+  const timeline = timelineFor(db, p, saved, minute, factor, duration)
   const rows = new Map()
   const record = (id, value, source) => {
     const previous = rows.get(id)

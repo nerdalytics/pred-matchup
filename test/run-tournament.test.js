@@ -69,7 +69,7 @@ test('fit exports exactly the six outcomes per pairing and never overwrites a re
 test('a stopped stream resumes without losing or repeating any matchups and checks the balance', async (t) => {
   const { out, run, log } = setup(t)
   const controller = new AbortController()
-  const args = ['--mode', 'all', '--rounds', '2', '--seconds', '5', '--run']
+  const args = ['--workers', '2', '--mode', 'all', '--rounds', '2', '--seconds', '5', '--run']
   await run(args, {
     signal: controller.signal,
     log: (value) => {
@@ -109,4 +109,59 @@ test('resume refuses a checkpoint with missing pairings', async (t) => {
   checkpoint.close()
   await assert.rejects(run(['--resume', '--run']), /Incomplete checkpoint/)
   assert.ok(!existsSync(out))
+})
+
+test('evolution resumes with a different number of workers and reproduces the serial export', async (t) => {
+  const args = [
+    '--mode',
+    'evolution',
+    '--hero',
+    'kira',
+    '--role',
+    'Offlane',
+    '--goal',
+    'opponent',
+    '--opponent',
+    'grux',
+    '--generations',
+    '2',
+    '--seconds',
+    '5',
+  ]
+  const paused = setup(t)
+  const controller = new AbortController()
+  await paused.run([...args, '--workers', '2', '--run'], {
+    signal: controller.signal,
+    log: (message) => {
+      paused.log.push(message)
+      if (message.includes('evaluations ·')) setImmediate(() => controller.abort())
+    },
+  })
+  assert.match(paused.log[0], /Using 2 workers/)
+  assert.match(paused.log.at(-1), /Paused at 8 evaluations/)
+  await assert.rejects(paused.run(['--resume', '--opponent', 'murdock']), /differ/)
+  await assert.rejects(paused.run(['--resume', '--role', 'Carry']), /differ/)
+  await paused.run(['--resume', '--workers', '1', '--run'])
+  const fresh = setup(t)
+  await fresh.run([...args, '--workers', '1', '--run'])
+  const data = readFileSync(paused.out, 'utf8')
+  assert.equal(data, readFileSync(fresh.out, 'utf8'))
+  const result = JSON.parse(data)
+  assert.ok(result.complete)
+  assert.equal(result.rows.length, 3)
+  for (const row of result.rows) {
+    assert.equal(row.player.hero, 'kira')
+    assert.equal(row.player.role, 'Offlane')
+    assert.deepEqual(row.opponents, [['grux', row.score]])
+  }
+  assert.ok(!existsSync(`${paused.out}.sqlite`))
+})
+
+test('the runner rejects ambiguous ranking settings and invalid worker counts before preparing builds', async (t) => {
+  const { run } = setup(t)
+  await assert.rejects(run(['--workers', '0']), /workers/)
+  await assert.rejects(run(['--workers', '1.5']), /workers/)
+  await assert.rejects(run(['--goal', 'opponent']), /only apply/)
+  await assert.rejects(run(['--mode', 'evolution', '--goal', 'all']), /opponent/)
+  await assert.rejects(run(['--mode', 'evolution', '--generations', '21']), /generations/)
 })

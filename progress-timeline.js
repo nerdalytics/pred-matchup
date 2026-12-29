@@ -44,13 +44,30 @@ function opportunities(role, factor, duration, observed) {
 }
 
 const components = { 'azure-core': 'alchemical-rod', resolution: 'soul-chalice' }
+const incomePerMinute = (factor) => 600 * (1 + (factor - 1) * 0.35)
+
+// Mid-match snapshots follow the planned order without borrowing future gold.
+// The mana components are the purchases that begin stacking before completion.
+export function purchasesAt(db, items, duration, factor = 1) {
+  let gold = duration * incomePerMinute(factor)
+  return items.map((id) => {
+    const cost = db.items.get(id)?.cost ?? 0
+    if (cost <= gold) {
+      gold -= cost
+      return id
+    }
+    const part = components[id]
+    const affordable = db.items.get(part)?.cost <= gold
+    gold = 0
+    return affordable ? part : ''
+  })
+}
 
 // Assume one completed build by the horizon. Existing gear comes first,
 // even if an earlier slot was left open. An observed inventory at minute M
 // must have been bought by M. New items only stack after that checkpoint.
-export function timelineFor(db, p, saved, minute, factor) {
-  const duration = endMinute(minute)
-  const income = 600 * (1 + (factor - 1) * 0.35)
+export function timelineFor(db, p, saved, minute, factor, duration = endMinute(minute)) {
+  const income = incomePerMinute(factor)
   const slots = []
   const cost = (id) => db.items.get(id)?.cost ?? 0
   const price = (id) => cost(db.items.get(id)?.evolvesFrom ?? id)

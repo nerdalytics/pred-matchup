@@ -1,3 +1,5 @@
+import { evolutionResults, readEvolutionResults, goalLabels } from './evolution.js'
+import { chooseEvolution, showEvolution } from './evolution-view.js'
 import { showRanking } from './tournament-ranking.js'
 import { makeResults, maxBytes, maxPairs, publishedResults, readResults } from './tournament-results.js'
 import { createRun } from './tournament-run.js'
@@ -71,7 +73,7 @@ function results(db, root, engine, progress, preview, trial) {
 export function showTournament(db, seconds, dialog, open, head, back, preview, trial) {
   open(`${head('Build tournament')}<div class="saves tournament">
     <button class="link" data-trial-back>‹ Saved builds &amp; matches</button>
-    <p class="save-meta">1v1 · Level 18 · 30 min of progress · 80% aim · Auto Blink · Both teams kite</p>
+    <p class="save-meta">80% aim · Auto Blink · Both teams kite</p>
     <div data-portable hidden>
       <div class="save-tools">
         <button class="secondary" data-published-results>Published rankings</button>
@@ -112,6 +114,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
   async function localFile() {
     const checkpoint = progress
     const pairs = await tournamentStore(undefined, checkpoint.revision)
+    if (manifest.mode === 'evolution') return evolutionResults(manifest, engine, checkpoint.state)
     return makeResults(manifest, engine, checkpoint.state, pairs)
   }
   async function openResults(source, download = false) {
@@ -127,7 +130,8 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       }
       if (!file) throw new Error('No results have been published yet. Open an exported tournament JSON file.')
       if (id !== request || !alive() || worker) return
-      const report = readResults(db, file, balance)
+      const evolved = file.version === 2
+      const report = evolved ? readEvolutionResults(db, file, balance) : readResults(db, file, balance)
       if (download) {
         const link = document.createElement('a')
         link.href = URL.createObjectURL(new Blob([JSON.stringify(file)], { type: 'application/json' }))
@@ -136,7 +140,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
         setTimeout(() => URL.revokeObjectURL(link.href), 30000)
         return
       }
-      if (source !== 'local') {
+      if (source !== 'local' && !evolved) {
         imported = file
         note.textContent =
           'Matching ' +
@@ -148,7 +152,8 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       ranking.innerHTML =
         '<button data-return-tournament class="link">‹ Back to tournament</button><div></div>'
       ranking.querySelector('button').onclick = leaveRanking
-      showRanking(db, ranking.lastElementChild, report, preview, trial)
+      const render = evolved ? showEvolution : showRanking
+      render(db, ranking.lastElementChild, report, preview, trial)
       ranking.querySelector('button').focus()
     } catch (reason) {
       if (id === request && alive())
@@ -197,7 +202,8 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
   function choose() {
     portable.hidden = false
     table.replaceChildren()
-    body.innerHTML = `<p>Compare every hero with every other hero. Only stacking and evolving items keep their purchase slots. Saved builds stay separate.</p>
+    body.innerHTML = `<button class="save-card" data-evolve><span class="save-title">Evolutionary search ›</span>Improve builds over several generations. Compare finalists in ten separate rankings.</button>
+      <p>Or compare every hero with every other hero in level 18 duels at 30 minutes. Only stacking and evolving items keep their purchase slots. Saved builds stay separate.</p>
       ${Object.entries(pools)
         .map(
           ([id, [label, note]]) =>
@@ -208,6 +214,13 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       <p>${seconds}s per duel · Standard potions and automatic skill ranks. Change the timer in In game before preparing.</p>
       <button class="primary" data-prepare>Prepare builds</button>
       <p class="save-meta">Review the fight count before starting. Closing or hiding the tournament pauses it. Progress stays in this browser.</p>`
+    body.querySelector('[data-evolve]').onclick = () => {
+      body.innerHTML = '<button class="link" data-back-pools>‹ All tournament modes</button><div></div>'
+      body.querySelector('button').onclick = choose
+      chooseEvolution(db, body.lastElementChild, seconds, (options) =>
+        launch(true, false, { ...options, seconds }),
+      )
+    }
     for (const button of body.querySelectorAll('[data-pool]'))
       button.onclick = () => {
         mode = button.dataset.pool
@@ -251,7 +264,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     } else {
       bar.max = Number(manifest.total)
       bar.value = Number(done)
-      row.textContent = `${num(done)} / ${num(manifest.total)} pairings`
+      row.textContent = `${num(done)} / ${num(manifest.total)} ${manifest.mode === 'evolution' ? 'evaluations' : 'pairings'}`
     }
   }
 
@@ -275,11 +288,40 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     const start = `<button class="${rounds ? 'secondary' : 'primary'}" ${done ? 'data-resume' : 'data-start'}>${done ? 'Resume' : 'Start tournament'}</button>`
     const roundButton = rounds ? '<button data-next-round class="primary">Finish one round</button>' : ''
     const actions = worker ? pauseButton : (current && !complete ? roundButton + start : '') + discardButton
-    const totals = full
-      ? `<details class="trial-totals"><summary>Full search totals</summary>
+    if (pool === 'evolution') {
+      const { hero, role, goal, opponent, generations } = manifest.settings
+      const label = goal === 'all' ? 'All rankings' : goalLabels[goal]
+      const versus = opponent
+        ? `${goal === 'all' ? ' · Counter' : ''} ${db.heroes.get(opponent)?.name ?? opponent}`
+        : ''
+      const subject = hero === 'all' ? 'All heroes' : (db.heroes.get(hero)?.name ?? hero)
+      const ready = current && !worker && progress.state.rows.length
+      body.innerHTML = `<div class="save-current">
+        <strong data-trial-status>${status}</strong>
+        <p>Evolutionary search · ${esc(subject)} · ${esc(role === 'auto' ? 'First listed role' : role)}</p>
+        <p>${esc(label + versus)} · ${num(generations)} generations · ${fight.seconds}s base</p>
+        <progress aria-label="Search progress"></progress>
+        <strong data-trial-done></strong>
+        <p>${num(manifest.fights)} fights · Both initiative orders</p>
+        <div class="save-tools">${actions}</div>
+        ${ready ? '<button class="secondary" data-export-results>Export results</button>' : ''}
+      </div>
+      <p class="save-meta">${!current ? 'Discard this run and prepare a new search to use the current balance.' : complete ? 'Each ranking compares two challengers with Hero fit in fresh fights.' : 'Closing or hiding the tournament pauses it. Rankings appear after the finalists finish testing.'}</p>`
+      table.replaceChildren()
+      if (ready)
+        showEvolution(
+          db,
+          table,
+          { settings: manifest.settings, complete, rows: progress.state.rows },
+          preview,
+          trial,
+        )
+    } else {
+      const totals = full
+        ? `<details class="trial-totals"><summary>Full search totals</summary>
           <p>${num(builds)} builds</p><p>${num(total)} pairings</p><p>${num(total * BigInt(fightsPerPair))} fights</p></details>`
-      : `<p>${num(builds)} builds · ${num(total * fightsPerPair)} fights</p>`
-    body.innerHTML = `<div class="save-current">
+        : `<p>${num(builds)} builds · ${num(total * fightsPerPair)} fights</p>`
+      body.innerHTML = `<div class="save-current">
       <strong data-trial-status>${status}</strong>
       <p>${pools[pool][0]} · ${fight.seconds}s per duel · ${manifest.groups.length} heroes</p>
       <progress aria-label="${rounds ? 'Round' : 'Tournament'} progress"></progress>
@@ -293,6 +335,9 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       </div>
       <p class="save-meta">${!current ? 'Discard these results and prepare a new run to use the current balance.' : complete ? 'Complete for this pool. These are simulated duels, not team win rates.' : full ? warning : 'Progress saves after each batch. Closing or hiding this window pauses the run.'}</p>
       ${done && !complete && current ? `<p>${worker ? 'Pause to see results.' : engine.through?.(progress.state.depth) === done ? 'Partial results · Every build tested has faced the full field so far.' : 'Partial results · Builds may have faced different opponents.'}</p>` : ''}`
+      table.replaceChildren()
+      if (current && !worker && done) results(db, table, engine, progress, preview, trial)
+    }
     showProgress()
     const bind = (selector, fn) => body.querySelector(selector)?.addEventListener('click', fn)
     bind('[data-start],[data-resume]', () => launch(false))
@@ -301,8 +346,6 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     bind('[data-discard]', discard)
     bind('[data-local-ranks]', () => openResults('local'))
     bind('[data-export-results]', () => openResults('local', true))
-    table.replaceChildren()
-    if (current && !worker && done) results(db, table, engine, progress, preview, trial)
   }
 
   async function pause() {
@@ -325,7 +368,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     progress = value
   }
 
-  function launch(prepare, oneRound = false) {
+  function launch(prepare, oneRound = false, settings) {
     error.textContent = ''
     try {
       const job = new Worker(new URL('./tournament-worker.js', import.meta.url), { type: 'module' })
@@ -360,7 +403,8 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
           } else {
             // Keep the Pause button mounted while a finger is on it.
             showProgress()
-            body.querySelector('[data-reused]').textContent = `${num(progress.reused)} pairings reused`
+            if (manifest.mode !== 'evolution')
+              body.querySelector('[data-reused]').textContent = `${num(progress.reused)} pairings reused`
             job.postMessage({ next: true })
           }
         } catch (reason) {
@@ -371,7 +415,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       }
       job.postMessage(
         prepare
-          ? { prepare, db, mode, seconds, balance }
+          ? { prepare, db, mode: settings ? 'evolution' : mode, settings, seconds, balance }
           : { manifest, db, state: progress.state, balance, oneRound, imported },
       )
     } catch (reason) {

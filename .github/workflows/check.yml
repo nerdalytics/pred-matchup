@@ -15,33 +15,54 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  verify:
+  stage:
     runs-on: ubuntu-24.04
-    # Browser installation and both serial browser suites share this job.
-    timeout-minutes: 24
+    timeout-minutes: 6
     permissions:
       contents: read
-      pages: read
+      actions: read
     outputs:
-      publication: ${{ steps.pages.outputs.mode }}
+      scope: ${{ steps.scope.outputs.scope }}
       ranked: ${{ steps.ranked.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - &setup_node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: npm
-      - name: Install pinned tools
+      - name: Select verification for this change
+        id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          scope=full
+          if [[ "$GITHUB_EVENT_NAME" == pull_request || "$GITHUB_EVENT_NAME" == push ]]; then
+            scope=$(env -u GH_TOKEN node scripts/verification-scope.mjs "$BASE")
+          fi
+          # Never let a cosmetic follow-up publish an unverified earlier change.
+          if [[ "$scope" != full ]]; then
+            runs="repos/$GITHUB_REPOSITORY/actions/workflows/check.yml/runs"
+            previous=$(gh api "$runs?event=push&branch=main&status=success&head_sha=$BASE&per_page=1" \
+              --jq '.workflow_runs[0].head_sha' || true)
+            if [[ "$previous" != "$BASE" ]]; then scope=full; fi
+          fi
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          echo "Verification scope: **$scope**" >> "$GITHUB_STEP_SUMMARY"
+      - &install_tools
+        name: Install pinned tools
         run: |
           expected=$(node -p "require('./package.json').packageManager")
           [[ "$expected" =~ ^npm@[0-9]+\.[0-9]+\.[0-9]+$ ]]
           npm install --global --ignore-scripts --no-audit --no-fund "$expected"
           test "npm@$(npm --version)" = "$expected"
           npm ci --ignore-scripts
-      - name: Lint, test, measure coverage and verify the patch history
-        run: npm run ci
+      - name: Check lint, links, dependency pins and patch history
+        run: npm run check && npm run audit:patches
       - name: Retain audit findings
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -83,25 +104,98 @@ jobs:
             grep -Fq "<meta name=\"build\" content=\"$build\">" "$page"
           done
           printf '{"build":"%s"}\n' "$build" > version.json
-      - name: Install browser test tools
+      - name: Share one staged site with both browsers and Pages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: staged-site
+          path: ${{ runner.temp }}/site
+          retention-days: 3
+          if-no-files-found: error
+          overwrite: true
+
+  tests:
+    needs: stage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - *setup_node
+      - *install_tools
+      - name: Check packaged images and layout constraints
+        if: needs.stage.outputs.scope == 'artwork' || needs.stage.outputs.scope == 'styles'
+        run: node --test test/targets.test.js test/advice.test.js
+      - name: Test the application and enforce coverage thresholds
+        if: needs.stage.outputs.scope != 'artwork' && needs.stage.outputs.scope != 'styles'
+        env:
+          FULL_DUEL_PARITY: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '1' || '0' }}
+        run: npm run test:coverage
+
+  browser:
+    needs: stage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    env:
+      ENGINE: ${{ matrix.engine }}
+    steps:
+      - *checkout
+      - *setup_node
+      - &download_site
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: staged-site
+          path: ${{ runner.temp }}/site
+      - name: Install the selected browser
         run: |
           npm install --ignore-scripts --no-save --no-audit --no-fund playwright@1.66.1
-          ./node_modules/.bin/playwright install --with-deps chromium webkit
-      - name: Exercise draft and scoreboard in Chromium
-        run: node --test qa/layout.cjs
-      - name: Exercise draft and scoreboard in WebKit
+          flags=()
+          if [[ "$ENGINE" == chromium ]]; then flags+=(--only-shell); fi
+          ./node_modules/.bin/playwright install --with-deps "${flags[@]}" "$ENGINE"
+      - name: Exercise the staged site
         env:
-          ENGINE: webkit
-          SNAPSHOTS: ${{ github.event_name == 'pull_request' && 'reports/layout' || '' }}
-        run: node --test qa/layout.cjs
+          PRED_SITE_ROOT: ${{ runner.temp }}/site
+          SCOPE: ${{ needs.stage.outputs.scope }}
+          SNAPSHOTS: ${{ matrix.engine == 'webkit' && github.event_name == 'pull_request' && 'reports/layout' || '' }}
+        run: |
+          options=()
+          if [[ "$SCOPE" == artwork ]]; then
+            options+=(--test-name-pattern='^packaged artwork|^phone landscape')
+          fi
+          node --test "${options[@]}" qa/layout.cjs
       - name: Retain WebKit previews for review
-        if: always() && github.event_name == 'pull_request'
+        if: always() && matrix.engine == 'webkit' && github.event_name == 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: webkit-layout
           path: reports/layout/
           retention-days: 3
           if-no-files-found: ignore
+
+  # Keep a single required status. A failed or skipped suite must block Pages.
+  verify:
+    needs: [stage, tests, browser]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      publication: ${{ steps.pages.outputs.mode }}
+      ranked: ${{ needs.stage.outputs.ranked }}
+    steps:
+      - name: Require staging, Node and both browser engines
+        env:
+          STAGE: ${{ needs.stage.result }}
+          TESTS: ${{ needs.tests.result }}
+          BROWSER: ${{ needs.browser.result }}
+        run: '[[ "$STAGE" == success && "$TESTS" == success && "$BROWSER" == success ]]'
       - name: Check the Pages publishing source
         id: pages
         if: github.repository == 'nerdalytics/pred-matchup' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
@@ -122,15 +216,6 @@ jobs:
             *) echo "::error::Unknown Pages publishing source"; exit 1 ;;
           esac
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
-      - name: Preserve the tested site for tournament publication
-        if: steps.pages.outputs.mode == 'workflow'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: verified-site
-          path: ${{ runner.temp }}/site
-          retention-days: 3
-          if-no-files-found: error
-          overwrite: true
 
   # Start CPU work alongside browser verification. Only the publication
   # job below can write a release, and only after both paths succeed.
@@ -189,10 +274,7 @@ jobs:
       matrix:
         part: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
-      - &tournament_checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - *checkout
       - *tournament_node
       - name: Find each assigned hero’s winners and all counters against them
         env:
@@ -223,7 +305,7 @@ jobs:
       PREVIOUS: ''
       MERGED: rounds20.json
     steps: &score_rounds
-      - *tournament_checkout
+      - *checkout
       - *tournament_node
       - &previous_rounds
         if: env.PREVIOUS != ''
@@ -253,7 +335,7 @@ jobs:
     timeout-minutes: 10
     env: *explore
     steps: &merge_rounds
-      - *tournament_checkout
+      - *checkout
       - *tournament_node
       - *previous_rounds
       - &download_parts
@@ -318,7 +400,7 @@ jobs:
     timeout-minutes: 15
     env: *second_generation
     steps:
-      - *tournament_checkout
+      - *checkout
       - *tournament_node
       - *previous_rounds
       - *download_parts
@@ -375,12 +457,9 @@ jobs:
       rounds: ${{ steps.stage.outputs.rounds }}
       checkpoint: ${{ steps.stage.outputs.checkpoint }}
     steps:
-      - *tournament_checkout
+      - *checkout
       - *tournament_node
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: verified-site
-          path: ${{ runner.temp }}/site
+      - *download_site
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: needs.lookup.outputs.mode == 'generate'
         with:

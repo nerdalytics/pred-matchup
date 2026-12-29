@@ -16,8 +16,28 @@ self.onmessage = async ({ data }) => {
     return
   }
   try {
-    const { searchBuild } = await import('./build-search.js')
-    const result = searchBuild(db, match, seat, plan, (progress) => self.postMessage({ progress }), reference)
+    const [{ rankingFinalists, searchBuild }, { fightHistory }, { balanceKey }] = await Promise.all([
+      import('./build-search.js'),
+      import('./build-fight-cache.js'),
+      import('./tournament-store.js'),
+    ])
+    const balance = await balanceKey(db).catch(() => undefined)
+    const [rows, cache] = balance
+      ? await Promise.all([
+          rankingFinalists(db, match, seat, plan.goal, balance),
+          fightHistory(match.players[seat].hero, balance),
+        ])
+      : [[], undefined]
+    const result = searchBuild(
+      db,
+      match,
+      seat,
+      plan,
+      (progress) => self.postMessage({ progress }),
+      reference,
+      { rows, history: cache?.history },
+    )
+    await cache?.save()
     self.postMessage({ plan: result })
   } catch {
     self.postMessage({ failed: true })

@@ -12,7 +12,7 @@ import { balanceKey } from '../tournament-store.js'
 import { rulesVersion } from './tournament-version.mjs'
 
 const root = resolve(import.meta.dirname, '..')
-const settings = { hero: 'all', role: 'auto', goal: 'all', opponent: '', generations: 3, seconds: 20 }
+export const settings = { hero: 'all', role: 'auto', goal: 'all', opponent: '', generations: 3, seconds: 20 }
 const digest = (data) => createHash('sha256').update(data).digest('hex')
 
 export async function releaseKey(db = roster, rules = rulesVersion(root)) {

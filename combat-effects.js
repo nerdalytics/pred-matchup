@@ -6,6 +6,7 @@ import {
   plasmaStacks,
   rollAbilityCrit,
 } from './critical.js'
+import { pactHit, updatePact } from './akeron.js'
 import { wukong } from './wukong.js'
 import { shiftEden, edenContact, edenHeat, edenOnHit } from './eden.js'
 import { releaseTome, storeTome } from './faith.js'
@@ -86,6 +87,10 @@ export function heal(a, n, t, source, options) {
   if (a.hp <= 0 || !n) return
   // A protected heal still receives bonuses. Keep active debuffs for subsequent heals.
   const target = options?.ignoreAntiHeal ? clearAntiHeal({ ...a }) : a
+  if (a.pact) {
+    updatePact(a, t)
+    n *= 1 + 0.0025 * (a.pact?.hunger ?? 0)
+  }
   n *= support.supportHealing(target, t)
   n = gear.itemHealing(target, n, t, source === a ? target : source)
   n *= blessings.blessingAid(source, a, t)
@@ -146,6 +151,7 @@ function multiplier(a, b, t, kind, slot) {
   factor *= support.supportReduction(b, t)
   if (b.cycleUntil > t && b.channelUntil > t) factor *= 1 - b.cycleGuard
   if (a.tomeUntil > t) factor *= 1 - a.tome
+  if (b.pact?.awakenedUntil > t) factor *= 1 - (0.05 + 0.0075 * (b.p.level - 1))
   if (b.vineUntil > t) factor *= 1 - b.vineDefense
   if (b.barrierUntil > t) factor *= 1 - b.barrierDefense
   if (b.swarm?.until > t) factor *= 1 - b.swarm.reduction
@@ -177,6 +183,7 @@ function targetArmor(a, b, kind, slot, t, critical) {
   let armor = (start + blessings.blessingArmor(b, kind, t) + (b.mosh ?? 0)) * (1 + (b.buff.armor ?? 0))
   if (b.tower) armor *= towerArmor(b)
   if (fixed || (bolster && b.cells === 4 && b.cellsUntil > t)) armor *= 1.15
+  if (b.mawUntil > t) armor *= 1 - b.mawShred
   if (b.tearUntil > t && !a.p.conditions['augment-narbash-percussive-tear']) armor *= 1 - 0.025 * b.tearStacks
   if (b.chilledUntil > t && !a.p.conditions['augment-aurora-hypothermia-active']) armor *= 0.85
   if (b.undyingUntil > t && !b.p.conditions.undying) armor *= 1.25
@@ -215,6 +222,7 @@ function mitigation(a, b, kind, slot, t, critical) {
 
 function hit(a, b, raw, kind, t, slot = 'effect', critical = false, hide) {
   if (!raw || b.stoneUntil > t || b.hp <= 0 || b.buff.stasis) return 0
+  if (b.pact) updatePact(b, t)
   if (a.p.augment === 'critical-override' && slot !== 'basic' && slot !== 'effect') {
     const factor = rollAbilityCrit(a, slot, t, a.rng)
     raw *= factor
@@ -239,7 +247,11 @@ function hit(a, b, raw, kind, t, slot = 'effect', critical = false, hide) {
   if (incoming > 0 && a.tower) towerAggro(a, b, t)
   if (incoming > 0 && b.p.hero === 'steel') b.steelAt = t + 10 - Math.floor((b.p.level - 1) / 5)
   const lost = healthLoss(b, blessings.blessingDelay(a, b, incoming, t, slot))
-  if (lost) blessings.blessingDamage(a, b, t, kind, slot, lost, protect)
+  if (lost) {
+    if (a.p.hero === 'akeron') pactHit(a, t, slot, !b.hp)
+    if (b.p.hero === 'akeron') pactHit(b, t, 'received')
+    blessings.blessingDamage(a, b, t, kind, slot, lost, protect)
+  }
   a.damage += lost
   if (a.p.hero === 'kira' && a.p.ranks.primary && lost && slot !== 'effect' && slot !== 'primary') {
     a.vengeance ??= new Map()
@@ -358,7 +370,9 @@ export function basic(a, b, t, random, enemies = []) {
   gear.itemBasicReceived(b, t)
   a.shots++
   const beam = a.beam?.until > t
-  const fourth = a.p.hero === 'revenant' && a.shots % 4 === 0
+  // A missed or blocked round still empties a chamber. Direct hits outside
+  // the timed fight do not have a separate attempt counter.
+  const fourth = a.p.hero === 'revenant' && (a.attempts || a.shots) % 4 === 0
   const crit = !beam && gear.itemCrit(a, b, t, fourth || random() < critChance(a, t))
   const unleashed = unleashing(a, t)
   const triple = a.burstUntil > t
@@ -384,6 +398,12 @@ export function basic(a, b, t, random, enemies = []) {
   if (fourth) {
     raw += (b.max - b.hp) * (0.05 + 0.01 * hellfireRank + 0.0002 * (a.stats.magicalPower ?? 0))
     if (a.p.augment === 'hellfire-blast') raw *= 1.07
+    a.attackSlowUntil = t
+    const boost = a.formulas?.find((row) => row.label === 'Fourth-shot movement speed (%)')
+    if (boost && !a.p.minors.includes('broken-wings')) {
+      a.fourthSpeed = boost.value / 100
+      a.fourthSpeedUntil = t + 2
+    }
     log(a, 'Fourth round critically struck')
   }
   if (a.p.hero === 'skylar') raw = starfire(a, b, t, raw)
@@ -473,6 +493,7 @@ function resetSkills(a, t) {
 export function upkeep(a, t, dt, enemies = []) {
   rotationTick(a, t)
   a.now = t
+  if (a.pact) updatePact(a, t)
   gear.itemTick(a, t, dt, enemies, itemEffects)
   if (a.explosions?.length) dissonance(a, t, enemies, hit)
   if (a.heat && a.decayAt <= t) a.heat = Math.max(0, a.heat - dt * 30)

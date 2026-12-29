@@ -127,7 +127,9 @@ export function cancelCasts(a, t) {
   a.infusionUntil = 0
   a.libellus = a.arcaneEngine = null
   a.crossUntil = a.shellsUntil = 0
+  a.attackSlowUntil = a.fourthSpeedUntil = 0
   a.punch = false
+  a.pact = null
   a.duelists?.clear()
   a.turrets = []
 }

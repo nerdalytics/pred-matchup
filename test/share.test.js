@@ -30,8 +30,8 @@ function scoreboard() {
     peak: true,
     minute: 25,
     sides: [
-      { aim: 86, blink: 'engage', jumps: true },
-      { aim: 70, blink: 'escape', jumps: false },
+      { aim: 86, blink: 'engage', jumps: true, kite: false },
+      { aim: 70, blink: 'escape', jumps: false, kite: true },
     ],
     expanded: true,
   }

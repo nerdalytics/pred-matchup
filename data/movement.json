@@ -752,8 +752,8 @@
           "label": "Move penalty reduction",
           "value": "50 / 20",
           "unit": "%",
-          "source": "https://statz.gg/predecessor/items",
-          "note": "Melee / ranged reduction to the basic attack move penalty from Bandit’s Toll."
+          "source": "https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.18.2",
+          "note": "Bandit’s Toll reduces the melee penalty from 30% to 15% and the ranged penalty from 35% to 28%."
         }
       ]
     },

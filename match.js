@@ -46,7 +46,7 @@ export function fightSettings(input) {
     expanded:input?.expanded===true,
     sides:[0,1].map(i=>{
       const side=input?.sides?.[i]
-      return {aim:valid(side?.aim,40,100,80),jumps:side?.jumps===true,
+      return {aim:valid(side?.aim,40,100,80),jumps:side?.jumps===true,kite:side?.kite!==false,
         blink:['engage','escape','off'].includes(side?.blink)?side.blink:'auto'}
     })
   }

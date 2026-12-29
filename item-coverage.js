@@ -85,7 +85,7 @@ export const itemCoverage = {
     'galaxy-greaves': 'Movement speed before combat. No vertical jump or ZeroG charge model.',
     'spirit-of-amir': 'The selected terrain sets magic lifesteal or magical power for the fight.',
     alternator: 'Alternate damage applies. Evolution at base stays manual.',
-    'bandits-toll': 'Cooldown-dependent hit. Attack movement penalty omitted.',
+    'bandits-toll': 'Cooldown-dependent hit. The attack movement penalty falls to 15% for melee and 28% for ranged heroes. Its duration is estimated.',
     'barbaric-cleaver': 'Splash falloff uses an estimated radius.',
     'berserkers-axe': 'Mobility casts prime Blitz. No fog walls.',
     brimstone: 'Nearby burn uses an estimated radius.',

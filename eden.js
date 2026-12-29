@@ -60,6 +60,7 @@ const formFields = [
   'base',
   'range',
   'melee',
+  'attackMovement',
   'formulas',
   'basics',
   'spells',

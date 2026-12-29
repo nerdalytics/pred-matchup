@@ -15,6 +15,27 @@ const supportAuras = patch('1.4', 'v1-4-patch-notes')
 const frostguardAndConduit = patch('1.13.2', '1.13.2_Patch_Notes')
 
 export const measurements = [
+  [
+    179,
+    'hero:murdock hero:grux item:bandits-toll',
+    'How long does a normal basic attack slow movement?',
+    'The model estimates 0.9s. Record a single attack while moving straight with no speed items or abilities. Mark the attack and the return to full walking speed. Include hero, level and frame rate. Eden’s ranged attack has its own duration.',
+    { sources: [...patch('1.9','v1-9-tempest-of-shadows-patch-notes'), ...patch('1.12','v1-12-patch-notes')] },
+  ],
+  [
+    180,
+    'hero:akeron',
+    'How much Hunger remains when Awakening ends?',
+    'The model holds Hunger at 100 during Awakening and resets it afterward. In Practice, reach Awakening on a hero, stop attacking and film the meter through expiry. Repeat while attacking through expiry. Include any change to the timer.',
+    { sources: [...patch('1.12', 'v1-12-patch-notes'), ['1.19.1 export', data('12465-L12469')]] },
+  ],
+  [
+    181,
+    'hero:akeron',
+    'How long and how far does Web Shot’s slowing field reach?',
+    'The shot roots its target. The fight omits the separate 35% slowing field. Hit a stationary target and record the field from impact to disappearance, with a distance reference at its edge.',
+    { sources: [['1.19.1 export', data('12428-L12431')]] },
+  ],
   [101, 'item:barbaric-cleaver', ...cleaveRadius],
   [102, 'item:barbaric-cleaver', ...cleaveFalloff],
   [

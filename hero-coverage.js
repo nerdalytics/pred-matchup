@@ -8,7 +8,9 @@ export const heroCoverage = {
   adele: uncertain(
     'Iron Rose tracks tethers and pulses. Court of Roses requires a learned secondary and an ally. The fight uses 250 units for Acacia’s reach.',
   ),
-  akeron: partial('Consume estimates the execute threshold from bonus physical power and magical power. Hunger and terrain dives are omitted.'),
+  akeron: partial(
+    'Hunger increases healing. Awakening reduces damage and improves Hellfire, Web Shot and Crushing Maw. The fight assumes Hunger resets after 10s of Awakening. Consume’s execute scaling is estimated. Web fields and terrain dives are omitted.',
+  ),
   argus: partial(
     'Particle Shredder can continue at rank 5. Each hit to HP refreshes Disintegration for 2s. Shot timing and aim are estimates.',
   ),
@@ -93,7 +95,7 @@ export const heroCoverage = {
   ),
   rampage: partial('Behemoth boosts recovery and shortens Rumble. Jungle geography is omitted.'),
   renna: partial('Stupor can mesmerize and Soulfire uses wave damage. Hover height is omitted.'),
-  revenant: partial('Scar directs missiles and can root its target. Realm isolation is omitted.'),
+  revenant: partial('Landing the fourth round clears the attack movement penalty and grants speed. Scar directs missiles and can root its target. Realm isolation is omitted.'),
   riktor: partial('Shock Therapy breaks shields and silences. Hook paths omit minion and terrain collision.'),
   scarlett: partial(
     'Dash shielding and Swan Song restraint use ability values. Edge hits depend on estimated position.',
@@ -134,6 +136,6 @@ export const heroCoverage = {
   ),
   zarus: partial('Barricade guards against damage. Coliseum boundaries use simplified geometry.'),
   zinx: partial(
-    'Refibrillator burns stack independently. The upper limit is unknown. Bad Medicine checks the pool again at eruption. Heal Matrix shares one recharge timer across both casts.',
+    'Triage clears the current attack movement penalty. Refibrillator burns stack independently. The upper limit is unknown. Bad Medicine checks the pool again at eruption. Heal Matrix shares one recharge timer across both casts.',
   ),
 }

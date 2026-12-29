@@ -1,4 +1,5 @@
 import { basicSequence, expectedCrit } from './critical.js'
+import { attackReach, castWeight, combinedCast } from './fight-profile.js'
 import { calculate } from './scaling.js'
 import { buildStats, format, replaced, stats } from './stats.js'
 
@@ -17,8 +18,8 @@ export function canProtectAlly(db, player) {
 }
 
 // Relative priorities for the instant shortlist, not damage or win odds. Read
-// the current ranks and conversions once. One strong term per skill and stat
-// keeps alternate stances, conditional ticks and multi-hit rows from stacking.
+// the current ranks and conversions once. Weight the usable contacts of a
+// cast together, but retain only the strongest of competing variants.
 const inputs = {
   power: 'physicalPower',
   bonusPower: 'physicalPower',
@@ -34,29 +35,35 @@ const inputs = {
   physicalArmor: 'physicalArmor',
   magicalArmor: 'magicalArmor',
 }
-function affinities(db, p, build, basic) {
+function affinities(db, p, build, basic, melee) {
   const rates = {}
-  const types = { physical: 0, magical: 0 }
-  const seen = new Set()
-  for (const row of calculate(db, p, build)) {
+  const types = { physical: {}, magical: {} }
+  const formulas = calculate(db, p, build)
+  const actor = { p, stats: build.total, formulas, melee }
+  for (const row of formulas) {
     const assault = p.hero === 'grim-exe' && row.slot === 'secondary'
     if (assault && !row.rank) continue
-    const weight = row.slot === 'basic' || assault ? basic : 1
-    if (Object.hasOwn(types, row.kind) && !seen.has(row.kind + row.slot)) {
-      types[row.kind] += weight
-      seen.add(row.kind + row.slot)
+    const weight = row.slot === 'basic' || assault ? basic : castWeight(actor, row)
+    if (!weight) continue
+    const combined = combinedCast(p, row.slot) && (row.damage || row.kind === 'true')
+    const include = (slots, value) => {
+      const current = slots[row.slot] ?? 0
+      slots[row.slot] = combined ? current + value : Math.max(current, value)
     }
+    // Penetration follows the damage dealt, irrespective of its power stat.
+    if (Object.hasOwn(types, row.kind)) include(types[row.kind], weight * row.value)
     for (const term of row.terms ?? []) {
       const key = inputs[term.field]
       if (!key) continue
       rates[key] ??= {}
-      const slots = rates[key]
-      slots[row.slot] = Math.max(slots[row.slot] ?? 0, weight * term.rate * row.factor)
+      include(rates[key], weight * term.rate * row.factor)
     }
   }
-  const scale = (key) => Object.values(rates[key] ?? {}).reduce((a, b) => a + b, 0)
-  const total = types.physical + types.magical || 1
-  return { scale, physical: types.physical / total, magical: types.magical / total }
+  const sum = (slots) => Object.values(slots ?? {}).reduce((a, b) => a + b, 0)
+  const physical = sum(types.physical)
+  const magical = sum(types.magical)
+  const total = physical + magical || 1
+  return { scale: (key) => sum(rates[key]), physical: physical / total, magical: magical / total }
 }
 
 // Compare a purchase to the same retained gear. buildStats applies passives,
@@ -70,7 +77,7 @@ export function itemImpact(db, p, enemy) {
   const caster =
     (p.role === 'Midlane' || support) && (hero.tags.includes('magical') || hero.tags.includes('poke'))
   const tank = hero.build === 'tank'
-  const melee = p.hero === 'eden' ? !!p.conditions?.melee : db.heroStats[p.hero].base.attackRange < 1300
+  const { melee } = attackReach(p, db.heroStats[p.hero].base)
   // Midlane Grim still converts repeated attacks and crits into magic damage.
   const spellsFirst = caster && p.hero !== 'grim-exe'
   const attacks = hero.tags.includes('attacks') || hero.build === 'marksman'
@@ -82,7 +89,7 @@ export function itemImpact(db, p, enemy) {
   // small shots per second, so valuing one shot as a rotation is misleading.
   const attackWindow = !spellsFirst && attacks ? 4 : 1
   const hits = basic * attackWindow * (before.total.attackRate ?? 1)
-  const { scale, physical, magical } = affinities(db, p, before, hits)
+  const { scale, physical, magical } = affinities(db, p, before, hits, melee)
   // Rates in percentage points. A typical full item's power times the
   // combined ratios measures which stat contributes more to this kit.
   const phys = scale('physicalPower') * 45
@@ -158,7 +165,10 @@ export function itemImpact(db, p, enemy) {
     if (entry.tags.includes('onHit')) score += basic
     if (heals && entry.id === 'tainted-totem') score += 2
     if (melee && hero.tags.includes('heal') && entry.id === 'void-helm') score += 2
-    if (melee && hp && entry.tags.includes('health') && entry.tags.includes('physical')) score += 0.7 * hp
+    // Grant the hybrid bonus once for useful power and health. An item's
+    // class tags need not match the stats gained by this particular hero.
+    const usefulPower = (weapon > 0 && phys >= 0.25 * magic) || (spell > 0 && magic >= 0.25 * phys)
+    if (melee && hp && gain('health') > 0 && usefulPower) score += 0.7 * hp
     if (melee && entry.id === 'rapture') score += 1.3
     if (entry.id === 'tainted-charm' && melee && hero.tags.includes('cc')) score += 1
     if (entry.group === 'cursed') score *= 0.65
@@ -169,8 +179,7 @@ export function itemImpact(db, p, enemy) {
     }
     if (entry.tags.includes('allyHeal') && !support && !heals) score *= 0.65
     // Strong utility does not pay for a power stat the kit cannot exploit.
-    if (gain('physicalPower') > 0 && phys < 0.25 * magic) score *= 0.45
-    if (gain('magicalPower') > 0 && magic < 0.25 * phys) score *= 0.45
+    if (!usefulPower && (gain('physicalPower') > 0 || gain('magicalPower') > 0)) score *= 0.45
     return { score, fit }
   }
   return { physical, magical, impact }

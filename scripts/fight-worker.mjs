@@ -13,7 +13,7 @@ parentPort.on('message', ({ type, config, tasks }) => {
     score =
       mode === 'evolution'
         ? evolutionFights(db, groups, fight.seconds)
-        : duels(db, fight, createRun(db, config).entrant, 128)
+        : duels(db, fight, createRun(db, config).entrant, mode === 'all' ? groups.length * 40 : 128)
     parentPort.postMessage(true)
   } else if (type === 'prepare') {
     parentPort.postMessage(tasks.map(([mode, hero, role]) => buildPool(db, mode, [hero], role).next().value))

@@ -111,3 +111,27 @@ test('stale or malformed imports cannot supply scores or replace a missing oppon
     assert.throws(() => readResults(db, changed, balance), /Invalid/)
   }
 })
+
+test('reuse recognizes both seats and ordinary item permutations but distinguishes stacking and draft changes', () => {
+  const match = structuredClone(config)
+  const p = match.groups[0][0].player
+  p.items = ['malady', 'absolution', 'ashbringer', 'basilisk', 'citadel', 'caustica']
+  const { file } = play(match)
+  const report = readResults(db, file, balance)
+  const flipped = structuredClone(match)
+  flipped.groups.reverse()
+  const original = flipped.groups[2][0].player
+  original.items = ['malady', ...p.items.slice(1).reverse()]
+  const replay = play(flipped, report)
+  assert.equal(replay.hits, 3)
+  for (const [i, j, w, d] of replay.file.pairs)
+    assert.deepEqual(report.lookup(2 - i, 2 - j), { wins: w, draws: d })
+  const other = structuredClone(original)
+  other.items = [...p.items.slice(1), 'malady']
+  assert.equal(report.indexOf(other), -1)
+  for (const key of ['role', 'crest', 'augment', 'eternal', 'minors', 'hero'])
+    assert.equal(report.indexOf({ ...original, [key]: null }), -1)
+  original.items = other.items
+  assert.equal(play(flipped, report).hits, 1)
+  assert.equal(play({ ...match, fight: { ...match.fight, terrain: 'jungle' } }, report).hits, 0)
+})

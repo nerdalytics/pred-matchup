@@ -8,9 +8,9 @@ import { fightSettings } from '../match.js'
 import { openRounds } from '../published-rounds.js'
 import { db as source } from '../qa/fight-fixture.js'
 import { stageRounds } from '../scripts/publish-rounds.mjs'
-import { restoreRounds, unpackPairs } from '../tournament-checkpoint.js'
+import { restoreRounds, unpackPairs, sharedRounds } from '../tournament-checkpoint.js'
 import { buildPool } from '../tournament-pool.js'
-import { makeResults, readResults } from '../tournament-results.js'
+import { makeResults, readResults, resultsBlob } from '../tournament-results.js'
 import { createRun } from '../tournament-run.js'
 import { balanceKey } from '../tournament-store.js'
 
@@ -22,7 +22,7 @@ const fight = fightSettings({ seconds: 20, minute: 30, peak: true })
 const config = { mode: 'all', balance, fight, groups }
 const engine = createRun(db, config)
 const pairs = []
-const size = Number(engine.through(9n))
+const size = Number(engine.through(BigInt(sharedRounds)))
 const scores = Array.from({ length: size }, (_, i) => ({ wins: i % 6, draws: i % 2 }))
 const state = engine.batch(
   engine.start(),
@@ -69,6 +69,9 @@ test('published standings resume at the next pair and export the original result
     assert.equal(report.complete, mode !== 'all')
     if (mode === 'all') {
       assert.deepEqual(exported, file)
+      const lazy = makeResults(result.ready, run, result.state, unpackPairs(run, [result.pairs], true))
+      assert.deepEqual(readResults(db, lazy, balance).rows, report.rows)
+      assert.equal(await resultsBlob(lazy).text(), JSON.stringify(file))
       assert.deepEqual(result.state, state)
       assert.deepEqual(run.tasks(result.state, 1), engine.tasks(state, 1))
       const [next] = run.tasks(result.state, 1)
@@ -135,4 +138,37 @@ test('reject incomplete or reordered data before publication and invalid checkpo
     { pairs: pairs.slice(1) },
   ])
     assert.throws(() => stageRounds({ ...file, ...change }, dir, db, balance))
+})
+
+test('the frozen parents restore mid-generation without using the later standings to breed again', () => {
+  const half = Number(engine.through(25n)) + 3
+  const serial = createRun(db, config)
+  const mid = serial.batch(serial.start(), half, null, scores.slice(0, half))
+  assert.equal(mid.improvements.length, 25)
+  const resumed = createRun(db, config)
+  const saved = structuredClone(mid)
+  resumed.validate(saved)
+  const done = resumed.batch(saved, size - half, null, scores.slice(half))
+  assert.deepEqual(done, state)
+  assert.deepEqual(makeResults(config, resumed, done, pairs), file)
+  assert.deepEqual(readResults(db, file, balance).improvements, done.improvements)
+  assert.deepEqual(resumed.entrant(120), engine.entrant(120))
+  for (const change of [
+    { parents: [] },
+    { parents: [[]] },
+    { improvements: [] },
+    { improvements: mid.improvements.with(1, { round: 2, gains: [[99, 1, 1]] }) },
+  ])
+    assert.throws(() => createRun(db, config).validate({ ...mid, ...change }), /Invalid/)
+})
+
+test('streamed phone exports keep record boundaries and append new local scores', async () => {
+  const packed = new Uint8Array(8200).fill(17)
+  const tail = [202, 0, 3, 0]
+  const prefix = unpackPairs(engine, [packed, tail])
+  const streamed = unpackPairs(engine, [packed, tail], true)
+  const header = { version: 1, mode: 'all' }
+  const blob = resultsBlob({ ...header, pairs: streamed })
+  assert.equal(await blob.text(), JSON.stringify({ ...header, pairs: prefix }))
+  assert.equal(await resultsBlob(header).text(), JSON.stringify(header))
 })

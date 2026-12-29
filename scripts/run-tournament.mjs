@@ -2,7 +2,7 @@
 // checkpoint keeps every score and the cursor in one transaction. Only the
 // validated JSON export belongs in the public data directory.
 import { randomUUID } from 'node:crypto'
-import { existsSync, linkSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, linkSync, mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -23,11 +23,12 @@ const help = `node scripts/run-tournament.mjs [--mode fit|profiles|all|evolution
   [--rounds N] [--hero ID|all] [--role auto|Carry|Support|Midlane|Jungle|Offlane]
   [--goal overall|opponent|anti-tank|burst|sustain|support|tank|tank-mixed|comeback|scaling|all]
   [--generations 2..20] [--opponent ID]
-  [--seconds 5..60] [--out FILE.json] [--resume] [--run]
+  [--seconds 5..60] [--out FILE.json] [--reuse RESULTS.json] [--resume] [--run]
 
 Preview the workload first. Add --run to simulate and export.
 Use fit for one build per hero (default) or profiles for all nine profiles.
 With all, specify --rounds N to stop after N complete rounds.
+Use --reuse FILE.json to skip matching standard duels from a compatible export.
 Evolution defaults to all heroes, auto role, overall ranking, 3 generations.
 With --goal opponent or --goal all, Counter searches every other hero
 by default. Use --opponent ID to limit Counter to one rival. Each rival
@@ -56,6 +57,7 @@ function parseOptions(args) {
       generations: { type: 'string' },
       seconds: { type: 'string' },
       out: { type: 'string' },
+      reuse: { type: 'string' },
       run: { type: 'boolean' },
       resume: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
@@ -79,6 +81,7 @@ function settings(values, saved) {
     throw new Error('The requested settings differ from the checkpoint.')
   let search
   if (mode === 'evolution') {
+    if (values.reuse !== undefined) throw new Error('Duel reuse applies only to fit, profiles or all.')
     const old = saved?.opening.settings
     search = {
       hero: values.hero ?? old?.hero ?? 'all',
@@ -178,8 +181,14 @@ function publish(out, file) {
   }
 }
 
-function published(db, balance, seconds, log) {
-  const path = resolve(root, 'data/tournament-results.json')
+function published(db, balance, seconds, log, reuse) {
+  const path = reuse === undefined ? resolve(root, 'data/tournament-results.json') : resolve(reuse)
+  if (reuse !== undefined) {
+    if (statSync(path).size > maxBytes) throw new Error('Results file exceeds the export size limit.')
+    const report = readResults(db, JSON.parse(readFileSync(path, 'utf8')), balance)
+    if (report.seconds !== seconds) throw new Error('Reuse requires the same duel duration.')
+    return report
+  }
   if (!existsSync(path)) return
   try {
     const raw = readFileSync(path)
@@ -265,7 +274,7 @@ async function execute({
   const unit = search ? 'evaluations' : 'pairings'
   const fight = fightSettings({ seconds, minute: 30, peak: true })
   const config = { ...opening, mode, fight, balance }
-  const cache = !search && values.run && published(db, balance, seconds, log)
+  const cache = !search && values.run && published(db, balance, seconds, log, values.reuse)
   const engine = createRun(db, config, cache || undefined)
   const { total, builds, fightsPerPair } = engine
   const target = rounds ? engine.through(BigInt(rounds)) : total
@@ -275,7 +284,15 @@ async function execute({
   const state = saved?.state ?? engine.start()
   engine.validate(state)
   if (state.done > goal) throw new Error('Checkpoint exceeds the requested run.')
-  if (values.run) await pool.configure(config)
+  let configured
+  async function configure() {
+    const groups = engine.frozen?.() ?? config.groups
+    if (configured !== groups) {
+      await pool.configure({ ...config, groups })
+      configured = groups
+    }
+  }
+  if (values.run) await configure()
   if (search) {
     log(`${search.hero} · ${search.role} · ${search.goal} · ${search.generations} generations`)
     if (engine.counterCount)
@@ -311,7 +328,9 @@ async function execute({
       const preparingCounters = engine.counterCount && state.index < engine.rankingCount
       const start = performance.now()
       do {
-        const size = Math.min(Math.max(8, workers * 4), goal - Number(state.done))
+        const remaining = Math.min(Math.max(8, workers * 4), goal - Number(state.done))
+        const size = engine.batchSize?.(state, remaining) ?? remaining
+        if (engine.frozen && configured !== engine.frozen()) await configure()
         const tasks = engine.tasks(state, size)
         // A fully cached batch has no worker messages to yield to Ctrl+C.
         if (!tasks.length) await setImmediate()

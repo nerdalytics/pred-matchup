@@ -73,19 +73,23 @@ export function pairingBatches(schedule, duel, commit) {
     return pending
   }
 
-  function batch(state, size, onPair, scores) {
+  function batch(state, size, onPair, scores, stream = false) {
     const pairs = schedule(state, size)
-    const steps = scores ? [...pairs] : pairs
-    if (scores && steps.filter((pair) => !pair.cached).length !== scores.length)
+    // A streamed replay can cross a generation boundary. Resolve each
+    // lookup only after earlier scores have selected the next candidates.
+    const steps = scores && !stream ? [...pairs] : pairs
+    if (scores && !stream && steps.filter((pair) => !pair.cached).length !== scores.length)
       throw new Error('Wrong number of duel scores.')
     let cursor = 0
     for (const pair of steps) {
       const { i, j, cached } = pair
       const result = cached ?? (scores ? scores[cursor++] : duel(i, j))
+      if (!result) throw new Error('Wrong number of duel scores.')
       onPair?.(i, j, result, Boolean(cached))
       commit(state, pair, result)
       state.done++
     }
+    if (scores && cursor !== scores.length) throw new Error('Wrong number of duel scores.')
     return state
   }
   return { tasks, batch }

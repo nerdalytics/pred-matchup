@@ -67,7 +67,7 @@ function* round(lengths, rank) {
   }
 }
 
-export function streamTournament(db, spaces, fight, lookup) {
+export function streamTournament(db, spaces, fight, lookup, onRound) {
   const lengths = spaces.map((s) => s.length)
   if (!lengths.every(natural)) throw new RangeError('Invalid tournament space')
   const total = pairs(lengths)
@@ -170,7 +170,7 @@ export function streamTournament(db, spaces, fight, lookup) {
     row[2 + opponent] += 2 * wins + draws
   }
 
-  function* pairings(state, size) {
+  function* pairings(state, size, resolve = true) {
     if (!natural(size) && !count(size)) throw new RangeError('Invalid pairing count')
     let { block, schedule } = inspect(state)
     let depth = state.depth
@@ -186,13 +186,15 @@ export function streamTournament(db, spaces, fight, lookup) {
         schedule = round(lengths, depth)
         block = schedule.next().value
       }
-      yield { i, j, cached: lookup?.(i, j), a, b, depth }
+      yield { i, j, cached: resolve && lookup?.(i, j), a, b, depth }
     }
   }
   function commit(state, { i, j, a, b, depth }, { wins, draws }) {
     record(state, i, b, wins, draws)
     record(state, j, a, fightsPerPair - wins - draws, draws)
+    const finished = depth !== state.depth
     state.depth = depth
+    if (finished) onRound?.(state)
   }
   function validate(state) {
     inspect(state)
@@ -211,6 +213,7 @@ export function streamTournament(db, spaces, fight, lookup) {
     fightsPerPair,
     start,
     ...pairingBatches(pairings, duel, commit),
+    schedule: (state, size) => pairings(state, size, false),
     validate,
     standings,
     entrant,

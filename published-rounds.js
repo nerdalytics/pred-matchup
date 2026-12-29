@@ -4,26 +4,33 @@ const index = new URL('./data/tournament-results.json', import.meta.url)
 const folder = new URL('rounds/', index).href
 const limit = 4 * 1024 * 1024
 
-async function optional(action) {
-  try {
-    return await action()
-  } catch {
-    // Cache Storage is optional in private windows and under storage pressure.
-    return undefined
-  }
+// One record per pool, separate from the user's discardable active run.
+// WebKit can evict Cache Storage across navigation in private windows.
+function roundCache(mode, value) {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open('pred-matchup-shared-rounds', 1)
+    request.onupgradeneeded = () => request.result.createObjectStore('pools')
+    request.onerror = () => reject(request.error)
+    request.onsuccess = () => {
+      const storage = request.result
+      const tx = storage.transaction('pools', value ? 'readwrite' : 'readonly')
+      storage.close()
+      const store = tx.objectStore('pools')
+      const row = value ? store.put(value, mode) : store.get(mode)
+      tx.oncomplete = () => resolve(row.result)
+      tx.onabort = () => reject(tx.error)
+    }
+  })
 }
 
-async function verified(response, hash) {
-  if (!response?.ok) return
-  const blob = await response.blob()
-  if (blob.size > limit) return
-  const bytes = await blob.arrayBuffer()
+async function verified(bytes, hash) {
+  if (!(bytes instanceof ArrayBuffer) || bytes.byteLength > limit) return false
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
-  if (Array.from(digest, (n) => n.toString(16).padStart(2, '0')).join('') === hash) return blob
+  return Array.from(digest, (n) => n.toString(16).padStart(2, '0')).join('') === hash
 }
 
-async function inflate(blob) {
-  const stream = blob.stream().pipeThrough(new DecompressionStream('gzip'))
+async function inflate(bytes) {
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
   const reader = stream.getReader()
   const chunks = []
   let size = 0
@@ -39,18 +46,26 @@ async function inflate(blob) {
   }
 }
 
-// Revalidate just the index. The content-addressed checkpoint never changes
-// in place. Use a matching cached index offline and reject stale simulations.
-export async function openRounds(db, balance, mode, seconds) {
+export async function openRounds(db, balance, mode, seconds, signal, cache = roundCache) {
   if (seconds !== sharedSeconds || !['all', 'fit', 'profiles'].includes(mode)) return
-  const cache = await optional(() => globalThis.caches?.open('pred-matchup-rounds-v1'))
-  const download = (url) => fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout(8000) })
-  const response =
-    (await optional(() => download(index.href))) ?? (await optional(() => cache?.match(index.href)))
-  if (!response?.ok) return
-  const blob = await response.blob()
-  if (blob.size > 4096) return
-  const file = JSON.parse(await blob.text())
+  const download = (url) => {
+    const timeout = AbortSignal.timeout(8000)
+    return fetch(url, { cache: 'no-cache', signal: signal ? AbortSignal.any([signal, timeout]) : timeout })
+  }
+  // Revalidate the small index with the browser's ETag. If offline, use
+  // only the index stored atomically with the selected pool's checkpoint.
+  const [response, saved] = await Promise.all([
+    download(index.href).catch(() => undefined),
+    cache(mode).catch(() => undefined),
+  ])
+  signal?.throwIfAborted()
+  let file = saved?.index
+  if (response) {
+    if (!response.ok) return
+    const blob = await response.blob()
+    if (blob.size > 4096) return
+    file = JSON.parse(await blob.text())
+  }
   const hash = file?.files?.[mode]
   if (
     file?.version !== 3 ||
@@ -61,19 +76,16 @@ export async function openRounds(db, balance, mode, seconds) {
     !/^[a-f0-9]{64}$/.test(hash)
   )
     return
-  const url = `${folder + hash}.bin`
-  const saved = await optional(async () => verified(await cache?.match(url), hash))
-  const binary = saved ?? (await verified(await download(url), hash))
-  if (!binary) throw new Error('Shared results failed verification.')
-  const checkpoint = restoreRounds(db, await inflate(binary), balance, mode)
-  if (cache)
-    await optional(async () => {
-      if (!saved) await cache.put(url, new Response(binary))
-      await cache.put(index.href, new Response(blob))
-      const current = new Set(Object.values(file.files).map((h) => `${folder + h}.bin`))
-      for (const key of await cache.keys()) {
-        if (key.url.startsWith(folder) && !current.has(key.url)) await cache.delete(key.url)
-      }
-    })
+  let bytes = saved?.bytes
+  const hit = await verified(bytes, hash)
+  if (!hit) {
+    const result = await download(`${folder}${hash}.bin`)
+    if (!result.ok) throw new Error('Could not load shared results.')
+    bytes = await result.arrayBuffer()
+    if (!(await verified(bytes, hash))) throw new Error('Shared results failed verification.')
+  }
+  signal?.throwIfAborted()
+  const checkpoint = restoreRounds(db, await inflate(bytes), balance, mode)
+  if (!hit) await cache(mode, { index: file, bytes }).catch(() => undefined)
   return checkpoint
 }

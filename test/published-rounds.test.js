@@ -37,21 +37,16 @@ function setup(t) {
   const index = stageRounds(file, dir, db, balance)
   const read = (hash) => readFileSync(join(dir, 'data', 'rounds', `${hash}.bin`))
   const cache = new Map()
-  const original = globalThis.caches
-  globalThis.caches = {
-    open: () => ({
-      match: (key) => cache.get(key)?.clone(),
-      put: (key, value) => cache.set(key, value),
-      keys: () => [...cache.keys()].map((url) => ({ url })),
-      delete: (key) => cache.delete(key),
-    }),
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const storage = async (mode, entry) => {
+    if (server.denied) throw new Error('Storage disabled')
+    if (entry) cache.set(mode, entry)
+    return cache.get(mode)
   }
-  t.after(() => {
-    globalThis.caches = original
-    rmSync(dir, { recursive: true, force: true })
-  })
+  const load = (mode = 'all', seconds = 20, version = balance, signal) =>
+    openRounds(db, version, mode, seconds, signal, storage)
   const requests = []
-  const server = { index, cache, requests, read, dir }
+  const server = { index, cache, requests, read, dir, load }
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     requests.push(url)
     assert.equal(options.cache, 'no-cache')
@@ -65,7 +60,7 @@ function setup(t) {
 test('published standings resume at the next pair and export the original results in every pool', async (t) => {
   const server = setup(t)
   for (const mode of ['all', 'profiles', 'fit']) {
-    const result = await openRounds(db, balance, mode, 20)
+    const result = await server.load(mode)
     const run = createRun(db, result.ready)
     const expanded = unpackPairs(run, [result.pairs])
     const exported = makeResults(result.ready, run, result.state, expanded)
@@ -90,29 +85,27 @@ test('published standings resume at the next pair and export the original result
 
 test('only revalidate the index, support offline reuse, repair damage and reject incompatible settings', async (t) => {
   const server = setup(t)
-  const load = () => openRounds(db, balance, 'all', 20)
-  assert.equal(await openRounds(db, balance, 'all', 10), undefined)
-  assert.equal(await openRounds(db, balance, 'evolution', 20), undefined)
+  const { load } = server
+  assert.equal(await load('all', 10), undefined)
+  assert.equal(await load('evolution'), undefined)
   assert.equal(server.requests.length, 0)
-  assert.equal(await openRounds(db, 'new', 'all', 20), undefined)
+  assert.equal(await load('all', 20, 'new'), undefined)
   const original = await load()
   const url = server.requests.at(-1)
-  server.cache.set(url.replace(/\w+\.bin$/, 'old.bin'), new Response('stale'))
   assert.deepEqual(await load(), original)
-  assert.equal(server.cache.size, 2)
+  assert.equal(server.cache.size, 1)
   assert.equal(server.requests.filter((r) => r === url).length, 1)
   server.offline = true
   assert.deepEqual(await load(), original)
   server.offline = false
-  server.cache.set(url, new Response('damaged'))
+  server.cache.get('all').bytes = new ArrayBuffer(4)
   assert.deepEqual(await load(), original)
   assert.equal(server.requests.filter((r) => r === url).length, 2)
-  globalThis.caches.open = () => {
-    throw new Error('No storage')
-  }
+  server.denied = true
   assert.deepEqual(await load(), original)
   server.broken = true
   await assert.rejects(load(), /verification/)
+  await assert.rejects(load('all', 20, balance, AbortSignal.abort()), { name: 'AbortError' })
   server.index = null
   assert.equal(await load(), undefined)
 })

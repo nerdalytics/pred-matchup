@@ -1,5 +1,6 @@
 import { evolutionResults, readEvolutionResults, goalLabels } from './evolution.js'
 import { chooseEvolution, showEvolution } from './evolution-view.js'
+import { openRounds } from './published-rounds.js'
 import { openRankings } from './published-rankings.js'
 import { showRanking } from './tournament-ranking.js'
 import { makeResults, maxBytes, maxPairs, publishedResults, readResults } from './tournament-results.js'
@@ -95,7 +96,8 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
   const table = root.querySelector('[data-trial-results]')
   const error = root.querySelector('[role=alert]')
   const alive = () => dialog.open && root.isConnected
-  let worker,
+  let loading,
+    worker,
     manifest,
     progress,
     engine,
@@ -192,6 +194,8 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     if (file) openResults(file)
   }
   function stop() {
+    loading?.abort()
+    loading = null
     worker?.terminate()
     worker = null
   }
@@ -206,7 +210,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
   document.addEventListener(
     'visibilitychange',
     () => {
-      if (document.hidden && worker) pause()
+      if (document.hidden && (worker || loading)) pause()
     },
     { signal: life.signal },
   )
@@ -252,7 +256,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
         choose()
         body.querySelector('[aria-pressed=true]').focus({ preventScroll: true })
       }
-    body.querySelector('[data-prepare]').onclick = () => launch(true)
+    body.querySelector('[data-prepare]').onclick = preparePool
   }
 
   function discard() {
@@ -397,7 +401,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
   }
 
   async function pause() {
-    if (!worker) return
+    if (!worker && !loading) return
     stop()
     if (pending) await pending.catch(() => {})
     if (alive()) progress ? summary() : choose()
@@ -424,6 +428,37 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     progress = value
   }
 
+  // A shared checkpoint needs no simulation worker or local planning.
+  async function preparePool() {
+    if (seconds !== sharedSeconds) return launch(true)
+    const controller = new AbortController()
+    loading = controller
+    request?.abort()
+    portable.hidden = true
+    error.textContent = ''
+    note.textContent = ''
+    body.innerHTML =
+      '<div class="save-current"><strong data-trial-status>Checking shared results…</strong><button class="secondary" data-cancel-prepare>Cancel</button></div>'
+    body.querySelector('button').onclick = pause
+    const saved = await openRounds(db, balance, mode, seconds, controller.signal).catch(() => undefined)
+    if (controller.signal.aborted || !alive()) return
+    if (!saved) {
+      loading = null
+      return launch(true)
+    }
+    try {
+      baseReused = 0
+      pending = commit(saved)
+      await pending
+      if (!controller.signal.aborted && alive()) summary()
+    } catch (reason) {
+      if (!controller.signal.aborted) fail(reason)
+    } finally {
+      if (loading === controller) loading = null
+      pending = null
+    }
+  }
+
   function launch(prepare, oneRound = false, settings) {
     error.textContent = ''
     try {
@@ -433,7 +468,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       request?.abort()
       portable.hidden = true
       if (prepare) {
-        body.innerHTML = `<div class="save-current"><strong data-trial-status>${!settings && seconds === sharedSeconds ? 'Checking shared results…' : 'Preparing builds…'}</strong>
+        body.innerHTML = `<div class="save-current"><strong data-trial-status>Preparing builds…</strong>
           <progress aria-label="Heroes prepared" value="0" max="${db.heroes.size}"></progress>
           <button class="secondary" data-cancel-prepare>Cancel preparation</button></div>`
         body.querySelector('button').onclick = pause
@@ -446,7 +481,6 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
         if (!alive()) return stop()
         if (data.error) return fail(new Error(data.error))
         if (data.preparing) {
-          body.querySelector('[data-trial-status]').textContent = 'Preparing builds…'
           body.querySelector('progress').value = data.preparing
           return
         }

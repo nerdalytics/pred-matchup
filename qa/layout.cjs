@@ -3303,8 +3303,7 @@ test('shared rounds open paused, continue from round ten and survive a reload an
   await tap('[data-prepare]')
   await status('Paused')
   assert.equal(await done(),'243')
-  const canCache=await page.evaluate(()=>globalThis.caches?.keys().then(()=>true,()=>false))
-  if(canCache) assert.equal(downloads,1,'reuse the cached rounds after discarding local progress')
+  assert.equal(downloads,1,'reuse the cached rounds after discarding local progress')
   await tap('[data-discard]')
   await tap('[data-confirm-discard]')
   await tap('[data-pool=fit]')
@@ -3312,7 +3311,7 @@ test('shared rounds open paused, continue from round ten and survive a reload an
   await status('Complete')
   assert.equal(await done(),'3')
   assert.match(await dialog.locator('[data-reused]').innerText(),/3 pairings reused/)
-  if(canCache) assert.equal(downloads,2,'only fetch the selected pools')
+  assert.equal(downloads,2,'only fetch the selected pools')
   assert.deepEqual(errors,[])
 })
 

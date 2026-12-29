@@ -1,3 +1,4 @@
+import { evolution } from './evolution.js'
 import { fightSettings } from './match.js'
 import { tournament } from './tournament-engine.js'
 import { fullSpace } from './tournament-space.js'
@@ -5,7 +6,9 @@ import { streamTournament } from './tournament-stream.js'
 
 // Recreate the schedule from its frozen opening builds. No saved builds,
 // match edits or live recommendations enter a run after preparation.
-export function createRun(db, { groups, fight, mode, balance }, report) {
+export function createRun(db, config, report) {
+  const { groups, fight, mode, balance } = config
+  if (mode === 'evolution') return evolution(db, config)
   // A published score can only stand in for the exact standard 1v1 preset.
   const preset = fightSettings({ seconds: fight?.seconds, minute: 30, peak: true })
   let entrant

@@ -5,36 +5,51 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, linkSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { availableParallelism } from 'node:os'
+import { alternateRoles, evolutionResults, readEvolutionResults } from '../evolution.js'
+import { fightPool } from './fight-pool.mjs'
 import { setImmediate } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
 import { fightSettings } from '../match.js'
 import { db as roster } from '../qa/fight-fixture.js'
-import { buildPool } from '../tournament-pool.js'
+import { poolMode } from '../tournament-pool.js'
 import { makeResults, maxBytes, maxPairs, readResults } from '../tournament-results.js'
 import { createRun } from '../tournament-run.js'
 import { balanceKey } from '../tournament-store.js'
 import { rulesVersion } from './tournament-version.mjs'
 
 const root = resolve(import.meta.dirname, '..')
-const help = `node scripts/run-tournament.mjs [--mode fit|profiles|all] [--rounds N]
+const help = `node scripts/run-tournament.mjs [--mode fit|profiles|all|evolution] [--workers N]
+  [--rounds N] [--hero ID|all] [--role auto|Carry|Support|Midlane|Jungle|Offlane]
+  [--goal overall|opponent|anti-tank|burst|sustain|support|tank|tank-mixed|comeback|scaling|all]
+  [--generations 2..20] [--opponent ID]
   [--seconds 5..60] [--out FILE.json] [--resume] [--run]
 
 Preview the workload first. Add --run to simulate and export.
 Use fit for one build per hero (default) or profiles for all nine profiles.
 With all, specify --rounds N to stop after N complete rounds.
-Each duel lasts up to 20 seconds unless you specify --seconds.
+Evolution defaults to all heroes, auto role, overall ranking, 3 generations.
+Use --opponent ID with --goal opponent or --goal all. Base duration is 20s.
+By default the worker pool leaves one logical CPU free. Use --workers 1
+for serial evaluation. You can change the worker count on resume.
 
 Ctrl+C pauses at a checkpoint. Continue with --resume --run and the same
 --out path. Never publish the private .sqlite checkpoint.
 The default output is reports/tournament-results.json.
 Copy the finished JSON to data/tournament-results.json to publish it.`
 
-function options(args) {
+function parseOptions(args) {
   const { values } = parseArgs({
     args,
     options: {
       mode: { type: 'string' },
       rounds: { type: 'string' },
+      workers: { type: 'string' },
+      hero: { type: 'string' },
+      role: { type: 'string' },
+      goal: { type: 'string' },
+      opponent: { type: 'string' },
+      generations: { type: 'string' },
       seconds: { type: 'string' },
       out: { type: 'string' },
       run: { type: 'boolean' },
@@ -49,7 +64,8 @@ function settings(values, saved) {
   const mode = values.mode ?? saved?.mode ?? 'fit'
   const seconds = Number(values.seconds ?? saved?.seconds ?? 20)
   const rounds = Number(values.rounds ?? saved?.rounds ?? 0)
-  if (!['fit', 'profiles', 'all'].includes(mode)) throw new Error('Choose --mode fit, profiles or all.')
+  if (!['fit', 'profiles', 'all', 'evolution'].includes(mode))
+    throw new Error('Choose --mode fit, profiles, all or evolution.')
   if (!Number.isInteger(seconds) || seconds < 5 || seconds > 60)
     throw new Error('Choose --seconds from 5 to 60.')
   if (mode === 'all') {
@@ -57,7 +73,23 @@ function settings(values, saved) {
   } else if (values.rounds !== undefined) throw new Error('--rounds only applies to --mode all.')
   if (saved && (mode !== saved.mode || seconds !== saved.seconds || rounds !== saved.rounds))
     throw new Error('The requested settings differ from the checkpoint.')
-  return { mode, seconds, rounds }
+  let search
+  if (mode === 'evolution') {
+    const old = saved?.opening.settings
+    search = {
+      hero: values.hero ?? old?.hero ?? 'all',
+      role: values.role ?? old?.role ?? 'auto',
+      goal: values.goal ?? old?.goal ?? 'overall',
+      opponent: values.opponent ?? old?.opponent ?? '',
+      generations: Number(values.generations ?? old?.generations ?? 3),
+      seconds,
+    }
+    if (saved && JSON.stringify(search) !== JSON.stringify(old))
+      throw new Error('The requested settings differ from the checkpoint.')
+  } else if (['hero', 'role', 'goal', 'opponent', 'generations'].some((key) => values[key] !== undefined)) {
+    throw new Error('Hero, role, goal, opponent and generations only apply to --mode evolution.')
+  }
+  return { mode, seconds, rounds, search }
 }
 
 function restore(path, balance) {
@@ -71,8 +103,9 @@ function restore(path, balance) {
       state.depth = BigInt(state.depth)
     }
     const count = db.prepare('SELECT count(*) AS n FROM pairs').get().n
-    if (count !== row.done || count !== Number(state.done)) throw new Error('Incomplete checkpoint.')
-    return { ...row, state, groups: JSON.parse(row.groups) }
+    if (count !== (row.mode === 'evolution' ? 0 : row.done) || row.done !== Number(state.done))
+      throw new Error('Incomplete checkpoint.')
+    return { ...row, state, opening: JSON.parse(row.groups) }
   } finally {
     db.close()
   }
@@ -115,7 +148,7 @@ function published(db, balance, seconds, log) {
     const raw = readFileSync(path)
     if (raw.length > maxBytes) throw new Error('Results file exceeds the export size limit.')
     const file = JSON.parse(raw.toString())
-    if (file === null) return
+    if (file === null || file.version === 2) return
     const report = readResults(db, file, balance)
     if (report.seconds === seconds) return report
   } catch (error) {
@@ -124,7 +157,7 @@ function published(db, balance, seconds, log) {
 }
 
 export async function runTournament(args, { db = roster, signal, log = console.log } = {}) {
-  const values = options(args)
+  const values = parseOptions(args)
   if (values.help) return log(help)
   const out = resolve(values.out ?? 'reports/tournament-results.json')
   if (!out.endsWith('.json')) throw new Error('Use --out FILE.json.')
@@ -134,20 +167,68 @@ export async function runTournament(args, { db = roster, signal, log = console.l
   if (values.run && !values.resume && existsSync(path)) throw new Error('Checkpoint exists. Use --resume.')
   const balance = await balanceKey(db, rulesVersion(root))
   const saved = values.resume ? restore(path, balance) : null
-  const { mode, seconds, rounds } = settings(values, saved)
-  const groups = saved?.groups ?? []
-  if (!saved) {
-    log(`Preparing builds for ${db.heroes.size} heroes…`)
-    for (const group of buildPool(db, mode === 'fit' ? 'fit' : 'profiles')) {
-      groups.push(group)
-      // Let Node deliver Ctrl+C during the initial roster scan.
-      await setImmediate()
+  const options = settings(values, saved)
+  const workers = Number(values.workers ?? Math.min(db.heroes.size, Math.max(1, availableParallelism() - 1)))
+  if (!Number.isSafeInteger(workers) || workers < 1 || workers > Math.max(2, availableParallelism()))
+    throw new Error(`Choose --workers from 1 to ${Math.max(2, availableParallelism())}.`)
+  const alternate = options.search ? alternateRoles(db, options.search) : []
+  log(`Using ${workers} worker${workers === 1 ? '' : 's'} · ${availableParallelism()} logical CPUs available`)
+  const pool = fightPool(db, workers)
+  try {
+    let opening = saved?.opening
+    if (!opening) {
+      log(`Preparing builds for ${db.heroes.size} heroes…`)
+      const ids = [...db.heroes.keys()]
+      const groups = new Map()
+      for (const kind of ['profiles', 'fit']) {
+        const heroes = ids.filter((id) => poolMode(options.mode, id, options.search) === kind)
+        const prepared = await pool.prepare(kind, heroes, undefined, signal)
+        for (const [i, g] of prepared.entries()) groups.set(heroes[i], g)
+      }
+      const starters = await pool.prepare('profiles', alternate, options.search?.role, signal)
       if (signal?.aborted) return log('Preparation cancelled. No fights started.')
+      opening = { groups: ids.map((id) => groups.get(id)), starters, settings: options.search }
     }
+    return await execute({
+      db,
+      log,
+      signal,
+      values,
+      out,
+      path,
+      balance,
+      saved,
+      pool,
+      opening,
+      workers,
+      ...options,
+    })
+  } finally {
+    await pool.close()
   }
+}
+
+async function execute({
+  db,
+  log,
+  signal,
+  values,
+  out,
+  path,
+  balance,
+  saved,
+  pool,
+  opening,
+  workers,
+  mode,
+  seconds,
+  rounds,
+  search,
+}) {
+  const unit = search ? 'evaluations' : 'pairings'
   const fight = fightSettings({ seconds, minute: 30, peak: true })
-  const config = { groups, mode, fight, balance }
-  const cache = values.run && published(db, balance, seconds, log)
+  const config = { ...opening, mode, fight, balance }
+  const cache = !search && values.run && published(db, balance, seconds, log)
   const engine = createRun(db, config, cache || undefined)
   const { total, builds, fightsPerPair } = engine
   const target = rounds ? engine.through(BigInt(rounds)) : total
@@ -156,8 +237,13 @@ export async function runTournament(args, { db = roster, signal, log = console.l
   const state = saved?.state ?? engine.start()
   engine.validate(state)
   if (state.done > goal) throw new Error('Checkpoint exceeds the requested run.')
+  if (values.run) await pool.configure(config)
+  if (search)
+    log(
+      `${search.hero} · ${search.role} · ${search.goal} · ${search.generations} generations${search.opponent ? ` · counter ${search.opponent}` : ''}`,
+    )
   log(
-    `${mode} · ${seconds}s · ${groups.length} heroes · ${goal} pairings · ${goal * fightsPerPair} fights · ${state.done} done`,
+    `${mode} · ${seconds}s · ${opening.groups.length} heroes · ${goal} ${unit} · ${engine.fights ?? goal * fightsPerPair} fights · ${state.done} done`,
   )
   if (!values.run) return log('Preview only. Add --run to start.')
   if (!saved) {
@@ -172,7 +258,7 @@ export async function runTournament(args, { db = roster, signal, log = console.l
       )
       storage
         .prepare('INSERT INTO run VALUES (?, ?, ?, ?, ?, 0, NULL)')
-        .run(balance, mode, seconds, rounds, JSON.stringify(groups))
+        .run(balance, mode, seconds, rounds, JSON.stringify(opening))
       save(storage, 0, state, [])
     }
     let reused = 0
@@ -181,23 +267,34 @@ export async function runTournament(args, { db = roster, signal, log = console.l
       const before = Number(state.done)
       const start = performance.now()
       do {
-        const size = Math.min(8, goal - Number(state.done))
-        engine.batch(state, size, (i, j, { wins, draws }, cached) => {
-          if (cached) reused++
-          pairs.push([i, j, wins, draws])
-        })
-        await setImmediate()
+        const size = Math.min(Math.max(8, workers * 4), goal - Number(state.done))
+        const tasks = engine.tasks(state, size)
+        // A fully cached batch has no worker messages to yield to Ctrl+C.
+        if (!tasks.length) await setImmediate()
+        const scores = await pool.score(tasks)
+        engine.batch(
+          state,
+          size,
+          (i, j, { wins, draws }, cached) => {
+            if (cached) reused++
+            pairs.push([i, j, wins, draws])
+          },
+          scores,
+        )
       } while (!signal?.aborted && state.done < goal && performance.now() - start < 2000)
       save(storage, before, state, pairs)
-      log(`${state.done} / ${goal} pairings saved`)
+      log(`${state.done} / ${goal} ${unit} saved`)
     }
     if (reused) log(`Reused ${reused} published pairings.`)
     if (signal?.aborted)
-      return log(`Paused at ${state.done} pairings. Resume with --resume --run. Checkpoint ${path}`)
+      return log(`Paused at ${state.done} ${unit}. Resume with --resume --run. Checkpoint ${path}`)
     const pairs = storage.prepare('SELECT * FROM pairs ORDER BY rowid')
     pairs.setReturnArrays(true)
-    const file = makeResults({ ...config, total, builds, fightsPerPair }, engine, state, pairs.all())
-    readResults(db, file, balance)
+    const file = search
+      ? evolutionResults(config, engine, state)
+      : makeResults({ ...config, total, builds, fightsPerPair }, engine, state, pairs.all())
+    if (search) readEvolutionResults(db, file, balance)
+    else readResults(db, file, balance)
     publish(out, file)
   } finally {
     storage.close()

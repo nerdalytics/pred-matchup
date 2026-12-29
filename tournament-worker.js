@@ -1,4 +1,5 @@
-import { buildPool } from './tournament-pool.js'
+import { alternateRoles } from './evolution.js'
+import { buildPool, poolMode } from './tournament-pool.js'
 import { createRun } from './tournament-run.js'
 import { balanceKey } from './tournament-store.js'
 import { fightSettings } from './match.js'
@@ -24,19 +25,27 @@ self.onmessage = async ({ data }) => {
     if (data.prepare) {
       const { db, mode, seconds } = data
       const groups = []
-      for (const builds of buildPool(db, mode === 'fit' ? 'fit' : 'profiles')) {
+      for (const id of db.heroes.keys()) {
+        const [builds] = buildPool(db, poolMode(mode, id, data.settings), [id])
         groups.push(builds)
         self.postMessage({ preparing: groups.length })
       }
       const fight = fightSettings({ seconds, minute: 30, peak: true })
       const manifest = { groups, mode, fight, balance: data.balance }
-      const { total, builds, fightsPerPair, start } = createRun(db, manifest)
-      self.postMessage({ ready: { ...manifest, total, builds, fightsPerPair }, state: start() })
+      if (mode === 'evolution') {
+        manifest.settings = data.settings
+        manifest.starters = [
+          ...buildPool(db, 'profiles', alternateRoles(db, data.settings), data.settings.role),
+        ]
+      }
+      const { total, builds, fightsPerPair, fights, start } = createRun(db, manifest)
+      self.postMessage({ ready: { ...manifest, total, builds, fightsPerPair, fights }, state: start() })
       return
     }
     if (data.manifest) {
       const { total, fightsPerPair, balance } = data.manifest
-      engine = createRun(data.db, data.manifest, await matchingReport(data))
+      const report = data.manifest.mode === 'evolution' ? undefined : await matchingReport(data)
+      engine = createRun(data.db, data.manifest, report)
       if (balance !== data.balance || engine.total !== total || engine.fightsPerPair !== fightsPerPair)
         throw new Error('The saved schedule changed. Prepare new builds.')
       state = data.state

@@ -133,6 +133,37 @@ The [schedule](../tournament-stream.js) skips mirrors. A completed round covers 
 
 One [browser checkpoint](../tournament-store.js) holds the schedule position and scores. The worker waits for each commit. Pausing can drop unfinished work since the last commit. Storage grows with the builds and pairings tested. The published site checks the catalogue and a [digest of the worker’s module dependencies](../scripts/tournament-version.mjs) before resuming. Another tab cannot overwrite newer progress. Run the bounded tests with `node --test test/tournament*.test.js`.
 
+## Evolutionary search
+
+Choose **Builds → Build tournament → Evolutionary search**. Select one hero or the roster and a role. Auto uses each hero’s first listed role. That role stays fixed as the build changes. Opponents keep their own first roles. Choose a ranking, then **Prepare search** to review the fight count. **All rankings** needs one opposing hero for the Counter ranking. Every other ranking uses the roster.
+
+The [search](../evolution.js) starts with distinct builds from the nine profiles. Each generation tests every candidate against the same four opponents, rotating the panel between generations. Counter uses four trials against the selected hero. Tank 1v1 balances magical and physical threats in training. Each trial runs both initiative orders.
+
+After the first generation, the [next twelve builds](../evolution-breed.js) keep two leaders and try one or two item changes, different crests, Eternals, each minor blessing, hero augments and growth item timing. A crossover combines successful builds. At least one candidate explores the full legal shop independently. Duplicates leave room for more exploration. Choose 2–20 generations, including the opening profiles.
+
+Each ranking trains separately. The [final test](../evolution.js) compares Hero fit with the two highest-scoring distinct alternatives from the last generation. All three receive fresh random draws against every other hero, weighted equally. Counter uses eight fresh pairs of duels against its one opponent and skips mirror matches. A paused export includes only finished rankings. Open a row to compare the training and final scores, see each opponent and try the build in Heroes.
+
+### Reading the scores
+
+The [scenarios](../evolution-fights.js) award up to 100 points. A win earns the full fight-result component and a draw earns half. At the time limit, surviving heroes and remaining health decide the result. Scores reflect the goal, the builds sampled and the simulator’s [coverage](../data/combat.md). They do not predict a match win rate or prove a global optimum.
+
+| Ranking and CLI goal | Fight | Points |
+| --- | --- | --- |
+| Overall · `overall` | Duel against Hero fit | 70 result, 30 normalized health advantage |
+| Counter · `opponent` | Duel against the chosen hero | Same as Overall |
+| Anti-tank · `anti-tank` | Opponent uses its Tank profile | 50 result, 50 enemy health removed |
+| Burst · `burst` | First 5 seconds | 50 result, 50 enemy health removed |
+| Sustain · `sustain` | At least 30 seconds | 50 result, 25 health left, 25 self-healing |
+| Support · `support` | 2v2 with both opponents targeting the ally | 40 result, 20 ally survival, 40 healing and shield capacity granted to that ally |
+| Tank 1v1 · `tank` | Solo duel, including offlane | 40 result, 20 survival, 20 health left, 20 damage absorbed |
+| Tank 2v2 · `tank-mixed` | Two attackers with complementary damage tags focus the tank | 40 result, 20 survival, 20 team health left, 20 damage absorbed by the tank |
+| Comeback · `comeback` | Level 15, four purchases and reduced farming against level 18 with six | Same as Overall |
+| Scaling · `scaling` | Level 6 at minute 8, 12 at minute 18 and 18 at minute 30 | Average of the three Overall scores |
+
+Tank 1v1 shows separate averages against physical, magical and hybrid heroes. Tank 2v2 pairs a physical or hybrid rival with a magical mage and a magical rival with a physical marksman. Expand a build to see both attackers. [Hero tags](../data/heroes.json) guide pairing. Each [hit](../combat-effects.js) uses its own damage type and the corresponding armor after penetration. Absorption counts damage prevented by armor and shield capacity actually spent, capped at base health for scoring. Health lost earns no absorption credit.
+
+Scaling buys only what the [income estimate](../progress-timeline.js) allows at the early checkpoints, including eligible mana components. Ordinary purchases fill their slots in catalogue order. Stacking and evolving purchases keep their timing. The 30-minute test uses the completed inventory. These tests use standard progression with no live match observations.
+
 ## Export and publish tournament results
 
 Run the [Node runner](../scripts/run-tournament.mjs) from the repository root using the [pinned Node version](../.node-version). It uses the same item combinations, progress model, duel code and seeds as the browser. No extra packages or database server are needed. Preview a run by omitting `--run`.
@@ -148,6 +179,23 @@ node scripts/run-tournament.mjs --mode fit --run
 | Nine profiles | `--mode profiles` | Up to 513 builds and 775,656 fights |
 | Every build | `--mode all --rounds 2` | First two builds per hero and 38,304 fights |
 
+The [worker pool](../scripts/fight-pool.mjs) prepares heroes and scores fights in parallel for every Node mode. The default uses the available logical CPU count minus one, with at least one worker and at most one per hero. Use `--workers 4` to limit the load or `--workers 1` for serial evaluation. Only the main process writes the checkpoint, in schedule order. You can change worker count when you resume. The browser uses one background worker.
+
+Preview all ten rankings, including a Counter ranking against Steel. For this roster the three-generation preview has 162,636 evaluations and 393,672 fights. Append `--run` to start.
+
+```sh
+node scripts/run-tournament.mjs --mode evolution --hero all --goal all --opponent steel --generations 3
+```
+
+For a smaller run, compare Terra offlane in a duel and against mixed attackers. Give each run its own path.
+
+```sh
+node scripts/run-tournament.mjs --mode evolution --hero terra --role Offlane --goal tank --workers 4 --out reports/solo.json --run
+node scripts/run-tournament.mjs --mode evolution --hero terra --role Offlane --goal tank-mixed --workers 4 --out reports/mixed.json --run
+```
+
+Evolution exports carry the ranking settings, legal finalists, training scores and per-opponent test scores. Opening an export reconstructs the final scores without running fights. These scores stay separate from the six-fight records used by the other pools.
+
 Use `--seconds 20` to match the default timer, or choose 5–60. Set `--out reports/another.json` for another run. The runner refuses to overwrite an existing export. Press Ctrl+C during preparation to stop before the first duel, or during a run to pause. Continue with `node scripts/run-tournament.mjs --resume --run` and the same output path. A changed balance, simulation or run setting prevents resumption. The runner stores progress next to the file in a private SQLite checkpoint and deletes that checkpoint after a successful export.
 
 Open the finished JSON in **Builds → Build tournament → Open results file** to inspect the ranking. To publish it, replace [data/tournament-results.json](../data/tournament-results.json) with the export on a branch and open a pull request. Only commit the results JSON. The Pages workflow includes this file automatically. A file containing just `null` clears the published results.
@@ -157,7 +205,7 @@ cp reports/tournament-results.json data/tournament-results.json
 git add data/tournament-results.json
 ```
 
-[Exported results](../tournament-results.js) contain the rules and catalogue fingerprint, pool, duration, completion flag, builds and pairing records. Each record stores two build indices, wins for the first build and draws. Losses follow from six fights per pairing. The reader validates build legality and scores, rejects duplicate matchups and calculates the ranking from the records. Treat files as claims by the publisher. Validation cannot prove that someone actually ran the simulator.
+For Hero fit, Nine profiles and Every build, [exported results](../tournament-results.js) contain the rules and catalogue fingerprint, pool, duration, completion flag, builds and pairing records. Each record stores two build indices, wins for the first build and draws. Losses follow from six fights per pairing. The reader validates build legality and scores, rejects duplicate matchups and calculates the ranking from the records. Treat files as claims by the publisher. Validation cannot prove that someone actually ran the simulator.
 
 The [tournament worker](../tournament-worker.js) and runner reuse compatible published results. Opening a local results file selects that file for the current tournament window. Missing pairs use the simulator. The lookup covers standard tournament duels only. Team fights, custom settings and live match progress need their own simulations. A balance or simulator change invalidates old results. When changing a simulator dependency, regenerate the local fingerprint with `node scripts/tournament-version.mjs .` before testing. Publishing a results JSON alone preserves the fingerprint.
 

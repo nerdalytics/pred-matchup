@@ -115,6 +115,7 @@ function healthLoss(a, n) {
     const blocked = Math.min(shield.amount, left)
     shield.amount -= blocked
     left -= blocked
+    if (a.absorbed != null) a.absorbed += blocked
   }
   const loss = Math.min(a.hp, left)
   a.hp -= loss
@@ -239,6 +240,9 @@ function hit(a, b, raw, kind, t, slot = 'effect', critical = false, hide) {
     power -= blocked
   }
   const mitigated = power * mitigation(a, b, kind, slot, t, critical)
+  // Armor prevention and spent shield capacity only. Lost HP, deferred
+  // damage and the unused part of each shield earn no absorption credit.
+  if (b.absorbed != null) b.absorbed += power - mitigated
   let incoming = gear.itemImpact(a, b, t, kind, slot, mitigated, critical)
   // Acacia's true damage bypasses physical modifiers. Combine before
   // shields so one swing applies Thorns and damage-triggered items once.

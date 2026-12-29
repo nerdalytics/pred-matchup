@@ -54,6 +54,34 @@ export function duels(db, fight, entrant, limit = Infinity) {
   }
 }
 
+// Both clients walk the same schedule. The CLI asks for uncached pairs
+// first, then commits the worker results in order. The browser scores each
+// pair inline. Neither worker completion order nor cache hits move the cursor.
+export function pairingBatches(schedule, duel, commit) {
+  function tasks(state, size) {
+    const pending = []
+    for (const { i, j, cached } of schedule(state, size)) if (!cached) pending.push([i, j])
+    return pending
+  }
+
+  function batch(state, size, onPair, scores) {
+    const pairs = schedule(state, size)
+    const steps = scores ? [...pairs] : pairs
+    if (scores && steps.filter((pair) => !pair.cached).length !== scores.length)
+      throw new Error('Wrong number of duel scores.')
+    let cursor = 0
+    for (const pair of steps) {
+      const { i, j, cached } = pair
+      const result = cached ?? (scores ? scores[cursor++] : duel(i, j))
+      onPair?.(i, j, result, Boolean(cached))
+      commit(state, pair, result)
+      state.done++
+    }
+    return state
+  }
+  return { tasks, batch }
+}
+
 // A block is the Cartesian product of two heroes' builds. Only the current
 // block can be unfinished, so we never store a table of pairings or results.
 export function tournament(db, entrants, fight, lookup) {
@@ -162,26 +190,19 @@ export function tournament(db, entrants, fight, lookup) {
     return block
   }
 
-  function batch(state, count, onPair) {
+  function* schedule(state, count) {
     if (!natural(count)) throw new RangeError('Invalid pairing count')
     const block = inspect(state)
     const stop = Math.min(state.done + count, total)
-    while (state.done < stop) {
+    for (let at = state.done; at < stop; at++) {
       const left = groups[block.a]
       const right = groups[block.b]
       const i = left[Math.floor(block.offset / right.length)]
       const j = right[block.offset % right.length]
-      const cached = lookup?.(i, j)
-      const result = cached ?? duel(i, j)
-      const { wins, draws } = result
-      onPair?.(i, j, result, Boolean(cached))
-      record(state.rows[i], wins, draws)
-      record(state.rows[j], fightsPerPair - wins - draws, draws)
-      state.done++
       block.offset++
-      if (block.offset === left.length * right.length) {
-        for (const k of left) finish(state.rows[k], right.length)
-        for (const k of right) finish(state.rows[k], left.length)
+      const last = block.offset === left.length * right.length
+      yield { i, j, cached: lookup?.(i, j), left, right, last }
+      if (last) {
         block.offset = 0
         block.b++
         if (block.b === groups.length) {
@@ -190,7 +211,14 @@ export function tournament(db, entrants, fight, lookup) {
         }
       }
     }
-    return state
+  }
+
+  function commit(state, { i, j, left, right, last }, { wins, draws }) {
+    record(state.rows[i], wins, draws)
+    record(state.rows[j], fightsPerPair - wins - draws, draws)
+    if (!last) return
+    for (const k of left) finish(state.rows[k], right.length)
+    for (const k of right) finish(state.rows[k], left.length)
   }
 
   function validate(state) {
@@ -202,7 +230,7 @@ export function tournament(db, entrants, fight, lookup) {
     inspect(state, report)
     return report
   }
-  return { total, fightsPerPair, start, batch, validate, standings }
+  return { total, fightsPerPair, start, ...pairingBatches(schedule, duel, commit), validate, standings }
 }
 
 function record(row, wins, draws) {

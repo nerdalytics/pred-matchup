@@ -540,6 +540,7 @@ export function skirmish(profiles, settings, seed, group, { split = false, rever
     if (tower) actor.tower = tower
     if (group || i === track) actor.castsBySlot = {}
     if (group) {
+      actor.absorbed = 0
       actor.interactions = new Set()
       actor.openingCasts = []
     }
@@ -605,6 +606,7 @@ export function skirmish(profiles, settings, seed, group, { split = false, rever
         seat: a.index,
         joined: actors.includes(a),
         survived: actors.includes(a) && a.hp > 0,
+        absorbed: a.absorbed,
         disabled: a.disabled ?? 0,
         interrupted: a.interrupted ?? 0,
         longest: a.longestCC ?? 0,

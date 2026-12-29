@@ -78,6 +78,7 @@ The working match still saves automatically. **Reset** keeps named saves. Cleari
 
 Open **Builds → Build tournament** from any tab. You can start with an empty draft. Choose a pool and tap **Prepare builds** to see how many fights it would take. Preparation runs no duels. Your saved builds and current lineup stay separate. Each build has six different Tier 3 purchases. Swapping two ordinary items counts once. Moving a stacking or evolving item to a new slot counts separately.
 
+- **[Evolutionary search](docs/builds.md#evolutionary-search)** improves builds for one hero or the roster. Choose a role and a ranking, then **Prepare search**. Use **Tank 1v1** to judge solo durability against physical, magical and hybrid heroes. **Tank 2v2** tests mixed damage with both enemies focusing you. **Support** tests how well you protect a teammate.
 - **Hero fit** gives every hero one build. Start here for a complete comparison.
 - **Nine profiles** compares the distinct builds suggested for each hero’s first listed role.
 - **Every build** includes all five roles, final crests, draft choices and legal six-item combinations. It starts with suggested builds. The full search is too large to finish on a phone or desktop. Use **Finish one round** to add one build per hero and stop once they’ve all faced the field.
@@ -90,7 +91,9 @@ While paused or finished, search for a hero and tap a build to try it in **Heroe
 
 Open **Builds → Build tournament** and choose **Published rankings** for the site’s shared results or **Open results file** for a JSON export. When a local run is paused or complete, tap **Rank builds** to see it alongside the hero names or **Export results** to download a copy. Export before exceeding two million pairings. A results file keeps tested matchups separate from your saved builds, notes and current match.
 
-Filter the ranking by hero and expand a build to see its gear and try it in **Heroes**. Choose **Compare** on two builds to read their six-fight record. **Swap sides** reverses the perspective. After choosing the first build, you can narrow the list to opponents it faced. A missing matchup has no score. The tournament reuses matching results and simulates missing pairs. The [MacBook instructions](docs/builds.md#export-and-publish-tournament-results) cover longer runs, resuming after Ctrl+C and publishing results through GitHub.
+Evolutionary search shows finished rankings directly. Choose a ranking, then expand a finalist for its score by opponent. Compare the two challengers with Hero fit and tap **Try in Heroes**. The [score guide](docs/builds.md#reading-the-scores) explains what each ranking rewards.
+
+For other pools, filter the ranking by hero and expand a build to see its gear and try it in **Heroes**. Choose **Compare** on two builds to read their six-fight record. **Swap sides** reverses the perspective. After choosing the first build, you can narrow the list to opponents it faced. A missing matchup has no score. The tournament reuses matching results and simulates missing pairs. The [MacBook instructions](docs/builds.md#export-and-publish-tournament-results) cover longer runs, resuming after Ctrl+C and publishing results through GitHub.
 
 ## Rate a build from a photo
 

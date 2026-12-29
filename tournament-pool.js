@@ -7,12 +7,12 @@ const profiles = { fit: 'Hero fit', ...goalLabels }
 
 // Generate one hero per batch so the worker can yield between heroes.
 // An opponent or a Ranked refresh must not change a paused preview.
-export function* buildPool(db, mode, heroIds = [...db.heroes.keys()]) {
+export function* buildPool(db, mode, heroIds = [...db.heroes.keys()], role) {
   const neutral = { ...db, form: undefined }
   const goals = mode === 'profiles' ? Object.keys(profiles) : ['fit']
   for (const id of heroIds) {
     const match = newMatch()
-    match.role = db.heroes.get(id).roles[0]
+    match.role = role ?? db.heroes.get(id).roles[0]
     match.players[0] = { ...player(id), role: match.role, level: 18 }
     const builds = new Map()
     const gear = inventories(db, id)
@@ -29,4 +29,12 @@ export function* buildPool(db, mode, heroIds = [...db.heroes.keys()]) {
     }
     yield [...builds.values()]
   }
+}
+
+// Most rankings only need the Hero fit opponent. Generate the other eight
+// profiles where they seed a population or supply tank opponents.
+export function poolMode(mode, id, settings) {
+  if (mode !== 'evolution') return mode === 'fit' ? 'fit' : 'profiles'
+  const { hero, goal } = settings
+  return hero === id || hero === 'all' || goal === 'all' || goal === 'anti-tank' ? 'profiles' : 'fit'
 }

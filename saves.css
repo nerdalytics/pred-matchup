@@ -104,3 +104,21 @@
 .build-ranking summary > span:last-child { display:grid; min-width:0 }
 .build-ranking [data-rank-compare] { position:absolute; top:.4rem; right:0; width:5.15rem; font-size:.8rem; padding:.25rem }
 .build-ranking button[aria-pressed=true] { border-color:var(--gold); background:#ffd08012; color:var(--gold) }
+
+.evo-view { display:grid; grid-template-columns:minmax(0,1fr); gap:.55rem }
+.evo-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr)); gap:.55rem }
+.evo-field { display:grid; gap:.2rem; min-width:0 }
+.evo-field .pick-field { width:100%; padding:.35rem .55rem; background:#080f1c; border:1px solid var(--line); font-size:.86rem; color:var(--gold) }
+.evo-field .pick-field span { white-space:normal; overflow-wrap:anywhere; line-height:1.25 }
+.evo-view .evo-note > summary { display:list-item; color:var(--gold); line-height:var(--tap); min-height:0 }
+.evo-view [data-evo-status], [data-evo-row] summary strong { color:var(--gold); font-variant-numeric:tabular-nums }
+.evo-view [data-evo-row] summary > span { min-width:0 }
+.evo-view [data-evo-row] summary strong { margin-left:auto; text-align:right; flex:none }
+.evo-opponent { display:flex; gap:.5rem; align-items:center; padding-block:.25rem }
+.evo-opponent .art { width:1.85rem; height:1.85rem; border-radius:.35rem }
+.evo-opponent > span:first-child { display:flex; gap:.15rem; flex:none }
+.evo-opponent > b { margin-left:auto; flex:none; color:var(--gold); font-variant-numeric:tabular-nums }
+.evo-tags { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:.2rem; margin:.35rem 0; text-align:center }
+.evo-tags > div { background:#13293a; border-radius:.4rem; padding:.25rem .1rem }
+.evo-tags dt { font-size:.75rem }
+.evo-tags dd { margin:0; color:var(--gold); font-weight:650; font-size:.92rem; font-variant-numeric:tabular-nums }

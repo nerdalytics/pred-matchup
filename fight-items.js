@@ -116,7 +116,6 @@ export function kindle(a, b, t) {
   const bonusArmor = Math.max(0, b.stats.physicalArmor - b.base.physicalArmor)
   return b.max * ((4 + 0.015 * bonusPower(a)) / 100) * (1 + 0.008 * bonusArmor)
 }
-export { itemCoverage } from './item-coverage.js'
 export {
   itemAid,
   itemBasicReceived,

@@ -49,8 +49,6 @@ import { bounce, hallowedSpeed, yureiCast } from './yurei.js'
 
 const handlers = { ...abilities, ...combos, ...rotations, ...support.supportCasts, wukong }
 
-export { timedChoice } from './fight-scope.js'
-
 const itemEffects = { hit, heal, protect, burn }
 const repeatedHit = { ...itemEffects, repeatOnHit: true }
 const secondBullet = { ...repeatedHit, followUpBullet: true }

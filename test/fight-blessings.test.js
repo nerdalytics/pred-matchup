@@ -1,10 +1,10 @@
 import { strict as assert } from 'node:assert'
 import test from 'node:test'
+import { blessingCoverage } from '../blessing-catalog.js'
 import { attackInterval, basic, heal } from '../combat-effects.js'
 import {
   blessingArmor,
   blessingCast,
-  blessingCoverage,
   blessingDash,
   blessingDot,
   blessingFactor,

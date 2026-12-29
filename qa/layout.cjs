@@ -6,7 +6,7 @@ const { strict: assert } = require('node:assert')
 const engine = process.env.ENGINE === 'webkit' ? 'webkit' : 'chromium'
 const driver = require('playwright')[engine]
 const { join, resolve } = require('node:path')
-const { existsSync } = require('node:fs')
+const { existsSync, readdirSync } = require('node:fs')
 
 const root = resolve(process.env.PRED_SITE_ROOT || join(__dirname, '..'))
 const fixtures = new Map()
@@ -37,6 +37,46 @@ async function fixturePage(browser,errors,options={}) {
   page.on('pageerror', err => errors.push(err.message))
   return page
 }
+
+test('packaged artwork decodes on the staged site at phone and desktop widths', async t => {
+  const browser = await driver.launch()
+  t.after(() => browser.close())
+  const errors = []
+  const page = await fixturePage(browser,errors,{viewport:{width:375,height:812}})
+  await page.goto(base)
+  await page.locator('.teams.ranked').waitFor()
+  const images = readdirSync(join(root,'assets')).filter(name => name.endsWith('.webp'))
+  assert.ok(images.includes('valley.webp'))
+  const broken = await page.evaluate(async names => {
+    await document.fonts.ready
+    return Promise.all(names.map(async name => {
+      const image = new Image()
+      image.src = new URL(`assets/${name}`,document.baseURI).href
+      try {
+        await image.decode()
+        return image.naturalWidth && image.naturalHeight ? null : name
+      } catch {
+        return name
+      }
+    }))
+  }, images)
+  assert.deepEqual(broken.filter(Boolean),[])
+  for (const width of [375,1280]) {
+    await page.setViewportSize({width,height:812})
+    const layers = await page.evaluate(() => ['::before','::after'].map(pseudo => {
+      const style = getComputedStyle(document.body,pseudo)
+      return [style.backgroundImage,style.backgroundSize,style.backgroundPositionX]
+    }))
+    for (const [image,size] of layers) {
+      assert.ok(image.includes(new URL('assets/valley.webp',base).href))
+      assert.equal(size.split(', ').at(-1),'cover')
+    }
+    assert.deepEqual(layers.map(layer => layer[2].split(', ').at(-1)),['0%','100%'])
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),0)
+    if (process.env.SNAPSHOTS) await page.screenshot({path:join(process.env.SNAPSHOTS,`artwork-${width}.png`)})
+  }
+  assert.deepEqual(errors,[])
+})
 
 test('match flow and viewport widths, no external traffic', async t => {
   const browser = await driver.launch()

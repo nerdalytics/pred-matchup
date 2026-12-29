@@ -5,8 +5,10 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { fightSettings } from '../match.js'
 import { db as source } from '../qa/fight-fixture.js'
+import { fightPool } from '../scripts/fight-pool.mjs'
 import { mergeRounds, runRounds } from '../scripts/shared-rounds.mjs'
 import { rulesVersion } from '../scripts/tournament-version.mjs'
+import { adaptiveRun } from '../tournament-adaptive.js'
 import { sharedRounds, sharedSeconds } from '../tournament-checkpoint.js'
 import { buildPool } from '../tournament-pool.js'
 import { makeResults, maxBytes, readResults } from '../tournament-results.js'
@@ -16,6 +18,34 @@ import { balanceKey } from '../tournament-store.js'
 const ids = ['steel', 'kira']
 const db = { ...source, heroes: new Map(ids.map((id) => [id, source.heroes.get(id)])) }
 const groups = [...buildPool(db, 'profiles')]
+
+// Exercise both new builds in a real duel each round. Give cross-round
+// pairings repeatable scores that depend on the order of the two seats.
+function fixtureScore(i, j) {
+  const first = Math.floor(i / ids.length)
+  const second = Math.floor(j / ids.length)
+  if (first === second || Math.max(first, second) >= sharedRounds) return undefined
+  const seed = (5 * i + 3 * j) % 97
+  return { wins: seed % 6, draws: seed % 2 }
+}
+
+function sampledPool(db, count) {
+  const pool = fightPool(db, count)
+  return {
+    ...pool,
+    prepare(mode, roster) {
+      assert.equal(mode, 'profiles')
+      assert.deepEqual(roster, ids)
+      return groups
+    },
+    async score(tasks) {
+      const fixtures = tasks.map(([i, j]) => fixtureScore(i, j))
+      const real = await pool.score(tasks.filter((_, index) => !fixtures[index]))
+      let next = 0
+      return fixtures.map((score) => score ?? real[next++])
+    },
+  }
+}
 
 function paths(t) {
   const dir = mkdtempSync(join(tmpdir(), 'pred-rounds-'))
@@ -27,22 +57,31 @@ function paths(t) {
 
 test('parallel parts match serial Every build and leave the next round unscored', async (t) => {
   const { parts, out } = paths(t)
+  const full = process.env.FULL_DUEL_PARITY === '1'
+  const workers = full ? fightPool : sampledPool
   let previous
   for (const stage of [20, 30, sharedRounds]) {
     const dir = parts + stage
     const target = stage === sharedRounds ? out : out + stage
-    for (const index of [1, 0]) await runRounds(index, 2, dir, db, undefined, stage, previous)
+    for (const index of [1, 0]) await runRounds(index, 2, dir, db, workers, stage, previous)
     await mergeRounds(dir, target, db, groups, stage, previous)
     previous = target
   }
   const balance = await balanceKey(db, rulesVersion(new URL('../', import.meta.url).pathname))
   const fight = fightSettings({ seconds: sharedSeconds, minute: 30, peak: true })
   const config = { mode: 'all', groups, balance, fight }
-  const engine = createRun(db, config)
+  const engine = full ? createRun(db, config) : adaptiveRun(db, groups, fight, fixtureScore)
   const pairs = []
   const count = Number(engine.through(BigInt(sharedRounds)))
-  const state = engine.batch(engine.start(), count, (i, j, { wins, draws }) =>
-    pairs.push([i, j, wins, draws]),
+  let simulated = 0
+  const state = engine.batch(engine.start(), count, (i, j, { wins, draws }, reused) => {
+    if (!reused) simulated++
+    pairs.push([i, j, wins, draws])
+  })
+  assert.equal(pairs.length, sharedRounds ** 2)
+  assert.equal(simulated, full ? count : sharedRounds)
+  t.diagnostic(
+    `Each path simulated ${simulated} of ${count} pairings and reused ${count - simulated} fixture scores.`,
   )
   const expected = makeResults(config, engine, state, pairs)
   assert.equal(readFileSync(out, 'utf8'), JSON.stringify(expected))

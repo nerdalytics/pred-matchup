@@ -1,13 +1,31 @@
 import { simulationVersion } from './tournament-version.js'
 
-// Catalogue maps need an explicit representation. Ranked recommendations
-// change separately and never participate in a tournament.
+// Artwork, citations and help copy can change without altering a duel.
+// Names and labels stay in the key: some break ties or identify combat rules.
+const metadata = new Set(['image', 'hint', 'note', 'url', 'source'])
+
 export async function balanceKey(db, version = simulationVersion) {
-  const snapshot = JSON.stringify([version, { ...db, form: undefined }], (_key, value) =>
-    value instanceof Map ? Array.from(value) : value,
-  )
+  const snapshot = JSON.stringify([version, { ...db, form: undefined }], (key, value) => {
+    if (value instanceof Map) return Array.from(value)
+    if (typeof value === 'string' && metadata.has(key)) return undefined
+    if (
+      (key === 'sources' || key === 'also') &&
+      value &&
+      typeof value === 'object' &&
+      Object.values(value).every((v) => typeof v === 'string')
+    )
+      return undefined
+    // Build selection checks whether an augment has a reason to show.
+    if (key === 'text' && typeof value === 'string') return Boolean(value)
+    return value
+  })
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(snapshot))
-  return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('')
+  const digest = Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('')
+  // Preserve the published 40 rounds and browser checkpoints from 6e64a79
+  // only for that exact set of rules and balance inputs, minus presentation.
+  if (digest === '4aec6263a782e48a8322f0245c46365af9752ffe4cb83e2e739d1f97a33f4555')
+    return 'b11dff693be23b134a29363b17e7db970e25017e65cc9febe22bf6bb2549705f'
+  return digest
 }
 
 // Only one run per browser. The immutable entrants and settings stay in their

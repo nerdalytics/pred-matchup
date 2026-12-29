@@ -105,7 +105,9 @@ export function evolutionFights(db, groups, seconds) {
     snapshots[stage] ??= evolutionProfile(db, p, stage)
     return snapshots[stage]
   }
-  return (candidate, opponentHero, goal, seed) => {
+  return (candidate, opponentHero, goal, seed, winner) => {
+    if (goal === 'opponent' && winner?.hero !== opponentHero)
+      throw new Error('Counter requires the opposing hero’s winning build.')
     const group = opponents.get(opponentHero)
     const rival =
       goal === 'anti-tank' ? group.find(({ name }) => name.split(' · ').includes('Tank')) : group[0]
@@ -113,7 +115,7 @@ export function evolutionFights(db, groups, seconds) {
 
     function paired(stage) {
       const profiles = [profile(candidate, stage)]
-      const enemy = profile(rival.player, stage === 'behind' ? 'late' : stage)
+      const enemy = profile(goal === 'opponent' ? winner : rival.player, stage === 'behind' ? 'late' : stage)
       const team = lineups[goal]
       if (team === mixed) {
         const id = mixedPartner(field, candidate.hero, opponentHero, seed)

@@ -3,19 +3,19 @@
 // validated JSON export belongs in the public data directory.
 import { randomUUID } from 'node:crypto'
 import { existsSync, linkSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
+import { availableParallelism } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { availableParallelism } from 'node:os'
-import { alternateRoles, evolutionResults, readEvolutionResults } from '../evolution.js'
-import { fightPool } from './fight-pool.mjs'
 import { setImmediate } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
+import { alternateRoles, evolutionResults, readEvolutionResults } from '../evolution.js'
 import { fightSettings } from '../match.js'
 import { db as roster } from '../qa/fight-fixture.js'
 import { poolMode } from '../tournament-pool.js'
 import { makeResults, maxBytes, maxPairs, readResults } from '../tournament-results.js'
 import { createRun } from '../tournament-run.js'
 import { balanceKey } from '../tournament-store.js'
+import { fightPool } from './fight-pool.mjs'
 import { rulesVersion } from './tournament-version.mjs'
 
 const root = resolve(import.meta.dirname, '..')
@@ -29,7 +29,10 @@ Preview the workload first. Add --run to simulate and export.
 Use fit for one build per hero (default) or profiles for all nine profiles.
 With all, specify --rounds N to stop after N complete rounds.
 Evolution defaults to all heroes, auto role, overall ranking, 3 generations.
-Use --opponent ID with --goal opponent or --goal all. Base duration is 20s.
+With --goal opponent or --goal all, Counter searches every other hero
+by default. Use --opponent ID to limit Counter to one rival. Each rival
+uses its strongest builds from the other nine rankings, run first.
+Base duration is 20s.
 By default the worker pool leaves one logical CPU free. Use --workers 1
 for serial evaluation. You can change the worker count on resume.
 
@@ -84,6 +87,8 @@ function settings(values, saved) {
       generations: Number(values.generations ?? old?.generations ?? 3),
       seconds,
     }
+    if (values.opponent !== undefined && (!values.opponent || !['all', 'opponent'].includes(search.goal)))
+      throw new Error('Use --opponent ID only with --goal opponent or --goal all.')
     if (saved && JSON.stringify(search) !== JSON.stringify(old))
       throw new Error('The requested settings differ from the checkpoint.')
   } else if (['hero', 'role', 'goal', 'opponent', 'generations'].some((key) => values[key] !== undefined)) {
@@ -92,13 +97,31 @@ function settings(values, saved) {
   return { mode, seconds, rounds, search }
 }
 
+// The state keeps all finished rankings for reuse in Counter. Store their
+// lengths in the cursor and append only new results in the same transaction.
+function lengths({ rows, discoveries }) {
+  return { rows: rows.length, discoveries: discoveries.length }
+}
+
 function restore(path, balance) {
   const db = new DatabaseSync(path, { readOnly: true })
   try {
     const row = db.prepare('SELECT * FROM run').get()
     if (!row || row.balance !== balance) throw new Error('Balance or simulation changed. Start a new run.')
     const state = JSON.parse(row.progress)
-    if (row.mode === 'all') {
+    if (row.mode === 'evolution') {
+      const rows = [],
+        discoveries = []
+      for (const { batch } of db.prepare('SELECT batch FROM rankings ORDER BY rowid').iterate()) {
+        const chunk = JSON.parse(batch)
+        rows.push(...chunk.rows)
+        discoveries.push(...chunk.discoveries)
+      }
+      if (state.rows !== rows.length || state.discoveries !== discoveries.length)
+        throw new Error('Incomplete checkpoint.')
+      state.rows = rows
+      state.discoveries = discoveries
+    } else if (row.mode === 'all') {
       state.done = BigInt(state.done)
       state.depth = BigInt(state.depth)
     }
@@ -111,17 +134,28 @@ function restore(path, balance) {
   }
 }
 
-function save(db, before, state, pairs) {
-  // The target is capped by maxPairs, so even the streaming cursor and
+function save(db, before, state, pairs, from) {
+  // Ordinary runs are capped by maxPairs, so even the streaming cursor and
   // round index fit exactly in a JSON number.
-  const progress = JSON.stringify(state, (_, v) => (typeof v === 'bigint' ? Number(v) : v))
+  const progress = from
+    ? JSON.stringify({ ...state, ...lengths(state) })
+    : JSON.stringify(state, (_, v) => (typeof v === 'bigint' ? Number(v) : v))
   db.exec('BEGIN IMMEDIATE')
   try {
     const update = db.prepare('UPDATE run SET done = ?, progress = ? WHERE done = ?')
     if (!update.run(Number(state.done), progress, before).changes)
       throw new Error('Another process advanced this checkpoint.')
-    const insert = db.prepare('INSERT INTO pairs VALUES (?, ?, ?, ?)')
-    for (const pair of pairs) insert.run(...pair)
+    if (from && (state.rows.length > from.rows || state.discoveries.length > from.discoveries)) {
+      const batch = {
+        rows: state.rows.slice(from.rows),
+        discoveries: state.discoveries.slice(from.discoveries),
+      }
+      db.prepare('INSERT INTO rankings VALUES (?)').run(JSON.stringify(batch))
+    }
+    if (pairs.length) {
+      const insert = db.prepare('INSERT INTO pairs VALUES (?, ?, ?, ?)')
+      for (const pair of pairs) insert.run(...pair)
+    }
     db.exec('COMMIT')
   } catch (error) {
     db.exec('ROLLBACK')
@@ -132,7 +166,9 @@ function save(db, before, state, pairs) {
 function publish(out, file) {
   const temp = `${out}.${randomUUID()}.tmp`
   try {
-    writeFileSync(temp, JSON.stringify(file), { flag: 'wx', flush: true })
+    const json = JSON.stringify(file)
+    if (Buffer.byteLength(json) > maxBytes) throw new Error('Results file exceeds the export size limit.')
+    writeFileSync(temp, json, { flag: 'wx', flush: true })
     // Linking the completed file is atomic and refuses to replace an
     // existing result, even if it appeared during a long run.
     linkSync(temp, out)
@@ -232,16 +268,20 @@ async function execute({
   const engine = createRun(db, config, cache || undefined)
   const { total, builds, fightsPerPair } = engine
   const target = rounds ? engine.through(BigInt(rounds)) : total
-  if (target > maxPairs) throw new Error(`Export limit is ${maxPairs} pairings. Choose fewer rounds.`)
+  if (!search && target > maxPairs)
+    throw new Error(`Export limit is ${maxPairs} pairings. Choose fewer rounds.`)
   const goal = Number(target)
   const state = saved?.state ?? engine.start()
   engine.validate(state)
   if (state.done > goal) throw new Error('Checkpoint exceeds the requested run.')
   if (values.run) await pool.configure(config)
-  if (search)
-    log(
-      `${search.hero} · ${search.role} · ${search.goal} · ${search.generations} generations${search.opponent ? ` · counter ${search.opponent}` : ''}`,
-    )
+  if (search) {
+    log(`${search.hero} · ${search.role} · ${search.goal} · ${search.generations} generations`)
+    if (engine.counterCount)
+      log(
+        `${engine.rankingCount} ranking searches · ${engine.counterCount} Counter matchup${engine.counterCount === 1 ? '' : 's'} · ${search.opponent || 'all opponents'}`,
+      )
+  }
   log(
     `${mode} · ${seconds}s · ${opening.groups.length} heroes · ${goal} ${unit} · ${engine.fights ?? goal * fightsPerPair} fights · ${state.done} done`,
   )
@@ -259,12 +299,15 @@ async function execute({
       storage
         .prepare('INSERT INTO run VALUES (?, ?, ?, ?, ?, 0, NULL)')
         .run(balance, mode, seconds, rounds, JSON.stringify(opening))
-      save(storage, 0, state, [])
+      if (search) storage.exec('CREATE TABLE rankings(batch)')
+      save(storage, 0, state, [], search && lengths(state))
     }
     let reused = 0
     while (state.done < goal && !signal?.aborted) {
       const pairs = []
       const before = Number(state.done)
+      const from = search && lengths(state)
+      const preparingCounters = engine.counterCount && state.index < engine.rankingCount
       const start = performance.now()
       do {
         const size = Math.min(Math.max(8, workers * 4), goal - Number(state.done))
@@ -281,9 +324,16 @@ async function execute({
           },
           scores,
         )
-      } while (!signal?.aborted && state.done < goal && performance.now() - start < 2000)
-      save(storage, before, state, pairs)
+      } while (
+        !signal?.aborted &&
+        state.done < goal &&
+        !(preparingCounters && state.index === engine.rankingCount) &&
+        performance.now() - start < 2000
+      )
+      save(storage, before, state, pairs, from)
       log(`${state.done} / ${goal} ${unit} saved`)
+      if (preparingCounters && state.index === engine.rankingCount)
+        log('Opponent builds saved. Counter matchups are ready.')
     }
     if (reused) log(`Reused ${reused} published pairings.`)
     if (signal?.aborted)

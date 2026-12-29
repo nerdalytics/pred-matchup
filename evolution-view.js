@@ -5,7 +5,7 @@ import { art, esc } from './ui.js'
 
 const guide = {
   overall: 'Duel a range of opposing heroes.',
-  opponent: 'Find builds that counter one opposing hero.',
+  opponent: 'Find counterbuilds for each matchup separately.',
   'anti-tank': 'Fight opponents wearing tank gear.',
   burst: 'Deal as much damage as possible in the opening seconds.',
   sustain: 'Stay alive and heal in a longer duel.',
@@ -15,7 +15,7 @@ const guide = {
     'Both enemies focus you in a 2v2. The search pairs physical and magical hero tags when possible.',
   comeback: 'Fight at level 15 with four items against a level 18 full build.',
   scaling: 'Average the scores at 8, 18 and 30 minutes.',
-  all: 'Run each ranking separately. Only the counter ranking uses your chosen opponent.',
+  all: 'Run every ranking. The opponent filter applies only to Counter.',
 }
 
 function describe(goal, seconds, opponent) {
@@ -52,8 +52,10 @@ export function chooseEvolution(db, root, seconds, prepare) {
   const heroes = [...db.heroes.values()].sort((a, b) => a.name.localeCompare(b.name, 'en'))
   const roster = Object.fromEntries(heroes.map((h) => [h.id, h.name]))
   const goals = { ...goalLabels, all: 'All rankings' }
+  const defaultHero = db.heroes.has('kira') ? 'kira' : heroes[0].id
+  let heroChosen = false
   const settings = {
-    hero: db.heroes.has('kira') ? 'kira' : heroes[0].id,
+    hero: defaultHero,
     role: 'auto',
     goal: 'overall',
     opponent: '',
@@ -63,22 +65,27 @@ export function chooseEvolution(db, root, seconds, prepare) {
   root.innerHTML = '<div class="evo-view"></div>'
   const box = root.firstElementChild
   function render() {
-    const { hero, goal } = settings
+    const { goal } = settings
     const against = goal === 'opponent' || goal === 'all'
+    if (!heroChosen) settings.hero = against ? 'all' : defaultHero
+    const { hero } = settings
     const opponents = { ...roster }
     delete opponents[hero]
-    if (against && !Object.hasOwn(opponents, settings.opponent)) settings.opponent = Object.keys(opponents)[0]
+    if (against && settings.opponent === hero) settings.opponent = ''
+    const subjectsPerTarget = hero === 'all' ? heroes.length - 1 : 1
+    const matchups = subjectsPerTarget * (settings.opponent ? 1 : Object.keys(opponents).length)
     const auto = hero === 'all' ? 'First listed role' : `Auto · ${db.heroes.get(hero).roles[0]}`
-    const broad = hero === 'all' || goal === 'all'
+    const broad = hero === 'all' || goal === 'all' || (against && !settings.opponent)
     box.innerHTML = `<p>Each generation keeps promising builds and tests changes to items, crests, Eternals, blessings and augments.</p>
       <div class="evo-fields">
         ${field('hero', 'Hero', { all: 'All heroes', ...roster }, hero)}
         ${field('role', 'Role', { auto, ...names(roles) }, settings.role)}
         ${field('goal', 'Ranking', goals, goal)}
         ${field('generations', 'Generations', generations, settings.generations)}
-        ${against ? field('opponent', 'Opponent', opponents, settings.opponent) : ''}
+        ${against ? field('opponent', 'Opponent', { '': 'All opponents', ...opponents }, settings.opponent) : ''}
       </div>
-      <p class="save-meta">${esc(describe(goal, seconds))}${against && hero === 'all' ? ' The opponent skips its own counter ranking.' : ''}</p>
+      <p class="save-meta">${esc(describe(goal, seconds, db.heroes.get(settings.opponent)))}</p>
+      ${against ? `<p class="save-meta">Counter · ${matchups.toLocaleString('en')} ${matchups === 1 ? 'matchup' : 'matchups'}. First, the search finds each opponent’s winning builds in the other nine rankings. Then it tests counters against those builds. Heroes never face themselves.</p>` : ''}
       <details class="evo-note"><summary>How the search works</summary>
         <p class="save-meta">The search starts with suggested builds, combines successful choices and tries new builds. Each build has six Tier 3 items. Only stacking and evolving items keep their position. Two contenders and the Hero fit build advance to a separate test. The In game timer sets the base duration, currently ${esc(seconds)}s.</p>
       </details>
@@ -88,6 +95,7 @@ export function chooseEvolution(db, root, seconds, prepare) {
       const button = box.querySelector(`[data-evo-${key}]`)
       if (button)
         button.onchange = () => {
+          if (key === 'hero') heroChosen = true
           settings[key] = key === 'generations' ? Number(button.value) : button.value
           render()
           box.querySelector(`[data-evo-${key}]`).focus({ preventScroll: true })
@@ -117,7 +125,24 @@ function tankAverages(db, results) {
     Hybrid heroes have both tags. Actual damage types can vary with abilities and gear.</div>`
 }
 
+function counterScores(db, row) {
+  const opponent = db.heroes.get(row.opponents[0][0])
+  const scores = [...row.counters.entries()].sort((a, b) => a[1].score - b[1].score)
+  return `<details data-evo-matchups class="evo-note">
+    <summary>Against ${esc(opponent.name)} · ${scores.length} ${scores.length === 1 ? 'build' : 'builds'}</summary>
+    <p class="save-meta">Your score against each winning build, lowest first. Tap a ranking to see the opponent’s gear.</p>
+    ${scores
+      .map(
+        ([i, { goals, score }]) => `<details data-evo-counter="${i}"><summary>
+      <span>${goals.map((goal) => esc(goalLabels[goal])).join(' · ')}</span><strong>${points(score)}</strong>
+    </summary><div></div></details>`,
+      )
+      .join('')}
+  </details>`
+}
+
 function matchupScores(db, row) {
+  if (row.goal === 'opponent') return counterScores(db, row)
   const results = row.opponents.toSorted((a, b) => a[1] - b[1])
   const mixed = row.goal === 'tank-mixed'
   return `${row.goal === 'tank' ? tankAverages(db, results) : ''}
@@ -148,7 +173,10 @@ export function showEvolution(db, root, report, preview, trial) {
   }
   root.innerHTML = `<div class="evo-view">
     <strong data-evo-status>${report.complete ? 'Complete' : 'Partial results'} · ${esc(settings.generations)} generations</strong>
-    ${field('ranking', 'Ranking', goals, goal)}
+    <div class="evo-fields">
+      ${field('ranking', 'Ranking', goals, goal)}
+      <div data-evo-target-field hidden></div>
+    </div>
     <p data-evo-guide></p>
     <p class="save-meta">Ranks use the final test score out of 100. Only tested builds appear. Small differences may change in another fight.</p>
     <details class="evo-note"><summary>How scoring works</summary>
@@ -167,6 +195,19 @@ export function showEvolution(db, root, report, preview, trial) {
   const more = root.querySelector('[data-evo-more]')
   const ranking = root.querySelector('[data-evo-ranking]')
   const hero = (row) => db.heroes.get(row.player.hero)
+  const targets = new Set(rows.filter((row) => row.goal === 'opponent').map((row) => row.opponents[0][0]))
+  const opponents = [...db.heroes.values()]
+    .filter((h) => targets.has(h.id))
+    .sort((a, b) => a.name.localeCompare(b.name, 'en'))
+  const targetField = root.querySelector('[data-evo-target-field]')
+  if (opponents.length > 1)
+    targetField.innerHTML = field(
+      'target',
+      'Opponent',
+      Object.fromEntries(opponents.map((h) => [h.id, h.name])),
+      opponents[0].id,
+    )
+  const target = targetField.querySelector('[data-evo-target]')
   let ranked, matches, cursor
 
   function append() {
@@ -189,6 +230,12 @@ export function showEvolution(db, root, report, preview, trial) {
            <button class="primary" data-evo-open>Try in Heroes</button>
          </div>`
         details.querySelector('[data-evo-open]').onclick = () => trial(row.player)
+        for (const card of details.querySelectorAll('[data-evo-counter]')) {
+          card.ontoggle = () => {
+            if (card.open && !card.lastElementChild.childElementCount)
+              card.lastElementChild.innerHTML = preview(row.counters[Number(card.dataset.evoCounter)].player)
+          }
+        }
       }
     }
     cursor += 24
@@ -206,19 +253,24 @@ export function showEvolution(db, root, report, preview, trial) {
   // The hero filter preserves rank in the selected goal's complete field.
   function showGoal() {
     goal = ranking.value
+    const counter = goal === 'opponent'
+    const opponent = target?.value ?? opponents[0]?.id
+    targetField.hidden = !counter || !target
     root.querySelector('[data-evo-guide]').textContent = describe(
       goal,
       settings.seconds,
-      db.heroes.get(settings.opponent),
+      db.heroes.get(opponent),
     )
     root.querySelector('[data-evo-weights]').textContent = weights[goal]
     root.querySelector('[data-evo-panel]').textContent =
       goal === 'opponent'
-        ? 'Each finalist faces the selected opponent in eight fresh pairs of duels. The final score averages all 16 duels.'
+        ? 'Each finalist plays nine fresh pairs of duels against the opponent’s winning builds. A build that wins several rankings counts once. Each distinct build carries equal weight.'
         : goal === 'tank-mixed'
           ? 'Every other hero takes a turn as the first attacker listed. Partners can repeat. Each pair counts equally.'
           : 'Each finalist faces every other hero in paired fights. Each opposing hero counts equally.'
-    const sorted = rows.filter((row) => row.goal === goal).sort((a, b) => b.score - a.score)
+    const sorted = rows
+      .filter((row) => row.goal === goal && (!counter || row.opponents[0][0] === opponent))
+      .sort((a, b) => b.score - a.score)
     let rank
     ranked = sorted.map((row, i) => {
       if (!i || row.score !== sorted[i - 1].score) rank = i + 1
@@ -227,6 +279,7 @@ export function showEvolution(db, root, report, preview, trial) {
     search()
   }
   ranking.onchange = showGoal
+  if (target) target.onchange = showGoal
   filter.oninput = search
   more.onclick = append
   showGoal()

@@ -252,6 +252,15 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     const row = body.querySelector('[data-trial-done]')
     const bar = body.querySelector('progress')
     row.dataset.trialDone = String(done)
+    if (manifest.counterCount) {
+      const completed = progress.state.index
+      const { rankingCount, counterCount } = manifest
+      const phase =
+        completed < rankingCount
+          ? `Finding winners · ${num(completed)} / ${num(rankingCount)} rankings complete`
+          : `Counter · ${num(completed - rankingCount)} / ${num(counterCount)} matchups complete`
+      body.querySelector('[data-counter-phase]').textContent = phase
+    }
     if (engine?.through && done < manifest.total) {
       const before = engine.through(depth)
       const through = engine.through(depth + 1n)
@@ -291,8 +300,8 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     if (pool === 'evolution') {
       const { hero, role, goal, opponent, generations } = manifest.settings
       const label = goal === 'all' ? 'All rankings' : goalLabels[goal]
-      const versus = opponent
-        ? `${goal === 'all' ? ' · Counter' : ''} ${db.heroes.get(opponent)?.name ?? opponent}`
+      const versus = manifest.counterCount
+        ? ` · ${opponent ? `vs ${db.heroes.get(opponent)?.name}` : 'All opponents'}`
         : ''
       const subject = hero === 'all' ? 'All heroes' : (db.heroes.get(hero)?.name ?? hero)
       const ready = current && !worker && progress.state.rows.length
@@ -300,6 +309,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
         <strong data-trial-status>${status}</strong>
         <p>Evolutionary search · ${esc(subject)} · ${esc(role === 'auto' ? 'First listed role' : role)}</p>
         <p>${esc(label + versus)} · ${num(generations)} generations · ${fight.seconds}s base</p>
+        ${manifest.counterCount ? `<p>${num(manifest.counterCount)} counter matchups · ${num(manifest.rankingCount)} rankings</p><p data-counter-phase></p>` : ''}
         <progress aria-label="Search progress"></progress>
         <strong data-trial-done></strong>
         <p>${num(manifest.fights)} fights · Both initiative orders</p>
@@ -312,7 +322,19 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
         showEvolution(
           db,
           table,
-          { settings: manifest.settings, complete, rows: progress.state.rows },
+          readEvolutionResults(
+            db,
+            {
+              version: 2,
+              mode: 'evolution',
+              balance,
+              settings: manifest.settings,
+              complete,
+              rows: progress.state.rows,
+              discoveries: progress.state.discoveries,
+            },
+            balance,
+          ),
           preview,
           trial,
         )
@@ -364,6 +386,13 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     if (data.ready) {
       manifest = data.ready
       engine = createRun(db, manifest)
+    }
+    if (value.state.discoveries && progress) {
+      for (const field of ['rows', 'discoveries']) {
+        const history = progress.state[field]
+        history.push(...value.state[field])
+        value.state[field] = history
+      }
     }
     progress = value
   }

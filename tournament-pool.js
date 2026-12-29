@@ -36,5 +36,7 @@ export function* buildPool(db, mode, heroIds = [...db.heroes.keys()], role) {
 export function poolMode(mode, id, settings) {
   if (mode !== 'evolution') return mode === 'fit' ? 'fit' : 'profiles'
   const { hero, goal } = settings
-  return hero === id || hero === 'all' || goal === 'all' || goal === 'anti-tank' ? 'profiles' : 'fit'
+  return hero === id || hero === 'all' || goal === 'all' || goal === 'opponent' || goal === 'anti-tank'
+    ? 'profiles'
+    : 'fit'
 }

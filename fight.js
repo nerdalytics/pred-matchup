@@ -8,7 +8,7 @@ import { arcaneMoveSpeed, argusReady } from './argus.js'
 import { steelReady, steelEngageDistance } from './steel.js'
 import { addAid } from './aid.js'
 import { combatMatch, scoreboardMatch } from './lanes.js'
-import { vineRadius } from './hero-spells.js'
+import { blackHoleRadius, tornSpaceReach, vineRadius } from './hero-spells.js'
 import { purgeInRange } from './hero-combos.js'
 import { canStart } from './hero-events.js'
 import { snipeRange, wraithReady } from './hero-rotations.js'
@@ -174,8 +174,37 @@ function engageDistance(a, t) {
   return attackRange(a, t)
 }
 
+function readyBlackHole(a, t) {
+  if (a.cd.ultimate > t) return
+  return a.spells.find((s) => s.slot === 'ultimate' && s.cost <= a.mana)
+}
+
+// A ranged opening can otherwise back Gideon out of his own portal combo.
+// Only commit to closing the gap when he can afford the follow-up.
+function approachBlackHole(a, b, t, pace) {
+  if (a.silenceUntil > t || a.diveExitUntil > t) return false
+  const ult = readyBlackHole(a, t)
+  if (!ult) return false
+  const distance = gap(a, b)
+  if (!(a.cd.secondary > t || a.debuff.ground)) {
+    const portal = a.spells.find((s) => s.slot === 'secondary')
+    if (portal && a.mana >= portal.cost + ult.cost) {
+      if (distance > tornSpaceReach(portal.rank)) travel(a, b, pace)
+      return true
+    }
+  }
+  // Follow the target between the portal and the next cast. Without a
+  // portal, hold if a target is close enough and otherwise kite normally.
+  if (a.portalUntil > t) {
+    travel(a, b, pace)
+    return true
+  }
+  return distance <= blackHoleRadius
+}
+
 function move(a, b, t, terrain) {
   if (a.rootUntil > t || a.airborne > t || a.curse || a.rushUntil > t) return
+  if (a.p.hero === 'gideon' && a.channelUntil > t) return
   if (a.obliteratorUntil > t && a.channelUntil > t) return
   const engage = a.settings.blink === 'engage' || (a.settings.blink === 'auto' && a.melee)
   const phase = a.p.hero === 'phase'
@@ -234,6 +263,7 @@ function move(a, b, t, terrain) {
   pace *= attackPace(a, t, step)
   if (a.diveExitUntil > t && towerRetreat(a, t, pace, onRetreatCast)) return
   if (a.swarm?.until > t) return moveSwarm(a, b, t, pace)
+  if (a.p.hero === 'gideon' && approachBlackHole(a, b, t, pace)) return
   const range = gunRange(a, t)
   // Avoid backing out of Purge just to reach normal ranged attack spacing.
   if (a.p.hero === 'kira' && a.channelUntil > t && purgeInRange(a, t)) return
@@ -274,6 +304,11 @@ function canCast(a, spell, b, t, distance, team) {
   if (a.p.hero === 'eden' && a.melee && spell.slot === 'alternative') return distance <= 1300
   if (a.p.hero === 'shinbi' && spell.slot === 'primary') return distance <= wolfRange && b.hp > 0
   if (a.p.hero === 'akeron' && spell.slot === 'secondary') return distance <= webRange && b.hp > 0
+  if (a.p.hero === 'gideon') {
+    if (spell.slot === 'ultimate') return distance <= blackHoleRadius
+    if (spell.slot === 'secondary')
+      return distance <= tornSpaceReach(spell.rank) && a.mana >= spell.cost + (readyBlackHole(a, t)?.cost ?? 0)
+  }
   if (a.p.hero === 'lt-belica') return belicaReady(a, spell, b, t, distance)
   if (a.p.hero === 'the-fey') {
     if (spell.slot === 'secondary') return distance <= 1800

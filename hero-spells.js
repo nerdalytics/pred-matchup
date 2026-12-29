@@ -13,6 +13,10 @@ const closest = (a, targets) =>
   targets.reduce((best, x) => (!best || gap(a, x) < gap(a, best) ? x : best), null)
 
 export const vineRadius = 800
+// Torn Space scales by rank (1.9). Black Hole's damage radius rose in
+// 1.12. Use the same radius for the pull and check it again on each tick.
+export const tornSpaceReach = (rank) => 725 + 75 * rank
+export const blackHoleRadius = 950
 
 // Handlers replace the generic cast only for the slots they model. Shared
 // damage, per-target effects, armor, ward checks and healing stay in context.
@@ -603,7 +607,7 @@ function gideon({ a, b, t, r, slot, area, roll, strike, rows, effects }) {
       a,
       t + 0.25,
       (time) => {
-        for (const x of area(center, 700, time))
+        for (const x of area(center, blackHoleRadius, time))
           if (strike(x, time, rows[0], 1 / 14) && !(x.immuneUntil > time)) {
             travel(x, center, 70)
             log(a, 'Black Hole pulled a hero')
@@ -614,7 +618,7 @@ function gideon({ a, b, t, r, slot, area, roll, strike, rows, effects }) {
       t + 2.75,
     )
   } else if (slot === 'secondary') {
-    travel(a, b, 725 + 75 * r)
+    travel(a, b, tornSpaceReach(r))
     a.portalMana = rows[0].value
     a.portalUntil = t + 8
   } else {

@@ -12,6 +12,8 @@ Every basic attack attempt, including a miss, refreshes a walking penalty. [Patc
 
 [Patch 1.12](https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes) gives Eden’s ranged duration as 0.8–0.4 seconds. The model interpolates by level and uses her previous 0.9 seconds as an estimate for other basic attacks. The standard duration remains [question 179](https://nerdalytics.github.io/pred-matchup/#coverage/179). The simulation uses the stance at the time of the attack and prorates the last movement step.
 
+Gideon closes the gap for [Torn Space](https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes) when he can afford the portal and Black Hole together. Both kiting settings allow this combo. The portal reaches 800/875/950/1,025/1,100 units by rank. He casts Black Hole with his target inside its [950-unit damage radius](https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes) and holds position during the [2.75-second channel](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L16380-L16384). The simulation estimates that the pull covers the same area and moves enemies up to 70 units every 0.25 seconds.
+
 ## What can be measured
 
 - Omeda [1.4](https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes) gives 700 units for standard Blink, a jump velocity of 1,000 and a gravity setting of 2.8. The [Jumping article](https://predecessor.wiki.gg/wiki/Jumping) describes 1,000 as a height. The official change labels it velocity. No verified vertical distance from takeoff to apex was found. The game’s gravity conversion and individual base jump heights remain unknown.

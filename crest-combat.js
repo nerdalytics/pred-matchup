@@ -13,7 +13,6 @@ import {
 import { blessingPower } from './fight-blessings.js'
 import { gap, travel } from './position.js'
 
-export { crestCoverage } from './crest-coverage.js'
 export { crestHit, crestTick }
 
 // Patch 1.19.1. See data/crest-paths.md for power bases, hit assumptions

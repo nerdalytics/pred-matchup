@@ -50,14 +50,20 @@ body {
   padding-bottom: var(--safe-bottom);
   isolation: isolate;
 }
-body::before {
+/* Keep both bases in view on narrow screens. The two crops meet in the
+   valley and show the same pixels once the whole scene fits. */
+body::before, body::after {
   content: "";
   position: absolute;
   z-index: -1;
   inset: 0 0 auto;
-  height: max(42rem, 60vw);
-  background: linear-gradient(180deg, #060d193d, #070e1740 46%, var(--bg) 100%), url("./assets/valley.webp") center top / 100% 100% no-repeat;
+  height: max(42rem, 56.25vw);
+  background: linear-gradient(180deg, #060d193d, #070e1740 46%, var(--bg) 100%), url("./assets/valley.webp") left top / cover no-repeat;
   pointer-events: none;
+}
+body::after {
+  background-position: right top;
+  mask-image: linear-gradient(to right, transparent 38%, black 62%);
 }
 body:has(dialog[open]) { overflow: hidden }
 h1,h2,h3,p { margin: 0 }

@@ -2,7 +2,7 @@
 /* The gallery includes the bottom safe area. Keep the decorative valley
    within the same viewport so a short screen never scrolls behind the grid. */
 body:has(.icon-catalog) { padding-bottom:0 }
-body:has(.icon-catalog)::before { max-height:100dvh; background-size:cover }
+body:has(.icon-catalog)::before, body:has(.icon-catalog)::after { max-height:100dvh }
 #app:has(.icon-catalog) {
   --gallery-gap:clamp(.25rem,2svh - .22rem,var(--gap));
   display:flex;

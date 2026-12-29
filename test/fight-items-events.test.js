@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { itemCoverage } from '../item-coverage.js'
 import { basic, cast, heal, upkeep } from '../combat-effects.js'
 import {
   itemArmor,
   itemControl,
-  itemCoverage,
   itemImpact,
   itemJump,
   itemMovement,

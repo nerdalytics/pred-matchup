@@ -1,8 +1,6 @@
 import { basicSlots, refundSlot } from './cooldowns.js'
 import { gap } from './position.js'
 
-export { blessingCoverage } from './blessing-catalog.js'
-
 // Additional effects live on the trial actor, never on a saved build or
 // shared profile. Entered stack totals have already passed through buildStats.
 const has = (a, id) => a.p.minors?.includes(id)

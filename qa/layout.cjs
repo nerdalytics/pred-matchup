@@ -63,8 +63,15 @@ test('packaged artwork decodes on the staged site at phone and desktop widths', 
   assert.deepEqual(broken.filter(Boolean),[])
   for (const width of [375,1280]) {
     await page.setViewportSize({width,height:812})
-    const background = await page.evaluate(() => getComputedStyle(document.body,'::before').backgroundImage)
-    assert.ok(background.includes(new URL('assets/valley.webp',base).href))
+    const layers = await page.evaluate(() => ['::before','::after'].map(pseudo => {
+      const style = getComputedStyle(document.body,pseudo)
+      return [style.backgroundImage,style.backgroundSize,style.backgroundPositionX]
+    }))
+    for (const [image,size] of layers) {
+      assert.ok(image.includes(new URL('assets/valley.webp',base).href))
+      assert.equal(size.split(', ').at(-1),'cover')
+    }
+    assert.deepEqual(layers.map(layer => layer[2].split(', ').at(-1)),['0%','100%'])
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),0)
     if (process.env.SNAPSHOTS) await page.screenshot({path:join(process.env.SNAPSHOTS,`artwork-${width}.png`)})
   }

@@ -812,6 +812,10 @@ test('ranked counters, crest evolution and fight settings survive reload and sha
   await page.getByRole('button',{name:'Done',exact:true}).click()
 
   await page.locator('details.fight > summary').click()
+  const allyKite=page.getByRole('checkbox',{name:'Your team · Kite at range'})
+  assert.ok(await allyKite.isChecked())
+  await allyKite.uncheck()
+  assert.ok(await page.getByRole('checkbox',{name:'Enemy team · Kite at range'}).isChecked())
   const slider=page.locator('#fight-seconds')
   assert.equal(await slider.inputValue(),'20')
   await slider.press('End')
@@ -834,6 +838,8 @@ test('ranked counters, crest evolution and fight settings survive reload and sha
   const verifyMatch=async p=>{
     await p.locator('details.fight[open] #fight-seconds').waitFor()
     assert.equal(await p.locator('#fight-seconds').inputValue(),'60')
+    assert.equal(await p.getByRole('checkbox',{name:'Your team · Kite at range'}).isChecked(),false)
+    assert.ok(await p.getByRole('checkbox',{name:'Enemy team · Kite at range'}).isChecked())
     assert.match(await p.locator('[data-seat="5"]').innerText(),/Kallari/i)
     assert.match(await p.locator('[data-seat="5"]').innerText(),/Jungle/i)
     assert.equal(await p.getByRole('button',{name:'Scoreboard role',exact:true}).getAttribute('value'),'Jungle')

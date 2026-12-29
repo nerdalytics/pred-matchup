@@ -4,6 +4,14 @@
 
 Start with `common` and `blink`, then replace rows by matching label from `heroes` and selected `effects`, in that order. An effect with a hero list applies only to those heroes. Text values mark conditional, split or unavailable figures. Empty units identify raw settings, counts or text.
 
+## Kiting in simulated fights
+
+**Kite at range** starts enabled for each team. Ranged heroes try to keep 90% of their current basic attack range. When a melee enemy gets closer than the chosen target, they back away from that enemy while keeping the chosen target in range. Against ranged enemies, heroes hold their ground when outranged or setting up a combo. They can still retreat from a closer melee opponent. Turn kiting off to hold position once in range. This choice leaves Blink, forced movement and escape abilities available. Positions are estimates on an open plane.
+
+Every basic attack attempt, including a miss, refreshes a walking penalty. [Patch 1.9](https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes) gives 35% for ranged attacks and 30% for melee. The penalty multiplies with slows under [1.4](https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes). [Bandit’s Toll](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.18.2) reduces those penalties to 28% and 15%. A hit on [Revenant’s fourth round](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L7176-L7177) and [Zinx’s Triage activation](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L34777) clear the active penalty. Misses also spend a round. The model assumes Broken Wings prevents the speed bonus and Bandit’s Toll reduction.
+
+[Patch 1.12](https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes) gives Eden’s ranged duration as 0.8–0.4 seconds. The model interpolates by level and uses her previous 0.9 seconds as an estimate for other basic attacks. The standard duration remains [question 179](https://nerdalytics.github.io/pred-matchup/#coverage/179). The simulation uses the stance at the time of the attack and prorates the last movement step.
+
 ## What can be measured
 
 - Omeda [1.4](https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes) gives 700 units for standard Blink, a jump velocity of 1,000 and a gravity setting of 2.8. The [Jumping article](https://predecessor.wiki.gg/wiki/Jumping) describes 1,000 as a height. The official change labels it velocity. No verified vertical distance from takeoff to apex was found. The game’s gravity conversion and individual base jump heights remain unknown.

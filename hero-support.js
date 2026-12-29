@@ -79,6 +79,7 @@ export function supportDamage(a, b, t, _kind, slot, lost, effects) {
   a.triage.push(t + 5)
   if (a.triage.length === 5) {
     a.triage = []
+    a.attackSlowUntil = t
     a.triageUntil = t + 5
     a.triageReady = t + [24, 17.5, 11, 4.5][Math.min(3, Math.floor((a.p.level - 1) / 5))]
     decay(a, t, 0.25, 5)

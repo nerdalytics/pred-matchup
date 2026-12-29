@@ -1,4 +1,6 @@
 import { creditAid } from './aid.js'
+import { awaken, updatePact } from './akeron.js'
+import { hellfireCount, hellfireFactor } from './akeron-scaling.js'
 import { argus } from './argus.js'
 import { hitValue } from './fight-profile.js'
 import { active, control, field, log, refund, schedule, slow, speed, value } from './hero-timing.js'
@@ -86,22 +88,34 @@ function adele({ a, b, t, slot, r, area, roll, strike, lock, repeat, rows, effec
   return true
 }
 
-function akeron({ a, b, t, r, rows, slot, roll, area, repeat, strike, effects }) {
+function akeron({ a, b, t, r, rows, slot, roll, area, repeat, strike, lock, effects }) {
+  updatePact(a, t)
+  const awakened = a.pact?.awakenedUntil > t
   if (slot === 'primary') {
-    const count = Math.floor(rows[1].value) + 1
+    const count = hellfireCount(rows[1].value, awakened)
     let hits = 0
     repeat(count, 0.15, (time) => {
       if (!active(b, time)) return false
-      if (roll() && strike(b, time, rows[0], Math.max(0.2, 1 - 0.2 * hits))) {
+      if (roll() && strike(b, time, rows[0], hellfireFactor(hits))) {
         slow(b, time, 0.07 * Math.min(5, ++hits), 1)
         if (hits === 5) log(a, 'Fireballs reached maximum slow')
       }
     })
+  } else if (slot === 'secondary' && awakened) {
+    if (roll()) {
+      lock(b, t, { control: { kind: 'root', duration: [1.5] }, rank: 1 })
+      strike(b, t)
+    }
   } else if (slot === 'alternative') {
     if (roll())
       for (const x of area(b, 320)) {
-        if (strike(x, t, rows[0], gap(a, x) < 300 ? 1.35 : 1))
-          effects.heal(a, rows[1].value * (x.hp ? 1 : 3), t, a)
+        if (!strike(x, t, rows[0], gap(a, x) < 300 ? 1.35 : 1)) continue
+        if (awakened) {
+          x.mawShred = 0.125 + 0.025 * r
+          x.mawUntil = t + 5
+          log(a, 'Awakened Crushing Maw reduced both armors')
+        }
+        effects.heal(a, hitValue(rows[1], a, a) * (x.hp ? 1 : 3), t, a)
       }
   } else if (slot === 'ultimate') {
     slow(a, t, 0.35, 3)
@@ -130,6 +144,7 @@ function akeron({ a, b, t, r, rows, slot, roll, area, repeat, strike, effects })
           const execute = x.hp > 0 && x.hp < x.max * threshold
           if (execute) strike(x, time, rows[1], 0, x.hp, 'true')
           if (execute && !x.hp) {
+            awaken(a, time)
             a.max += 75 + 25 * r
             log(a, 'Consume execution increased maximum health')
             effects.heal(a, 2.5 * recovery, time, a)

@@ -1,3 +1,5 @@
+import { hellfireCount, hellfireFactor } from './akeron-scaling.js'
+import { bonusHealth } from './item-helpers.js'
 import { applyObjectives, hasPrimal } from './objectives.js'
 import { blessingLifesteal, blessingPower, marrowRatio } from './fight-blessings.js'
 import { buildStats } from './stats.js'
@@ -6,6 +8,7 @@ import { roles } from './match.js'
 import { combatMatch, scoreboardMatch } from './lanes.js'
 import { stanceSource } from './stance-timing.js'
 import { fightRanks } from './skill-order.js'
+import { attackMovement } from './combat-movement.js'
 
 export { fightRanks }
 
@@ -174,6 +177,14 @@ function ability(p, slot, source, rows, build) {
   }
 }
 
+export function attackReach(p, stats) {
+  // Conflicting range sources for two melee heroes. Keep the estimates
+  // consistent in combat and item ranking. See data/hero-stats.md.
+  const range = stats.attackRange ?? { adele: 250, shinbi: 300 }[p.hero]
+  const melee = p.hero === 'eden' ? !!p.conditions?.melee : range < 1000
+  return { range, melee }
+}
+
 export function combatBuild(db, player, objectives, seat, minute = 0) {
   const p = { ...player, ranks: fightRanks(player) }
   // A fixed mark changes incoming damage and item hits too. Use the same
@@ -183,9 +194,7 @@ export function combatBuild(db, player, objectives, seat, minute = 0) {
   const build = buildStats(db, fixedDuel ? { ...p, conditions: { ...p.conditions, [key]: 0 } } : p)
   if (objectives) applyObjectives(build, objectives, seat, minute)
   const stats = build.total
-  // Conflicting range sources for two melee heroes. See data/hero-stats.md.
-  const range = stats.attackRange ?? { adele: 250, shinbi: 300 }[p.hero]
-  const melee = p.hero === 'eden' ? !!p.conditions.melee : range < 1000
+  const { range, melee } = attackReach(p, stats)
   if (p.hero === 'eden' && melee && p.ranks.secondary) stats.movementSpeed += 30
   if (p.hero === 'eden' && !melee && p.ranks.secondary) stats.physicalPower += 5 + 7 * (p.ranks.secondary - 1)
   return { p, build, stats, range, melee, fixedDuel }
@@ -227,6 +236,7 @@ export function profileFor(db, player, objectives, seat, minute = 0) {
         : undefined,
     extra,
     melee,
+    attackMovement: attackMovement(db, p, melee),
     detonation: rows.find((r) => r.label === 'Mark detonation'),
     range: melee ? Math.min(range, 375) : range,
   }
@@ -248,13 +258,18 @@ export function profileFor(db, player, objectives, seat, minute = 0) {
 }
 
 // Re-evaluate the health inputs of the same formula on every hit.
+// Candidate rotations pass no actor to keep the attacker's static inputs.
 export function hitValue(row, a, b) {
   let amount = row.raw
   for (const term of row.terms) {
+    if (!a && !term.field.startsWith('target')) continue
     let val
     switch (term.field) {
       case 'health':
         val = a.max
+        break
+      case 'bonusHealth':
+        val = bonusHealth(a)
         break
       case 'missingHealth':
         val = a.max - a.hp
@@ -334,6 +349,48 @@ export function hitsPerCast(a, spell, row = spell) {
   if (a.p.hero === 'eden' && row.label === 'Melee spin') return 4
   if (a.p.hero === 'argus' && spell.slot === 'secondary') return 4
   return 1
+}
+
+// Components of one cast that can all hit the same target. Other rows
+// compete so an estimate cannot combine mutually exclusive outcomes.
+export function combinedCast(p, slot) {
+  if (slot === 'primary') return ['adele', 'bayle', 'eden'].includes(p.hero)
+  if (slot === 'secondary') return p.hero === 'zinx'
+  return slot === 'ultimate' && ['akeron', 'bayle', 'eden'].includes(p.hero)
+}
+
+// Quick comparisons assume a single target in reach, all contacts landing,
+// and no prior combo state. Timed fights resolve each handler separately.
+export function castWeight(a, row) {
+  const { hero, augment } = a.p
+  const { slot, label } = row
+  if (hero === 'akeron') {
+    // At 200 units Maw gets its close bonus and one pull reaches a bite.
+    // Roar instead pushes 90 per hit until the target leaves 550 range.
+    if (label === 'Leap') return 0
+    if (label === 'Cone') return 1.35
+    if (slot === 'ultimate' && augment === 'roar-of-torment') return label === 'Pull per 0.25s' ? 4 * 3.75 : 0
+    if (label === 'Fireball') {
+      const count = hellfireCount(a.formulas.find((r) => r.label === 'Fireball count').value)
+      let total = 0
+      for (let n = 0; n < count; n++) total += hellfireFactor(n)
+      return total
+    }
+  }
+  if (!row.damage && row.kind !== 'true') return 1
+  if (hero === 'eden' && slot !== 'basic') {
+    if (a.melee !== label.startsWith('Melee')) return 0
+  }
+  if (hero === 'adele' && label === 'Vine per 0.5s') return 9
+  if (hero === 'bayle' && slot === 'primary') return label === 'Each slash' ? 3 : 6
+  if (hero === 'boris' && label === 'Each hit') return 2
+  if (hero === 'drongo' && label === 'Each pass') return 2
+  if (hero === 'feng-mao' && slot === 'secondary') return label === 'Each swing' ? 2 : 0
+  if (hero === 'serath' && label === 'First hit') return 1 + 4 * 0.3
+  if (hero === 'shinbi' && label === 'Each wolf') return 3
+  if (hero === 'terra' && slot === 'primary') return label === 'Axe strike' ? 2 : 0
+  if (hero === 'valmont' && label === 'Per blade') return 5
+  return hitsPerCast(a, row)
 }
 
 // Fraction of damage that can heal the attacker, before healing modifiers

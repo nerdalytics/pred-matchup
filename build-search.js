@@ -9,7 +9,7 @@ import { extendPairs, interactions, pairOptions } from './build-combinations.js'
 import { itemGoal } from './item-goals.js'
 import { planBuild } from './build-plan.js'
 import { loadoutCounts, loadoutFields, refineLoadouts } from './build-loadouts.js'
-import { duelSeats, fightRanks, profileFor, sampleTeams } from './fight-profile.js'
+import { castWeight, duelSeats, fightRanks, profileFor, sampleTeams } from './fight-profile.js'
 import { gearMeans, sequence, skirmish } from './fight.js'
 import { combatMatch, scoreboardMatch } from './lanes.js'
 
@@ -150,10 +150,26 @@ function explain(db, match, seat, { player, reasons, goal }) {
   return updated
 }
 
+// Check spell ratios, not damage colors or a class label. Ordinary basic
+// attacks alone would make nearly every mage look like a hybrid.
+function hybridPowers(db, player) {
+  const a = profileFor(db, { ...player, level: 18 })
+  const inputs = new Set()
+  for (const spell of a.spells) {
+    for (const row of spell.rows) {
+      if (!(row.damage || row.kind === 'true') || !castWeight(a, row)) continue
+      for (const term of row.terms) if (term.rate > 0) inputs.add(term.field)
+    }
+  }
+  return inputs.has('magicalPower') && (inputs.has('power') || inputs.has('bonusPower'))
+    ? ['physicalPower', 'magicalPower']
+    : []
+}
+
 // Probe every unlocked slot once. Prefer distinct challengers so that a
 // single high-ranked sword doesn't consume all six experiments. Re-rank
 // against the other five items to retain conflicts and passive exclusions.
-function itemOptions(db, match, seat, plan) {
+export function itemOptions(db, match, seat, plan) {
   const seen = new Set()
   const player = plan.player
   const options = []
@@ -165,13 +181,22 @@ function itemOptions(db, match, seat, plan) {
     )
     pools.push({ slot, choices })
   }
+  if (!pools.length) return options
+  let missing = hybridPowers(db, player)
   // With only one or two empty slots compare several purchases per slot.
   while (options.length < 6) {
     const start = options.length
     for (const { slot, choices } of pools) {
-      const choice = choices.find((p) => !seen.has(p.entry.id))
+      // Use the last probes for an overlooked power if needed, within the
+      // same six-swap budget. All candidates still compete in paired fights.
+      const fresh = (p) => !seen.has(p.entry.id)
+      const hybrid =
+        options.length + missing.length >= 6 &&
+        choices.find((p) => fresh(p) && missing.some((key) => db.itemStats[p.entry.id]?.[key] > 0))
+      const choice = hybrid || choices.find(fresh)
       if (!choice) continue
       seen.add(choice.entry.id)
+      missing = missing.filter((key) => !(db.itemStats[choice.entry.id]?.[key] > 0))
       const items = player.items.with(slot, choice.entry.id)
       options.push({
         ...plan,

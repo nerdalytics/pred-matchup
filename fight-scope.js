@@ -188,7 +188,7 @@ const timedNotes = {
   netherward:
     'Renna gets a 2s shield on cast, even if every Soulfire hit misses. Each hit rolls aim separately.',
   'hellfire-blast':
-    'The bonus applies to every fourth landed shot. Misses do not advance the count, and reload timing is simplified.',
+    'Every fourth round gets the bonus if it lands. Misses spend a round. Reload timing is simplified.',
   'wardens-leash':
     'Riplash moves your chosen teammate within 1,500 units to Riktor and refunds 60% of the cost and cooldown. No obstacles block the rescue.',
   'wanton-warden':

@@ -18,7 +18,15 @@ import { abilityCritEffect, basicSequence, critChance, critMultiplier, plasmaDur
 import { libellusSeconds } from './faith.js'
 import { edenOnHit } from './eden.js'
 import { xyrisFactor } from './kills.js'
-import { basicHit, drainRatio, hitValue, hitsPerCast, lunariOnHit, profileFor } from './fight-profile.js'
+import {
+  basicHit,
+  castWeight,
+  combinedCast,
+  drainRatio,
+  hitValue,
+  lunariOnHit,
+  profileFor,
+} from './fight-profile.js'
 import { grimSequence, pulsefireCount } from './grim-estimates.js'
 import {
   basicItemBonus,
@@ -297,29 +305,23 @@ function rotation(source, target, seconds, targetHp, recovery = false, frontline
     mercyHits = 0
   for (const spell of a.spells) {
     const { slot, cooldown } = spell
-    // Do not count two mutually exclusive forms of the same skill.
-    let best = 0,
-      kind
+    const combined = combinedCast(p, slot)
+    const parts = []
     for (const row of spell.rows) {
       if (!['physical', 'magical', 'true'].includes(row.kind)) continue
-      const value = hitValue(row, a, b) * hitsPerCast(a, spell, row)
-      if (p.hero === 'zinx' && slot === 'secondary') {
-        // Both stages hit the stationary target, with only one cast and cost.
-        best += value
-        kind = row.kind
-      } else if (value > best) {
-        best = value
-        kind = row.kind
-      }
+      const value = hitValue(row, a, b) * castWeight(a, row)
+      if (!(value > 0)) continue
+      if (combined) parts.push({ value, kind: row.kind })
+      else if (!parts.length || value > parts[0].value) parts[0] = { value, kind: row.kind }
     }
-    if (!best) continue
+    if (!parts.length) continue
     const mercy = p.hero === 'kira' && slot === 'alternative'
     const interval = intervalFor(spell)
     const count = cooldown >= 1 ? Math.max(1, seconds / interval) : 1
     if (mercy) mercyHits += count
     casts += count
     spent += count * spell.cost
-    attacks.push({ best, kind, slot, count, interval: cooldown >= 1 ? interval : seconds, ready: 0 })
+    attacks.push({ parts, slot, count, interval: cooldown >= 1 ? interval : seconds, ready: 0 })
   }
   // Allow a short cast animation before resuming fire. The simulator handles
   // actual interruptions, movement and combo timing separately.
@@ -328,11 +330,14 @@ function rotation(source, target, seconds, targetHp, recovery = false, frontline
   const shots = grim ? grim.shots : expected
   const { rate, plasma } = grim || basicSequence(a, shots, seconds)
   if (frontline) attacker = shredEstimate(p, shots + mercyHits, casts, seconds)
-  for (const { best, kind, slot, count } of attacks) {
+  for (const { parts, slot, count } of attacks) {
     const effect = abilityCritEffect(p, slot)
     const probability = effect ? chance : 0
-    hit(best, kind, slot, count * (1 - probability))
-    if (probability) hit(best * critMultiplier(p, effect), kind, slot, count * probability, true)
+    // Apply each component's own armor, but only one cast cost and proc.
+    for (const { value, kind } of parts) {
+      hit(value, kind, slot, count * (1 - probability))
+      if (probability) hit(value * critMultiplier(p, effect), kind, slot, count * probability, true)
+    }
     hit(a.extra, 'magical', 'effect', count)
     if (has('mutilator')) hit(b.max * 0.035 * a.itemFactor, 'physical', 'effect', count)
   }

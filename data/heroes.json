@@ -13,7 +13,7 @@
     "id": "akeron",
     "name": "Akeron",
     "roles": ["Jungle", "Offlane"],
-    "build": "tank",
+    "build": "fighter",
     "tags": ["physical", "magical", "cc", "heal", "tank", "engage", "shred"],
     "hint": "Root a target with a web, then close in for a stronger bite.",
     "url": "https://www.predecessorgame.com/en-US/heroes/akeron",

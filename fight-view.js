@@ -29,6 +29,7 @@ function tactics(settings, side) {
       },
       settings.blink,
     )}
+    <label><input type="checkbox" data-side="${side}" data-fight="kite" aria-label="${name} · Kite at range" ${settings.kite !== false ? 'checked' : ''}> Kite at range</label>
     <label><input type="checkbox" data-side="${side}" data-fight="jumps" ${settings.jumps ? 'checked' : ''}> Evasive jumps</label>
   </div>`
 }
@@ -57,6 +58,7 @@ export function fightPanel(db, m) {
         ${choiceButton('Terrain', 'data-fight="terrain"', { open: 'Open ground', jungle: 'Jungle', cliffs: 'Cliff cover', pads: 'Cliff jump pads', 'ally-tower': 'Our outer tower', 'enemy-tower': 'Enemy outer tower' }, f.terrain)}
       </div>
       <div class="tactic-sides">${f.sides.map(tactics).join('')}</div>
+      <p class="reason">Kiting lets ranged heroes back away while keeping their target in reach. Basic attacks slow movement on both teams, even with kiting off.</p>
       ${objectivePanel(db, m)}
       ${slider('Match minute · Bosses & towers', 'minute', f.minute, 0, 60, ' min')}
       <details class="rules"><summary>How to read the estimates</summary>
@@ -64,6 +66,7 @@ export function fightPanel(db, m) {
         <p>All ten start together in the 5v5. Half the trials favor nearby, wounded opponents. In the other half, attackers pick individual targets for the first three seconds. The selected fight uses your lineup, arrival times, targets and playstyles. Your orders take priority.</p>
         <p>Drag between heroes to give an order. Both join the selected fight. Solid gold marks a preferred opponent. Dashed blue and red show who each fighter attacked most. Solid green marks a preferred teammate. Dashed green shows healing, shields, barriers, rescues or revivals delivered in at least one fight. Court of Roses protects the nearest eligible ally automatically. Tap a solid line to clear it. Use the center gap to scroll.</p>
         <p>Low confidence means at least one hero was sampled by role. An empty equipment slot adds no stats. Manual ranks take priority over the Pred.gg leveling order shown under Heroes. Outside Jungle, heroes start with two Refillable charges unless you change them. Aim applies to basic attacks and damaging casts. Jumps lower incoming basic hit chance by 10 points.</p>
+        <p>Ranged heroes who kite aim for 90% of attack range. They hold position against a longer-ranged shooter or during a combo setup unless a melee enemy gets closer. Each basic attack attempt slows ranged movement by 35% and melee movement by 30%. The model estimates 0.9s per attempt. Eden’s ranged penalty falls from 0.8s to 0.4s by level. Bandit’s Toll reduces the penalty.</p>
         <p>Fighters start at varying distances on a flat map. Choose Jungle to use the jungle bonus from Spirit of Amir. Automatic Blink closes distance for melee and saves ranged heroes below 30% health. Cliff cover breaks contact once for 1.25s. Jump pads give one retreat below 40% health. Ranged attacks can still connect during the lift.</p>
         <p>Some passives, multi-hit abilities, movement, crowd control and item effects are incomplete. Eden and Wukong can switch stances in Auto. Tower terrain adds one outer tower with estimated range and timing. Its damage scales with match minute. Estimates exclude minion waves, player skill and real terrain.</p>
         <a href="https://github.com/nerdalytics/pred-matchup/blob/main/data/combat.md" target="_blank" rel="noopener">Model, sources and limitations ↗</a>

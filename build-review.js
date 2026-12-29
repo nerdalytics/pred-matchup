@@ -66,7 +66,7 @@ function progression(report) {
 function settingNotes(fight, subject = 0) {
   if (!fight) return ''
   const terrain = esc(fight.terrain.replaceAll('-', ' '))
-  const settings = fight.sides.map((s) => esc(`${s.aim}% aim, ${s.blink} blink${s.jumps ? ', jumping' : ''}`))
+  const settings = fight.sides.map((s) => esc(`${s.aim}% aim, ${s.blink} blink${s.jumps ? ', jumping' : ''}${s.kite === false ? ', kiting off' : ', kiting on'}`))
   return `<p>Both builds play as ${esc(who(subject))}. Terrain · ${terrain}. Your side · ${settings[0]}. Enemy · ${settings[1]}.</p>
     <p>${fight.objectives ? 'Match objectives apply to both comparisons. Check the In game tab for active buffs.' : 'No objective buffs selected.'}</p>`
 }

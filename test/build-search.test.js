@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { forecasts } from '../build-progression.js'
+import { combatMatch } from '../lanes.js'
 import { planBuild } from '../build-plan.js'
 import { buildChallenges, communityPlans, searchBuild } from '../build-search.js'
 import { extendPairs, pairOptions } from '../build-combinations.js'
@@ -222,8 +224,25 @@ test('profiles can produce distinct plans, preserve purchases and keep the selec
     )
   assert.equal(best.items[3], 'ashbringer')
   assert.equal(search.goalFloor, 0.8)
-  const meter = itemGoal(db, { ...m, fight: { ...m.fight, peak: true } }, 0, 'overpower')
-  assert.ok(meter.value(best) >= meter.value(plan.player) * search.goalFloor)
+  // Compare the same endgame matchup as the search. An empty inventory
+  // on the target changes the value of penetration and health-based hits.
+  const base = combatMatch(db, { ...m, fight: { ...m.fight, peak: true } })
+  const visible = {
+    ...base,
+    players: base.players.map((p, i) => ({ ...(i === 0 ? plan.player : p), level: 18 })),
+  }
+  const players = visible.players.map((_, i) => {
+    if (i === 0) return base.players[i]
+    const other = planBuild(db, visible, i)
+    return forecasts(db, visible, i, other.futureCrest)(other.player, 1).player
+  })
+  const projected = { ...base, players, fight: { ...base.fight, minute: 30 } }
+  const meter = itemGoal(db, projected, 0, 'overpower')
+  const measure = (row) => meter.value(forecasts(db, base, 0, row.futureCrest)(row.player, 1).player)
+  const minimum = measure(plan) * search.goalFloor
+  assert.ok(minimum > 0)
+  assert.ok(measure(result) >= minimum)
+  for (const row of search.comparisons) assert.equal(row.eligible, measure(row) >= minimum)
   assert.ok(search.after.wins >= search.before.wins)
   assert.deepEqual(m, original)
 })

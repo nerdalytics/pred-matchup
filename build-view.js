@@ -187,7 +187,7 @@ function scorePanel(db, match, seat, plan, start, showing, goal) {
       <p>${itemSets} item ${itemSets === 1 ? 'set' : 'sets'} tested across ${tested} builds. We combine promising choices and retest the finalists. The search covers a sample of possible builds.</p>
       <p>Half the trials use typical progress. The other half split evenly between conservative and strong progress.</p>
       <p>${group}. We rank builds by 5v5 wins, then draws and fight scores. Scores combine results, survivors and health on a scale of 0–100.</p>
-      ${result.goalFloor ? `<p>To earn a recommendation, a build must keep at least ${Math.round(result.goalFloor * 100)}% of the starting build’s estimated profile value.</p>` : ''}
+      ${result.goalFloor ? `<p>To earn a recommendation, a build must keep at least ${Math.round(result.goalFloor * 100)}% of the starting build’s estimated profile value with typical progress on both teams.</p>` : ''}
       <p>We projected gear or choices for ${filled} other players and sampled ${result.sampled} missing heroes. Leads at the time limit count as wins. These fights can’t predict the whole match.</p>
     </details>
   </section>

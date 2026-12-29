@@ -7,6 +7,7 @@ import { join, resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { goalLabels, readEvolutionResults } from '../evolution.js'
 import { db as roster } from '../qa/fight-fixture.js'
+import { sharedRounds, sharedSeconds } from '../tournament-checkpoint.js'
 import { maxBytes } from '../tournament-results.js'
 import { balanceKey } from '../tournament-store.js'
 import { rulesVersion } from './tournament-version.mjs'
@@ -16,7 +17,7 @@ export const settings = { hero: 'all', role: 'auto', goal: 'all', opponent: '', 
 const digest = (data) => createHash('sha256').update(data).digest('hex')
 
 export async function releaseKey(db = roster, rules = rulesVersion(root)) {
-  return `tournament-v1-${digest(JSON.stringify([await balanceKey(db, rules), settings]))}`
+  return `tournament-v1-${digest(JSON.stringify([await balanceKey(db, rules), settings, sharedRounds, sharedSeconds]))}`
 }
 
 function split(db, file, balance) {

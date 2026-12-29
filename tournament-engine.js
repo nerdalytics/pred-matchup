@@ -15,6 +15,13 @@ function invalid() {
 // the cache independently of the size of the candidate space.
 export function duels(db, fight, entrant, limit = Infinity) {
   const settings = { ...fight, minute: endMinute(fight.minute) }
+  // Pools visit a matchup in different orders. Keep the same physical
+  // seats for standard duels even when a caller asks for the other score.
+  const symmetric =
+    !settings.objectives &&
+    !settings.group &&
+    settings.terrain === 'open' &&
+    JSON.stringify(settings.sides[0]) === JSON.stringify(settings.sides[1])
   const cache = new Map()
   function profiles(index, seat) {
     const key = settings.objectives ? 2 * index + Number(seat === 5) : index
@@ -36,8 +43,10 @@ export function duels(db, fight, entrant, limit = Infinity) {
   }
 
   return (i, j) => {
-    const first = profiles(i, 0)
-    const second = profiles(j, 5)
+    let first = profiles(i, 0)
+    let second = profiles(j, 5)
+    const swapped = symmetric && first[0].p.hero > second[0].p.hero
+    if (swapped) [first, second] = [second, first]
     let wins = 0,
       draws = 0
     for (let pace = 0; pace < scenarioFactors.length; pace++) {
@@ -50,7 +59,7 @@ export function duels(db, fight, entrant, limit = Infinity) {
         else if (score !== 0) throw new Error('Invalid duel score')
       }
     }
-    return { wins, draws }
+    return { wins: swapped ? fightsPerPair - wins - draws : wins, draws }
   }
 }
 

@@ -1,8 +1,10 @@
 import { evolutionResults, readEvolutionResults, goalLabels } from './evolution.js'
 import { chooseEvolution, showEvolution } from './evolution-view.js'
+import { openRounds } from './published-rounds.js'
 import { openRankings } from './published-rankings.js'
 import { showRanking } from './tournament-ranking.js'
 import { makeResults, maxBytes, maxPairs, publishedResults, readResults } from './tournament-results.js'
+import { sharedRounds, sharedSeconds, unpackPairs } from './tournament-checkpoint.js'
 import { createRun } from './tournament-run.js'
 import { balanceKey, tournamentStore } from './tournament-store.js'
 import { art, esc, selected } from './ui.js'
@@ -94,7 +96,8 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
   const table = root.querySelector('[data-trial-results]')
   const error = root.querySelector('[role=alert]')
   const alive = () => dialog.open && root.isConnected
-  let worker,
+  let loading,
+    worker,
     manifest,
     progress,
     engine,
@@ -129,7 +132,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     const checkpoint = progress
     const pairs = await tournamentStore(undefined, checkpoint.revision)
     if (manifest.mode === 'evolution') return evolutionResults(manifest, engine, checkpoint.state)
-    return makeResults(manifest, engine, checkpoint.state, pairs)
+    return makeResults(manifest, engine, checkpoint.state, unpackPairs(engine, pairs))
   }
   async function openResults(source, download = false) {
     request?.abort()
@@ -150,6 +153,8 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
         if (source.size > maxBytes) throw new Error('Choose a results file under 64 MB.')
         file = JSON.parse(await source.text())
       }
+      if (source === 'published' && file?.version === 3)
+        throw new Error('Choose a tournament pool to load shared rounds.')
       if (!file) throw new Error('No results have been published yet. Open an exported tournament JSON file.')
       if (signal.aborted || !alive() || worker) return
       const evolved = file.version === 2
@@ -189,6 +194,8 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     if (file) openResults(file)
   }
   function stop() {
+    loading?.abort()
+    loading = null
     worker?.terminate()
     worker = null
   }
@@ -203,7 +210,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
   document.addEventListener(
     'visibilitychange',
     () => {
-      if (document.hidden && worker) pause()
+      if (document.hidden && (worker || loading)) pause()
     },
     { signal: life.signal },
   )
@@ -233,7 +240,8 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
         .join('')}
       <p class="save-meta">${mode === 'all' ? warning : 'Every pairing in this pool runs in both initiative orders at three farming rates.'}</p>
       <p>${seconds}s per duel · Standard potions and automatic skill ranks. Change the timer in In game before preparing.</p>
-      <button class="primary" data-prepare>Prepare builds</button>
+      ${seconds === sharedSeconds ? `<p class="save-meta">${mode === 'all' ? `Load the first ${sharedRounds} rounds` : 'Load the complete standings'} from GitHub when available. Further fights run only when you start them.</p>` : ''}
+      <button class="primary" data-prepare>${seconds === sharedSeconds ? 'Load results' : 'Prepare builds'}</button>
       <p class="save-meta">Review the fight count before starting. Closing or hiding the tournament pauses it. Progress stays in this browser.</p>`
     body.querySelector('[data-evolve]').onclick = () => {
       body.innerHTML = '<button class="link" data-back-pools>‹ All tournament modes</button><div></div>'
@@ -248,7 +256,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
         choose()
         body.querySelector('[aria-pressed=true]').focus({ preventScroll: true })
       }
-    body.querySelector('[data-prepare]').onclick = () => launch(true)
+    body.querySelector('[data-prepare]').onclick = preparePool
   }
 
   function discard() {
@@ -372,6 +380,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       ${rounds ? '<p data-round-left></p>' : ''}
       <p>${fightsPerPair} fights per pairing · Three farming rates · Both initiative orders</p>
       ${totals}
+      ${manifest.shared && current ? `<p class="save-meta">Shared results · ${full ? `First ${sharedRounds} rounds from GitHub` : 'All duels from GitHub'}</p>` : ''}
       <p data-reused class="save-meta">${num(progress.reused ?? 0)} pairings reused</p>
       <div class="save-tools">${actions}</div>
       ${done && current && !worker ? (done <= maxPairs ? '<div class="save-tools"><button class="secondary" data-local-ranks>Rank builds</button><button class="secondary" data-export-results>Export results</button></div>' : '<p>Above two million pairings, only local standings are available.</p>') : ''}
@@ -392,7 +401,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
   }
 
   async function pause() {
-    if (!worker) return
+    if (!worker && !loading) return
     stop()
     if (pending) await pending.catch(() => {})
     if (alive()) progress ? summary() : choose()
@@ -417,6 +426,37 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       }
     }
     progress = value
+  }
+
+  // A shared checkpoint needs no simulation worker or local planning.
+  async function preparePool() {
+    if (seconds !== sharedSeconds) return launch(true)
+    const controller = new AbortController()
+    loading = controller
+    request?.abort()
+    portable.hidden = true
+    error.textContent = ''
+    note.textContent = ''
+    body.innerHTML =
+      '<div class="save-current"><strong data-trial-status>Checking shared results…</strong><button class="secondary" data-cancel-prepare>Cancel</button></div>'
+    body.querySelector('button').onclick = pause
+    const saved = await openRounds(db, balance, mode, seconds, controller.signal).catch(() => undefined)
+    if (controller.signal.aborted || !alive()) return
+    if (!saved) {
+      loading = null
+      return launch(true)
+    }
+    try {
+      baseReused = 0
+      pending = commit(saved)
+      await pending
+      if (!controller.signal.aborted && alive()) summary()
+    } catch (reason) {
+      if (!controller.signal.aborted) fail(reason)
+    } finally {
+      if (loading === controller) loading = null
+      pending = null
+    }
   }
 
   function launch(prepare, oneRound = false, settings) {
@@ -448,6 +488,8 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
           pending = commit(data)
           await pending
           if (job !== worker || !alive()) return
+          if (data.ready && !data.ready.shared && !settings && seconds === sharedSeconds)
+            note.textContent = 'Shared results unavailable. Your local tournament is ready to start.'
           if (data.ready || data.paused || progress.state.done === manifest.total) {
             stop()
             summary()

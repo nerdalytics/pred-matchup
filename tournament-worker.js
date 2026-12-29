@@ -10,7 +10,7 @@ let engine, state, limit
 let reused = 0
 async function matchingReport(data) {
   try {
-    const file = data.imported ?? (await publishedResults())
+    const file = data.imported ?? (data.manifest.shared ? null : await publishedResults())
     if (file?.seconds === data.manifest.fight.seconds) return readResults(data.db, file, data.balance)
   } catch {
     // The local simulator stays available offline and after a balance update.

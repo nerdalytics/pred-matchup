@@ -271,10 +271,15 @@ function legion({ a, b, t, slot, r, rows, area, allies, repeat, rng, roll, strik
     // across the disk with a golden-angle spiral and a seeded rotation.
     // A 180-unit blast keeps the former 400-unit maximum footprint.
     const rotation = rng() * 2 * Math.PI
+    // Swapping sides mirrors the formation across the y-axis.
+    const direction = a.side ? -1 : 1
     repeat(10, 0.125, (time, i) => {
       const radius = 220 * Math.sqrt((i - 1) / 9)
       const angle = rotation + (10 - i) * Math.PI * (3 - Math.sqrt(5))
-      const mine = { x: center.x + radius * Math.cos(angle), y: center.y + radius * Math.sin(angle) }
+      const mine = {
+        x: center.x + direction * radius * Math.cos(angle),
+        y: center.y + radius * Math.sin(angle),
+      }
       for (const x of area(mine, 180, time))
         if (roll() && strike(x, time, rows[0], hit.has(x) ? 0.25 : 1)) {
           hit.add(x)

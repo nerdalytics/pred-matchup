@@ -2776,6 +2776,141 @@ test('named builds and matches survive Reset, reload, and opening another shared
   assert.deepEqual(errors,[])
 })
 
+async function trialPage(t) {
+  const browser=await driver.launch()
+  t.after(()=>browser.close())
+  const errors=[]
+  const page=await fixturePage(browser,errors,{hasTouch:true,isMobile:true,viewport:{width:320,height:568}})
+  const heroes=require(join(root,'data','heroes.json')).filter(h=>['murdock','kira','grux'].includes(h.id))
+  await page.route('**/data/heroes.json',r=>r.fulfill({json:heroes}))
+  const dialog=page.locator('#dialog')
+  const tap=selector=>dialog.locator(selector).tap()
+  const open=async()=>{
+    await page.locator('#builds').tap()
+    await tap('[data-tournament]')
+  }
+  const status=text=>dialog.locator('[data-trial-status]').filter({hasText:text}).waitFor({timeout:30000})
+  const done=()=>dialog.locator('[data-trial-done]').getAttribute('data-trial-done')
+  const fits=async()=>{
+    await page.evaluate(()=>document.fonts.ready)
+    assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+  }
+  const prepare=async mode=>{
+    await tap(`[data-pool="${mode}"]`)
+    await tap('[data-prepare]')
+    await status('Ready')
+    assert.equal(await done(),'0')
+    await fits()
+  }
+  return {page,dialog,tap,open,status,done,fits,prepare,errors}
+}
+
+test('build trials prepare without starting, finish three pairings and open a build in Heroes',async t=>{
+  const {page,dialog,tap,open,status,done,fits,prepare,errors}=await trialPage(t)
+  await page.goto(base)
+  await open()
+  await tap('[data-pool=profiles]')
+  await prepare('fit')
+  await tap('[data-start]')
+  await status('Complete')
+  assert.equal(await done(),'3')
+  await fits()
+  const heroes=dialog.locator('[data-trial-results] details:visible')
+  assert.equal(await heroes.count(),3)
+  await dialog.getByLabel('Find a hero',{exact:true}).fill('kira')
+  assert.equal(await heroes.count(),1)
+  await heroes.locator('summary').tap()
+  const build=heroes.locator('[data-trial-build]')
+  assert.match(await build.innerText(),/12 fights · 2 opponents/)
+  await fits()
+  await build.tap()
+  await page.locator('[data-view=Heroes][aria-pressed=true]').waitFor()
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('pred-matchup-v1')))
+  assert.equal(saved.trial.hero,'kira')
+  assert.equal(saved.trial.items.filter(Boolean).length,6)
+  assert.ok(saved.players.every(p=>!p.hero))
+  assert.deepEqual(errors,[])
+})
+
+test('build trials finish exactly one round on request, with no background continuation',async t=>{
+  const {page,dialog,tap,open,status,done,fits,prepare,errors}=await trialPage(t)
+  await page.goto(base)
+  await open()
+  await prepare('all')
+  await tap('.trial-totals summary')
+  await fits()
+  assert.match(await dialog.locator('[data-round-left]').innerText(),/3 pairings left this round · 18 fights/)
+  await tap('[data-next-round]')
+  await status('Paused')
+  assert.equal(await done(),'3')
+  assert.match(await dialog.locator('[data-round-left]').innerText(),/9 pairings left this round · 54 fights/)
+  assert.equal(await dialog.locator('[data-trial-results] details').count(),3)
+  await tap('[data-next-round]')
+  await status('Paused')
+  assert.equal(await done(),'12')
+  await fits()
+  assert.deepEqual(errors,[])
+})
+
+test('build trials pause and resume at a saved checkpoint and reject a changed balance',async t=>{
+  const {page,dialog,tap,open,status,done,fits,prepare,errors}=await trialPage(t)
+  // Hold the worker at each committed checkpoint. Only one real batch
+  // can run per Start or Resume, even if a test assertion fails.
+  await page.addInitScript(()=>{
+    const send=Worker.prototype.postMessage
+    Worker.prototype.postMessage=function(message,...args) {
+      if(message?.next===true) {
+        window.checkpointReached=true
+        return
+      }
+      return send.call(this,message,...args)
+    }
+  })
+  const batch=async action=>{
+    await tap(action)
+    await status('Running')
+    await page.waitForFunction(()=>window.checkpointReached,{},{timeout:30000})
+    const count=BigInt(await done())
+    assert.ok(count>0n)
+    return count
+  }
+  await page.goto(base)
+  await open()
+  await prepare('all')
+  const first=await batch('[data-start]')
+  await tap('[data-pause]')
+  await status('Paused')
+  assert.equal(await done(),String(first))
+  await page.reload()
+  await open()
+  await status('Paused')
+  assert.equal(await done(),String(first))
+  const second=await batch('[data-resume]')
+  assert.ok(second>first)
+  // Reload mid-run. Only the last durable checkpoint can be restored.
+  await page.reload()
+  await open()
+  await status('Paused')
+  assert.equal(await done(),String(second))
+  await fits()
+  const stats=structuredClone(require(join(root,'data','hero-stats.json')))
+  stats.murdock.base.health++
+  await page.route('**/data/hero-stats.json',r=>r.fulfill({json:stats}))
+  await page.reload()
+  await open()
+  await status('Balance or simulation changed')
+  assert.equal(await dialog.locator('[data-resume]:enabled').count(),0)
+  await tap('[data-discard]')
+  await tap('[data-confirm-discard]')
+  await dialog.locator('[data-prepare]').waitFor()
+  await page.reload()
+  await open()
+  await dialog.locator('[data-prepare]').waitFor()
+  assert.equal(await dialog.locator('[data-resume],[data-discard]').count(),0)
+  assert.deepEqual(errors,[])
+})
+
 test('photo build review compares the final row, saves notes and keeps the match untouched', async t=>{
   const browser=await driver.launch()
   t.after(()=>browser.close())

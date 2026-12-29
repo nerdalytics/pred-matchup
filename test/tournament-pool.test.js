@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { goalLabels } from '../item-goals.js'
+import { db } from '../qa/fight-fixture.js'
+import { loadouts } from '../tournament-loadouts.js'
+import { buildPool } from '../tournament-pool.js'
+
+function complete(p) {
+  assert.equal(p.level, 18)
+  assert.equal(p.hp, 100)
+  assert.equal(p.targetHp, 100)
+  assert.equal(p.items.length, 6)
+  assert.ok(p.items.every((id) => db.items.get(id)?.tier === 'complete'))
+  assert.ok(loadouts(db, p.hero).indexOf(p) >= 0)
+  assert.deepEqual(p.conditions, {})
+}
+
+test('Hero fit yields one neutral build per requested hero independently of Ranked form', () => {
+  const form = new Proxy({}, { get: () => assert.fail('Read current Ranked form') })
+  const ids = ['gadget', 'akeron']
+  const pool = buildPool({ ...db, form }, 'fit', ids)
+  for (const id of ids) {
+    const rows = pool.next().value
+    assert.equal(rows.length, 1)
+    const [{ name, player: p }] = rows
+    complete(p)
+    assert.equal(name, 'Hero fit')
+    assert.equal(p.hero, id)
+    assert.equal(p.role, db.heroes.get(id).roles[0])
+  }
+  assert.equal(pool.next().done, true)
+})
+
+test('Profiles represents each goal once and does not repeat identical builds', () => {
+  const [fit] = [...buildPool(db, 'fit', ['gadget'])][0]
+  const [rows] = [...buildPool(db, 'profiles', ['gadget'])]
+  const names = rows.flatMap((row) => row.name.split(' · '))
+  assert.deepEqual(names.sort(), ['Hero fit', ...Object.values(goalLabels)].sort())
+  assert.deepEqual(rows[0].player, fit.player)
+  assert.equal(new Set(rows.map(({ player }) => JSON.stringify(player))).size, rows.length)
+  for (const row of rows) complete(row.player)
+})
+
+test('profiles merge ordinary item permutations with Soulbinder in the same slot', () => {
+  const available = new Set([
+    'soulbinder',
+    'megacosm',
+    'world-breaker',
+    'oblivion-crown',
+    'lifebinder',
+    'orion',
+  ])
+  const fixture = {
+    ...db,
+    heroes: new Map([['gadget', db.heroes.get('gadget')]]),
+    items: new Map(
+      [...db.items].map(([id, item]) => [
+        id,
+        item.tier !== 'complete' || available.has(id) ? item : { ...item, tier: 'component' },
+      ]),
+    ),
+  }
+  const [rows] = [...buildPool(fixture, 'profiles')]
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].name.split(' · ').length, 9)
+  assert.equal(rows[0].player.items[0], 'soulbinder')
+  assert.deepEqual(new Set(rows[0].player.items), available)
+  const incomplete = { ...fixture, items: new Map(fixture.items) }
+  incomplete.items.delete('orion')
+  assert.throws(() => buildPool(incomplete, 'fit').next(), /six different legal Tier 3/)
+})

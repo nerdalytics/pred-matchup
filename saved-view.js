@@ -95,7 +95,7 @@ function preview(db, record, details = false) {
   const items = p.items.map((id) => db.items.get(id))
   const names = items.filter(Boolean).map((row) => row.name)
   return `<span class="saved-hero">${art(db.heroes.get(p.hero), 'hero')}<span>
-    <strong>${esc(buildTitle(db, p))}</strong><span class="save-meta">Level ${p.level} · ${profile(goal)}</span>
+    <strong>${esc(buildTitle(db, p))}</strong><span class="save-meta">Level ${p.level}${goal ? ` · ${profile(goal)}` : ''}</span>
     </span></span>
     <span class="saved-gear">${items.map((item, i) => tile(item, 'item', p.planned?.[i])).join('')}</span>
     ${
@@ -177,7 +177,8 @@ export function showSaves(db, match, dialog, open, head, load, scan, rate) {
         ${icon(key === 'build' ? 'shop' : 'Draft', 17)}${key === 'build' ? 'Builds' : 'Matches'}</button>`,
         )
         .join('')}</div>
-      <div class="save-tools"><button class="secondary" data-scan-build>${icon('camera', 18)}Scan build</button>
+      <div class="save-tools"><button class="secondary" data-tournament>${icon('In game', 17)}Build tournament</button>
+      <button class="secondary" data-scan-build>${icon('camera', 18)}Scan build</button>
       ${kind === 'build' && finished(build) ? `<button class="secondary" data-rate-current>${icon('In game', 17)}Rate current build</button>` : ''}</div>
       <div class="save-current"><p>${esc(context)}</p>
       ${source ? saveForm(defaultName(db, source), `Save ${kind}`, kind === 'build' ? '' : undefined) : ''}</div>
@@ -186,6 +187,28 @@ export function showSaves(db, match, dialog, open, head, load, scan, rate) {
       <div class="saved-list"></div>`,
     )
     report(root, message)
+    const tournament = root.querySelector('[data-tournament]')
+    tournament.onclick = async () => {
+      tournament.disabled = true
+      try {
+        const { showTournament } = await import('./tournament-view.js')
+        if (!dialog.open || !tournament.isConnected) return
+        const trial = (player) => load(useBuild(match, { data: player }, true), 'Test build loaded')
+        showTournament(
+          db,
+          match.fight.seconds,
+          dialog,
+          open,
+          head,
+          () => list(),
+          (p) => preview(db, { kind: 'build', data: p }, true),
+          trial,
+        )
+      } catch {
+        tournament.disabled = false
+        report(root, 'Could not load the tournament. Check your connection.', true)
+      }
+    }
     root.querySelector('[data-scan-build]').onclick = scan
     const rating = root.querySelector('[data-rate-current]')
     if (rating)

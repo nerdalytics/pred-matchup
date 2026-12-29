@@ -58,6 +58,7 @@ jobs:
           cp -R assets "$out/"
           cp data/*.json "$out/data/"
           cp scripts/{patch-index,continuity}.mjs "$out/scripts/"
+          node scripts/tournament-version.mjs "$out"
           echo "PRED_SITE_ROOT=$out" >> "$GITHUB_ENV"
       - name: Refresh and fingerprint Ranked recommendations
         id: ranked

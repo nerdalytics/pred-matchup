@@ -78,3 +78,21 @@
 .saved-roster summary { color:var(--gold); line-height:var(--tap); cursor:pointer; font-weight:650 }
 .saved-roster .saved-gear { grid-template-columns:repeat(7,minmax(0,1fr)); margin-block:.3rem .75rem }
 .saved-hero .art { border-radius:.45rem }
+
+.tournament progress { width: 100%; accent-color: var(--gold); height:.65rem }
+.tournament .save-current { display:grid; gap:.55rem; min-width:0 }
+.tournament .save-current strong { color:var(--gold); font-variant-numeric:tabular-nums }
+.tournament [data-pool] { font-size:.86rem; padding:.65rem; color:var(--muted); line-height:1.35 }
+.tournament [data-pool][aria-pressed=true] { border-color:var(--gold); background:#ffd08012; color:var(--gold) }
+.tournament .save-tools button { min-width: 7rem }
+.tournament [data-discard],.tournament [data-confirm-discard] { color:var(--red) }
+.tournament details summary { display:flex; align-items:center; gap:.5rem; min-height:var(--tap); cursor:pointer; font-weight:650 }
+.tournament summary .art { width:2.2rem; height:2.2rem; border-radius:.4rem }
+.tournament summary b { margin-left:auto; color:var(--gold) }
+.tournament details { border-top:1px solid var(--line); padding-block:.4rem }
+.tournament .save-card { margin-block:.45rem; width:100% }
+.tournament [data-trial-results] .search { margin-bottom:.6rem }
+.tournament .save-title { flex-wrap:wrap }
+.tournament [data-trial-body] { display:grid; gap:.65rem; min-width:0 }
+.tournament [data-trial-results]:empty, .tournament [role=alert]:empty { display:none }
+.tournament .trial-totals summary { display:list-item; color:var(--gold); min-height:0; line-height:var(--tap) }

@@ -38,8 +38,14 @@ self.onmessage = async ({ data }) => {
           ...buildPool(db, 'profiles', alternateRoles(db, data.settings), data.settings.role),
         ]
       }
-      const { total, builds, fightsPerPair, fights, start } = createRun(db, manifest)
-      self.postMessage({ ready: { ...manifest, total, builds, fightsPerPair, fights }, state: start() })
+      const { total, builds, fightsPerPair, fights, start, rankingCount, counterCount } = createRun(
+        db,
+        manifest,
+      )
+      self.postMessage({
+        ready: { ...manifest, total, builds, fightsPerPair, fights, rankingCount, counterCount },
+        state: start(),
+      })
       return
     }
     if (data.manifest) {
@@ -59,11 +65,21 @@ self.onmessage = async ({ data }) => {
     }
     const start = performance.now()
     const before = state.done
+    const previousRows = state.rows.length
+    const previousDiscoveries = state.discoveries?.length
     do {
       const left = limit - state.done
       engine.batch(state, left < 8 ? Number(left) : 8, collect)
     } while (state.done < limit && performance.now() - start < 750 && state.done - before < 256)
-    self.postMessage({ state, pairs, reused, paused: state.done === limit })
+    // A full roster produces thousands of ranked builds. Send each once.
+    const delta = state.discoveries
+      ? {
+          ...state,
+          rows: state.rows.slice(previousRows),
+          discoveries: state.discoveries.slice(previousDiscoveries),
+        }
+      : state
+    self.postMessage({ state: delta, pairs, reused, paused: state.done === limit })
   } catch (error) {
     self.postMessage({ error: error.message || 'Could not simulate this matchup.' })
   }

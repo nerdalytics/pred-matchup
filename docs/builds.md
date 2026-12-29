@@ -135,13 +135,23 @@ One [browser checkpoint](../tournament-store.js) holds the schedule position and
 
 ## Evolutionary search
 
-Choose **Builds → Build tournament → Evolutionary search**. Select one hero or the roster and a role. Auto uses each hero’s first listed role. That role stays fixed as the build changes. Opponents keep their own first roles. Choose a ranking, then **Prepare search** to review the fight count. **All rankings** needs one opposing hero for the Counter ranking. Every other ranking uses the roster.
+Choose **Builds → Build tournament → Evolutionary search**. Select one hero or the roster and a role. Auto uses each hero’s first listed role. That role stays fixed as the build changes. Opponents keep their own first roles. Choose a ranking, then **Prepare search** to review the fight count. **Counter** and **All rankings** include every opponent by default. Picking a specific opponent limits only Counter.
 
-The [search](../evolution.js) starts with distinct builds from the nine profiles. Each generation tests every candidate against the same four opponents, rotating the panel between generations. Counter uses four trials against the selected hero. Tank 1v1 balances magical and physical threats in training. Each trial runs both initiative orders.
+The [search](../evolution.js) starts with distinct builds from the nine profiles. In each generation, all candidates face the same four trials. Most rankings rotate through opposing heroes. Tank 1v1 balances magical and physical threats in training. Counter rotates through one opponent’s winning builds. Each trial runs both initiative orders.
 
 After the first generation, the [next twelve builds](../evolution-breed.js) keep two leaders and try one or two item changes, different crests, Eternals, each minor blessing, hero augments and growth item timing. A crossover combines successful builds. At least one candidate explores the full legal shop independently. Duplicates leave room for more exploration. Choose 2–20 generations, including the opening profiles.
 
-Each ranking trains separately. The [final test](../evolution.js) compares Hero fit with the two highest-scoring distinct alternatives from the last generation. All three receive fresh random draws against every other hero, weighted equally. Counter uses eight fresh pairs of duels against its one opponent and skips mirror matches. A paused export includes only finished rankings. Open a row to compare the training and final scores, see each opponent and try the build in Heroes.
+Each ranking trains separately. The [final test](../evolution.js) compares Hero fit with the two highest-scoring distinct alternatives from the last generation. It uses fresh random draws and gives equal weight to each opposing hero, or each opposing build for Counter. A paused export includes only finished rankings. Open a row to compare the training and final scores, see each opponent and try the build in Heroes.
+
+### Counter by matchup
+
+Kira against Steel and Steel against Kira are two separate searches. With 57 heroes, each can face 56 others, giving 3,192 matchups. A hero never counters itself.
+
+Before testing Kira against Steel, the search finds Steel’s winning build in each of the other nine rankings. It runs each of those rankings once for Steel’s first listed role and reuses the winners for everyone facing Steel in that run. Even a Counter-only run includes this work. The highest final score wins each ranking. Ties favor Hero fit, then the challenger with the higher training rank.
+
+Each winning build brings its six purchases, crest, Eternal, two blessings and augment into the duel. If a build wins several rankings, it counts once. Each Counter finalist gets nine fresh pairs of duels. It faces every distinct winner once before cycling through them again. The search averages the results against each build first, then gives every distinct build equal weight.
+
+In the results, select **Counter**, choose the opponent and search for your hero. Expand a finalist to see which enemy builds it faced, which rankings they won and how it scored against each.
 
 ### Reading the scores
 
@@ -150,7 +160,7 @@ The [scenarios](../evolution-fights.js) award up to 100 points. A win earns the 
 | Ranking and CLI goal | Fight | Points |
 | --- | --- | --- |
 | Overall · `overall` | Duel against Hero fit | 70 result, 30 normalized health advantage |
-| Counter · `opponent` | Duel against the chosen hero | Same as Overall |
+| Counter · `opponent` | Separate duels against each opponent’s winning builds | Same as Overall |
 | Anti-tank · `anti-tank` | Opponent uses its Tank profile | 50 result, 50 enemy health removed |
 | Burst · `burst` | First 5 seconds | 50 result, 50 enemy health removed |
 | Sustain · `sustain` | At least 30 seconds | 50 result, 25 health left, 25 self-healing |
@@ -181,11 +191,27 @@ node scripts/run-tournament.mjs --mode fit --run
 
 The [worker pool](../scripts/fight-pool.mjs) prepares heroes and scores fights in parallel for every Node mode. The default uses the available logical CPU count minus one, with at least one worker and at most one per hero. Use `--workers 4` to limit the load or `--workers 1` for serial evaluation. Only the main process writes the checkpoint, in schedule order. You can change worker count when you resume. The browser uses one background worker.
 
-Preview all ten rankings, including a Counter ranking against Steel. For this roster the three-generation preview has 162,636 evaluations and 393,672 fights. Append `--run` to start.
+Preview all ten rankings on your MacBook, including a separate Counter search for every matchup. Append `--run` to start.
 
 ```sh
-node scripts/run-tournament.mjs --mode evolution --hero all --goal all --opponent steel --generations 3
+node scripts/run-tournament.mjs --mode evolution --hero all --goal all --generations 3
 ```
+
+Use `--goal opponent` to show just Counter. The export still includes the results needed to identify the opposing winners. Use `--hero kira` to search for Kira builds and `--opponent steel` to limit Counter to builds that face Steel. In `--goal all`, the opponent filter leaves the other nine rankings unchanged.
+
+```sh
+node scripts/run-tournament.mjs --mode evolution --goal opponent --hero kira --opponent steel
+```
+
+| Three generations, 57 heroes, Auto role | Counter matchups | Evaluations | Fights |
+| --- | ---: | ---: | ---: |
+| `--goal all` | 3,192 | 661,428 | 1,391,256 |
+| `--goal opponent` | 3,192 | 661,428 | 1,391,256 |
+| `--goal all --opponent steel` | 56 | 162,804 | 394,008 |
+| `--goal opponent --opponent steel` | 56 | 11,604 | 24,408 |
+| `--goal opponent --hero kira --opponent steel` | 1 | 2,859 | 6,918 |
+
+These counts assume nine opening builds per hero. Each evaluation runs two fights, or six for Scaling. Check your preview for the exact workload.
 
 For a smaller run, compare Terra offlane in a duel and against mixed attackers. Give each run its own path.
 
@@ -194,7 +220,7 @@ node scripts/run-tournament.mjs --mode evolution --hero terra --role Offlane --g
 node scripts/run-tournament.mjs --mode evolution --hero terra --role Offlane --goal tank-mixed --workers 4 --out reports/mixed.json --run
 ```
 
-Evolution exports carry the ranking settings, legal finalists, training scores and per-opponent test scores. Opening an export reconstructs the final scores without running fights. These scores stay separate from the six-fight records used by the other pools.
+Evolution exports carry the ranking settings, legal finalists, training scores and per-opponent test scores. Counter also records each opposing winner and the finalist’s score against it. Opening an export reconstructs the final scores without running fights. These scores stay separate from the six-fight records used by the other pools.
 
 Use `--seconds 20` to match the default timer, or choose 5–60. Set `--out reports/another.json` for another run. The runner refuses to overwrite an existing export. Press Ctrl+C during preparation to stop before the first duel, or during a run to pause. Continue with `node scripts/run-tournament.mjs --resume --run` and the same output path. A changed balance, simulation or run setting prevents resumption. The runner stores progress next to the file in a private SQLite checkpoint and deletes that checkpoint after a successful export.
 

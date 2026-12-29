@@ -2,12 +2,12 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { db as source } from '../qa/fight-fixture.js'
 import { evolutionResults, readEvolutionResults, searchJobs, goalLabels, tankPartner } from '../evolution.js'
-import { buildPool } from '../tournament-pool.js'
+import { buildPool, poolMode } from '../tournament-pool.js'
 import { createRun } from '../tournament-run.js'
 
 const ids = ['terra', 'kira', 'gideon', 'gadget', 'murdock']
 const db = { ...source, heroes: new Map(ids.map((id) => [id, source.heroes.get(id)])) }
-const groups = ids.map((id) => buildPool(db, id === 'terra' ? 'profiles' : 'fit', [id]).next().value)
+const groups = [...buildPool(db, 'profiles')]
 const settings = { hero: 'terra', role: 'auto', goal: 'all', generations: 3, opponent: 'kira', seconds: 5 }
 const config = { mode: 'evolution', groups, settings, balance: 'test', fight: { seconds: 5 } }
 
@@ -24,11 +24,11 @@ function step(engine, state, chunk = 256) {
 test('all rankings keep separate champions and use fresh, evenly weighted tests, including the baseline', () => {
   const engine = createRun(db, config)
   const state = engine.start()
-  const labels = Object.keys(goalLabels)
-  assert.equal(labels.length, 10)
+  const labels = Object.keys(goalLabels).filter((g) => g !== 'opponent')
+  assert.equal(labels.length, 9)
   const perGoal = (groups[0].length + 24) * 4
-  assert.equal(engine.total, (labels.length - 1) * (perGoal + 12) + perGoal + 24)
-  assert.equal(engine.fights, 2 * engine.total + 4 * (perGoal + 12))
+  assert.equal(engine.total, 2 * labels.length * (perGoal + 12) + perGoal + 27)
+  assert.equal(engine.fights, 2 * engine.total + 8 * (perGoal + 12))
   assert.throws(() => evolutionResults(config, engine, state), /Finish/)
   const training = new Set()
   for (const [index, goal] of labels.entries()) {
@@ -45,7 +45,7 @@ test('all rankings keep separate champions and use fresh, evenly weighted tests,
     }
     const final = step(engine, state)
     assert.ok(final.every((t) => !training.has(t[3])))
-    assert.equal(final.length, goal === 'opponent' ? 24 : 12)
+    assert.equal(final.length, 12)
     if (goal === 'tank-mixed')
       for (const [p, id] of final) {
         const second = tankPartner(db, p.hero, id)
@@ -56,11 +56,16 @@ test('all rankings keep separate champions and use fresh, evenly weighted tests,
     const rows = state.rows.slice(-3)
     assert.deepEqual(rows[0].player, groups[0][0].player)
     assert.equal(new Set(rows.map((r) => JSON.stringify(r.player))).size, 3)
-    assert.ok(rows.every((r) => r.goal === goal && r.opponents.length === (goal === 'opponent' ? 1 : 4)))
+    assert.ok(rows.every((r) => r.goal === goal && r.opponents.length === 4))
     const file = evolutionResults(config, engine, state)
-    assert.equal(file.complete, index === labels.length - 1)
+    assert.equal(file.complete, false)
     assert.deepEqual(readEvolutionResults(db, file, 'test').rows, state.rows)
   }
+  while (state.done < engine.total) step(engine, state)
+  const finished = readEvolutionResults(db, evolutionResults(config, engine, state), 'test')
+  assert.ok(finished.complete)
+  assert.equal(finished.rows.length, 30)
+  assert.equal(finished.rows.at(-1).counters.flatMap((c) => c.goals).length, 9)
   assert.equal(state.done, engine.total)
   assert.deepEqual(engine.tasks(state, 22), [])
 })
@@ -151,4 +156,159 @@ test('counter jobs skip mirrors without excluding that hero from other rankings'
     { seconds: 0 },
   ])
     assert.throws(() => searchJobs(db, { ...settings, ...changes }))
+})
+
+test('unfiltered searches cover both directions and reuse public winners for the entire field', () => {
+  const all = { ...settings, hero: 'all', opponent: '' }
+  const jobs = searchJobs(db, all)
+  const pairs = jobs.filter((j) => j.goal === 'opponent')
+  assert.equal(jobs.length, 9 * ids.length + ids.length * (ids.length - 1))
+  assert.equal(pairs.length, 20)
+  for (const id of ids) {
+    const asSubject = pairs.filter((j) => j.hero === id)
+    assert.deepEqual(
+      asSubject.map((j) => j.panel[0]),
+      ids.filter((h) => h !== id),
+    )
+    const asTarget = pairs.filter((j) => j.panel[0] === id)
+    for (const job of asTarget) {
+      assert.equal(job.sources, asTarget[0].sources)
+      assert.ok(job.sources.every((s) => s.bucket === 'rows' && s.hero === id))
+    }
+  }
+  assert.equal(new Set(pairs.map((j) => j.seed)).size, pairs.length)
+  const allTargets = searchJobs(db, { ...settings, goal: 'opponent', opponent: '' })
+  assert.equal(allTargets.length, 9 * 4 + 4)
+  assert.equal(allTargets.filter((j) => j.bucket === 'rows').length, 4)
+  const filtered = searchJobs(db, { ...settings, goal: 'opponent' })
+  assert.equal(filtered.length, 10)
+  assert.equal(
+    filtered.at(-1).seed,
+    allTargets.find((j) => j.goal === 'opponent' && j.panel[0] === 'kira').seed,
+  )
+  assert.ok(ids.every((id) => poolMode('evolution', id, { ...settings, goal: 'opponent' }) === 'profiles'))
+  const offRole = searchJobs(db, { ...all, role: 'Offlane', opponent: 'kira' })
+  assert.ok(
+    offRole
+      .filter((j) => j.goal === 'opponent')
+      .every((j) => j.role === 'Offlane' && j.sources.every((s) => s.role === 'Carry')),
+  )
+})
+
+// Make one baseline win in seven rankings (including a tie), and a
+// challenger win the other two. Training scores intentionally disagree.
+function trainOpponents(engine, s) {
+  while (s.index < engine.rankingCount) {
+    while (s.generation <= settings.generations) step(engine, s)
+    const tasks = engine.tasks(s, 256)
+    const outcome = s.index % 9 < 2 ? [0.1, 0.2, 0.9] : [0.8, 0.8, 0.4]
+    engine.batch(
+      s,
+      tasks.length,
+      null,
+      tasks.map((_, i) => outcome[Math.floor(i / (tasks.length / 3))]),
+    )
+  }
+}
+
+test('counter training and fresh validation use the complete winning loadouts, including after resume', () => {
+  const cfg = { ...config, settings: { ...settings, goal: 'opponent' } }
+  const engine = createRun(db, cfg)
+  const state = engine.start()
+  trainOpponents(engine, state)
+  assert.equal(state.rows.length, 0)
+  assert.throws(() => evolutionResults(cfg, engine, state), /Finish/)
+  const winners = [
+    ...new Map(
+      [2, 5, 6].map((i) => {
+        const p = state.discoveries[i].player
+        return [JSON.stringify(p), p]
+      }),
+    ).values(),
+  ]
+  assert.ok(winners.length >= 2)
+  const seeds = new Set()
+  while (state.generation <= settings.generations) {
+    const work = step(engine, state)
+    for (const [i, [p, id, goal, seed, enemy]] of work.entries()) {
+      assert.equal(p.hero, 'terra')
+      assert.equal(goal, 'opponent')
+      assert.equal(id, 'kira')
+      assert.deepEqual(enemy, winners[((state.generation - 2) * 4 + (i % 4)) % winners.length])
+      seeds.add(seed)
+    }
+  }
+  const tests = engine.tasks(state, 64)
+  assert.equal(tests.length, 27)
+  for (const [i, task] of tests.entries()) {
+    assert.deepEqual(task[4], winners[(i % 9) % winners.length])
+    assert.ok(!seeds.has(task[3]))
+    assert.deepEqual(task.slice(1), tests[i % 9].slice(1))
+  }
+  const scores = tests.map((t) => (JSON.stringify(t[4]) === JSON.stringify(winners[0]) ? 1 : 0))
+  engine.batch(state, 5, null, scores.slice(0, 5))
+  const copy = JSON.parse(JSON.stringify(state))
+  const resumed = createRun(db, cfg)
+  resumed.validate(copy)
+  assert.deepEqual(resumed.tasks(copy, 27), tests.slice(5))
+  resumed.batch(copy, 27, null, scores.slice(5))
+  const file = evolutionResults(cfg, resumed, copy)
+  const result = readEvolutionResults(db, file, 'test')
+  assert.equal(result.rows.length, 3)
+  for (const row of result.rows) {
+    assert.equal(row.score, 1 / winners.length)
+    assert.deepEqual(
+      row.counters.map((c) => c.player),
+      winners,
+    )
+    assert.equal(row.counters.flatMap((c) => c.goals).length, 9)
+    assert.equal(row.counters[0].score, 1)
+  }
+  for (const corrupt of [
+    (f) => {
+      f.discoveries.pop()
+    },
+    (f) => {
+      f.rows[0].counterScores[0] = -1
+    },
+    (f) => {
+      f.rows[0].counterScores.pop()
+    },
+    (f) => {
+      f.rows[0].opponents[0][0] = 'murdock'
+    },
+    (f) => {
+      f.rows[0].opponents[0][1] = 1
+    },
+    (f) => {
+      f.discoveries[0].player.hero = 'terra'
+    },
+    (f) => {
+      f.settings.opponent = 'murdock'
+    },
+  ]) {
+    const changed = structuredClone(file)
+    corrupt(changed)
+    assert.throws(() => readEvolutionResults(db, changed, 'test'), /Invalid/)
+  }
+})
+
+test('an optional opponent filter reproduces the same counter search as an all-opponent run', () => {
+  const run = (opponent) => {
+    const cfg = { ...config, settings: { ...settings, goal: 'opponent', opponent } }
+    const engine = createRun(db, cfg)
+    const state = engine.start()
+    while (state.done < engine.total) {
+      step(engine, state)
+      if (!opponent && state.rows.length === 3 && state.generation === 1 && !state.scores.length) {
+        const report = readEvolutionResults(db, evolutionResults(cfg, engine, state), 'test')
+        assert.equal(report.complete, false)
+        assert.equal(report.rows.length, 3)
+      }
+    }
+    const result = readEvolutionResults(db, evolutionResults(cfg, engine, state), 'test')
+    assert.equal(result.rows.length, opponent ? 3 : 12)
+    return result.rows.filter((r) => r.opponents[0][0] === 'gadget')
+  }
+  assert.deepEqual(run(''), run('gadget'))
 })

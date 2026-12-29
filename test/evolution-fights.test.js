@@ -81,7 +81,12 @@ test('duel rankings pair initiative and change opponent gear, phase and duration
   }
   const late = pair(result, murdock, 20)
   close(run('overall'), late)
-  close(run('opponent'), late)
+  assert.throws(() => run('opponent'), /winning build/)
+  assert.throws(() => score(gadget, 'murdock', 'opponent', 5, gadget), /winning build/)
+  close(score(gadget, 'murdock', 'opponent', 5, murdock), late)
+  const againstWinner = score(gadget, 'murdock', 'opponent', 5, tank)
+  close(againstWinner, pair(result, tank, 20))
+  assert.notEqual(againstWinner, late)
   close(run('burst'), pair(damage, murdock, 5))
   close(run('anti-tank'), pair(damage, tank, 20))
   assert.notEqual(run('anti-tank'), pair(damage, murdock, 20))

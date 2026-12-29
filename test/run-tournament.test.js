@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -111,7 +111,18 @@ test('resume refuses a checkpoint with missing pairings', async (t) => {
   assert.ok(!existsSync(out))
 })
 
-test('evolution resumes with a different number of workers and reproduces the serial export', async (t) => {
+test('the CLI defaults to all directed Counter matchups and skips self matches', async (t) => {
+  const { run, log, out } = setup(t)
+  const args = ['--mode', 'evolution', '--workers', '2', '--generations', '2']
+  await run([...args, '--goal', 'all'])
+  assert.match(log.at(-3), /^27 ranking searches · 6 Counter matchups · all opponents$/)
+  assert.match(log.at(-1), /Preview only/)
+  await run([...args, '--goal', 'opponent', '--hero', 'kira'])
+  assert.match(log.at(-3), /^18 ranking searches · 2 Counter matchups · all opponents$/)
+  assert.ok(!existsSync(out) && !existsSync(`${out}.sqlite`))
+})
+
+test('Counter resumes from stored ranking winners with different workers and reproduces the serial export', async (t) => {
   const args = [
     '--mode',
     'evolution',
@@ -134,11 +145,24 @@ test('evolution resumes with a different number of workers and reproduces the se
     signal: controller.signal,
     log: (message) => {
       paused.log.push(message)
-      if (message.includes('evaluations ·')) setImmediate(() => controller.abort())
+      if (message.includes('Opponent builds saved')) controller.abort()
     },
   })
   assert.match(paused.log[0], /Using 2 workers/)
-  assert.match(paused.log.at(-1), /Paused at 8 evaluations/)
+  assert.ok(paused.log.includes('9 ranking searches · 1 Counter matchup · grux'))
+  assert.match(paused.log.at(-1), /Paused at [1-9]\d* evaluations/)
+  const broken = setup(t)
+  copyFileSync(`${paused.out}.sqlite`, `${broken.out}.sqlite`)
+  const dbCopy = new DatabaseSync(`${broken.out}.sqlite`)
+  try {
+    const progress = JSON.parse(dbCopy.prepare('SELECT progress FROM run').get().progress)
+    assert.equal(progress.rows, 0)
+    assert.ok(progress.discoveries > 0)
+    dbCopy.exec('DELETE FROM rankings')
+  } finally {
+    dbCopy.close()
+  }
+  await assert.rejects(broken.run(['--resume']), /Incomplete checkpoint/)
   await assert.rejects(paused.run(['--resume', '--opponent', 'murdock']), /differ/)
   await assert.rejects(paused.run(['--resume', '--role', 'Carry']), /differ/)
   await paused.run(['--resume', '--workers', '1', '--run'])
@@ -153,6 +177,8 @@ test('evolution resumes with a different number of workers and reproduces the se
     assert.equal(row.player.hero, 'kira')
     assert.equal(row.player.role, 'Offlane')
     assert.deepEqual(row.opponents, [['grux', row.score]])
+    assert.ok(row.counterScores.length > 0)
+    assert.equal(row.score, row.counterScores.reduce((a, b) => a + b) / row.counterScores.length)
   }
   assert.ok(!existsSync(`${paused.out}.sqlite`))
 })
@@ -162,6 +188,7 @@ test('the runner rejects ambiguous ranking settings and invalid worker counts be
   await assert.rejects(run(['--workers', '0']), /workers/)
   await assert.rejects(run(['--workers', '1.5']), /workers/)
   await assert.rejects(run(['--goal', 'opponent']), /only apply/)
-  await assert.rejects(run(['--mode', 'evolution', '--goal', 'all']), /opponent/)
+  await assert.rejects(run(['--mode', 'evolution', '--goal', 'overall', '--opponent', 'kira']), /opponent/)
+  await assert.rejects(run(['--mode', 'evolution', '--goal', 'opponent', '--opponent', '']), /opponent/)
   await assert.rejects(run(['--mode', 'evolution', '--generations', '21']), /generations/)
 })

@@ -23,7 +23,11 @@ const invalid = () => {
   throw new Error('Invalid evolutionary search data.')
 }
 
-export function searchJobs(db, { hero, role, goal, generations, opponent, seconds }) {
+const otherGoals = goals.filter((g) => g !== 'opponent')
+
+// A job writes three consecutive rows. Run each required ranking once,
+// then give every directed counter its own population and opponent panel.
+export function searchJobs(db, { hero, role, goal, generations, opponent = '', seconds }) {
   const roster = [...db.heroes.keys()]
   if (roster.length < 2 || (hero !== 'all' && !db.heroes.has(hero)))
     throw new Error('Choose a valid hero or all heroes.')
@@ -32,28 +36,68 @@ export function searchJobs(db, { hero, role, goal, generations, opponent, second
   if (!Number.isInteger(generations) || generations < 2 || generations > 20)
     throw new Error('Choose 2 to 20 generations.')
   if (!Number.isInteger(seconds) || seconds < 5 || seconds > 60) invalid()
-  if (goal === 'all' || goal === 'opponent') {
-    if (!db.heroes.has(opponent) || opponent === hero)
-      throw new Error('Choose a different hero as --opponent.')
-  } else if (opponent !== '') throw new Error('Only the counter ranking uses an opponent.')
+  const counter = goal === 'all' || goal === 'opponent'
+  if (opponent !== '' && !counter) throw new Error('Only the counter ranking uses an opponent.')
+  if (opponent !== '' && (!db.heroes.has(opponent) || opponent === hero))
+    throw new Error('Choose a different hero as --opponent.')
+
   const jobs = []
-  for (const id of hero === 'all' ? roster : [hero]) {
-    const rivals = roster.filter((h) => h !== id)
-    for (const target of goal === 'all' ? goals : [goal]) {
-      const counter = target === 'opponent'
-      if (counter && id === opponent) continue
-      const panel = counter ? [opponent] : rivals
-      jobs.push({
-        hero: id,
-        goal: target,
-        role: role === 'auto' ? db.heroes.get(id).roles[0] : role,
-        panel,
-        trials: counter ? 8 : panel.length,
-        seed: 1 + roster.indexOf(id) * goals.length + goals.indexOf(target),
-      })
+  const starts = { rows: 0, discoveries: 0 }
+  const subjects = hero === 'all' ? roster : [hero]
+  const primary = (id) => db.heroes.get(id).roles[0]
+  const selected = (id) => (role === 'auto' ? primary(id) : role)
+  const sources = new Map()
+  function add(id, ranking, lane, panel, bucket, rivals) {
+    const base = 1 + roster.indexOf(id) * goals.length + goals.indexOf(ranking)
+    const job = {
+      hero: id,
+      goal: ranking,
+      role: lane,
+      panel,
+      bucket,
+      row: starts[bucket],
+      trials: rivals ? otherGoals.length : panel.length,
+      seed: rivals ? base + (roster.indexOf(panel[0]) + 1) * roster.length * goals.length : base,
+      sources: rivals,
     }
+    starts[bucket] += 3
+    jobs.push(job)
+    return job
+  }
+  function rank(id, lane, targets, bucket) {
+    const panel = roster.filter((h) => h !== id)
+    const rankings = targets.map((target) => add(id, target, lane, panel, bucket))
+    if (lane === primary(id)) sources.set(id, rankings)
+  }
+  if (goal !== 'opponent') {
+    for (const id of subjects) rank(id, selected(id), goal === 'all' ? otherGoals : [goal], 'rows')
+  }
+  if (counter) {
+    const targets = (opponent ? [opponent] : roster).filter((id) => subjects.some((h) => h !== id))
+    for (const id of targets) {
+      if (!sources.has(id)) rank(id, primary(id), otherGoals, 'discoveries')
+    }
+    for (const id of subjects)
+      for (const target of targets) {
+        if (id !== target) add(id, 'opponent', selected(id), [target], 'rows', sources.get(target))
+      }
   }
   return jobs
+}
+
+// Within a ranking the final score decides. Preserve baseline-first order
+// on ties. A build winning several rankings is still just one opponent.
+function winners(job, state) {
+  const builds = new Map()
+  for (const source of job.sources) {
+    const finalists = state[source.bucket].slice(source.row, source.row + 3)
+    if (finalists.length !== 3) invalid()
+    const { player } = finalists.reduce((best, row) => (row.score > best.score ? row : best))
+    const key = JSON.stringify(player)
+    if (!builds.has(key)) builds.set(key, { player, goals: [] })
+    builds.get(key).goals.push(source.goal)
+  }
+  return [...builds.values()]
 }
 
 // Keep opponents on their usual roles even when the subject tries another one.
@@ -91,35 +135,59 @@ function checkBuild(db, cache, job, entry) {
   return { player: clean, name }
 }
 
-function checkedRows(db, jobs, rows) {
-  if (!Array.isArray(rows) || rows.length > jobs.length * 3 || rows.length % 3) invalid()
+// Keep opponent builds once in the export. Reconstruct the panel from the
+// validated prerequisite results so a file cannot supply an unrelated build.
+function checkedRows(db, jobs, state, checkpoint = false) {
+  if (!Array.isArray(state.rows) || !Array.isArray(state.discoveries)) invalid()
+  const count = (state.rows.length + state.discoveries.length) / 3
+  if (!Number.isInteger(count) || count > jobs.length) invalid()
   const cache = new Map()
-  const seen = new Set()
-  return rows.map((row, i) => {
-    const job = jobs[Math.floor(i / 3)]
-    const entry = checkBuild(db, cache, job, row)
-    const key = JSON.stringify([job.goal, entry.player])
-    if (
-      seen.has(key) ||
-      row.goal !== job.goal ||
-      !score(row.training) ||
-      !Array.isArray(row.opponents) ||
-      row.opponents.length !== job.panel.length
-    )
-      invalid()
-    seen.add(key)
-    const opponents = row.opponents.map((pair, j) => {
-      if (!Array.isArray(pair) || pair.length !== 2 || pair[0] !== job.panel[j] || !score(pair[1])) invalid()
-      return pair
-    })
-    return {
-      ...entry,
-      goal: job.goal,
-      training: row.training,
-      opponents,
-      score: mean(opponents.map((pair) => pair[1])),
+  const clean = { rows: [], discoveries: [] }
+  for (const job of jobs.slice(0, count)) {
+    const panel = job.sources && winners(job, clean)
+    const seen = new Set()
+    for (const row of state[job.bucket].slice(job.row, job.row + 3)) {
+      const entry = checkBuild(db, cache, job, row)
+      const key = JSON.stringify(entry.player)
+      if (
+        seen.has(key) ||
+        row.goal !== job.goal ||
+        !score(row.training) ||
+        !Array.isArray(row.opponents) ||
+        row.opponents.length !== job.panel.length
+      )
+        invalid()
+      seen.add(key)
+      const opponents = row.opponents.map((pair, j) => {
+        if (!Array.isArray(pair) || pair.length !== 2 || pair[0] !== job.panel[j] || !score(pair[1]))
+          invalid()
+        return pair
+      })
+      const result = {
+        ...entry,
+        goal: job.goal,
+        training: row.training,
+        opponents,
+        score: mean(opponents.map((pair) => pair[1])),
+      }
+      if (panel) {
+        const scores = row.counterScores
+        if (
+          !Array.isArray(scores) ||
+          scores.length !== panel.length ||
+          !scores.every(score) ||
+          mean(scores) !== result.score
+        )
+          invalid()
+        result.counterScores = scores
+        if (!checkpoint) result.counters = panel.map((enemy, i) => ({ ...enemy, score: scores[i] }))
+      } else if (row.counterScores !== undefined) invalid()
+      if (checkpoint && (row.score !== result.score || key !== JSON.stringify(row.player))) invalid()
+      clean[job.bucket].push(result)
     }
-  })
+    if (seen.size !== 3) invalid()
+  }
+  return clean.rows
 }
 
 export function readEvolutionResults(db, file, balance) {
@@ -127,8 +195,8 @@ export function readEvolutionResults(db, file, balance) {
   if (!balance || balance !== file.balance)
     throw new Error('Balance or simulation changed. These results are out of date.')
   const jobs = searchJobs(db, file.settings)
-  const rows = checkedRows(db, jobs, file.rows)
-  if (!rows.length || file.complete !== (rows.length === jobs.length * 3)) invalid()
+  const rows = checkedRows(db, jobs, file)
+  if (!rows.length || file.complete !== (rows.length + file.discoveries.length === jobs.length * 3)) invalid()
   return { settings: file.settings, complete: file.complete, rows }
 }
 
@@ -142,6 +210,7 @@ export function evolutionResults(manifest, engine, state) {
     settings: manifest.settings,
     complete: state.done === engine.total,
     rows: state.rows,
+    discoveries: state.discoveries,
   }
 }
 
@@ -155,7 +224,8 @@ function seed(job, generation, index) {
 // The validation seed is shared across subjects facing the same rival.
 // The mixed ranking can therefore recover both enemy names from its export.
 function validationSeed(db, goal, opponent, trial = 0) {
-  const index = goals.indexOf(goal) * 1024 + [...db.heroes.keys()].indexOf(opponent) * 8 + trial + 1
+  const stride = goal === 'opponent' ? 16 : 8
+  const index = goals.indexOf(goal) * 1024 + [...db.heroes.keys()].indexOf(opponent) * stride + trial + 1
   return Math.imul(index, 2654435761) >>> 0
 }
 
@@ -185,18 +255,20 @@ function trainingPanel(db, job) {
 export function evolution(db, { groups, starters = [], settings, fight }) {
   const jobs = searchJobs(db, settings)
   const { generations } = settings
-  const byHero = new Map([...groups, ...starters].map((group) => [group[0].player.hero, group]))
+  const keyOf = (p) => [p.hero, p.role].join('/')
+  const byHero = new Map([...groups, ...starters].map((group) => [keyOf(group[0].player), group]))
   const cache = new Map()
   const openings = new Map()
   let total = 0,
     fights = 0
   for (const job of jobs) {
-    if (!openings.has(job.hero))
+    const key = keyOf(job)
+    if (!openings.has(key))
       openings.set(
-        job.hero,
-        byHero.get(job.hero).map((p) => checkBuild(db, cache, job, p)),
+        key,
+        byHero.get(key).map((p) => checkBuild(db, cache, job, p)),
       )
-    job.opening = openings.get(job.hero)
+    job.opening = openings.get(key)
     job.trainingPanel = trainingPanel(db, job)
     job.offset = total
     job.trainingCount = 4 * (job.opening.length + (generations - 1) * populationSize)
@@ -206,7 +278,7 @@ export function evolution(db, { groups, starters = [], settings, fight }) {
   }
   if (fight.seconds !== settings.seconds) invalid()
   const initial = (index) => ({ index, generation: 1, population: jobs[index]?.opening ?? [], scores: [] })
-  const start = () => ({ ...initial(0), done: 0, rows: [] })
+  const start = () => ({ ...initial(0), done: 0, rows: [], discoveries: [] })
 
   function validate(s) {
     if (
@@ -215,16 +287,14 @@ export function evolution(db, { groups, starters = [], settings, fight }) {
       s.index > jobs.length ||
       !Number.isSafeInteger(s.done) ||
       !Array.isArray(s.rows) ||
-      s.rows.length !== s.index * 3 ||
+      !Array.isArray(s.discoveries) ||
+      s.rows.length + s.discoveries.length !== s.index * 3 ||
       !Array.isArray(s.population) ||
       !Array.isArray(s.scores) ||
       !s.scores.every(score)
     )
       invalid()
-    for (const [i, row] of checkedRows(db, jobs, s.rows).entries()) {
-      if (row.score !== s.rows[i].score || JSON.stringify(row.player) !== JSON.stringify(s.rows[i].player))
-        invalid()
-    }
+    checkedRows(db, jobs, s, true)
     const job = jobs[s.index]
     if (!job) {
       if (s.done !== total || s.population.length || s.scores.length) invalid()
@@ -260,6 +330,7 @@ export function evolution(db, { groups, starters = [], settings, fight }) {
     const { generation: g, population, scores } = state
     const final = g > generations
     const count = final ? job.trials : 4
+    const panel = job.sources && winners(job, state)
     const work = []
     for (let i = scores.length; i < count * population.length && work.length < size; i++) {
       const trial = i % count
@@ -267,14 +338,16 @@ export function evolution(db, { groups, starters = [], settings, fight }) {
       const opponent = final
         ? job.panel[trial % job.panel.length]
         : job.trainingPanel[(offset + trial) % job.trainingPanel.length]
-      work.push([
+      const task = [
         population[Math.floor(i / count)].player,
         opponent,
         job.goal,
         final
           ? validationSeed(db, job.goal, opponent, job.goal === 'opponent' ? trial : 0)
           : seed(job, g, trial),
-      ])
+      ]
+      if (panel) task.push(panel[((final ? 0 : (g - 1) * 4) + trial) % panel.length].player)
+      work.push(task)
     }
     return work
   }
@@ -301,10 +374,19 @@ export function evolution(db, { groups, starters = [], settings, fight }) {
   }
 
   function finish(state, job) {
+    const panel = job.sources && winners(job, state)
     state.population.forEach((entry, i) => {
       const scores = state.scores.slice(i * job.trials, (i + 1) * job.trials)
-      const opponents = job.panel.map((hero, k) => [hero, job.goal === 'opponent' ? mean(scores) : scores[k]])
-      state.rows.push({ ...entry, goal: job.goal, score: mean(scores), opponents })
+      const row = { ...entry, goal: job.goal }
+      if (panel) {
+        row.counterScores = panel.map((_, k) => mean(scores.filter((_, trial) => trial % panel.length === k)))
+        row.score = mean(row.counterScores)
+        row.opponents = [[job.panel[0], row.score]]
+      } else {
+        row.score = mean(scores)
+        row.opponents = job.panel.map((hero, k) => [hero, scores[k]])
+      }
+      state[job.bucket].push(row)
     })
     Object.assign(state, initial(state.index + 1))
     delete state.baseline
@@ -328,5 +410,15 @@ export function evolution(db, { groups, starters = [], settings, fight }) {
     }
     return state
   }
-  return { start, validate, tasks, batch, total, fights }
+  const counterCount = jobs.filter((j) => j.sources).length
+  return {
+    start,
+    validate,
+    tasks,
+    batch,
+    total,
+    fights,
+    counterCount,
+    rankingCount: jobs.length - counterCount,
+  }
 }

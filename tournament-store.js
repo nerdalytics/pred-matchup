@@ -51,12 +51,31 @@ export function tournamentStore(change, exportRevision) {
           if (exportRevision && exportRevision !== progress.result?.revision)
             throw new Error('Another tab changed this tournament. Reopen it before exporting.')
           result = checkpoint(progress.result, change)
-          if (!change) return
+          if (!change) {
+            if (!chunks && result?.state.discoveries) {
+              const rankings = store.getAll(
+                IDBKeyRange.bound(['rankings'], ['rankings', Number.MAX_SAFE_INTEGER]),
+              )
+              rankings.onsuccess = () => {
+                for (const chunk of rankings.result) {
+                  result.state.rows.push(...chunk.rows)
+                  result.state.discoveries.push(...chunk.discoveries)
+                }
+              }
+            }
+            return
+          }
           if (!result) store.clear()
           else {
             if (change.manifest) store.put(change.manifest, 'manifest')
             if (change.pairs?.length) store.put(change.pairs, Number(progress.result.state.done))
-            store.put(result, 'progress')
+            // Evolutionary rankings only grow. Append new finalists and save
+            // the cursor atomically without cloning the history on every tick.
+            if (result.state.discoveries) {
+              const { rows, discoveries, index } = result.state
+              if (rows.length || discoveries.length) store.put({ rows, discoveries }, ['rankings', index])
+              store.put({ ...result, state: { ...result.state, rows: [], discoveries: [] } }, 'progress')
+            } else store.put(result, 'progress')
           }
         } catch (error) {
           reject(error)

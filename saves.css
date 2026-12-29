@@ -114,6 +114,8 @@
 .evo-view [data-evo-status], [data-evo-row] summary strong { color:var(--gold); font-variant-numeric:tabular-nums }
 .evo-view [data-evo-row] summary > span { min-width:0 }
 .evo-view [data-evo-row] summary strong { margin-left:auto; text-align:right; flex:none }
+.evo-view [data-evo-counter] > summary { font-size:.82rem }
+.evo-view [data-evo-counter] > div { display:grid; grid-template-columns:minmax(0,1fr); gap:.45rem; margin-block:.3rem }
 .evo-opponent { display:flex; gap:.5rem; align-items:center; padding-block:.25rem }
 .evo-opponent .art { width:1.85rem; height:1.85rem; border-radius:.35rem }
 .evo-opponent > span:first-child { display:flex; gap:.15rem; flex:none }

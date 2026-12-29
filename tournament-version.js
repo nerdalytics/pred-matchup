@@ -1,3 +1,1 @@
-// The Pages workflow stamps a digest of the simulator's module graph here.
-// Local development still checks all catalogue data and frozen settings.
-export const simulationVersion = 'local-v2'
+export const simulationVersion = 'd6a886f06f1275e6f781a3ca8b1da37958c512fbbf5f986faff25289ba72d3d3'

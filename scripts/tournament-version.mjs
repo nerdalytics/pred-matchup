@@ -7,7 +7,7 @@ import { join } from 'node:path'
 export function rulesVersion(root) {
   const seen = new Map()
   const visit = (name) => {
-    if (seen.has(name)) return
+    if (name === 'tournament-version.js' || seen.has(name)) return
     const code = readFileSync(join(root, name), 'utf8')
     seen.set(name, code)
     for (const match of code.matchAll(/(?:from\s+|import\s*\(?\s*)['"]\.\/([\w.-]+\.js)['"]/g))

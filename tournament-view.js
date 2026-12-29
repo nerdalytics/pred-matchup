@@ -1,5 +1,7 @@
-import { balanceKey, tournamentStore } from './tournament-store.js'
+import { showRanking } from './tournament-ranking.js'
+import { makeResults, maxBytes, maxPairs, publishedResults, readResults } from './tournament-results.js'
 import { createRun } from './tournament-run.js'
+import { balanceKey, tournamentStore } from './tournament-store.js'
 import { art, esc, selected } from './ui.js'
 
 const pools = {
@@ -70,8 +72,17 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
   open(`${head('Build tournament')}<div class="saves tournament">
     <button class="link" data-trial-back>‹ Saved builds &amp; matches</button>
     <p class="save-meta">1v1 · Level 18 · 30 min of progress · 80% aim · Auto Blink · Both teams kite</p>
-    <div data-trial-body>Checking progress…</div>
+    <div data-portable hidden>
+      <div class="save-tools">
+        <button class="secondary" data-published-results>Published rankings</button>
+        <button class="secondary" data-import-button>Open results file</button>
+        <input type="file" accept=".json,application/json" hidden data-import-results>
+      </div>
+      <p class="save-meta" data-cache-note></p>
+    </div>
     <p class="loss" role="alert"></p>
+    <div data-ranking></div>
+    <div data-trial-body>Checking progress…</div>
     <div data-trial-results></div>
   </div>`)
   const root = dialog.querySelector('.tournament')
@@ -86,6 +97,72 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     balance,
     pending,
     mode = 'all'
+  const portable = root.querySelector('[data-portable]')
+  const ranking = root.querySelector('[data-ranking]')
+  const fileInput = root.querySelector('[data-import-results]')
+  const note = root.querySelector('[data-cache-note]')
+  let imported,
+    request = 0,
+    baseReused = 0
+  function leaveRanking() {
+    ranking.replaceChildren()
+    if (progress) summary()
+    else choose()
+  }
+  async function localFile() {
+    const checkpoint = progress
+    const pairs = await tournamentStore(undefined, checkpoint.revision)
+    return makeResults(manifest, engine, checkpoint.state, pairs)
+  }
+  async function openResults(source, download = false) {
+    const id = ++request
+    error.textContent = ''
+    try {
+      let file
+      if (source === 'published') file = await publishedResults()
+      else if (source === 'local') file = await localFile()
+      else {
+        if (source.size > maxBytes) throw new Error('Choose a results file under 64 MB.')
+        file = JSON.parse(await source.text())
+      }
+      if (!file) throw new Error('No results have been published yet. Open an exported tournament JSON file.')
+      if (id !== request || !alive() || worker) return
+      const report = readResults(db, file, balance)
+      if (download) {
+        const link = document.createElement('a')
+        link.href = URL.createObjectURL(new Blob([JSON.stringify(file)], { type: 'application/json' }))
+        link.download = 'tournament-results.json'
+        link.click()
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+        return
+      }
+      if (source !== 'local') {
+        imported = file
+        note.textContent =
+          'Matching ' +
+          report.seconds +
+          's tournament duels will reuse these results while this window is open.'
+      }
+      body.replaceChildren()
+      table.replaceChildren()
+      ranking.innerHTML =
+        '<button data-return-tournament class="link">‹ Back to tournament</button><div></div>'
+      ranking.querySelector('button').onclick = leaveRanking
+      showRanking(db, ranking.lastElementChild, report, preview, trial)
+      ranking.querySelector('button').focus()
+    } catch (reason) {
+      if (id === request && alive())
+        error.textContent =
+          reason instanceof SyntaxError ? 'Invalid JSON. Open a Pred Matchup results file.' : reason.message
+    }
+  }
+  root.querySelector('[data-published-results]').onclick = () => openResults('published')
+  root.querySelector('[data-import-button]').onclick = () => fileInput.click()
+  fileInput.onchange = () => {
+    const file = fileInput.files[0]
+    fileInput.value = ''
+    if (file) openResults(file)
+  }
   function stop() {
     worker?.terminate()
     worker = null
@@ -118,6 +195,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
   }
 
   function choose() {
+    portable.hidden = false
     table.replaceChildren()
     body.innerHTML = `<p>Compare every hero with every other hero. Only stacking and evolving items keep their purchase slots. Saved builds stay separate.</p>
       ${Object.entries(pools)
@@ -178,6 +256,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
   }
 
   function summary() {
+    portable.hidden = Boolean(worker)
     const { done } = progress.state
     const { total, fightsPerPair, builds, mode: pool, fight } = manifest
     const full = pool === 'all'
@@ -208,7 +287,10 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       ${rounds ? '<p data-round-left></p>' : ''}
       <p>${fightsPerPair} fights per pairing · Three farming rates · Both initiative orders</p>
       ${totals}
-      <div class="save-tools">${actions}</div></div>
+      <p data-reused class="save-meta">${num(progress.reused ?? 0)} pairings reused</p>
+      <div class="save-tools">${actions}</div>
+      ${done && current && !worker ? (done <= maxPairs ? '<div class="save-tools"><button class="secondary" data-local-ranks>Rank builds</button><button class="secondary" data-export-results>Export results</button></div>' : '<p>Above two million pairings, only local standings are available.</p>') : ''}
+      </div>
       <p class="save-meta">${!current ? 'Discard these results and prepare a new run to use the current balance.' : complete ? 'Complete for this pool. These are simulated duels, not team win rates.' : full ? warning : 'Progress saves after each batch. Closing or hiding this window pauses the run.'}</p>
       ${done && !complete && current ? `<p>${worker ? 'Pause to see results.' : engine.through?.(progress.state.depth) === done ? 'Partial results · Every build tested has faced the full field so far.' : 'Partial results · Builds may have faced different opponents.'}</p>` : ''}`
     showProgress()
@@ -217,6 +299,8 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     bind('[data-next-round]', () => launch(false, true))
     bind('[data-pause]', pause)
     bind('[data-discard]', discard)
+    bind('[data-local-ranks]', () => openResults('local'))
+    bind('[data-export-results]', () => openResults('local', true))
     table.replaceChildren()
     if (current && !worker && done) results(db, table, engine, progress, preview, trial)
   }
@@ -231,7 +315,8 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     const value = await tournamentStore({
       expected: progress?.revision ?? null,
       manifest: data.ready,
-      progress: { state: data.state },
+      progress: { state: data.state, reused: baseReused + (data.reused ?? 0) },
+      pairs: data.pairs,
     })
     if (data.ready) {
       manifest = data.ready
@@ -245,6 +330,9 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     try {
       const job = new Worker(new URL('./tournament-worker.js', import.meta.url), { type: 'module' })
       worker = job
+      baseReused = progress?.reused ?? 0
+      request++
+      portable.hidden = true
       if (prepare) {
         body.innerHTML = `<div class="save-current"><strong data-trial-status>Preparing builds…</strong>
           <progress aria-label="Heroes prepared" value="0" max="${db.heroes.size}"></progress>
@@ -272,6 +360,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
           } else {
             // Keep the Pause button mounted while a finger is on it.
             showProgress()
+            body.querySelector('[data-reused]').textContent = `${num(progress.reused)} pairings reused`
             job.postMessage({ next: true })
           }
         } catch (reason) {
@@ -283,7 +372,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       job.postMessage(
         prepare
           ? { prepare, db, mode, seconds, balance }
-          : { manifest, db, state: progress.state, balance, oneRound },
+          : { manifest, db, state: progress.state, balance, oneRound, imported },
       )
     } catch (reason) {
       fail(reason)

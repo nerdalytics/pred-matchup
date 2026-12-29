@@ -86,6 +86,12 @@ Open **Builds → Build tournament** from any tab. You can start with an empty d
 
 While paused or finished, search for a hero and tap a build to try it in **Heroes**. Each opponent hero counts equally. Mid-round results can favor a build that has faced fewer tough opponents. Even at a round boundary, the [duel score](docs/builds.md#build-tournaments) only describes the builds tested so far.
 
+## Rank builds and look up duels
+
+Open **Builds → Build tournament** and choose **Published rankings** for the site’s shared results or **Open results file** for a JSON export. When a local run is paused or complete, tap **Rank builds** to see it alongside the hero names or **Export results** to download a copy. Export before exceeding two million pairings. A results file keeps tested matchups separate from your saved builds, notes and current match.
+
+Filter the ranking by hero and expand a build to see its gear and try it in **Heroes**. Choose **Compare** on two builds to read their six-fight record. **Swap sides** reverses the perspective. After choosing the first build, you can narrow the list to opponents it faced. A missing matchup has no score. The tournament reuses matching results and simulates missing pairs. The [MacBook instructions](docs/builds.md#export-and-publish-tournament-results) cover longer runs, resuming after Ctrl+C and publishing results through GitHub.
+
 ## Rate a build from a photo
 
 1. Open **Builds → Scan build**. Take a photo of the game’s Builds screen or choose an image. You can also enter the items manually. [The scanner](data/scan.md) reads the six **Final Build** icons in purchase order. Leave **Alternatives**, **Setup** and **Start** out of the row.

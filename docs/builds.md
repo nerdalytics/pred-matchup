@@ -224,12 +224,26 @@ Evolution exports carry the ranking settings, legal finalists, training scores a
 
 Use `--seconds 20` to match the default timer, or choose 5–60. Set `--out reports/another.json` for another run. The runner refuses to overwrite an existing export. Press Ctrl+C during preparation to stop before the first duel, or during a run to pause. Continue with `node scripts/run-tournament.mjs --resume --run` and the same output path. A changed balance, simulation or run setting prevents resumption. The runner stores progress next to the file in a private SQLite checkpoint and deletes that checkpoint after a successful export.
 
-Open the finished JSON in **Builds → Build tournament → Open results file** to inspect the ranking. To publish it, replace [data/tournament-results.json](../data/tournament-results.json) with the export on a branch and open a pull request. Only commit the results JSON. The Pages workflow includes this file automatically. A file containing just `null` clears the published results.
+Open your finished JSON in **Builds → Build tournament → Open results file**. Local exports and checkpoints stay on your device.
+
+### Automated rankings
+
+After verification on main, [GitHub Actions](../.github/workflows/check.yml) looks up a [tournament release](https://github.com/nerdalytics/pred-matchup/releases) by the catalogue, simulation rules and search settings. A missing version starts an all-hero, all-ranking evolutionary search with automatic roles, three generations and a 20-second base duration. The job uses all available runner CPUs. Pull requests exercise publication on a small roster and never publish.
+
+The workflow validates the complete JSON before attaching it to a versioned prerelease. A new deployment reuses matching results, including during daily Ranked refreshes. An unavailable or invalid existing asset stops deployment. To retry, rerun **Verify Pred Matchup** on main. A changed simulator or balance needs a new release. Presentation-only changes keep the existing version.
+
+The [publisher](../scripts/publish-rankings.mjs) builds one JSON per general ranking and one per Counter opponent. Each Counter file includes that opponent’s finalists from the other rankings. It compares all the reconstructed rows with the complete export, then writes a ZIP of the individual files and a small index of their digests. The files live in a directory named for that index revision. The Pages check verifies the index and Overall ranking after deployment.
+
+To prepare a local preview from a compatible export, use Python 3 and the pinned Node version. Use a disposable site directory because staging writes its index and ranking files.
 
 ```sh
-cp reports/tournament-results.json data/tournament-results.json
-git add data/tournament-results.json
+node scripts/publish-rankings.mjs key
+node scripts/publish-rankings.mjs stage reports/tournament-results.json reports/site
 ```
+
+[Published rankings](../published-rankings.js) revalidates the index with the browser HTTP cache when opened. Pages can respond with a matching ETag and no body. The browser requests one ranking at a time, verifies its digest and balance, then stores it in Cache Storage when permitted. Selecting Counter waits for an opponent. A changed revision retires older cached rankings. If the connection drops while the app stays open, previously loaded rankings for the same balance remain available in browsers that retained the cache.
+
+With no index, the reader falls back to the [legacy publication file](../data/tournament-results.json). Standard tournament pairing reuse still reads that file separately.
 
 For Hero fit, Nine profiles and Every build, [exported results](../tournament-results.js) contain the rules and catalogue fingerprint, pool, duration, completion flag, builds and pairing records. Each record stores two build indices, wins for the first build and draws. Losses follow from six fights per pairing. The reader validates build legality and scores, rejects duplicate matchups and calculates the ranking from the records. Treat files as claims by the publisher. Validation cannot prove that someone actually ran the simulator.
 

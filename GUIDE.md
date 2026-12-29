@@ -91,11 +91,13 @@ While paused or finished, search for a hero and tap a build to try it in **Heroe
 
 ## Rank builds and look up duels
 
-Open **Builds → Build tournament** and choose **Published rankings** for the site’s shared results or **Open results file** for a JSON export. When a local run is paused or complete, tap **Rank builds** to see it alongside the hero names or **Export results** to download a copy. Export before exceeding two million pairings. A results file keeps tested matchups separate from your saved builds, notes and current match.
+Open **Builds → Build tournament → Published rankings** for the latest verified search. Overall opens first. Switch rankings to load one at a time. For **Counter**, choose the opposing hero, then search for your own hero. Reopening a ranking uses its cached copy when available. Choose **All rankings (ZIP)** to download every ranking. Unzip it and use **Open results file** with any individual JSON.
+
+When a local run is paused or complete, tap **Rank builds** to see it alongside the hero names or **Export results** to download a copy. Export before exceeding two million pairings. A results file keeps tested matchups separate from your saved builds, notes and current match.
 
 Evolutionary search shows finished rankings directly. Choose a ranking, then expand a finalist for its score by opponent. For **Counter**, select the enemy first and search for your hero. Expand a finalist to see how it scored against each of that enemy’s winning builds. Compare the two challengers with Hero fit and tap **Try in Heroes**. The [score guide](docs/builds.md#reading-the-scores) explains what each ranking rewards.
 
-For other pools, filter the ranking by hero and expand a build to see its gear and try it in **Heroes**. Choose **Compare** on two builds to read their six-fight record. **Swap sides** reverses the perspective. After choosing the first build, you can narrow the list to opponents it faced. A missing matchup has no score. The tournament reuses matching results and simulates missing pairs. The [MacBook instructions](docs/builds.md#export-and-publish-tournament-results) cover longer runs, resuming after Ctrl+C and publishing results through GitHub.
+For other pools, filter the ranking by hero and expand a build to see its gear and try it in **Heroes**. Choose **Compare** on two builds to read their six-fight record. **Swap sides** reverses the perspective. After choosing the first build, you can narrow the list to opponents it faced. A missing matchup has no score. The tournament reuses matching results and simulates missing pairs. The [runner instructions](docs/builds.md#export-and-publish-tournament-results) cover longer runs, resuming after Ctrl+C and automatic publication through GitHub.
 
 ## Rate a build from a photo
 

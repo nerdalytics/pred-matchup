@@ -6,7 +6,7 @@
 
 ## Run locally
 
-Use the pinned [Node.js](.node-version) and [npm](package.json) versions, plus Python 3 for the local server.
+Use the pinned [Node.js](.node-version) and [npm](package.json) versions, plus Python 3 for the local server and ranking archive tests.
 
 ```sh
 npm ci --ignore-scripts

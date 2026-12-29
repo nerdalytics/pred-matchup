@@ -161,18 +161,21 @@ function matchupScores(db, row) {
   </details>`
 }
 
-export function showEvolution(db, root, report, preview, trial) {
-  const { rows, settings } = report
-  const goals = Object.fromEntries(
-    Object.entries(goalLabels).filter(([id]) => rows.some((row) => row.goal === id)),
-  )
+export function showEvolution(db, root, report, preview, trial, signal) {
+  const { rows = [], settings = report, load } = report
+  const goals = load
+    ? goalLabels
+    : Object.fromEntries(Object.entries(goalLabels).filter(([id]) => rows.some((row) => row.goal === id)))
   let goal = Object.keys(goals)[0]
   if (!goal) {
     root.innerHTML = '<p class="save-meta" data-evo-status>No finalists have finished testing yet.</p>'
     return
   }
+  const status = load ? 'Published' : report.complete ? 'Complete' : 'Partial results'
   root.innerHTML = `<div class="evo-view">
-    <strong data-evo-status>${report.complete ? 'Complete' : 'Partial results'} · ${esc(settings.generations)} generations</strong>
+    <div class="row"><strong data-evo-status>${status} · ${esc(settings.generations)} generations</strong>
+      ${load ? `<a class="link" href="${esc(report.archive)}" download>All rankings (ZIP)</a>` : ''}
+    </div>
     <div class="evo-fields">
       ${field('ranking', 'Ranking', goals, goal)}
       <div data-evo-target-field hidden></div>
@@ -197,18 +200,22 @@ export function showEvolution(db, root, report, preview, trial) {
   const hero = (row) => db.heroes.get(row.player.hero)
   const targets = new Set(rows.filter((row) => row.goal === 'opponent').map((row) => row.opponents[0][0]))
   const opponents = [...db.heroes.values()]
-    .filter((h) => targets.has(h.id))
+    .filter((h) => load || targets.has(h.id))
     .sort((a, b) => a.name.localeCompare(b.name, 'en'))
   const targetField = root.querySelector('[data-evo-target-field]')
   if (opponents.length > 1)
     targetField.innerHTML = field(
       'target',
       'Opponent',
-      Object.fromEntries(opponents.map((h) => [h.id, h.name])),
-      opponents[0].id,
+      {
+        ...(load ? { '': 'Choose a hero' } : {}),
+        ...Object.fromEntries(opponents.map((h) => [h.id, h.name])),
+      },
+      load ? '' : opponents[0].id,
     )
   const target = targetField.querySelector('[data-evo-target]')
-  let ranked, matches, cursor
+  let ranked, matches, cursor, request
+  signal?.addEventListener('abort', () => request?.abort(), { once: true })
 
   function append() {
     if (!matches.length) list.innerHTML = '<p class="save-none">No matching builds</p>'
@@ -243,6 +250,7 @@ export function showEvolution(db, root, report, preview, trial) {
   }
 
   function search() {
+    if (!ranked) return
     const term = filter.value.trim().toLowerCase()
     matches = ranked.filter(({ row }) => hero(row).name.toLowerCase().includes(term))
     cursor = 0
@@ -251,7 +259,7 @@ export function showEvolution(db, root, report, preview, trial) {
   }
 
   // The hero filter preserves rank in the selected goal's complete field.
-  function showGoal() {
+  async function showGoal() {
     goal = ranking.value
     const counter = goal === 'opponent'
     const opponent = target?.value ?? opponents[0]?.id
@@ -268,7 +276,31 @@ export function showEvolution(db, root, report, preview, trial) {
         : goal === 'tank-mixed'
           ? 'Every other hero takes a turn as the first attacker listed. Partners can repeat. Each pair counts equally.'
           : 'Each finalist faces every other hero in paired fights. Each opposing hero counts equally.'
-    const sorted = rows
+    let results = rows
+    if (load) {
+      request?.abort()
+      ranked = undefined
+      more.hidden = true
+      if (counter && !opponent) {
+        list.innerHTML = '<p class="save-meta" role="status">Choose an opponent to see counter builds.</p>'
+        return
+      }
+      request = new AbortController()
+      const current = request.signal
+      list.innerHTML = '<p role="status">Loading builds…</p>'
+      try {
+        const page = await load(goal, counter ? opponent : '', current)
+        if (current.aborted || !root.isConnected) return
+        results = page.rows
+      } catch (reason) {
+        if (current.aborted || !root.isConnected) return
+        list.innerHTML = `<p class="loss" role="alert">${esc(reason.message)}</p>
+          <button class="secondary" data-retry-ranking>Retry ranking</button>`
+        list.querySelector('button').onclick = showGoal
+        return
+      }
+    }
+    const sorted = results
       .filter((row) => row.goal === goal && (!counter || row.opponents[0][0] === opponent))
       .sort((a, b) => b.score - a.score)
     let rank

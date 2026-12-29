@@ -2810,7 +2810,7 @@ async function trialPage(t) {
     if(data.mode!=='evolution') assert.equal(String(data.pairs.length),await done())
     return data
   }
-  return {page,dialog,tap,open,status,done,fits,prepare,download,errors}
+  return {page,dialog,tap,open,status,done,fits,prepare,download,errors,heroes}
 }
 
 test('build trials prepare without starting, export completed pairings, import rankings and open a build in Heroes',async t=>{
@@ -2989,6 +2989,82 @@ test('evolution ranks counter builds, exports finalists and opens the complete i
   assert.deepEqual(errors,[])
 })
 
+test('published rankings request only the chosen goal and opponent and retry failed downloads',async t=>{
+  const {page,dialog,tap,open,fits,errors,heroes}=await trialPage(t)
+  const {mkdtempSync,writeFileSync,rmSync}=require('node:fs')
+  const {db:full}=await import('./fight-fixture.js')
+  const {tournament}=await import('./ranking-fixture.js')
+  const {stageRankings}=await import('../scripts/publish-rankings.mjs')
+  const {simulationVersion}=await import(join(root,'tournament-version.js'))
+  const {balanceKey}=await import('../tournament-store.js')
+  const db={...full,heroes:new Map(heroes.map(h=>[h.id,h]))}
+  const dir=mkdtempSync(join(require('node:os').tmpdir(),'pred-ui-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  const input=join(dir,'input.json')
+  writeFileSync(input,JSON.stringify(tournament(db,await balanceKey(db,simulationVersion))))
+  const manifest=await stageRankings(input,dir,db,simulationVersion)
+  const {revision}=manifest
+  const requests=[]
+  await page.route('**/data/rankings.json*',r=>{
+    requests.push('manifest')
+    return r.fulfill({json:manifest})
+  })
+  await page.route('**/data/tournament-results.json*',r=>{
+    requests.push('legacy')
+    return r.abort()
+  })
+  let fail=true
+  await page.route(`**/data/tournaments/${revision}/**`,r=>{
+    const path=new URL(r.request().url()).pathname.split(`/${revision}/`)[1]
+    requests.push(path)
+    if(path==='counter/grux.json' && fail) {
+      fail=false
+      return r.fulfill({status:503,body:''})
+    }
+    return r.fulfill({path:join(dir,'data','tournaments',revision,path)})
+  })
+  await page.goto(base)
+  await open()
+  await dialog.locator('[data-published-results]').waitFor()
+  assert.deepEqual(requests,[])
+  await tap('[data-published-results]')
+  const sheet=page.locator('dialog.choice-sheet[open]')
+  const choose=async(key,value)=>{
+    await tap(`[data-evo-${key}]`)
+    await sheet.locator(`[data-option="${value}"]`).tap()
+    await sheet.waitFor({state:'hidden'})
+  }
+  const rows=dialog.locator('[data-ranking] [data-evo-row]')
+  await rows.first().waitFor()
+  assert.equal(await rows.count(),9)
+  assert.deepEqual(requests,['manifest','rankings/overall.json'])
+  assert.match(await dialog.locator('[data-ranking] a[download]').getAttribute('href'),/\.zip$/)
+  await dialog.locator('[data-evo-filter]').fill('Kira')
+  await choose('ranking','opponent')
+  assert.equal(await rows.count(),0)
+  assert.equal(requests.length,2)
+  await choose('target','grux')
+  await tap('[data-retry-ranking]')
+  await rows.first().waitFor()
+  assert.equal(await rows.count(),3)
+  assert.match(await rows.first().innerText(),/Kira/)
+  await fits()
+  await choose('ranking','tank')
+  await rows.first().waitFor()
+  assert.equal(await rows.count(),3)
+  assert.deepEqual(requests,['manifest','rankings/overall.json','counter/grux.json','counter/grux.json','rankings/tank.json'])
+  const canCache=await page.evaluate(()=>globalThis.caches?.keys().then(()=>true,()=>false))
+  await choose('ranking','opponent')
+  await rows.first().waitFor()
+  assert.match(await dialog.locator('[data-evo-guide]').innerText(),/Counter Grux/)
+  if(canCache) assert.equal(requests.length,5,'previously viewed opponent should come from browser storage')
+  await page.evaluate(()=>window.dispatchEvent(new Event('pagehide')))
+  assert.equal(await dialog.locator('[data-prepare]').count(),0,'pagehide must leave the ranking view intact')
+  await tap('[data-return-tournament]')
+  await dialog.locator('[data-prepare]').waitFor()
+  assert.deepEqual(errors,[])
+})
+
 test('build trials finish exactly one round on request and load published results after discarding local progress',async t=>{
   const {page,dialog,tap,open,status,done,fits,prepare,download,errors}=await trialPage(t)
   await page.goto(base)
@@ -3013,6 +3089,7 @@ test('build trials finish exactly one round on request and load published result
   await tap('[data-discard]')
   await tap('[data-confirm-discard]')
   await dialog.locator('[data-prepare]').waitFor()
+  await page.route('**/data/rankings.json*',r=>r.fulfill({body:'null',contentType:'application/json'}))
   await page.route('**/data/tournament-results.json*',r=>r.fulfill({json:data}))
   await tap('[data-published-results]')
   const ranking=dialog.locator('[data-ranking]')

@@ -1,0 +1,313 @@
+import { balanceKey, tournamentStore } from './tournament-store.js'
+import { createRun } from './tournament-run.js'
+import { art, esc, selected } from './ui.js'
+
+const pools = {
+  all: [
+    'Every build',
+    'Six different Tier 3 items, all five roles and every final crest, Eternal, blessing pair and augment.',
+  ],
+  profiles: [
+    'Nine profiles',
+    'Test distinct quick builds for all nine profiles in each hero’s first listed role.',
+  ],
+  fit: ['Hero fit', 'One quick build per hero. The shortest complete comparison.'],
+}
+const num = (n) => n.toLocaleString('en')
+const score = (n) => `${n.toFixed(1)}%`
+const pauseButton = '<button class="secondary" data-pause>Pause</button>'
+const discardButton = '<button class="secondary" data-discard>Discard run</button>'
+const warning =
+  'The full search is too large to finish on a phone or desktop. Each round adds one build per hero. Choose Finish one round to pause automatically. Storage use grows with each round.'
+
+function results(db, root, engine, progress, preview, trial) {
+  const groups = new Map()
+  for (const row of engine.standings(progress.state)) {
+    if (!row.played) continue
+    const { player } = engine.entrant(row.index)
+    if (!groups.has(player.hero)) groups.set(player.hero, [])
+    groups.get(player.hero).push(row)
+  }
+  if (!groups.size) return
+  const sorted = [...groups]
+    .map(([hero, rows]) => ({
+      hero: db.heroes.get(hero),
+      rows: rows.sort((a, b) => b.points - a.points || b.opponents - a.opponents || a.index - b.index),
+    }))
+    .sort((a, b) => b.rows[0].points - a.rows[0].points)
+  root.innerHTML = `<label class="search"><input type="search" aria-label="Find a hero" placeholder="Find a hero"></label>
+    <p class="save-meta">Wins score one point, draws half. Each opposing hero carries equal weight. Open a hero and tap a build to try it in Heroes.</p>
+    ${sorted.map(({ hero, rows }) => `<details><summary>${art(hero, 'hero')}${esc(hero.name)} <b>${score(rows[0].points)}</b></summary><div></div></details>`).join('')}`
+  const cards = [...root.querySelectorAll('details')]
+  cards.forEach((card, i) => {
+    card.ontoggle = () => {
+      if (!card.open || card.querySelector('button')) return
+      card.querySelector('div').innerHTML = sorted[i].rows
+        .map((row) => {
+          const { player, name } = engine.entrant(row.index)
+          return `<button class="save-card" data-trial-build="${row.index}">
+          <span class="save-title">${score(row.points)} · ${esc(name)}</span>
+          <span>${num(row.wins)} wins · ${num(row.draws)} draws · ${num(row.played)} fights · ${row.opponents} opponents</span>
+          ${preview(player)}
+        </button>`
+        })
+        .join('')
+    }
+  })
+  root.querySelector('input').oninput = (e) => {
+    const term = e.target.value.trim().toLowerCase()
+    cards.forEach((card, i) => {
+      card.hidden = !sorted[i].hero.name.toLowerCase().includes(term)
+    })
+  }
+  root.onclick = (e) => {
+    const button = e.target.closest('[data-trial-build]')
+    if (button) trial(engine.entrant(Number(button.dataset.trialBuild)).player)
+  }
+}
+
+export function showTournament(db, seconds, dialog, open, head, back, preview, trial) {
+  open(`${head('Build tournament')}<div class="saves tournament">
+    <button class="link" data-trial-back>‹ Saved builds &amp; matches</button>
+    <p class="save-meta">1v1 · Level 18 · 30 min of progress · 80% aim · Auto Blink · Both teams kite</p>
+    <div data-trial-body>Checking progress…</div>
+    <p class="loss" role="alert"></p>
+    <div data-trial-results></div>
+  </div>`)
+  const root = dialog.querySelector('.tournament')
+  const body = root.querySelector('[data-trial-body]')
+  const table = root.querySelector('[data-trial-results]')
+  const error = root.querySelector('[role=alert]')
+  const alive = () => dialog.open && root.isConnected
+  let worker,
+    manifest,
+    progress,
+    engine,
+    balance,
+    pending,
+    mode = 'all'
+  function stop() {
+    worker?.terminate()
+    worker = null
+  }
+  const life = new AbortController()
+  function dispose() {
+    stop()
+    life.abort()
+  }
+  dialog.addEventListener('close', dispose, { signal: life.signal })
+  window.addEventListener('pagehide', pause, { signal: life.signal })
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (document.hidden && worker) pause()
+    },
+    { signal: life.signal },
+  )
+  root.querySelector('[data-trial-back]').onclick = () => {
+    dispose()
+    back()
+  }
+  function fail(reason) {
+    stop()
+    if (!alive()) return
+    error.textContent =
+      reason?.message || 'Tournament paused. Check browser storage and reopen the tournament.'
+    if (!progress) choose()
+    else if (engine) summary()
+  }
+
+  function choose() {
+    table.replaceChildren()
+    body.innerHTML = `<p>Compare every hero with every other hero. Only stacking and evolving items keep their purchase slots. Saved builds stay separate.</p>
+      ${Object.entries(pools)
+        .map(
+          ([id, [label, note]]) =>
+            `<button class="save-card" data-pool="${id}" ${selected(id === mode)}><span class="save-title">${label}</span>${note}</button>`,
+        )
+        .join('')}
+      <p class="save-meta">${mode === 'all' ? warning : 'Every pairing in this pool runs in both initiative orders at three farming rates.'}</p>
+      <p>${seconds}s per duel · Standard potions and automatic skill ranks. Change the timer in In game before preparing.</p>
+      <button class="primary" data-prepare>Prepare builds</button>
+      <p class="save-meta">Review the fight count before starting. Closing or hiding the tournament pauses it. Progress stays in this browser.</p>`
+    for (const button of body.querySelectorAll('[data-pool]'))
+      button.onclick = () => {
+        mode = button.dataset.pool
+        choose()
+        body.querySelector('[aria-pressed=true]').focus({ preventScroll: true })
+      }
+    body.querySelector('[data-prepare]').onclick = () => launch(true)
+  }
+
+  function discard() {
+    body.querySelector('.save-tools').innerHTML = `<p>Delete this tournament and its results?</p>
+      <button class="secondary" data-keep>Keep</button><button class="secondary" data-confirm-discard>Delete tournament</button>`
+    body.querySelector('[data-keep]').onclick = summary
+    body.querySelector('[data-confirm-discard]').onclick = async (e) => {
+      e.currentTarget.disabled = true
+      try {
+        await tournamentStore({ expected: progress.revision, discard: true })
+        progress = manifest = engine = null
+        error.textContent = ''
+        choose()
+      } catch (reason) {
+        fail(reason)
+      }
+    }
+  }
+
+  function showProgress() {
+    const { done, depth } = progress.state
+    const row = body.querySelector('[data-trial-done]')
+    const bar = body.querySelector('progress')
+    row.dataset.trialDone = String(done)
+    if (engine?.through && done < manifest.total) {
+      const before = engine.through(depth)
+      const through = engine.through(depth + 1n)
+      const remaining = through - done
+      bar.max = Number(through - before)
+      bar.value = Number(done - before)
+      row.textContent = `${num(done)} pairings tested · ${num(depth)} full rounds`
+      body.querySelector('[data-round-left]').textContent =
+        `${num(remaining)} pairings left this round · ${num(remaining * BigInt(manifest.fightsPerPair))} fights`
+    } else {
+      bar.max = Number(manifest.total)
+      bar.value = Number(done)
+      row.textContent = `${num(done)} / ${num(manifest.total)} pairings`
+    }
+  }
+
+  function summary() {
+    const { done } = progress.state
+    const { total, fightsPerPair, builds, mode: pool, fight } = manifest
+    const full = pool === 'all'
+    const complete = done === total
+    const current = manifest.balance === balance
+    const status = !current
+      ? 'Balance or simulation changed'
+      : complete
+        ? 'Complete'
+        : worker
+          ? 'Running'
+          : done
+            ? 'Paused'
+            : 'Ready'
+    const rounds = full && current && !complete
+    const start = `<button class="${rounds ? 'secondary' : 'primary'}" ${done ? 'data-resume' : 'data-start'}>${done ? 'Resume' : 'Start tournament'}</button>`
+    const roundButton = rounds ? '<button data-next-round class="primary">Finish one round</button>' : ''
+    const actions = worker ? pauseButton : (current && !complete ? roundButton + start : '') + discardButton
+    const totals = full
+      ? `<details class="trial-totals"><summary>Full search totals</summary>
+          <p>${num(builds)} builds</p><p>${num(total)} pairings</p><p>${num(total * BigInt(fightsPerPair))} fights</p></details>`
+      : `<p>${num(builds)} builds · ${num(total * fightsPerPair)} fights</p>`
+    body.innerHTML = `<div class="save-current">
+      <strong data-trial-status>${status}</strong>
+      <p>${pools[pool][0]} · ${fight.seconds}s per duel · ${manifest.groups.length} heroes</p>
+      <progress aria-label="${rounds ? 'Round' : 'Tournament'} progress"></progress>
+      <strong data-trial-done></strong>
+      ${rounds ? '<p data-round-left></p>' : ''}
+      <p>${fightsPerPair} fights per pairing · Three farming rates · Both initiative orders</p>
+      ${totals}
+      <div class="save-tools">${actions}</div></div>
+      <p class="save-meta">${!current ? 'Discard these results and prepare a new run to use the current balance.' : complete ? 'Complete for this pool. These are simulated duels, not team win rates.' : full ? warning : 'Progress saves after each batch. Closing or hiding this window pauses the run.'}</p>
+      ${done && !complete && current ? `<p>${worker ? 'Pause to see results.' : engine.through?.(progress.state.depth) === done ? 'Partial results · Every build tested has faced the full field so far.' : 'Partial results · Builds may have faced different opponents.'}</p>` : ''}`
+    showProgress()
+    const bind = (selector, fn) => body.querySelector(selector)?.addEventListener('click', fn)
+    bind('[data-start],[data-resume]', () => launch(false))
+    bind('[data-next-round]', () => launch(false, true))
+    bind('[data-pause]', pause)
+    bind('[data-discard]', discard)
+    table.replaceChildren()
+    if (current && !worker && done) results(db, table, engine, progress, preview, trial)
+  }
+
+  async function pause() {
+    stop()
+    if (pending) await pending.catch(() => {})
+    if (alive()) progress ? summary() : choose()
+  }
+
+  async function commit(data) {
+    const value = await tournamentStore({
+      expected: progress?.revision ?? null,
+      manifest: data.ready,
+      progress: { state: data.state },
+    })
+    if (data.ready) {
+      manifest = data.ready
+      engine = createRun(db, manifest)
+    }
+    progress = value
+  }
+
+  function launch(prepare, oneRound = false) {
+    error.textContent = ''
+    try {
+      const job = new Worker(new URL('./tournament-worker.js', import.meta.url), { type: 'module' })
+      worker = job
+      if (prepare) {
+        body.innerHTML = `<div class="save-current"><strong data-trial-status>Preparing builds…</strong>
+          <progress aria-label="Heroes prepared" value="0" max="${db.heroes.size}"></progress>
+          <button class="secondary" data-cancel-prepare>Cancel preparation</button></div>`
+        body.querySelector('button').onclick = pause
+      } else summary()
+      job.onerror = () => {
+        if (job === worker) fail(new Error('Could not run the tournament. Reopen to retry.'))
+      }
+      job.onmessage = async ({ data }) => {
+        if (job !== worker) return
+        if (!alive()) return stop()
+        if (data.error) return fail(new Error(data.error))
+        if (data.preparing) {
+          body.querySelector('progress').value = data.preparing
+          return
+        }
+        try {
+          pending = commit(data)
+          await pending
+          if (job !== worker || !alive()) return
+          if (data.ready || data.paused || progress.state.done === manifest.total) {
+            stop()
+            summary()
+          } else {
+            // Keep the Pause button mounted while a finger is on it.
+            showProgress()
+            job.postMessage({ next: true })
+          }
+        } catch (reason) {
+          if (job === worker) fail(reason)
+        } finally {
+          pending = null
+        }
+      }
+      job.postMessage(
+        prepare
+          ? { prepare, db, mode, seconds, balance }
+          : { manifest, db, state: progress.state, balance, oneRound },
+      )
+    } catch (reason) {
+      fail(reason)
+    }
+  }
+
+  async function restore() {
+    const saved = await tournamentStore()
+    balance = await balanceKey(db)
+    if (!alive()) return
+    if (!saved) return choose()
+    ;({ manifest, progress } = saved)
+    if (manifest.balance === balance) {
+      engine = createRun(db, manifest)
+      engine.validate(progress.state)
+    }
+    summary()
+  }
+  restore().catch((reason) => {
+    error.textContent = reason.message
+    body.innerHTML =
+      '<p>Cannot restore this tournament.</p><div class="save-tools">' +
+      (progress ? discardButton : '') +
+      '</div>'
+    body.querySelector('[data-discard]')?.addEventListener('click', discard)
+  })
+}

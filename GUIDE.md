@@ -74,6 +74,18 @@ Use **Build notes** for the author’s advice or your own reminders about matchu
 
 The working match still saves automatically. **Reset** keeps named saves. Clearing site data removes them. Saves stay in this browser on this device. Share includes the open match and test build, and leaves out save names, notes and other saved versions.
 
+## Compare builds across the roster
+
+Open **Builds → Build tournament** from any tab. You can start with an empty draft. Choose a pool and tap **Prepare builds** to see how many fights it would take. Preparation runs no duels. Your saved builds and current lineup stay separate. Each build has six different Tier 3 purchases. Swapping two ordinary items counts once. Moving a stacking or evolving item to a new slot counts separately.
+
+- **Hero fit** gives every hero one build. Start here for a complete comparison.
+- **Nine profiles** compares the distinct builds suggested for each hero’s first listed role.
+- **Every build** includes all five roles, final crests, draft choices and legal six-item combinations. It starts with suggested builds. The full search is too large to finish on a phone or desktop. Use **Finish one round** to add one build per hero and stop once they’ve all faced the field.
+
+**Start tournament** and **Resume** keep running while the tournament stays visible. **Pause** keeps the last saved batch. Hiding or closing the tournament also pauses it. Reopen it in the same browser to continue. Changes to the game data or simulation rules can make a checkpoint incompatible. **Discard run** asks before deleting the tournament and its results. Clearing site data also deletes the checkpoint.
+
+While paused or finished, search for a hero and tap a build to try it in **Heroes**. Each opponent hero counts equally. Mid-round results can favor a build that has faced fewer tough opponents. Even at a round boundary, the [duel score](docs/builds.md#build-tournaments) only describes the builds tested so far.
+
 ## Rate a build from a photo
 
 1. Open **Builds → Scan build**. Take a photo of the game’s Builds screen or choose an image. You can also enter the items manually. [The scanner](data/scan.md) reads the six **Final Build** icons in purchase order. Leave **Alternatives**, **Setup** and **Start** out of the row.

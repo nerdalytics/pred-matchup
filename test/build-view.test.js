@@ -59,6 +59,7 @@ test('the preview shows the selected purchase order and its forecasts without ch
 
   const html = previewPlan(db, context, plan, original)
   assert.match(html, /Change purchase order/)
+  assert.doesNotMatch(html, /data-fight-counts|Tournament/)
   assert.match(html, /<summary>Progression · 30 min<\/summary>/)
   assert.match(html, /Both teams/)
   assert.match(html, /Conservative.*Typical.*Strong/s)
@@ -70,4 +71,53 @@ test('the preview shows the selected purchase order and its forecasts without ch
   assert.match(preview, /Soulbinder.*1 stack.*2 stacks.*3 stacks/s)
   assert.doesNotMatch(preview, /120 FDA/)
   assert.deepEqual(original, recorded)
+})
+
+test('the comparison distinguishes tournament sources from the results of this search', () => {
+  const match = newMatch()
+  match.role = 'Carry'
+  const original = player('kira')
+  match.players[0] = original
+  const plan = planBuild(db, match, 0)
+  const scores = { wins: 9, draws: 0, team: 58, focus: 52 }
+  const candidate = {
+    ...plan,
+    ...scores,
+    pairs: [],
+    recommended: true,
+    eligible: true,
+    tournament: { goal: 'opponent', label: 'Counter', opponent: 'steel' },
+  }
+  const initial = {
+    ...candidate,
+    initial: true,
+    recommended: false,
+    tournament: { goal: 'tank-mixed', label: 'Tank 2v2' },
+  }
+  plan.search = {
+    tested: 3,
+    itemSets: 2,
+    trials: 16,
+    before: scores,
+    after: scores,
+    comparisons: [candidate, initial],
+    focusSeats: [0, 5],
+    filled: 0,
+    sampled: 9,
+    tournament: 2,
+    fights: { simulated: 0, reused: 100 },
+  }
+  const render = (preview) => previewPlan(db, { match, seat: 0 }, plan, original, false, plan.goal, preview)
+  const first = render()
+  assert.match(first, /Tested 2 builds based on tournament finalists/)
+  assert.match(first, /0 simulated · 100 reused/)
+  assert.match(first, /published scores carry no weight/)
+  assert.match(first, /data-preview="0".*?Tournament<\/span> Counter vs Steel/s)
+  assert.match(first, /data-preview="1".*?Tournament<\/span> Tank 2v2/s)
+  assert.match(first, /plan-showing.*?Counter vs Steel/s)
+  assert.match(render(initial), /plan-showing.*?Tank 2v2/s)
+  plan.search.tournament = 1
+  plan.search.fights = { simulated: 75, reused: 25 }
+  assert.match(render(), /Tested 1 build based on tournament finalists/)
+  assert.match(render(), /75 simulated · 25 reused/)
 })

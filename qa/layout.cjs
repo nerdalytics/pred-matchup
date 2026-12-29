@@ -1899,6 +1899,10 @@ test('selected hero builds stay separate from confirmed gear and other players',
   t.after(()=>browser.close())
   const errors=[]
   const page=await fixturePage(browser,errors,{hasTouch:true,isMobile:true,viewport:{width:353,height:768}})
+  // Use the entire current matchup as a small but complete tournament roster.
+  const heroes=require(join(root,'data','heroes.json')).filter(h=>m.players.some(p=>p.hero===h.id))
+  await page.route('**/data/heroes.json',r=>r.fulfill({json:heroes}))
+  const requests=await publishedFixture(t,page,heroes)
   await page.goto(`${base}?m=${await encodeMatch(m)}`)
   const role=(name)=>page.getByRole('button',{name,exact:true})
   const plan=page.locator('[data-do=plan]')
@@ -1956,6 +1960,7 @@ test('selected hero builds stay separate from confirmed gear and other players',
   const profile=role('Build profile')
   assert.equal(await profile.getAttribute('value'),'fit')
   const before=await page.locator('.plan-item b').allTextContents()
+  assert.deepEqual(requests,[],'the quick build should not fetch tournament rankings')
   await role('Find best build').tap()
   await profile.tap()
   const choices=page.locator('dialog.choice-sheet[open]')
@@ -1990,6 +1995,8 @@ test('selected hero builds stay separate from confirmed gear and other players',
   await role('Find best build').tap()
   await page.locator('.plan-scores').waitFor({timeout:60000})
   await check('scored')
+  assert.deepEqual(new Set(requests),new Set(['manifest','rankings/overall.json','counter/bayle.json']))
+  assert.match(await page.locator('.plan-scores').innerText(),/Tested [1-9]\d* builds? based on tournament finalists/)
   assert.match(await page.locator('.plan-coverage').innerText(),/Eternals.*blessing pairs.*augments.*crests/)
   assert.match(await page.locator('.plan-showing').innerText(),/Recommended build/)
   const progression=forecast.locator('summary')
@@ -2003,8 +2010,24 @@ test('selected hero builds stay separate from confirmed gear and other players',
   const outcome=await page.locator('.plan-wins b').innerText()
   assert.match(outcome,/^\d+\/\d+ → \d+\/\d+$/)
   const best=await page.locator('.plan-item b').allTextContents()
+  // Reopen the same matchup in a new worker. It should reuse the exact fights.
+  const fightCounts=page.locator('[data-fight-counts]')
+  const firstSearch=await fightCounts.innerText()
+  assert.match(firstSearch,/Fights · [1-9]\d* simulated · \d+ reused/)
+  const total=firstSearch.match(/\d+/g).reduce((sum,n)=>sum+Number(n),0)
+  await page.locator('#dialog [data-do=close]').tap()
+  await page.locator('#dialog').waitFor({state:'hidden'})
+  await plan.tap()
+  await overview.waitFor()
+  assert.equal(await profile.getAttribute('value'),'overpower')
+  await role('Find best build').tap()
+  await page.locator('.plan-scores').waitFor({timeout:60000})
+  assert.equal(await fightCounts.innerText(),`Fights · 0 simulated · ${total} reused`)
+  assert.equal(await page.locator('.plan-wins b').innerText(),outcome)
+  assert.deepEqual(await page.locator('.plan-item b').allTextContents(),best)
   const compare=page.locator('.plan-compare summary')
   await compare.tap()
+  assert.ok(await page.locator('[data-preview] .core-badge').filter({hasText:'Tournament'}).count())
   const alternative=page.locator('[data-preview][aria-pressed=false]').first()
   assert.equal(await page.locator('[data-preview][aria-pressed=true]').count(),1)
   assert.match(await alternative.innerText(),/\d+\/\d+ wins/)
@@ -2989,8 +3012,7 @@ test('evolution ranks counter builds, exports finalists and opens the complete i
   assert.deepEqual(errors,[])
 })
 
-test('published rankings request only the chosen goal and opponent and retry failed downloads',async t=>{
-  const {page,dialog,tap,open,fits,errors,heroes}=await trialPage(t)
+async function publishedFixture(t,page,heroes,failOnce) {
   const {mkdtempSync,writeFileSync,rmSync}=require('node:fs')
   const {db:full}=await import('./fight-fixture.js')
   const {tournament}=await import('./ranking-fixture.js')
@@ -3005,24 +3027,30 @@ test('published rankings request only the chosen goal and opponent and retry fai
   const manifest=await stageRankings(input,dir,db,simulationVersion)
   const {revision}=manifest
   const requests=[]
-  await page.route('**/data/rankings.json*',r=>{
+  const context=page.context()
+  await context.route('**/data/rankings.json*',r=>{
     requests.push('manifest')
     return r.fulfill({json:manifest})
   })
-  await page.route('**/data/tournament-results.json*',r=>{
+  await context.route('**/data/tournament-results.json*',r=>{
     requests.push('legacy')
     return r.abort()
   })
-  let fail=true
-  await page.route(`**/data/tournaments/${revision}/**`,r=>{
+  await context.route(`**/data/tournaments/${revision}/**`,r=>{
     const path=new URL(r.request().url()).pathname.split(`/${revision}/`)[1]
     requests.push(path)
-    if(path==='counter/grux.json' && fail) {
-      fail=false
+    if(path===failOnce) {
+      failOnce=null
       return r.fulfill({status:503,body:''})
     }
     return r.fulfill({path:join(dir,'data','tournaments',revision,path)})
   })
+  return requests
+}
+
+test('published rankings request only the chosen goal and opponent and retry failed downloads',async t=>{
+  const {page,dialog,tap,open,fits,errors,heroes}=await trialPage(t)
+  const requests=await publishedFixture(t,page,heroes,'counter/grux.json')
   await page.goto(base)
   await open()
   await dialog.locator('[data-published-results]').waitFor()

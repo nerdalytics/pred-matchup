@@ -132,13 +132,127 @@ jobs:
           if-no-files-found: error
           overwrite: true
 
-  tournament:
-    needs: verify
+  # Start CPU work alongside browser verification. Only the publication
+  # job below can write a release, and only after both paths succeed.
+  lookup:
     if: >-
-      github.repository == 'nerdalytics/pred-matchup' && github.ref == 'refs/heads/main' &&
-      github.event_name != 'pull_request' && needs.verify.outputs.publication == 'workflow'
+      github.repository == 'nerdalytics/pred-matchup' &&
+      (github.ref == 'refs/heads/main' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.version.outputs.mode }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - &tournament_node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Look up a complete tournament for this balance and rules
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A same-repo PR changing partitioning proves parity against a known
+          # result. Normal PRs use only the small offline tests.
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]] &&
+            git diff --quiet HEAD^1 HEAD -- scripts/partition-tournament.mjs; then
+            exit 0
+          fi
+          tag=$(node scripts/publish-rankings.mjs key)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --silent 2>"$RUNNER_TEMP/lookup"; then
+            if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+              echo "mode=compare" >> "$GITHUB_OUTPUT"
+            else
+              echo "mode=reuse" >> "$GITHUB_OUTPUT"
+            fi
+          elif grep -q 'HTTP 404' "$RUNNER_TEMP/lookup"; then
+            if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then echo "mode=generate" >> "$GITHUB_OUTPUT"; fi
+          else
+            cat "$RUNNER_TEMP/lookup" >&2
+            exit 1
+          fi
+
+  opponents:
+    needs: lookup
+    if: needs.lookup.outputs.mode == 'generate' || needs.lookup.outputs.mode == 'compare'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - &tournament_checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - *tournament_node
+      - name: Find each assigned hero’s winners and all counters against them
+        env:
+          PART: ${{ matrix.part }}
+          COUNT: ${{ strategy.job-total }}
+        run: node scripts/partition-tournament.mjs run "$PART" "$COUNT" "$RUNNER_TEMP/parts"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: opponents-${{ matrix.part }}
+          path: ${{ runner.temp }}/parts
+          retention-days: 3
+          if-no-files-found: error
+          overwrite: true
+
+  assemble:
+    needs: [lookup, opponents]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *tournament_checkout
+      - *tournament_node
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: opponents-*
+          path: ${{ runner.temp }}/groups
+      - name: Reject duplicate opponents and reconstruct the complete export in roster order
+        run: |
+          mkdir "$RUNNER_TEMP/parts"
+          for file in "$RUNNER_TEMP"/groups/opponents-*/*.json; do
+            ln "$file" "$RUNNER_TEMP/parts/"
+          done
+          node scripts/partition-tournament.mjs merge "$RUNNER_TEMP/parts" "$RUNNER_TEMP/tournament-results.json"
+          sha256sum "$RUNNER_TEMP/tournament-results.json" >> "$GITHUB_STEP_SUMMARY"
+      - name: Compare all finalists and scores byte for byte with the published search
+        if: needs.lookup.outputs.mode == 'compare'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.lookup.outputs.tag }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/expected"
+          gh release download "$TAG" --pattern tournament-results.json --dir "$RUNNER_TEMP/expected"
+          cmp "$RUNNER_TEMP/expected/tournament-results.json" "$RUNNER_TEMP/tournament-results.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: needs.lookup.outputs.mode == 'generate'
+        with:
+          name: tournament-export
+          path: ${{ runner.temp }}/tournament-results.json
+          retention-days: 3
+          if-no-files-found: error
+          overwrite: true
+
+  tournament:
+    needs: [verify, lookup, assemble]
+    if: >-
+      !cancelled() && github.repository == 'nerdalytics/pred-matchup' && github.ref == 'refs/heads/main' &&
+      github.event_name != 'pull_request' && needs.verify.result == 'success' &&
+      needs.verify.outputs.publication == 'workflow' && needs.lookup.result == 'success' &&
+      (needs.lookup.outputs.mode == 'reuse' || (needs.lookup.outputs.mode == 'generate' && needs.assemble.result == 'success'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: write
     outputs:
@@ -147,47 +261,43 @@ jobs:
       revision: ${{ steps.stage.outputs.revision }}
       overall: ${{ steps.stage.outputs.overall }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
+      - *tournament_checkout
+      - *tournament_node
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: verified-site
           path: ${{ runner.temp }}/site
-      - name: Look up the exact balance, simulation and search settings
-        id: lookup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.lookup.outputs.mode == 'generate'
+        with:
+          name: tournament-export
+          path: ${{ runner.temp }}
+      - name: Reuse the matching tournament
+        if: needs.lookup.outputs.mode == 'reuse'
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.lookup.outputs.tag }}
         run: |
-          tag=$(node scripts/publish-rankings.mjs key)
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --silent 2>"$RUNNER_TEMP/lookup"; then
-            gh release download "$tag" --pattern tournament-results.json --dir "$RUNNER_TEMP"
-            echo "Reusing $tag." >> "$GITHUB_STEP_SUMMARY"
-          elif grep -q 'HTTP 404' "$RUNNER_TEMP/lookup"; then
-            echo "generate=true" >> "$GITHUB_OUTPUT"
-          else
-            cat "$RUNNER_TEMP/lookup" >&2
-            exit 1
-          fi
-      - name: Simulate every ranking and directed Counter matchup
-        if: steps.lookup.outputs.generate == 'true'
-        run: |
-          node scripts/run-tournament.mjs --mode evolution --goal all --generations 3 \
-            --seconds 20 --workers "$(node -p "require('node:os').availableParallelism()")" \
-            --out "$RUNNER_TEMP/tournament-results.json" --run
+          gh release download "$TAG" --pattern tournament-results.json --dir "$RUNNER_TEMP"
+          echo "Reusing $TAG." >> "$GITHUB_STEP_SUMMARY"
       - name: Validate the export and rebuild every ranking for Pages
         run: node scripts/publish-rankings.mjs stage "$RUNNER_TEMP/tournament-results.json" "$RUNNER_TEMP/site"
       - name: Retain the validated result for later deployments
-        if: steps.lookup.outputs.generate == 'true'
+        if: needs.lookup.outputs.mode == 'generate'
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.lookup.outputs.tag }}
+          TAG: ${{ needs.lookup.outputs.tag }}
         run: |
+          # A retry after publication may still have the earlier lookup output.
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --silent 2>"$RUNNER_TEMP/lookup"; then
+            mkdir -p "$RUNNER_TEMP/expected"
+            gh release download "$TAG" --pattern tournament-results.json --dir "$RUNNER_TEMP/expected"
+            cmp "$RUNNER_TEMP/expected/tournament-results.json" "$RUNNER_TEMP/tournament-results.json"
+            exit 0
+          elif ! grep -q 'HTTP 404' "$RUNNER_TEMP/lookup"; then
+            cat "$RUNNER_TEMP/lookup" >&2
+            exit 1
+          fi
           gh release create "$TAG" "$RUNNER_TEMP/tournament-results.json" \
             --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "Tournament ${TAG:14:12}" \
@@ -217,7 +327,7 @@ jobs:
 
   deploy:
     needs: tournament
-    if: needs.tournament.outputs.ready == 'true'
+    if: "!cancelled() && needs.tournament.result == 'success' && needs.tournament.outputs.ready == 'true'"
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     permissions:

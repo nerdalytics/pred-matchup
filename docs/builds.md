@@ -69,6 +69,14 @@ Open [**Progression**](build-progression.md) for purchase times, starting stacks
 
 The counts under **5v5 wins** show how many distinct Eternals, blessing pairs, augments and crests the search tried. Open **Compare builds** to see the finalists. Each row lists the crest, augment, Eternal and both blessings under the item icons. Tap one to inspect its items, crest, Eternal, blessings, augment and interactions. The apply buttons use the build you are viewing. **Back to best** restores the recommendation. To compare six purchases you’ve already entered against alternatives, choose **Compare from scratch** and run the search. This preview keeps your current gear in the comparison and leaves the match unchanged.
 
+### How do published rankings affect my build?
+
+Only **Find best build** requests [published finalists](../published-rankings.js). Burst, Sustain, Support and Anti-tank use their corresponding rankings. Tank uses both Tank rankings. Survive burst uses Tank 1v1. Hero fit, Overpower enemy and Utility use Overall. Each known opponent in the selected fight also contributes Counter builds for your hero. Missing or outdated rankings leave the local search available.
+
+The [adapted builds](../build-finalists.js) keep your role, recorded gear, draft choices and progress. They keep stacking purchases in their original slots when possible. A published score describes a different set of fights, so every candidate competes on the same live trials. Equivalent candidates share one entry. **Compare builds** labels the source of each tournament finalist.
+
+The [fight cache](../build-fight-cache.js) keeps results for up to four recently searched heroes in this browser when IndexedDB is available. Each 5v5 and each selected fight counts separately. Reuse requires the same balance and simulator, projected participants, seats, fight settings, tactics, seed and initiative. Changing the duel opponent can reuse unchanged team trials. Clearing site data removes these results along with other local data.
+
 ### Which combinations get tested?
 
 Under each tested finalist, expand **5v5 · Crits & cooldowns** to see averages from its team fights. The same breakdown in the selected fight uses the current level and gear settings. Read the seconds saved alongside the total casts. For example, a hero who dies during a shortened wait can finish with the same cast count. [Hero cooldown rules](../data/hero-refunds.md) and blessings also affect casts. The seconds shown include only reductions from items.
@@ -228,7 +236,9 @@ Open your finished JSON in **Builds → Build tournament → Open results file**
 
 ### Automated rankings
 
-After verification on main, [GitHub Actions](../.github/workflows/check.yml) looks up a [tournament release](https://github.com/nerdalytics/pred-matchup/releases) by the catalogue, simulation rules and search settings. A missing version starts an all-hero, all-ranking evolutionary search with automatic roles, three generations and a 20-second base duration. The job uses all available runner CPUs. Pull requests exercise publication on a small roster and never publish.
+[GitHub Actions](../.github/workflows/check.yml) looks up a [tournament release](https://github.com/nerdalytics/pred-matchup/releases) by catalogue, simulation rules and search settings while the app tests run. On main, a missing release starts an all-hero, all-ranking evolutionary search with automatic roles, three generations and a 20-second base duration.
+
+Eight [parallel jobs](../scripts/partition-tournament.mjs) divide the opposing heroes among them. Each job uses its runner’s CPUs to find the winners in nine rankings for each assigned hero and test every other hero against those winners. All jobs use the same roster and seeds. Assembly checks for missing, duplicate or incompatible results and restores the original roster order. Same-repository pull requests that change the partitioner also compare the assembled export byte for byte with the existing release when available. Pull requests never publish.
 
 The workflow validates the complete JSON before attaching it to a versioned prerelease. A new deployment reuses matching results, including during daily Ranked refreshes. An unavailable or invalid existing asset stops deployment. To retry, rerun **Verify Pred Matchup** on main. A changed simulator or balance needs a new release. Presentation-only changes keep the existing version.
 

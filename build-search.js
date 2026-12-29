@@ -1,3 +1,7 @@
+import { replayFights } from './build-fight-cache.js'
+import { finalistPlans } from './build-finalists.js'
+import { goalLabels as rankingLabels } from './evolution.js'
+import { openRankings } from './published-rankings.js'
 import { deferManta, growthNote, purchaseOrder, staleMantaSlot } from './item-growth.js'
 import { buildSignature, forecasts, progressionReport } from './build-progression.js'
 import { endMinute, scenarioFactors } from './progress-timeline.js'
@@ -10,7 +14,7 @@ import { itemGoal } from './item-goals.js'
 import { planBuild } from './build-plan.js'
 import { loadoutCounts, loadoutFields, refineLoadouts } from './build-loadouts.js'
 import { castWeight, duelSeats, fightRanks, profileFor, sampleTeams } from './fight-profile.js'
-import { gearMeans, sequence, skirmish } from './fight.js'
+import { gearMeans, sequence } from './fight.js'
 import { combatMatch, scoreboardMatch } from './lanes.js'
 
 // Fixed work per search. A worker can be terminated at any time without
@@ -26,6 +30,45 @@ function focusGroup(match, seat) {
   if (seat < 5) fight.ally = -1
   else fight.enemy = -1
   return { seats: duelSeats({ ...match, active: seat, fight }), plans: {} }
+}
+
+// The historical profile key 'tank' means Anti-tank in shared match links.
+const rankingGoals = {
+  burst: ['burst'],
+  sustain: ['sustain'],
+  tank: ['anti-tank'],
+  frontline: ['tank', 'tank-mixed'],
+  defend: ['tank'],
+  support: ['support'],
+}
+
+export async function rankingFinalists(db, input, seat, goal, balance, open = openRankings) {
+  const match = scoreboardMatch(db, input)
+  const hero = match.players[seat].hero
+  const targets = new Set()
+  for (const i of focusGroup(match, seat).seats) {
+    const opponent = match.players[i].hero
+    if (seat < 5 !== i < 5 && opponent && hero !== opponent) targets.add(opponent)
+  }
+  const timer = new AbortController()
+  const timeout = setTimeout(() => timer.abort(), 5000)
+  try {
+    const published = await open(db, balance, timer.signal)
+    if (!published) return []
+    const requests = (rankingGoals[goal] ?? ['overall']).map((id) => [id, ''])
+    for (const id of targets) requests.push(['opponent', id])
+    const reports = await Promise.allSettled(
+      requests.map(([id, opponent]) => published.load(id, opponent, timer.signal)),
+    )
+    return reports.flatMap((report) =>
+      report.status === 'fulfilled' ? report.value.rows.filter((row) => row.player.hero === hero) : [],
+    )
+  } catch {
+    // An offline, unpublished or incompatible index only removes extra candidates.
+    return []
+  } finally {
+    clearTimeout(timeout)
+  }
 }
 
 function replace(match, seat, player) {
@@ -82,7 +125,7 @@ function points(result, left, right) {
   return 50 * score + 25 + 12.5 * ((ours.alive + ours.health) / left - (theirs.alive + theirs.health) / right)
 }
 
-function compare(db, fightSettings, seat, focus, scenarios, plan, forecast) {
+function compare(db, fightSettings, seat, focus, scenarios, plan, forecast, skirmish) {
   const tested = new Map()
   const left = focus.seats.filter((i) => i < 5).length
   const perspective = (n) => (seat < 5 ? n : 100 - n)
@@ -345,7 +388,16 @@ function shortlist(rows, initial, pairs, benchmarks, eligible) {
   return [...finalists]
 }
 
-export function searchBuild(db, input, seat, plan, onProgress = () => {}, reference) {
+export function searchBuild(
+  db,
+  input,
+  seat,
+  plan,
+  onProgress = () => {},
+  reference,
+  { rows: published = [], history } = {},
+) {
+  const { fight: runFight, counts } = replayFights(seat, history)
   const match = combatMatch(db, { ...input, fight: { ...input.fight, peak: true } })
   const focus = focusGroup(scoreboardMatch(db, input), seat)
   const saved = match.players[seat]
@@ -389,7 +441,8 @@ export function searchBuild(db, input, seat, plan, onProgress = () => {}, refere
   const probe = (inputPlan, keepOrder = false) => {
     const candidate = keepOrder || inputPlan === plan ? inputPlan : purchaseOrder(db, match, seat, inputPlan)
     const key = signature(candidate)
-    if (!results.has(key)) results.set(key, compare(db, fight, seat, focus, scouts, candidate, forecast))
+    if (!results.has(key))
+      results.set(key, compare(db, fight, seat, focus, scouts, candidate, forecast, runFight))
     return results.get(key)
   }
   const { pairs, candidates } = pairOptions(db, saved, plan, value, projected, seat)
@@ -409,6 +462,13 @@ export function searchBuild(db, input, seat, plan, onProgress = () => {}, refere
   const benchmarks = new Map()
   for (const candidate of communityPlans(db, projected, seat, plan)) {
     benchmarks.set(probe(candidate), { community: candidate.community })
+  }
+  // Source labels belong to exact adapted finalists, never to mutations
+  // produced by the live search. Duplicate builds share their trials.
+  const sources = new Map()
+  for (const { tournament, ...candidate } of finalistPlans(db, projected, seat, plan, published)) {
+    const row = probe(candidate, true)
+    if (!sources.has(row)) sources.set(row, { ...tournament, label: rankingLabels[tournament.goal] })
   }
   const ranked = () => [...results.values()].sort(rank)
   const sets = new Set()
@@ -457,11 +517,12 @@ export function searchBuild(db, input, seat, plan, onProgress = () => {}, refere
     // order. Share its trials, but show the recorded plan in Current gear.
     benchmarks.set(row, { ...benchmarks.get(row), reference: enteredPlan })
   }
+  for (const [row, tournament] of sources) benchmarks.set(row, { ...benchmarks.get(row), tournament })
   const rows = ranked()
   const finalists = shortlist(rows, results.get(signature(plan)), pairs, benchmarks.keys(), eligible)
   const fresh = trials(97739, validation)
   const compared = finalists.map((row, i) => {
-    const current = compare(db, fight, seat, focus, fresh, row.plan, forecast)
+    const current = compare(db, fight, seat, focus, fresh, row.plan, forecast, runFight)
     onProgress(70 + Math.round((25 * (i + 1)) / finalists.length))
     return { ...current, ...benchmarks.get(row), eligible: eligible(row) }
   })
@@ -497,6 +558,7 @@ export function searchBuild(db, input, seat, plan, onProgress = () => {}, refere
       recommended: row === winner,
       reference: !!row.reference,
       community: row.community,
+      tournament: row.tournament,
       pairs: pairs.filter((pair) => contains(row, pair)).map(({ items, reason }) => ({ items, reason })),
     }
   })
@@ -508,6 +570,8 @@ export function searchBuild(db, input, seat, plan, onProgress = () => {}, refere
     synergies: recommended.synergies,
     search: {
       tested: results.size,
+      tournament: sources.size,
+      fights: counts,
       loadouts: loadoutCounts(rows),
       itemSets: new Set(rows.map(({ plan }) => plan.player.items.toSorted().join(','))).size,
       goalFloor: minimum > 0 ? goalFloor : undefined,

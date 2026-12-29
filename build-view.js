@@ -55,6 +55,12 @@ function synergyPanel(row) {
 const score = (n) => Number(n.toFixed(1))
 const coreBadge = '<span class="core-badge">Pred.gg core</span>'
 
+function tournamentSource(db, { label = 'Finalist', opponent }) {
+  const enemy = db.heroes.get(opponent)
+  const source = enemy ? `${label} vs ${enemy.name}` : label
+  return `<span class="core-badge">Tournament</span> ${esc(source)}`
+}
+
 function coreLabel({ popular, highest }) {
   if (popular && highest) return 'Most played · Highest win rate'
   return popular ? 'Most played' : 'Highest win rate'
@@ -96,7 +102,7 @@ function comparisonList(db, result, start, showing) {
   const base = comparisons.find((r) => r.initial)
   return `<details class="plan-compare">
     <summary>Compare builds · ${comparisons.length} ${comparisons.some((row) => row.community) ? coreBadge : ''}</summary>
-    <p>Tap a build to preview its items and draft choices. All faced the same ${trials} fresh 5v5 trials.</p>
+    <p>Tap a build to preview its items and draft choices. All faced the same ${trials} final 5v5 trials.</p>
     ${comparisons
       .map((row, i) => {
         const items = row.player.items.map((id) => db.items.get(id))
@@ -114,6 +120,7 @@ function comparisonList(db, result, start, showing) {
           <span class="plan-draft-icons">${picks.map((key) => choiceArt(key, draft[key])).join('')}</span>
         </span>
         <span class="plan-loadout">${picks.map((key) => esc(draft[key].name)).join(' · ')}</span>
+        ${row.tournament ? `<span class="plan-diff">${tournamentSource(db, row.tournament)}</span>` : ''}
         <span class="plan-diff">${row.community ? `${coreBadge} ${coreLabel(row.community)} · ` : ''}${row.initial ? (row.recommended ? start : 'Starting build') : esc(changesFrom(base.player, row.player, base.futureCrest, row.futureCrest))}${!row.eligible ? ' · Below profile target' : ''}</span>
         ${pairs.length ? `<span class="plan-pairs">${esc(pairs.join(' · '))}</span>` : ''}
       </button>`
@@ -180,11 +187,15 @@ function scorePanel(db, match, seat, plan, start, showing, goal) {
     ${changed && before.wins === after.wins ? `<p>Wins tied. ${after.draws > before.draws ? 'Fewer losses decided the result.' : 'The recommended build scored higher.'}</p>` : ''}
     ${excluded ? `<p>A build with ${excluded.wins}/${trials} wins fell below the ${goalLabels[goal] ?? 'profile'} target.</p>` : ''}
     ${loadoutSummary(result.loadouts)}
+    ${result.tournament ? `<p>Tested ${result.tournament} ${result.tournament === 1 ? 'build' : 'builds'} based on tournament finalists.</p>` : ''}
+    ${result.fights ? `<p data-fight-counts>Fights · ${result.fights.simulated} simulated · ${result.fights.reused} reused</p>` : ''}
     ${comparisonList(db, result, start, showing)}
     <details class="plan-method">
       <summary>Fight details</summary>
       ${line('team', '5v5 score')}${line('focus', focus)}
       <p>${itemSets} item ${itemSets === 1 ? 'set' : 'sets'} tested across ${tested} builds. We combine promising choices and retest the finalists. The search covers a sample of possible builds.</p>
+      ${result.fights ? '<p>Fight counts include 5v5 and focused fights in both rounds. Only identical fights can reuse saved results.</p>' : ''}
+      ${result.tournament ? '<p>Tournament builds compete in your match. Their published scores carry no weight.</p>' : ''}
       <p>Half the trials use typical progress. The other half split evenly between conservative and strong progress.</p>
       <p>${group}. We rank builds by 5v5 wins, then draws and fight scores. Scores combine results, survivors and health on a scale of 0–100.</p>
       ${result.goalFloor ? `<p>To earn a recommendation, a build must keep at least ${Math.round(result.goalFloor * 100)}% of the starting build’s estimated profile value with typical progress on both teams.</p>` : ''}
@@ -197,6 +208,7 @@ function scorePanel(db, match, seat, plan, start, showing, goal) {
       : `<strong>Preview · ${rowName(showing, comparisons.indexOf(showing), start)}</strong><button class="link" data-plan-action="best">Back to best</button>
     <span class="preview-outcome">${showing.community ? `${coreBadge} ` : ''}${showing.wins}/${trials} wins · 5v5 score ${score(showing.team)} · ${focus} ${score(showing.focus)}${showing.eligible ? '' : ' · Below profile target'}</span>`
   }
+  ${showing.tournament ? `<span class="preview-outcome">${tournamentSource(db, showing.tournament)}</span>` : ''}
   </div>${progressionPanel(showing)}${observedCore(db, showing.community)}`
 }
 

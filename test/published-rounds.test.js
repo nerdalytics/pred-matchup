@@ -161,3 +161,14 @@ test('the frozen parents restore mid-generation without using the later standing
   ])
     assert.throws(() => createRun(db, config).validate({ ...mid, ...change }), /Invalid/)
 })
+
+test('streamed phone exports keep record boundaries and append new local scores', async () => {
+  const packed = new Uint8Array(8200).fill(17)
+  const tail = [202, 0, 3, 0]
+  const prefix = unpackPairs(engine, [packed, tail])
+  const streamed = unpackPairs(engine, [packed, tail], true)
+  const header = { version: 1, mode: 'all' }
+  const blob = resultsBlob({ ...header, pairs: streamed })
+  assert.equal(await blob.text(), JSON.stringify({ ...header, pairs: prefix }))
+  assert.equal(await resultsBlob(header).text(), JSON.stringify(header))
+})

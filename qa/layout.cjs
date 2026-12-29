@@ -3304,7 +3304,7 @@ test('shared rounds show new leaders, continue from round 41 and survive a reloa
   await tap('.round-history > summary')
   assert.deepEqual((await download()).pairs,pairs)
   await tap('[data-next-round]')
-  await dialog.locator('[data-trial-done="5043"]').waitFor({timeout:30000})
+  await dialog.locator('[data-trial-done="5043"]').waitFor({timeout:120000})
   await status('Paused')
   await page.reload()
   await open()

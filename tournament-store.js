@@ -21,7 +21,7 @@ export function checkpoint(previous, change) {
   return { ...change.progress, revision: crypto.randomUUID() }
 }
 
-export function tournamentStore(change) {
+export function tournamentStore(change, exportRevision) {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open('pred-matchup-tournament', 1)
     request.onupgradeneeded = () => request.result.createObjectStore('run')
@@ -32,18 +32,30 @@ export function tournamentStore(change) {
       storage.close()
       const store = tx.objectStore('run')
       const progress = store.get('progress')
-      const manifest = change ? null : store.get('manifest')
+      // Numeric keys are the offsets of committed pairing chunks. A normal
+      // restore reads only two small records regardless of the run's length.
+      const chunks = exportRevision ? store.getAll(IDBKeyRange.upperBound(Number.MAX_SAFE_INTEGER)) : null
+      const manifest = change || chunks ? null : store.get('manifest')
       let result
       tx.oncomplete = () =>
-        resolve(change ? result : result && { progress: result, manifest: manifest.result })
+        resolve(
+          chunks
+            ? chunks.result.flat()
+            : change
+              ? result
+              : result && { progress: result, manifest: manifest.result },
+        )
       tx.onabort = () => reject(tx.error ?? new Error('Could not save this tournament.'))
       progress.onsuccess = () => {
         try {
+          if (exportRevision && exportRevision !== progress.result?.revision)
+            throw new Error('Another tab changed this tournament. Reopen it before exporting.')
           result = checkpoint(progress.result, change)
           if (!change) return
           if (!result) store.clear()
           else {
             if (change.manifest) store.put(change.manifest, 'manifest')
+            if (change.pairs?.length) store.put(change.pairs, Number(progress.result.state.done))
             store.put(result, 'progress')
           }
         } catch (error) {

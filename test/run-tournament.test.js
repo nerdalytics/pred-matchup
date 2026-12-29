@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import test from 'node:test'
+import { db as roster } from '../qa/fight-fixture.js'
+import { runTournament } from '../scripts/run-tournament.mjs'
+
+const db = {
+  ...roster,
+  heroes: new Map(['murdock', 'kira', 'grux'].map((hero) => [hero, roster.heroes.get(hero)])),
+}
+function setup(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'pred-tournament-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const out = join(dir, 'results.json')
+  const log = []
+  const run = (args, settings) =>
+    runTournament(['--out', out, ...args], { db, log: (value) => log.push(value), ...settings })
+  return { out, run, log }
+}
+
+test('the CLI previews a bounded run unless --run is explicit, and refuses unsafe settings', async (t) => {
+  const { out, run, log } = setup(t)
+  await run(['--help'])
+  assert.match(log[0], /Ctrl\+C/)
+  await run([])
+  assert.match(log.at(-2), /3 pairings · 18 fights · 0 done/)
+  assert.match(log.at(-1), /Preview only/)
+  assert.ok(!existsSync(out) && !existsSync(`${out}.sqlite`))
+  await assert.rejects(run(['--mode', 'all']), /rounds/)
+  await assert.rejects(run(['--rounds', '1']), /only applies/)
+  await assert.rejects(run(['--mode', 'unknown']), /Choose --mode/)
+  await assert.rejects(run(['--seconds', '61']), /Choose --seconds/)
+  await assert.rejects(run(['--resume']), /Missing checkpoint/)
+  await assert.rejects(run(['--out', 'bad.txt']), /FILE.json/)
+})
+
+test('cancellation while preparing heroes leaves no checkpoint or results', async (t) => {
+  const { out, run, log } = setup(t)
+  const controller = new AbortController()
+  await run(['--run'], {
+    signal: controller.signal,
+    log: (value) => {
+      log.push(value)
+      if (value.includes('Preparing builds')) setImmediate(() => controller.abort())
+    },
+  })
+  assert.match(log.at(-1), /Preparation cancelled/)
+  assert.ok(!existsSync(out) && !existsSync(`${out}.sqlite`))
+})
+
+test('fit exports exactly the six outcomes per pairing and never overwrites a result', async (t) => {
+  const { out, run } = setup(t)
+  await run(['--run', '--seconds', '5'])
+  const file = JSON.parse(readFileSync(out, 'utf8'))
+  assert.equal(file.complete, true)
+  assert.equal(file.mode, 'fit')
+  assert.equal(file.seconds, 5)
+  assert.equal(file.pairs.length, 3)
+  assert.equal(file.builds.length, 3)
+  assert.ok(!existsSync(`${out}.sqlite`))
+  writeFileSync(out, 'keep')
+  await assert.rejects(run(['--run']), /Output exists/)
+  assert.equal(readFileSync(out, 'utf8'), 'keep')
+})
+
+test('a stopped stream resumes without losing or repeating any matchups and checks the balance', async (t) => {
+  const { out, run, log } = setup(t)
+  const controller = new AbortController()
+  const args = ['--mode', 'all', '--rounds', '2', '--seconds', '5', '--run']
+  await run(args, {
+    signal: controller.signal,
+    log: (value) => {
+      log.push(value)
+      if (value.includes('12 pairings ·')) setImmediate(() => controller.abort())
+    },
+  })
+  assert.match(log.at(-1), /Paused at 8 pairings/)
+  assert.ok(!existsSync(out))
+  assert.ok(existsSync(`${out}.sqlite`))
+  await assert.rejects(run(args), /Checkpoint exists/)
+  await assert.rejects(run(['--resume', '--seconds', '10']), /settings differ/)
+  await assert.rejects(run(['--resume'], { db: { ...db, heroStats: {} } }), /Balance or simulation changed/)
+  await run(['--resume', '--run'])
+  assert.ok(log.some((s) => s.includes('72 fights · 8 done')))
+  const resumed = JSON.parse(readFileSync(out, 'utf8'))
+  assert.equal(resumed.complete, false)
+  assert.equal(resumed.pairs.length, 12)
+  assert.equal(resumed.builds.length, 6)
+  assert.ok(!existsSync(`${out}.sqlite`))
+  const fresh = setup(t)
+  await fresh.run(args)
+  assert.deepEqual(resumed, JSON.parse(readFileSync(fresh.out, 'utf8')))
+})
+
+test('resume refuses a checkpoint with missing pairings', async (t) => {
+  const { out, run } = setup(t)
+  const controller = new AbortController()
+  await run(['--run'], {
+    signal: controller.signal,
+    log: (value) => {
+      if (value.includes('pairings ·')) controller.abort()
+    },
+  })
+  const checkpoint = new DatabaseSync(`${out}.sqlite`)
+  checkpoint.exec('UPDATE run SET done = 1')
+  checkpoint.close()
+  await assert.rejects(run(['--resume', '--run']), /Incomplete checkpoint/)
+  assert.ok(!existsSync(out))
+})

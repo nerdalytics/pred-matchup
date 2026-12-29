@@ -56,7 +56,7 @@ export function duels(db, fight, entrant, limit = Infinity) {
 
 // A block is the Cartesian product of two heroes' builds. Only the current
 // block can be unfinished, so we never store a table of pairings or results.
-export function tournament(db, entrants, fight) {
+export function tournament(db, entrants, fight, lookup) {
   const groups = Array.from(Map.groupBy(entrants.keys(), (i) => entrants[i].player.hero).values())
   let total = 0
   let preceding = 0
@@ -162,7 +162,7 @@ export function tournament(db, entrants, fight) {
     return block
   }
 
-  function batch(state, count) {
+  function batch(state, count, onPair) {
     if (!natural(count)) throw new RangeError('Invalid pairing count')
     const block = inspect(state)
     const stop = Math.min(state.done + count, total)
@@ -171,7 +171,10 @@ export function tournament(db, entrants, fight) {
       const right = groups[block.b]
       const i = left[Math.floor(block.offset / right.length)]
       const j = right[block.offset % right.length]
-      const { wins, draws } = duel(i, j)
+      const cached = lookup?.(i, j)
+      const result = cached ?? duel(i, j)
+      const { wins, draws } = result
+      onPair?.(i, j, result, Boolean(cached))
       record(state.rows[i], wins, draws)
       record(state.rows[j], fightsPerPair - wins - draws, draws)
       state.done++

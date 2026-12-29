@@ -2803,11 +2803,18 @@ async function trialPage(t) {
     assert.equal(await done(),'0')
     await fits()
   }
-  return {page,dialog,tap,open,status,done,fits,prepare,errors}
+  const download=async()=>{
+    const [file]=await Promise.all([page.waitForEvent('download'),tap('[data-export-results]')])
+    assert.match(file.suggestedFilename(),/\.json$/)
+    const data=await require('node:stream/consumers').json(await file.createReadStream())
+    assert.equal(String(data.pairs.length),await done())
+    return data
+  }
+  return {page,dialog,tap,open,status,done,fits,prepare,download,errors}
 }
 
-test('build trials prepare without starting, finish three pairings and open a build in Heroes',async t=>{
-  const {page,dialog,tap,open,status,done,fits,prepare,errors}=await trialPage(t)
+test('build trials prepare without starting, export completed pairings, import rankings and open a build in Heroes',async t=>{
+  const {page,dialog,tap,open,status,done,fits,prepare,download,errors}=await trialPage(t)
   await page.goto(base)
   await open()
   await tap('[data-pool=profiles]')
@@ -2816,6 +2823,34 @@ test('build trials prepare without starting, finish three pairings and open a bu
   await status('Complete')
   assert.equal(await done(),'3')
   await fits()
+  const data=await download()
+  const upload=value=>dialog.locator('input[type=file][data-import-results]').setInputFiles({
+    name:'tournament-results.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(value))
+  })
+  await upload({pairs:[]})
+  await dialog.locator('[role=alert]').filter({hasText:/\S/}).waitFor()
+  assert.equal(await done(),'3')
+  await upload(data)
+  const ranking=dialog.locator('[data-ranking]')
+  await ranking.locator('[data-rank-status]').filter({hasText:/complete/i}).waitFor()
+  const rows=ranking.locator('[data-rank-row]:visible')
+  assert.equal(await rows.count(),3)
+  assert.match(await rows.first().innerText(),/#1\b/)
+  const compare=ranking.locator('[data-rank-compare]')
+  const [a,b]=await compare.evaluateAll(list=>list.map(el=>Number(el.dataset.rankCompare)))
+  const [first,,wins,draws]=data.pairs.find(([i,j])=>(i===a&&j===b)||(i===b&&j===a))
+  const losses=6-wins-draws
+  const score=(n,singular,plural=`${singular}s`)=>`${n} ${n===1?singular:plural}`
+  const expected=id=>[score(id===first?wins:losses,'win'),score(draws,'draw'),score(id===first?losses:wins,'loss','losses')].join(' · ')
+  await compare.nth(0).tap()
+  await compare.nth(1).tap()
+  const duel=ranking.locator('[data-rank-duel]')
+  assert.equal(await duel.innerText(),expected(a))
+  await tap('[data-rank-swap]')
+  assert.equal(await duel.innerText(),expected(b))
+  await fits()
+  await tap('[data-return-tournament]')
+  await status('Complete')
   const heroes=dialog.locator('[data-trial-results] details:visible')
   assert.equal(await heroes.count(),3)
   await dialog.getByLabel('Find a hero',{exact:true}).fill('kira')
@@ -2833,8 +2868,8 @@ test('build trials prepare without starting, finish three pairings and open a bu
   assert.deepEqual(errors,[])
 })
 
-test('build trials finish exactly one round on request, with no background continuation',async t=>{
-  const {page,dialog,tap,open,status,done,fits,prepare,errors}=await trialPage(t)
+test('build trials finish exactly one round on request and load published results after discarding local progress',async t=>{
+  const {page,dialog,tap,open,status,done,fits,prepare,download,errors}=await trialPage(t)
   await page.goto(base)
   await open()
   await prepare('all')
@@ -2850,6 +2885,33 @@ test('build trials finish exactly one round on request, with no background conti
   await status('Paused')
   assert.equal(await done(),'12')
   await fits()
+  const data=await download()
+  await tap('[data-local-ranks]')
+  await dialog.locator('[data-rank-row]').first().waitFor()
+  await tap('[data-return-tournament]')
+  await tap('[data-discard]')
+  await tap('[data-confirm-discard]')
+  await dialog.locator('[data-prepare]').waitFor()
+  await page.route('**/data/tournament-results.json*',r=>r.fulfill({json:data}))
+  await tap('[data-published-results]')
+  const ranking=dialog.locator('[data-ranking]')
+  await ranking.locator('[data-rank-status]').filter({hasText:/partial/i}).waitFor()
+  const rows=ranking.locator('[data-rank-row]:visible')
+  assert.equal(await rows.count(),6)
+  await tap('[data-return-tournament]')
+  await prepare('fit')
+  await tap('[data-start]')
+  await status('Complete')
+  assert.equal(await dialog.locator('[data-reused]').innerText(),'3 pairings reused')
+  await tap('[data-published-results]')
+  await ranking.locator('[data-rank-filter]').fill('Kira')
+  assert.equal(await rows.count(),2)
+  await rows.first().locator('summary').tap()
+  await rows.first().locator('[data-rank-open]').waitFor()
+  await fits()
+  await rows.first().locator('[data-rank-open]').tap()
+  await page.locator('[data-view=Heroes][aria-pressed=true]').waitFor()
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('pred-matchup-v1')).trial.hero),'kira')
   assert.deepEqual(errors,[])
 })
 

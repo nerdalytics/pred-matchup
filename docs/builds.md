@@ -131,4 +131,34 @@ Each [pairing](../tournament-engine.js) runs six level 18 duels at 30 minutes. B
 
 The [schedule](../tournament-stream.js) skips mirrors. A completed round covers every cross-hero pairing among the builds introduced so far. With 57 heroes, the first round has 1,596 pairings or 9,576 fights. The second brings the cumulative total to 6,384 pairings. Quick builds come first, then a deterministic stride mixes the remaining combinations. The full pool has 174,184,010,584,819,200 builds and would take about 8.94 × 10^34 fights with this catalogue. A partial ranking cannot establish an overall winner.
 
-One [browser checkpoint](../tournament-store.js) holds the schedule position and scores. The worker waits for each commit. Pausing can drop unfinished work since the last commit. Storage grows with the builds tested. The published site checks the catalogue and a [digest of the worker’s module dependencies](../scripts/tournament-version.mjs) before resuming. Another tab cannot overwrite newer progress. Run the bounded tests with `node --test test/tournament*.test.js`.
+One [browser checkpoint](../tournament-store.js) holds the schedule position and scores. The worker waits for each commit. Pausing can drop unfinished work since the last commit. Storage grows with the builds and pairings tested. The published site checks the catalogue and a [digest of the worker’s module dependencies](../scripts/tournament-version.mjs) before resuming. Another tab cannot overwrite newer progress. Run the bounded tests with `node --test test/tournament*.test.js`.
+
+## Export and publish tournament results
+
+Run the [Node runner](../scripts/run-tournament.mjs) from the repository root using the [pinned Node version](../.node-version). It uses the same item combinations, progress model, duel code and seeds as the browser. No extra packages or database server are needed. Preview a run by omitting `--run`.
+
+```sh
+node scripts/run-tournament.mjs --mode fit
+node scripts/run-tournament.mjs --mode fit --run
+```
+
+| Pool | Arguments | Scope with 57 heroes |
+| --- | --- | --- |
+| Hero fit | `--mode fit` | 57 builds and 9,576 fights |
+| Nine profiles | `--mode profiles` | Up to 513 builds and 775,656 fights |
+| Every build | `--mode all --rounds 2` | First two builds per hero and 38,304 fights |
+
+Use `--seconds 20` to match the default timer, or choose 5–60. Set `--out reports/another.json` for another run. The runner refuses to overwrite an existing export. Press Ctrl+C during preparation to stop before the first duel, or during a run to pause. Continue with `node scripts/run-tournament.mjs --resume --run` and the same output path. A changed balance, simulation or run setting prevents resumption. The runner stores progress next to the file in a private SQLite checkpoint and deletes that checkpoint after a successful export.
+
+Open the finished JSON in **Builds → Build tournament → Open results file** to inspect the ranking. To publish it, replace [data/tournament-results.json](../data/tournament-results.json) with the export on a branch and open a pull request. Only commit the results JSON. The Pages workflow includes this file automatically. A file containing just `null` clears the published results.
+
+```sh
+cp reports/tournament-results.json data/tournament-results.json
+git add data/tournament-results.json
+```
+
+[Exported results](../tournament-results.js) contain the rules and catalogue fingerprint, pool, duration, completion flag, builds and pairing records. Each record stores two build indices, wins for the first build and draws. Losses follow from six fights per pairing. The reader validates build legality and scores, rejects duplicate matchups and calculates the ranking from the records. Treat files as claims by the publisher. Validation cannot prove that someone actually ran the simulator.
+
+The [tournament worker](../tournament-worker.js) and runner reuse compatible published results. Opening a local results file selects that file for the current tournament window. Missing pairs use the simulator. The lookup covers standard tournament duels only. Team fights, custom settings and live match progress need their own simulations. A balance or simulator change invalidates old results. When changing a simulator dependency, regenerate the local fingerprint with `node scripts/tournament-version.mjs .` before testing. Publishing a results JSON alone preserves the fingerprint.
+
+One file supports up to 2,000,000 pairings and 64 MiB. On this roster the runner can export up to 35 full rounds. The browser stores pairing chunks in addition to the score checkpoint while within the limit. Export before crossing the limit if you want to carry the data to another device. Browser storage limits may be lower. A results file is for queries and reuse, while resuming a run requires its original checkpoint.

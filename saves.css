@@ -96,3 +96,11 @@
 .tournament [data-trial-body] { display:grid; gap:.65rem; min-width:0 }
 .tournament [data-trial-results]:empty, .tournament [role=alert]:empty { display:none }
 .tournament .trial-totals summary { display:list-item; color:var(--gold); min-height:0; line-height:var(--tap) }
+
+.build-ranking { display:grid; grid-template-columns:minmax(0,1fr); gap:.55rem }
+.build-ranking [data-rank-status], .build-ranking summary strong { color:var(--gold); font-variant-numeric:tabular-nums }
+.build-ranking [data-rank-row] { position:relative }
+.build-ranking [data-rank-row] summary { padding-right:5.7rem }
+.build-ranking summary > span:last-child { display:grid; min-width:0 }
+.build-ranking [data-rank-compare] { position:absolute; top:.4rem; right:0; width:5.15rem; font-size:.8rem; padding:.25rem }
+.build-ranking button[aria-pressed=true] { border-color:var(--gold); background:#ffd08012; color:var(--gold) }

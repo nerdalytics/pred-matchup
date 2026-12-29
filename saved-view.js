@@ -1,3 +1,4 @@
+import { purchasePanel } from './purchase-view.js'
 import { icon } from './icons.js'
 import { goalLabels } from './item-goals.js'
 import { choices } from './loadout.js'
@@ -201,7 +202,7 @@ export function showSaves(db, match, dialog, open, head, load, scan, rate) {
           open,
           head,
           () => list(),
-          (p) => preview(db, { kind: 'build', data: p }, true),
+          (p) => preview(db, { kind: 'build', data: p }, true) + purchasePanel(db, p.items),
           trial,
         )
       } catch {

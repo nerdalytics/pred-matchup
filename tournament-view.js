@@ -41,7 +41,7 @@ function results(db, root, engine, progress, preview, trial) {
     }))
     .sort((a, b) => b.rows[0].points - a.rows[0].points)
   root.innerHTML = `<label class="search"><input type="search" aria-label="Find a hero" placeholder="Find a hero"></label>
-    <p class="save-meta">Wins score one point, draws half. Each opposing hero carries equal weight. Open a hero and tap a build to try it in Heroes.</p>
+    <p class="save-meta">Wins score one point, draws half. Each opposing hero carries equal weight. Open a hero to review its builds.</p>
     ${sorted.map(({ hero, rows }) => `<details><summary>${art(hero, 'hero')}${esc(hero.name)} <b>${score(rows[0].points)}</b></summary><div></div></details>`).join('')}`
   const cards = [...root.querySelectorAll('details')]
   cards.forEach((card, i) => {
@@ -50,11 +50,12 @@ function results(db, root, engine, progress, preview, trial) {
       card.querySelector('div').innerHTML = sorted[i].rows
         .map((row) => {
           const { player, name } = engine.entrant(row.index)
-          return `<button class="save-card" data-trial-build="${row.index}">
+          return `<div class="save-card">
           <span class="save-title">${score(row.points)} · ${esc(name)}</span>
           <span>${num(row.wins)} wins · ${num(row.draws)} draws · ${num(row.played)} fights · ${row.opponents} opponents</span>
           ${preview(player)}
-        </button>`
+          <button class="primary" data-trial-build="${row.index}">Try in Heroes</button>
+        </div>`
         })
         .join('')
     }

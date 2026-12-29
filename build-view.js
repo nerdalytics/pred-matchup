@@ -1,3 +1,4 @@
+import { purchasePanel } from './purchase-view.js'
 import { earlyPurchases, growthNote } from './item-growth.js'
 import { gearReport } from './gear-view.js'
 import { art, esc } from './ui.js'
@@ -326,6 +327,7 @@ export function previewPlan(db, context, plan, original, fresh = false, goal = p
     ${!fresh && !openKeys.length && !plan.futureCrest ? '<p class="tip">All picks are recorded. Compare a fresh build or choose a swap in the item list.</p>' : ''}
     ${synergyPanel(showing)}
     ${gearReport(db, p.hero, showing.gear, true)}
+    ${purchasePanel(db, p.items, saved.items)}
     <div class="plan-items">${list}</div>
     ${display('crest', names.crest)}
     ${nextCrest ? `<p class="next-crest">${art(nextCrest, 'crest')}<span>Evolve toward <b>${esc(nextCrest.name)}</b><span class="tip">${esc(status.reason)}</span></span></p>` : ''}

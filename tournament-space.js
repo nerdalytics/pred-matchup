@@ -1,6 +1,7 @@
 import { conflicts, player } from './match.js'
 import { loadouts } from './tournament-loadouts.js'
 import { growthNote } from './item-growth.js'
+import { affordableFirst } from './purchase-costs.js'
 
 const slots = 6
 
@@ -34,8 +35,8 @@ export function inventories(db, hero) {
   }
 
   const length = count(0, slots, slots)
-  // Rank and unrank follow the same branches. Ordinary purchases always
-  // fill the remaining slots in catalogue order, including for projections.
+  // The inventory rank identifies a set and its growth positions. Apply the
+  // same affordable order to its remaining slots before any simulation.
   function walk(rank, items) {
     const free = Array.from({ length: slots }, (_, i) => i)
     const result = Array(slots)
@@ -62,7 +63,8 @@ export function inventories(db, hero) {
     }
     if (left) return -1n
     if (items) return rank
-    for (const [i, slot] of free.entries()) result[slot] = ordinary[i]
+    const ordered = affordableFirst(db, ordinary)
+    for (const [i, slot] of free.entries()) result[slot] = ordered[i]
     return result
   }
   return {

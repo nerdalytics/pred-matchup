@@ -1,0 +1,113 @@
+// The gallery includes consumables and trinkets that don't take up any of
+// the six equipment slots. See data/utility-icons.md for sources and icon keys.
+const image = (key) => `https://pred.gg/assets/${key}_128.webp`
+
+function tonic(name, key, effect) {
+  return {
+    id: `${name.toLowerCase()}-tonic`,
+    name: `${name} Tonic`,
+    image: image(key),
+    hint: `Available from level 13. Gain ${effect} for five minutes or until you die.`,
+    group: 'Tonics',
+    aliases: 'consumable temporary buff',
+    cost: 500,
+  }
+}
+
+export const utilityIcons = [
+  {
+    id: 'refillable-potion',
+    name: 'Refillable Potion',
+    image: image('aa011b802b9e6338'),
+    hint: 'Start with two charges outside the jungle role. Each restores 120–230 health over 15s, depending on level. Return to base to refill.',
+    group: 'Potions',
+    aliases: 'health potion healing consumable',
+    cost: 0,
+  },
+  {
+    id: 'divine-potion',
+    name: 'Divine Potion',
+    image: image('5d12c1f48a8193dc'),
+    hint: 'Permanently upgrade Refillable Potion. Each charge restores 150–260 health and 70–120 mana over 15s, depending on level. Both charges refill at base.',
+    group: 'Potions',
+    aliases: 'health potion healing consumable mana potion',
+    cost: 250,
+  },
+  {
+    id: 'stealth-ward',
+    name: 'Stealth Ward',
+    image: image('0591400d70fd9403'),
+    hint: 'Place a ward for 86s to spot nearby units outside stealth. Holds two charges.',
+    group: 'Vision',
+    aliases: 'trinket warding',
+    cost: 0,
+  },
+  {
+    id: 'sentry',
+    name: 'Sentry',
+    image: image('bfc8c5d5ec775cdc'),
+    hint: 'Swap Stealth Ward for Sentry at the shop for free. Activate to reveal nearby enemy wards for 12s. Holds two charges.',
+    group: 'Vision',
+    aliases: 'trinket sweeper deward',
+    cost: 0,
+  },
+  {
+    id: 'solstone',
+    name: 'Solstone',
+    image: image('29aa0465fa9c5b48'),
+    hint: 'Complete a support crest to place Oracle Wards that last 120s. Carry up to three charges and refill them at base.',
+    group: 'Vision',
+    aliases: 'trinket support warding',
+    cost: 0,
+  },
+  {
+    id: 'sonar-drone',
+    name: 'Sonar Drone',
+    image: image('a91dd594b0c00cb2'),
+    hint: 'Wraith fires a camouflaged drone that scans for enemies for 30–47s. After level 6, its first two pulses also reveal stealthed units.',
+    group: 'Vision',
+    aliases: 'Wraith ward trinket',
+    cost: 0,
+  },
+  {
+    id: 'solstone-drone',
+    name: 'Solstone Drone',
+    image: image('40fb68a951a47859'),
+    hint: 'Completing a support crest upgrades Wraith’s Sonar Drone. Wraith carries three charges, and each drone lasts 60s. The upgrade also grants 20 magical power, 10 ability haste, 50% base mana regeneration and 3% movement speed.',
+    group: 'Vision',
+    aliases: 'Wraith ward trinket evolved',
+    cost: 0,
+  },
+  {
+    id: 'dox',
+    name: 'Dox',
+    image: image('33a859bc7ec1afba'),
+    hint: 'Neon’s Dox augment replaces her trinket. Activate it to reveal enemies within 3,000 units for 4s. The augment also grants 5% magical power and 15% maximum mana.',
+    group: 'Vision',
+    aliases: 'Neon trinket scan',
+    cost: 0,
+  },
+  {
+    id: 'hunt',
+    name: 'Hunt',
+    image: image('7ff3fdaf4e9e3778'),
+    hint: 'Junglers start with Hunt. Slay deals 600 true damage to a minion or monster and heals you on a monster hit.',
+    note: 'Earn a stack for each monster kill. At 40 stacks Hunt evolves into Wild Hunt.',
+    group: 'Jungle',
+    aliases: 'smite jungler slay stacking',
+    cost: 0,
+  },
+  {
+    id: 'wild-hunt',
+    name: 'Wild Hunt',
+    image: image('3b9738cc3ab9a20e'),
+    hint: 'Hunt evolves at 40 stacks. Slay now deals 1,200 true damage to a minion or monster and still heals you on a monster hit.',
+    group: 'Jungle',
+    aliases: 'smite jungler slay evolved upgraded',
+    cost: 0,
+  },
+  tonic('Intellect', '37ec997a695385ed', '60 magical power and 200% mana regeneration'),
+  tonic('Protection', 'a5924cb18b2e50dd', '25 physical armor, 25 magical armor and 50% tenacity'),
+  tonic('Stamina', '17c9891e24b3466b', '12% maximum health and 15 ability haste'),
+  tonic('Strength', '7c6fe5c3fb84e76a', '30 physical power and 10% omnivamp'),
+]

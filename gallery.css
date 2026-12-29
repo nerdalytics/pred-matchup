@@ -49,13 +49,42 @@ main:has(> .icon-catalog) { display:flex; flex:1; min-height:0; padding-block:va
 .icon-tools output, .icon-steps span { color:var(--muted); font-size:.84rem; margin-left:auto; font-variant-numeric:tabular-nums }
 .icon-results, .icon-info { overflow-y:auto; overscroll-behavior:contain; padding:var(--gallery-gap) clamp(.45rem,2svmin,.85rem) 1.15rem; flex:1 }
 .icon-results footer { width:100%; margin-top:1.2rem; padding-block:.5rem 0 }
-.icon-results section { padding:0; margin:0; background:none; border:0 }
-.icon-results section + section { margin-top:1.2rem }
-.icon-results h3 { display:flex; align-items:center; gap:.32rem; font:700 1.11rem var(--display); text-transform:uppercase; letter-spacing:.05em; margin:0 0 .55rem }
-.icon-results h3 svg { color:var(--gold) }
-.icon-results h3 small { font:500 .78rem system-ui; color:var(--muted); margin-left:.25rem }
+.icon-results section { display:flow-root; padding:0; margin:0; background:none; border:0 }
+.icon-results section + section { margin-top:1.2rem; border-top:1px solid var(--line); padding-top:.35rem }
+.icon-results h3 { float:left; margin:0 clamp(0rem,10vw - 3.5rem,1rem) 0 0 }
+.icon-results h3 button {
+  font:700 1.1rem var(--display); text-transform:uppercase; letter-spacing:.025em;
+  gap:.26rem; padding:0 .25rem 0 0;
+}
+.icon-results h3 svg, .icon-results summary svg { color:var(--gold); flex:none }
+.icon-results h3 button[aria-expanded=false] svg:last-child { transform:rotate(-90deg) }
+.icon-results small { font:500 .78rem system-ui; color:var(--muted); letter-spacing:0 }
+.icon-sort {
+  float:right; display:flex; align-items:center; gap:.3rem;
+  width:clamp(7.7rem, 100% - 9.5rem, 15.5rem); margin-left:.15rem;
+}
+.icon-sort button { border:1px solid var(--line); color:var(--gold); background:#0b1421 }
+.icon-sort .pick-field { flex:1; min-width:0; font-size:.81rem; padding:.2rem .4rem }
+.icon-results .icon-sort .pick-field span { white-space:normal; overflow-wrap:anywhere; text-wrap:balance; line-height:1.13 }
+.icon-sort [data-icon-direction] { width:var(--tap); font-size:1.3rem; line-height:1 }
+.icon-sort button:hover { border-color:var(--gold) }
+.icon-results details + details { clear:both; border-top:1px solid var(--line); margin-top:.15rem }
+.icon-results details[open] + details { margin-top:.65rem }
+/* The first group title fits between the two controls in landscape.
+   In portrait it flows onto the next line, keeping both controls usable. */
+.icon-results summary {
+  display:flex; gap:.42rem; align-items:center; min-height:var(--tap);
+  min-width:min(13rem,100%); list-style:none; cursor:pointer;
+  font-weight:620; font-size:.88rem; color:#d5e0ec; padding-inline:.22rem;
+}
+.icon-results summary::-webkit-details-marker { display:none }
+.icon-results summary:hover { color:var(--gold) }
+.icon-results summary .art { width:1.8rem; aspect-ratio:1; border-radius:.4rem }
+.icon-results summary .art.eternal { border-radius:50% }
+.icon-results details[open] > summary > svg:first-child { transform:rotate(90deg) }
+.icon-results .icon-value { color:var(--blue); font-size:.72rem; font-variant-numeric:tabular-nums }
 .icon-grid {
-  display:grid;
+  clear:both; padding-top:.25rem; display:grid;
   grid-template-columns:repeat(auto-fill, minmax(min(clamp(3rem,13svmin,4rem),max(var(--tap),11.5svh)),1fr));
   align-items:start;
   gap:clamp(.2rem,1svh,.46rem);

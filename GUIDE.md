@@ -89,7 +89,7 @@ Your saved builds and current lineup stay separate. Each build has six different
 
 For a [counterbuild](docs/builds.md#counter-by-matchup), choose **Evolutionary search → Counter**. Leave **All opponents** selected to find a separate build against each enemy. Pick one opponent to narrow the search. For example, choose Kira as your hero and Steel as the opponent. The search first finds Steel’s winning builds in the other nine rankings, then tests Kira against those builds. In **All rankings**, the opponent filter applies only to Counter.
 
-**Start tournament** and **Resume** keep running while the tournament stays visible. **Pause** keeps the last saved batch. Hiding or closing the tournament also pauses it. Reopen it in the same browser to continue. Changes to the game data or simulation rules can make a checkpoint incompatible. **Discard run** asks before deleting the tournament and its results. Clearing site data also deletes the checkpoint.
+**Start tournament** and **Resume** keep running while the tournament stays visible. The browser can share the work across CPU cores. **Pause** stops the workers and keeps the last saved batch. Hiding or closing the tournament also pauses it. Reopen it in the same browser to continue. Changes to the game data or simulation rules can make a checkpoint incompatible. **Discard run** asks before deleting the tournament and its results. Clearing site data also deletes the checkpoint.
 
 While paused or finished, search for a hero and tap a build to try it in **Heroes**. Each opponent hero counts equally. Mid-round results can favor a build that has faced fewer tough opponents. Even at a round boundary, the [duel score](docs/builds.md#build-tournaments) only describes the builds tested so far.
 
@@ -97,7 +97,7 @@ While paused or finished, search for a hero and tap a build to try it in **Heroe
 
 Open **Builds → Build tournament → Published rankings** for the latest verified search. Overall opens first. Switch rankings to load one at a time. For **Counter**, choose the opposing hero, then search for your own hero. Reopening a ranking uses its cached copy when available. Choose **All rankings (ZIP)** to download every ranking. Unzip it and use **Open results file** with any individual JSON.
 
-When a local run is paused or complete, tap **Rank builds** to see it alongside the hero names or **Export results** to download a copy. Export before exceeding three million pairings. A results file keeps tested matchups separate from your saved builds, notes and current match.
+When a local run is paused or complete, tap **Rank builds** to see it alongside the hero names or **Export results** to download a copy. Every build can export up to six million pairings. Older runs that had already stopped saving scores at three million pairings keep their local standings. A results file keeps tested matchups separate from your saved builds, notes and current match.
 
 Evolutionary search shows finished rankings directly. Choose a ranking, then expand a finalist for its score by opponent. For **Counter**, select the enemy first and search for your hero. Expand a finalist to see how it scored against each of that enemy’s winning builds. Compare the two challengers with Hero fit and tap **Try in Heroes**. The [score guide](docs/builds.md#reading-the-scores) explains what each ranking rewards.
 

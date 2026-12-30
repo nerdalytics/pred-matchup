@@ -7,6 +7,7 @@ import { showRanking } from './tournament-ranking.js'
 import { fightsPerPair } from './tournament-engine.js'
 import { makeResults, maxBytes, publishedResults, readResults, resultsBlob } from './tournament-results.js'
 import { sharedRounds, sharedSeconds, unpackPairs } from './tournament-checkpoint.js'
+import { startHelpers } from './tournament-helpers.js'
 import { createRun } from './tournament-run.js'
 import { balanceKey, pairLimit, tournamentStore } from './tournament-store.js'
 import { art, esc, selected } from './ui.js'
@@ -108,6 +109,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
   const alive = () => dialog.open && root.isConnected
   let loading,
     worker,
+    helpers,
     manifest,
     progress,
     engine,
@@ -253,6 +255,8 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
   function stop() {
     loading?.abort()
     loading = null
+    helpers?.close()
+    helpers = null
     worker?.terminate()
     worker = null
   }
@@ -560,7 +564,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
             showProgress()
             if (manifest.mode !== 'evolution')
               body.querySelector('[data-reused]').textContent = `${num(progress.reused)} pairings reused`
-            job.postMessage({ next: true })
+            job.postMessage({ next: true, done: progress.state.done })
           }
         } catch (reason) {
           if (job === worker) fail(reason)
@@ -568,19 +572,16 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
           pending = null
         }
       }
-      job.postMessage(
-        prepare
-          ? { prepare, db, mode: settings ? 'evolution' : mode, settings, seconds, balance }
-          : {
-              manifest,
-              db,
-              state: progress.state,
-              balance,
-              oneRound,
-              imported,
-              recordUntil: pairLimit(progress),
-            },
-      )
+      const data = prepare
+        ? { prepare, db, mode: settings ? 'evolution' : mode, settings, seconds, balance }
+        : { manifest, db, state: progress.state, balance, oneRound, imported, recordUntil: pairLimit(progress) }
+      helpers = startHelpers(job, db, balance)
+      try {
+        job.postMessage({ ...data, ports: helpers.ports }, helpers.ports)
+      } catch {
+        helpers.close()
+        job.postMessage(data)
+      }
     } catch (reason) {
       fail(reason)
     }

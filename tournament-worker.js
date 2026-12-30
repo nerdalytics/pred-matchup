@@ -1,14 +1,12 @@
 import { alternateRoles } from './evolution.js'
-import { buildPool, poolMode } from './tournament-pool.js'
+import { poolMode } from './tournament-pool.js'
 import { createRun } from './tournament-run.js'
+import { browserPool } from './tournament-browser-pool.js'
 import { balanceKey } from './tournament-store.js'
 import { fightSettings } from './match-rules.js'
 import { scoreByte } from './tournament-ranges.js'
 import { maxPairs, publishedResults, readResults } from './tournament-results.js'
 
-let engine, state, limit
-let reused = 0
-let recordUntil = maxPairs
 async function matchingReport(data) {
   try {
     const file = data.imported ?? (data.manifest.shared ? null : await publishedResults())
@@ -17,51 +15,58 @@ async function matchingReport(data) {
     // The local simulator stays available offline and after a balance update.
   }
 }
-// The page requests the next batch only after committing this one. Terminating
-// this worker can lose an in-flight batch but cannot double-count any duels.
-self.onmessage = async ({ data }) => {
-  try {
-    if (data.db && (await balanceKey(data.db)) !== data.balance)
-      throw new Error('Balance or simulation changed. Reload before continuing.')
-    if (data.prepare) {
-      const { db, mode, seconds } = data
-      const groups = []
-      for (const id of db.heroes.keys()) {
-        const [builds] = buildPool(db, poolMode(mode, id, data.settings), [id])
-        groups.push(builds)
-        self.postMessage({ preparing: groups.length })
-      }
-      const fight = fightSettings({ seconds, minute: 30, peak: true })
-      const manifest = { groups, mode, fight, balance: data.balance }
-      if (mode === 'evolution') {
-        manifest.settings = data.settings
-        manifest.starters = [
-          ...buildPool(db, 'profiles', alternateRoles(db, data.settings), data.settings.role),
-        ]
-      }
-      const { total, builds, fightsPerPair, fights, start, rankingCount, counterCount } = createRun(
-        db,
-        manifest,
-      )
-      self.postMessage({
-        ready: { ...manifest, total, builds, fightsPerPair, fights, rankingCount, counterCount },
-        state: start(),
-      })
-      return
+
+async function prepare({ db, mode, seconds, settings, balance }, queue) {
+  const groups = await queue.prepare(
+    (id) => poolMode(mode, id, settings),
+    db.heroes.keys(),
+    undefined,
+    undefined,
+    (preparing) => self.postMessage({ preparing }),
+  )
+  const fight = fightSettings({ seconds, minute: 30, peak: true })
+  const manifest = { groups, mode, fight, balance }
+  if (mode === 'evolution') {
+    manifest.settings = settings
+    manifest.starters = await queue.prepare('profiles', alternateRoles(db, settings), settings.role)
+  }
+  const { total, builds, fightsPerPair, fights, start, rankingCount, counterCount } = createRun(db, manifest)
+  return {
+    ready: { ...manifest, total, builds, fightsPerPair, fights, rankingCount, counterCount },
+    state: start(),
+  }
+}
+
+// Only the coordinator resolves imported scores and controls parent
+// selection. A generation change replaces the frozen workers' groups
+// before any new entrant index can be scored.
+async function resume(data, queue) {
+  const { db, manifest, state, recordUntil = maxPairs } = data
+  const { mode, total, fightsPerPair, balance } = manifest
+  const report = mode === 'evolution' ? undefined : await matchingReport(data)
+  const engine = createRun(db, manifest, report)
+  if (balance !== data.balance || engine.total !== total || engine.fightsPerPair !== fightsPerPair)
+    throw new Error('The saved schedule changed. Prepare new builds.')
+  engine.validate(state)
+  const limit = data.oneRound ? engine.through(state.depth + 1n) : total
+  let reused = 0
+  let configured
+  async function advance(size, collect) {
+    if (queue.size === 1) return engine.batch(state, size, collect)
+    const tasks = engine.tasks(state, size)
+    if (!tasks.length) return engine.batch(state, size, collect, [])
+    const groups = engine.frozen?.() ?? manifest.groups
+    if (groups !== configured) {
+      await queue.configure({ mode, fight: manifest.fight, groups })
+      configured = groups
     }
-    if (data.manifest) {
-      const { total, fightsPerPair, balance } = data.manifest
-      const report = data.manifest.mode === 'evolution' ? undefined : await matchingReport(data)
-      engine = createRun(data.db, data.manifest, report)
-      if (balance !== data.balance || engine.total !== total || engine.fightsPerPair !== fightsPerPair)
-        throw new Error('The saved schedule changed. Prepare new builds.')
-      state = data.state
-      engine.validate(state)
-      recordUntil = data.recordUntil ?? maxPairs
-      limit = data.oneRound ? engine.through(state.depth + 1n) : total
-    }
+    const scores = await queue.score(tasks)
+    engine.batch(state, size, collect, scores)
+  }
+
+  return async () => {
     const pairs = []
-    const packed = Boolean(engine.schedule)
+    const packed = mode === 'all'
     function collect(i, j, { wins, draws }, cached) {
       if (cached) reused++
       if (state.done < recordUntil) pairs.push(packed ? scoreByte(wins, draws) : [i, j, wins, draws])
@@ -71,8 +76,8 @@ self.onmessage = async ({ data }) => {
     const previousRows = state.rows.length
     const previousDiscoveries = state.discoveries?.length
     do {
-      const left = limit - state.done
-      engine.batch(state, left < 8 ? Number(left) : 8, collect)
+      const left = Math.min(Number(limit - state.done), 256 - Number(state.done - before), queue.size * 8)
+      await advance(engine.batchSize?.(state, left) ?? left, collect)
     } while (state.done < limit && performance.now() - start < 750 && state.done - before < 256)
     // A full roster produces thousands of ranked builds. Send each once.
     const delta = state.discoveries
@@ -82,13 +87,41 @@ self.onmessage = async ({ data }) => {
           discoveries: state.discoveries.slice(previousDiscoveries),
         }
       : state
-    self.postMessage({
+    return {
       state: delta,
       pairs: packed ? Uint8Array.from(pairs) : pairs,
       reused,
       paused: state.done === limit,
-    })
+    }
+  }
+}
+
+// Each launch owns a new worker and private channels. A page may request
+// another batch only after committing the exact cursor we just sent.
+let pool, next, cursor, busy
+self.onmessage = async ({ data }) => {
+  if (data.failed !== undefined) return pool?.fail(data.failed)
+  if (busy || (data.next ? !next || data.done !== cursor : pool)) return
+  busy = true
+  try {
+    if (!data.next) {
+      pool = browserPool(data.db, data.ports)
+      if ((await balanceKey(data.db)) !== data.balance)
+        throw new Error('Balance or simulation changed. Reload before continuing.')
+      if (!data.prepare) next = await resume(data, pool.queue)
+    }
+    const reply = data.prepare ? await prepare(data, pool.queue) : await next()
+    cursor = reply.state.done
+    if (reply.ready || reply.paused) {
+      await pool.queue.close()
+      pool = next = undefined
+    }
+    self.postMessage(reply)
   } catch (error) {
+    await pool?.queue.close()
+    pool = next = undefined
     self.postMessage({ error: error.message || 'Could not simulate this matchup.' })
+  } finally {
+    busy = false
   }
 }

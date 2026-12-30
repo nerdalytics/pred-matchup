@@ -219,7 +219,9 @@ node scripts/run-tournament.mjs --mode fit --run
 | Nine profiles | `--mode profiles` | Up to 513 builds and 775,656 fights |
 | Every build | `--mode all --rounds 2` | First two builds per hero and 38,304 fights |
 
-The [worker pool](../scripts/fight-pool.mjs) prepares heroes and scores fights in parallel for every Node mode. The default uses the available logical CPU count minus one, with at least one worker and at most one per hero. Use `--workers 4` to limit the load or `--workers 1` for serial evaluation. Only the main process writes the checkpoint, in schedule order. You can change worker count when you resume. The browser uses one background worker.
+The [worker pool](../scripts/fight-pool.mjs) prepares heroes and scores fights in parallel for every Node mode. The default uses the available logical CPU count minus one, with at least one worker and at most one per hero. Use `--workers 4` to limit the load or `--workers 1` for serial evaluation. Only the main process writes the checkpoint, in schedule order. You can change worker count when you resume. The browser uses the same [scheduler](../tournament-scheduler.js). Each worker has at most one slice in flight. Results return to their original positions before the tournament advances. Only the coordinator resolves imported scores, chooses the next generation and sends a checkpoint to the page.
+
+In the browser, the coordinator also scores fights. The [worker limit](../tournament-helpers.js) leaves one logical CPU free when possible, with at most four scoring workers. Touch devices and devices reporting up to 4 GiB use at most two. The coordinator works alone on devices reporting at most 2 GiB or fewer than three logical CPUs, or when helpers are unavailable. If a helper fails, the coordinator can finish its pending slice. Pausing or leaving the page stops the workers. Only the latest committed checkpoint survives, and a second tab cannot overwrite newer progress.
 
 Preview all ten rankings on your MacBook, including a separate Counter search for every matchup. Append `--run` to start.
 

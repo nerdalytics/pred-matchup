@@ -171,7 +171,7 @@ test('retention creates a single prerelease and checks existing bytes without ov
     return prior
   }
   writeFileSync(path, prior)
-  retain(tags, tag, path, sha, exec)
+  retain({ rounds: { tag } }, tag, path, sha, exec)
   retain(tags, tag, path, sha, exec)
   prior = Buffer.from('[]')
   assert.throws(() => retain(tags, tag, path, sha, exec), /Different results/)

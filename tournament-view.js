@@ -15,7 +15,7 @@ import { art, esc, selected } from './ui.js'
 const pools = {
   all: [
     'Every build',
-    'Explore each hero’s item synergies, then evolve the strongest builds. After round 40, keep searching all roles, items, crests and draft choices.',
+    'Explore each hero’s item synergies, then evolve the strongest builds. After the evolved rounds, keep searching all roles, items, crests and draft choices.',
   ],
   profiles: [
     'Nine profiles',
@@ -30,11 +30,11 @@ const discardButton = '<button class="secondary" data-discard>Discard run</butto
 const warning =
   'The full search is too large to finish on a phone or desktop. Each round adds one build per hero. Choose Finish one round to pause automatically. Storage use grows with each round.'
 
-function phase(round) {
+function phase(round, evolved) {
   if (round <= 9) return 'Profiles'
   if (round <= 20) return 'Exploration'
-  if (round <= 30) return 'Generation 1'
-  if (round <= 40) return 'Generation 2'
+  if (evolved === null && round > sharedRounds) return 'Additional builds'
+  if (round <= (evolved ?? sharedRounds)) return `Generation ${Math.ceil(round / 10) - 2}`
   return 'Remaining builds'
 }
 
@@ -123,14 +123,14 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
   let imported,
     request,
     baseReused = 0
-  function roundHistory(history, entrant, heroCount = db.heroes.size) {
+  function roundHistory(history, entrant, heroCount = db.heroes.size, evolved = sharedRounds) {
     const panel = document.createElement('details')
     panel.className = 'round-history'
     panel.innerHTML = `<summary>Improvements by round · ${num(history.length)}</summary>
     <p class="save-meta">How many heroes got a stronger build? Each new build must beat its hero’s best earlier build against the same opponents. Gains show percentage points.</p>`
     for (const { round, gains } of history.toReversed()) {
       const row = document.createElement(gains.length ? 'details' : 'div')
-      const label = `Round ${round} · ${phase(round)}`
+      const label = `Round ${round} · ${phase(round, evolved)}`
       if (!gains.length) {
         row.className = 'save-meta'
         row.textContent = `${label} · ${round === 1 ? 'Baseline' : 'No gains'}`
@@ -233,7 +233,15 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       render(db, container, report, preview, trial)
       if (report.improvements?.length) {
         const entries = new Map(report.rows.map((row) => [row.index, row]))
-        container.prepend(roundHistory(report.improvements, (index) => entries.get(index)))
+        const through =
+          source === 'local'
+            ? Math.max(sharedRounds, manifest.groups[0].length)
+            : file.version === 3 && file.parent
+              ? report.improvements.length
+              : null
+        container.prepend(
+          roundHistory(report.improvements, (index) => entries.get(index), db.heroes.size, through),
+        )
       }
     } catch (reason) {
       if (signal.aborted || !alive()) return
@@ -301,7 +309,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
         .join('')}
       <p class="save-meta">${mode === 'all' ? warning : 'Every pairing in this pool runs in both initiative orders at three farming rates.'}</p>
       <p>${seconds}s per duel · Standard potions and automatic skill ranks. Change the timer in In game before preparing.</p>
-      ${seconds === sharedSeconds ? `<p class="save-meta">${mode === 'all' ? `Load the first ${sharedRounds} rounds` : 'Load the complete standings'} from GitHub when available. Further fights run only when you start them.</p>` : ''}
+      ${seconds === sharedSeconds ? `<p class="save-meta">${mode === 'all' ? 'Load the latest shared rounds' : 'Load the complete standings'} from GitHub when available. Further fights run only when you start them.</p>` : ''}
       <button class="primary" data-prepare>${seconds === sharedSeconds ? 'Load results' : 'Prepare builds'}</button>
       <p class="save-meta">Review the fight count before starting. Closing or hiding the tournament pauses it. Progress stays in this browser.</p>`
     body.querySelector('[data-evolve]').onclick = () => {
@@ -442,7 +450,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       ${rounds ? '<p data-round-left></p>' : ''}
       <p>${fightsPerPair} fights per pairing · Three farming rates · Both initiative orders</p>
       ${totals}
-      ${manifest.shared && current ? `<p class="save-meta">Shared results · ${full ? `First ${sharedRounds} rounds from GitHub` : 'All duels from GitHub'}</p>` : ''}
+      ${manifest.shared && current ? `<p class="save-meta">Shared results · ${full ? `First ${manifest.groups[0].length} rounds from GitHub` : 'All duels from GitHub'}</p>` : ''}
       <p data-reused class="save-meta">${num(progress.reused ?? 0)} pairings reused</p>
       <div class="save-tools">${actions}</div>
       ${done && current && !worker ? (done <= recorded ? '<div class="save-tools"><button class="secondary" data-local-ranks>Rank builds</button><button class="secondary" data-export-results>Export results</button></div>' : `<p>This run saved the first ${num(recorded)} pairing scores. You can still view local standings.</p>`) : ''}
@@ -453,7 +461,14 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       if (current && !worker && done) {
         results(db, table, engine, progress, preview, trial)
         if (full && progress.state.improvements.length)
-          body.append(roundHistory(progress.state.improvements, engine.entrant, manifest.groups.length))
+          body.append(
+            roundHistory(
+              progress.state.improvements,
+              engine.entrant,
+              manifest.groups.length,
+              Math.max(sharedRounds, manifest.groups[0].length),
+            ),
+          )
       }
     }
     showProgress()
@@ -574,7 +589,15 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       }
       const data = prepare
         ? { prepare, db, mode: settings ? 'evolution' : mode, settings, seconds, balance }
-        : { manifest, db, state: progress.state, balance, oneRound, imported, recordUntil: pairLimit(progress) }
+        : {
+            manifest,
+            db,
+            state: progress.state,
+            balance,
+            oneRound,
+            imported,
+            recordUntil: pairLimit(progress),
+          }
       helpers = startHelpers(job, db, balance)
       try {
         job.postMessage({ ...data, ports: helpers.ports }, helpers.ports)

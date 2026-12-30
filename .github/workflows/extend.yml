@@ -1,0 +1,142 @@
+name: Extend shared tournament
+
+on:
+  workflow_run:
+    workflows: [Verify Pred Matchup]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A later UI deployment can finish while this generation is running.
+# Its request will recheck the published chain before starting more work.
+concurrency:
+  group: extend-shared-tournament
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: >-
+      github.repository == 'nerdalytics/pred-matchup' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+        ((github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') &&
+         github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.head_repository.full_name == github.repository &&
+         github.event.workflow_run.head_sha == github.sha))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    outputs:
+      through: ${{ steps.plan.outputs.through }}
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - id: plan
+        name: Find the next missing generation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/publish-extensions.mjs plan "$RUNNER_TEMP" >> "$GITHUB_OUTPUT"
+      - name: Validate the complete prefix and freeze the next ten rounds
+        if: steps.plan.outputs.through
+        env:
+          PRIOR: ${{ steps.plan.outputs.prior }}
+          THROUGH: ${{ steps.plan.outputs.through }}
+        run: |
+          mkdir "$RUNNER_TEMP/parent"
+          mv "$PRIOR" "$RUNNER_TEMP/parent/prior.json"
+          node --max-old-space-size=6144 scripts/extend-rounds.mjs prepare "$RUNNER_TEMP/parent/prior.json" "$RUNNER_TEMP/prepared.json" "$THROUGH"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.plan.outputs.through
+        with:
+          name: extension-parent
+          path: ${{ runner.temp }}/parent
+          if-no-files-found: error
+          retention-days: 3
+          overwrite: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.plan.outputs.through
+        with:
+          name: extension-prepared
+          path: ${{ runner.temp }}/prepared.json
+          if-no-files-found: error
+          retention-days: 3
+          overwrite: true
+
+  score:
+    needs: plan
+    if: needs.plan.outputs.through
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.shards) }}
+    steps:
+      - *checkout
+      - *node
+      - &prepared
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: extension-prepared
+          path: ${{ runner.temp }}
+      - name: Score only the assigned new matchups
+        env:
+          PART: ${{ matrix.part }}
+          COUNT: ${{ strategy.job-total }}
+          THROUGH: ${{ needs.plan.outputs.through }}
+        run: node scripts/extend-rounds.mjs run "$PART" "$COUNT" "$RUNNER_TEMP/parts" "$THROUGH" "$RUNNER_TEMP/prepared.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: block-${{ matrix.part }}
+          path: ${{ runner.temp }}/parts
+          retention-days: 3
+          if-no-files-found: error
+          overwrite: true
+
+  publish:
+    needs: [plan, score]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: write
+    env:
+      THROUGH: ${{ needs.plan.outputs.through }}
+    steps:
+      - *checkout
+      - *node
+      - *prepared
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: extension-parent
+          path: ${{ runner.temp }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: block-*
+          path: ${{ runner.temp }}/blocks
+      - name: Check coverage, score order, standings and held-out opponents
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/parts"
+          for file in "$RUNNER_TEMP"/blocks/block-*/*.json; do
+            ln "$file" "$RUNNER_TEMP/parts/"
+          done
+          node --max-old-space-size=6144 scripts/extend-rounds.mjs merge "$RUNNER_TEMP/parts" "$RUNNER_TEMP/shared-rounds.json" "$THROUGH" "$RUNNER_TEMP/prepared.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Verify the full release against the original parent before retention
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node --max-old-space-size=6144 scripts/publish-extensions.mjs retain "$RUNNER_TEMP/prior.json" "$RUNNER_TEMP/shared-rounds.json" "$THROUGH"
+      - name: Revalidate and publish from current main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run check.yml --ref main

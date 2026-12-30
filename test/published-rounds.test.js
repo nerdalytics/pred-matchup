@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -7,8 +7,10 @@ import { gunzipSync } from 'node:zlib'
 import { fightSettings } from '../match.js'
 import { openRounds } from '../published-rounds.js'
 import { db as source } from '../qa/fight-fixture.js'
+import { stageBlock } from '../scripts/publish-extensions.mjs'
 import { stageRounds } from '../scripts/publish-rounds.mjs'
-import { restoreRounds, unpackPairs, sharedRounds } from '../tournament-checkpoint.js'
+import { evolve } from '../tournament-candidates.js'
+import { appendRounds, restoreRounds, sharedRounds, unpackPairs } from '../tournament-checkpoint.js'
 import { buildPool } from '../tournament-pool.js'
 import { makeResults, readResults, resultsBlob } from '../tournament-results.js'
 import { createRun } from '../tournament-run.js'
@@ -172,4 +174,76 @@ test('streamed phone exports keep record boundaries and append new local scores'
   const blob = resultsBlob({ ...header, pairs: streamed })
   assert.equal(await blob.text(), JSON.stringify({ ...header, pairs: prefix }))
   assert.equal(await resultsBlob(header).text(), JSON.stringify(header))
+})
+
+test('shared extensions append only verified scores, resume offline and fall back to the last good block', async (t) => {
+  const server = setup(t)
+  const original = await server.load()
+  let previous = original
+  let parent = server.index.files.all
+  const digests = []
+  const votes = []
+  for (const rounds of [50, 60]) {
+    const { state, ready } = previous
+    const config = { ...ready, groups: evolve(db, ready.groups, state.rows) }
+    const engine = createRun(db, config)
+    const total = Number(engine.through(BigInt(rounds)))
+    const pairs = new Uint8Array(total)
+    pairs.set(previous.pairs)
+    const offset = Number(state.done)
+    const scores = Array.from({ length: total - offset }, (_, i) => ({ wins: i % 6, draws: i % 2 }))
+    const next = structuredClone(state)
+    engine.batch(
+      next,
+      scores.length,
+      (_i, _j, { wins, draws }) => {
+        pairs[Number(next.done)] = 8 * wins + draws
+      },
+      scores,
+    )
+    votes.push(state.rows.map(([wins, draws]) => [wins, draws]))
+    const verified = { config, state: next, pairs, extensionVotes: votes }
+    const { digest, compressed } = stageBlock(db, previous, parent, verified)
+    writeFileSync(join(server.dir, 'data', 'rounds', `${digest}.bin`), compressed)
+    const block = JSON.parse(gunzipSync(compressed))
+    assert.equal(Buffer.from(block.scores, 'base64').length, total - offset)
+    assert.throws(
+      () => stageBlock(db, previous, parent, { ...verified, pairs: pairs.with(1, 55) }),
+      /changed/,
+    )
+    for (const edit of [
+      { parent: 'unrelated' },
+      { balance: 'stale' },
+      { rounds: rounds + 10 },
+      { rows: [] },
+      { scores: '' },
+      { groups: ready.groups },
+    ])
+      assert.throws(() => appendRounds(db, previous, { ...block, ...edit }, parent), /Invalid/)
+    digests.push(digest)
+    server.index = { ...server.index, through: rounds, extensions: [...digests] }
+    previous = await server.load()
+    assert.deepEqual(previous.pairs, pairs)
+    assert.deepEqual(previous.state, next)
+    assert.deepEqual(previous.ready.groups, JSON.parse(JSON.stringify(config.groups)))
+    assert.equal(previous.reused, total)
+    const resumed = createRun(db, previous.ready)
+    assert.deepEqual(resumed.tasks(previous.state, 1), engine.tasks(next, 1))
+    parent = digest
+  }
+  assert.equal(server.requests.filter((path) => path.endsWith('.bin')).length, 3)
+  assert.equal(original.state.depth, 40n)
+  assert.deepEqual(original.pairs, previous.pairs.slice(0, original.pairs.length))
+  server.offline = true
+  assert.deepEqual(await server.load(), previous)
+  server.offline = false
+  server.index.extensions = digests.toReversed()
+  assert.deepEqual(await server.load(), original)
+  server.index.extensions = [digests[0], '0'.repeat(64)]
+  assert.equal((await server.load()).state.depth, 50n)
+  server.index.extensions = [digests[0], digests[0]]
+  assert.equal((await server.load()).state.depth, 50n)
+  server.index.extensions = digests
+  assert.deepEqual(await server.load(), previous)
+  assert.equal((await server.load('fit')).ready.mode, 'fit')
 })

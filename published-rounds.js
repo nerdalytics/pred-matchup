@@ -1,4 +1,4 @@
-import { restoreRounds, sharedRounds, sharedSeconds } from './tournament-checkpoint.js'
+import { appendRounds, restoreRounds, sharedRounds, sharedSeconds } from './tournament-checkpoint.js'
 
 const index = new URL('./data/tournament-results.json', import.meta.url)
 const folder = new URL('rounds/', index).href
@@ -85,7 +85,36 @@ export async function openRounds(db, balance, mode, seconds, signal, cache = rou
     if (!(await verified(bytes, hash))) throw new Error('Shared results failed verification.')
   }
   signal?.throwIfAborted()
-  const checkpoint = restoreRounds(db, await inflate(bytes), balance, mode)
-  if (!hit) await cache(mode, { index: file, bytes }).catch(() => undefined)
+  let checkpoint = restoreRounds(db, await inflate(bytes), balance, mode)
+  const extensions = []
+  let parent = hash
+  let changed = !hit
+  // The original index and base checkpoint stay readable by older clients.
+  // Stop at the last verified generation if an optional block is unavailable.
+  if (mode === 'all' && Array.isArray(file.extensions)) {
+    for (const digest of file.extensions) {
+      if (typeof digest !== 'string' || !/^[a-f0-9]{64}$/.test(digest)) break
+      try {
+        let block = saved?.extensions?.[extensions.length]
+        if (!(await verified(block, digest))) {
+          const result = await download(`${folder}${digest}.bin`)
+          if (!result.ok || Number(result.headers.get('content-length')) > limit) break
+          block = await result.arrayBuffer()
+          if (!(await verified(block, digest))) break
+          changed = true
+        }
+        signal?.throwIfAborted()
+        checkpoint = appendRounds(db, checkpoint, await inflate(block), parent)
+        parent = digest
+        extensions.push(block)
+      } catch {
+        signal?.throwIfAborted()
+        break
+      }
+    }
+  }
+  signal?.throwIfAborted()
+  if (changed || extensions.length !== (saved?.extensions?.length ?? 0))
+    await cache(mode, { index: file, bytes, extensions }).catch(() => undefined)
   return checkpoint
 }

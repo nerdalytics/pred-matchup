@@ -479,6 +479,7 @@ jobs:
       overall: ${{ steps.stage.outputs.overall }}
       rounds: ${{ steps.stage.outputs.rounds }}
       checkpoint: ${{ steps.stage.outputs.checkpoint }}
+      extensions: ${{ steps.stage.outputs.extensions }}
     steps:
       - *checkout
       - *tournament_node
@@ -514,6 +515,10 @@ jobs:
           node scripts/publish-rankings.mjs stage "$RUNNER_TEMP/tournament-results.json" "$RUNNER_TEMP/site"
           node --max-old-space-size=6144 scripts/publish-rounds.mjs "$RUNNER_TEMP/shared-rounds.json" "$RUNNER_TEMP/site"
           jq -e '.rounds == 40' "$RUNNER_TEMP/site/data/tournament-results.json"
+      - name: Stage verified extensions when the matching parent exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node --max-old-space-size=6144 scripts/publish-extensions.mjs stage "$RUNNER_TEMP/shared-rounds.json" "$RUNNER_TEMP/site"
       - name: Retain the validated rounds
         if: needs.lookup.outputs.rounds_mode == 'generate'
         env:
@@ -543,6 +548,7 @@ jobs:
           echo "overall=$(jq -er '.files["rankings/overall.json"]' rankings.json)" >> "$GITHUB_OUTPUT"
           echo "rounds=$(sha256sum tournament-results.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "checkpoint=$(jq -er '.files.all' tournament-results.json)" >> "$GITHUB_OUTPUT"
+          echo "extensions=$(jq -r '(.extensions // []) | join(" ")' tournament-results.json)" >> "$GITHUB_OUTPUT"
           echo "ready=true" >> "$GITHUB_OUTPUT"
       - name: Upload the tested site and validated rankings
         if: steps.stage.outputs.ready == 'true'
@@ -590,6 +596,7 @@ jobs:
           OVERALL: ${{ needs.tournament.outputs.overall }}
           ROUNDS: ${{ needs.tournament.outputs.rounds }}
           CHECKPOINT: ${{ needs.tournament.outputs.checkpoint }}
+          EXTENSIONS: ${{ needs.tournament.outputs.extensions }}
         run: |
           base=https://nerdalytics.github.io/pred-matchup/
           files=(index.html patches.html data/audit.json)
@@ -597,6 +604,10 @@ jobs:
           ranking="data/tournaments/$REVISION/rankings/overall.json"
           if [[ "$PUBLICATION" == workflow ]]; then
             files+=(version.json data/ranked-form.json data/rankings.json "$ranking" data/tournament-results.json "$checkpoint")
+            for digest in $EXTENSIONS; do
+              [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+              files+=("data/rounds/$digest.bin")
+            done
           fi
           for attempt in {1..20}; do
             head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
@@ -611,6 +622,7 @@ jobs:
                 data/ranked-form.json) expected="$RANKED_DIGEST" ;;
                 data/tournament-results.json) expected="$ROUNDS" ;;
                 "$checkpoint") expected="$CHECKPOINT" ;;
+                data/rounds/*.bin) expected=${file##*/}; expected=${expected%.bin} ;;
                 data/rankings.json) expected="$MANIFEST" ;;
                 "$ranking") expected="$OVERALL" ;;
                 *) expected=$(sha256sum "$file" | cut -d' ' -f1) ;;

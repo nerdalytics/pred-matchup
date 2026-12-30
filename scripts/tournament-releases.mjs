@@ -32,7 +32,7 @@ export function releaseTags(balance, search = settings, rounds = sharedRounds, s
   }
 }
 
-function published(tag, exec) {
+export function published(tag, exec = execFileSync) {
   let response
   try {
     response = exec('gh', ['api', '--include', `repos/{owner}/{repo}/releases/tags/${tag}`], {
@@ -52,7 +52,7 @@ function published(tag, exec) {
   return release.assets
 }
 
-function requireAsset(assets, name) {
+export function requireAsset(assets, name) {
   const matches = assets.filter((asset) => asset.name === name)
   const [asset] = matches
   if (
@@ -99,7 +99,7 @@ export function lookup(tags, pullRequest, exec = execFileSync) {
 }
 
 export function retain(tags, tag, file, sha, exec = execFileSync) {
-  const part = Object.keys(files).find((key) => tags[key].tag === tag)
+  const part = Object.keys(files).find((key) => tags[key]?.tag === tag)
   if (!part || files[part] !== basename(file) || !/^[a-f0-9]{40}$/.test(sha))
     throw new Error('Expected the current split release tag, asset and commit.')
   const info = statSync(file)

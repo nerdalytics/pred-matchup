@@ -1,6 +1,6 @@
 import { fightSettings } from './match-rules.js'
 import { createRun } from './tournament-run.js'
-import { maxPairs, PackedPairs } from './tournament-results.js'
+import { maxBuilds, maxPairs, PackedPairs } from './tournament-results.js'
 import { checkScores, decodeScores } from './tournament-ranges.js'
 
 export const sharedRounds = 40
@@ -73,5 +73,58 @@ export function restoreRounds(db, file, balance, mode) {
     state,
     pairs,
     reused: pairs.length,
+  }
+}
+
+// A published extension is a new frozen prefix, never a migration of a
+// running tournament. Every prior build and score comes from its parent.
+export function appendRounds(db, prior, file, parent) {
+  const { ready, state, pairs } = prior
+  const depth = Number(state.depth)
+  const { groups, rows, improvements, rounds } = file
+  if (
+    ready.mode !== 'all' ||
+    !ready.shared ||
+    file.version !== 1 ||
+    file.parent !== parent ||
+    file.balance !== ready.balance ||
+    file.seconds !== ready.fight.seconds ||
+    rounds !== depth + 10 ||
+    !Array.isArray(groups) ||
+    groups.length !== ready.groups.length ||
+    !Array.isArray(improvements) ||
+    improvements.length !== rounds - depth ||
+    groups.some(
+      (group, h) =>
+        !Array.isArray(group) ||
+        group.length !== rounds - depth ||
+        group.some(
+          ({ player, name }) =>
+            player.hero !== ready.groups[h][0].player.hero || player.level !== 18 || typeof name !== 'string',
+        ),
+    )
+  )
+    invalid()
+  const merged = ready.groups.map((group, h) => group.concat(groups[h]))
+  const engine = createRun(db, { ...ready, groups: merged })
+  const done = engine.through(BigInt(rounds))
+  if (done > maxPairs || merged.length * rounds > maxBuilds || pairs.length !== Number(state.done)) invalid()
+  const next = {
+    rows,
+    parents: state.parents,
+    improvements: state.improvements.concat(improvements),
+    depth: BigInt(rounds),
+    done,
+  }
+  engine.validate(next)
+  const scores = decodeScores(file.scores, Number(done) - pairs.length)
+  const combined = new Uint8Array(Number(done))
+  combined.set(pairs)
+  combined.set(scores, pairs.length)
+  return {
+    ready: { ...ready, groups: merged },
+    state: next,
+    pairs: combined,
+    reused: combined.length,
   }
 }

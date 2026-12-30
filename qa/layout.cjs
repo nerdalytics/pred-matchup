@@ -3313,7 +3313,7 @@ test('shared rounds show new leaders, continue from round 41 and survive a reloa
   const state=engine.batch(engine.start(),count,(i,j,{wins,draws})=>pairs.push([i,j,wins,draws]),scores)
   const dir=mkdtempSync(join(require('node:os').tmpdir(),'pred-rounds-'))
   t.after(()=>rmSync(dir,{recursive:true,force:true}))
-  stageRounds(makeResults(config,engine,state,pairs),dir,db,balance)
+  const index=stageRounds(makeResults(config,engine,state,pairs),dir,db,balance)
   const context=page.context()
   await context.route('**/data/tournament-results.json*',r=>r.fulfill({path:join(dir,'data','tournament-results.json')}))
   let downloads=0
@@ -3374,6 +3374,46 @@ test('shared rounds show new leaders, continue from round 41 and survive a reloa
   await status('Paused')
   assert.equal(await done(),'4800')
   assert.equal(downloads,1,'reuse the cached rounds after discarding local progress')
+
+  // A newly published generation must never change an active cursor.
+  const {writeFileSync,readFileSync}=require('node:fs')
+  const {gunzipSync}=require('node:zlib')
+  const {evolve}=await import('../tournament-candidates.js')
+  const {restoreRounds}=await import('../tournament-checkpoint.js')
+  const {stageBlock}=await import('../scripts/publish-extensions.mjs')
+  const folder=join(dir,'data','rounds')
+  const parent=index.files.all
+  const raw=JSON.parse(gunzipSync(readFileSync(join(folder,`${parent}.bin`))))
+  const prior=restoreRounds(db,raw,balance,'all')
+  const next={...config,groups:evolve(db,raw.groups,raw.rows)}
+  const extended=createRun(db,next)
+  const total=Number(extended.through(50n))
+  const bytes=new Uint8Array(total)
+  bytes.set(prior.pairs)
+  const updated=structuredClone(prior.state)
+  extended.batch(updated,total-count,(_i,_j,{wins,draws})=>{
+    bytes[Number(updated.done)]=8*wins+draws
+  },scores.slice(0,total-count))
+  const {digest,compressed}=stageBlock(db,prior,parent,{
+    config:next,state:updated,pairs:bytes,extensionVotes:[raw.rows.map(([w,d])=>[w,d])]
+  })
+  writeFileSync(join(folder,`${digest}.bin`),compressed)
+  writeFileSync(join(dir,'data','tournament-results.json'),JSON.stringify({...index,through:50,extensions:[digest]}))
+  await page.reload()
+  await open()
+  await status('Paused')
+  assert.equal(await done(),'4800')
+  await tap('[data-discard]')
+  await tap('[data-confirm-discard]')
+  await tap('[data-prepare]')
+  await status('Paused')
+  assert.equal(await done(),'7500')
+  assert.equal(downloads,2,'keep the base and only download the extension')
+  assert.match(await dialog.innerText(),/First 50 rounds from GitHub/)
+  await tap('.round-history > summary')
+  assert.match(await history.innerText(),/Round 50 · Generation 3/)
+  await tap('.round-history > summary')
+  assert.deepEqual((await download()).pairs.slice(0,count),pairs)
   await tap('[data-discard]')
   await tap('[data-confirm-discard]')
   await tap('[data-pool=fit]')
@@ -3381,7 +3421,7 @@ test('shared rounds show new leaders, continue from round 41 and survive a reloa
   await status('Complete')
   assert.equal(await done(),'3')
   assert.match(await dialog.locator('[data-reused]').innerText(),/3 pairings reused/)
-  assert.equal(downloads,2,'only fetch the selected pools')
+  assert.equal(downloads,3,'only fetch the selected pools')
   assert.deepEqual(errors,[])
 })
 

@@ -1,20 +1,22 @@
 import { fightSettings } from './match-rules.js'
 import { createRun } from './tournament-run.js'
 import { maxPairs, PackedPairs } from './tournament-results.js'
+import { checkScores, decodeScores } from './tournament-ranges.js'
 
 export const sharedRounds = 40
 export const sharedSeconds = 20
 
-// One byte per scheduled pairing. Build indices are implicit. Only an export
-// or a head-to-head query needs to expand the published prefix into records.
+// Locally started runs can have legacy rows before the first packed chunk.
+// A shared run can have both a packed prefix and a packed local continuation.
 export function unpackPairs(engine, chunks, lazy = false) {
-  const packed = chunks[0]
-  if (!(packed instanceof Uint8Array)) return chunks
   if (!engine.schedule) {
+    const packed = chunks[0]
+    if (!(packed instanceof Uint8Array)) return chunks
     const pairs = engine.tasks(engine.start(), packed.length)
-    for (const [k, score] of packed.entries()) pairs[k].push(score >> 3, score & 7)
+    for (const [k, score] of checkScores(packed).entries()) pairs[k].push(score >> 3, score & 7)
     return pairs.concat(chunks.slice(1))
   }
+  if (!lazy && !chunks.some((chunk) => chunk instanceof Uint8Array)) return chunks
   const pairs = new PackedPairs(engine, chunks)
   return lazy ? pairs : Array.from(pairs)
 }
@@ -33,9 +35,7 @@ export function restoreRounds(db, file, balance, mode) {
     file.rounds !== sharedRounds ||
     !['all', 'profiles', 'fit'].includes(mode) ||
     !Array.isArray(groups) ||
-    groups.length !== db.heroes.size ||
-    typeof scores !== 'string' ||
-    scores.length > 2 * maxPairs
+    groups.length !== db.heroes.size
   )
     invalid()
   let h = 0
@@ -66,13 +66,8 @@ export function restoreRounds(db, file, balance, mode) {
         }
       : { rows, done: total }
   engine.validate(state)
-  const pairs = Uint8Array.from(atob(scores), (c) => c.charCodeAt(0))
-  if (
-    pairs.length !== Number(state.done) ||
-    pairs.length > maxPairs ||
-    pairs.some((n) => (n >> 3) + (n & 7) > fightsPerPair)
-  )
-    invalid()
+  if (state.done > maxPairs) invalid()
+  const pairs = decodeScores(scores, Number(state.done))
   return {
     ready: { ...config, builds, total, fightsPerPair, shared: true },
     state,

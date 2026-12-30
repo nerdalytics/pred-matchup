@@ -12,7 +12,14 @@ import { alternateRoles, evolutionResults, readEvolutionResults } from '../evolu
 import { fightSettings } from '../match-rules.js'
 import { db as roster } from '../qa/fight-fixture.js'
 import { poolMode } from '../tournament-pool.js'
-import { makeResults, maxBytes, maxPairs, readResults } from '../tournament-results.js'
+import {
+  makeResults,
+  maxBuilds,
+  maxBytes,
+  maxLegacyPairs,
+  maxPairs,
+  readResults,
+} from '../tournament-results.js'
 import { createRun } from '../tournament-run.js'
 import { balanceKey } from '../tournament-store.js'
 import { fightPool } from './fight-pool.mjs'
@@ -194,7 +201,7 @@ function published(db, balance, seconds, log, reuse) {
     const raw = readFileSync(path)
     if (raw.length > maxBytes) throw new Error('Results file exceeds the export size limit.')
     const file = JSON.parse(raw.toString())
-    if (file === null || file.version === 2) return
+    if (file === null || file.version === 2 || (file.version === 3 && file.files)) return
     const report = readResults(db, file, balance)
     if (report.seconds === seconds) return report
   } catch (error) {
@@ -278,8 +285,10 @@ async function execute({
   const engine = createRun(db, config, cache || undefined)
   const { total, builds, fightsPerPair } = engine
   const target = rounds ? engine.through(BigInt(rounds)) : total
-  if (!search && target > maxPairs)
-    throw new Error(`Export limit is ${maxPairs} pairings. Choose fewer rounds.`)
+  const limit = mode === 'all' ? maxPairs : maxLegacyPairs
+  if (!search && target > limit) throw new Error(`Export limit is ${limit} pairings. Choose fewer rounds.`)
+  if (mode === 'all' && rounds * opening.groups.length > maxBuilds)
+    throw new Error(`Export limit is ${maxBuilds} builds. Choose fewer rounds.`)
   const goal = Number(target)
   const state = saved?.state ?? engine.start()
   engine.validate(state)
@@ -362,7 +371,12 @@ async function execute({
     pairs.setReturnArrays(true)
     const file = search
       ? evolutionResults(config, engine, state)
-      : makeResults({ ...config, total, builds, fightsPerPair }, engine, state, pairs.all())
+      : makeResults(
+          { ...config, total, builds, fightsPerPair },
+          engine,
+          state,
+          goal > maxLegacyPairs ? pairs.iterate() : pairs.all(),
+        )
     if (search) readEvolutionResults(db, file, balance)
     else readResults(db, file, balance)
     publish(out, file)

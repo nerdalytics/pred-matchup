@@ -3,10 +3,13 @@ import { player } from './match-rules.js'
 import { inventories } from './tournament-space.js'
 import { loadouts } from './tournament-loadouts.js'
 import { fightsPerPair } from './tournament-engine.js'
+import { checkScores, decodeScores, roundOffset, roundRange, scoreByte } from './tournament-ranges.js'
 
 // A portable file contains build identities and integer matchup counts.
 // Never include user saves, notes, match state or a trusted ranking.
-export const maxPairs = 3_000_000
+export const maxLegacyPairs = 3_000_000
+export const maxPairs = 6_000_000
+export const maxBuilds = 4096
 export const maxBytes = 64 * 1024 * 1024
 
 // Shared rounds alone can hold millions of duels. Iterate their implicit
@@ -15,17 +18,93 @@ export class PackedPairs {
   constructor(engine, chunks) {
     this.engine = engine
     this.chunks = chunks
-    this.length = chunks[0].length + chunks.length - 1
+    this.length = chunks.reduce((n, chunk) => n + (chunk instanceof Uint8Array ? chunk.length : 1), 0)
   }
 
   *[Symbol.iterator]() {
-    const packed = this.chunks[0]
-    let k = 0
-    for (const { i, j } of this.engine.schedule(this.engine.start(), packed.length)) {
-      const score = packed[k++]
-      yield [i, j, score >> 3, score & 7]
+    // Older saves can start with explicit rows or append them to a packed
+    // opening. New batches can follow either representation in the same run.
+    const schedule = this.engine.schedule(this.engine.start(), this.length)
+    for (const chunk of this.chunks) {
+      if (chunk instanceof Uint8Array) {
+        for (const score of checkScores(chunk)) {
+          const pair = schedule.next().value
+          if (!pair) invalid()
+          yield [pair.i, pair.j, score >> 3, score & 7]
+        }
+      } else {
+        const pair = schedule.next().value
+        if (!pair || !Array.isArray(chunk) || chunk[0] !== pair.i || chunk[1] !== pair.j) invalid()
+        yield chunk
+      }
     }
-    for (let n = 1; n < this.chunks.length; n++) yield this.chunks[n]
+  }
+}
+
+// Version 3 is a contiguous prefix of the Every build schedule. Version 1
+// remains the portable format for short runs, including the public 40 rounds.
+function packScores(heroCount, count, pairs) {
+  const bytes = new Uint8Array(count)
+  let offset = 0
+  for (const chunk of pairs instanceof PackedPairs ? pairs.chunks : pairs) {
+    if (chunk instanceof Uint8Array) {
+      if (offset + chunk.length > count) invalid()
+      bytes.set(checkScores(chunk), offset)
+      offset += chunk.length
+    } else {
+      if (
+        !Array.isArray(chunk) ||
+        chunk.length !== 4 ||
+        roundOffset(heroCount, chunk[0], chunk[1]) !== offset
+      )
+        invalid()
+      bytes[offset++] = scoreByte(chunk[2], chunk[3])
+    }
+  }
+  if (offset !== count) invalid()
+  // Keep the argument list small even on phones without TypedArray base64.
+  const parts = []
+  for (let i = 0; i < count; i += 16384) parts.push(String.fromCharCode(...bytes.subarray(i, i + 16384)))
+  return btoa(parts.join(''))
+}
+
+function packedPrefix(db, file) {
+  const { count, scores, builds } = file
+  const roster = [...db.heroes.keys()]
+  const n = roster.length
+  if (
+    file.mode !== 'all' ||
+    file.complete !== false ||
+    file.pairs !== undefined ||
+    !Number.isSafeInteger(count) ||
+    count < 1 ||
+    count > maxPairs ||
+    n < 2 ||
+    builds.some((parts, i) => parts?.[0] !== roster[i % n])
+  )
+    invalid()
+  // The newest build always issues the challenge. Reject missing or unused
+  // builds before allocating or decoding a potentially large score buffer.
+  const [[last]] = roundRange(n, count - 1, count)
+  if (last + 1 !== builds.length) invalid()
+  const bytes = decodeScores(scores, count)
+  return {
+    length: count,
+    *[Symbol.iterator]() {
+      let offset = 0
+      for (const [i, j] of roundRange(n, 0, count)) {
+        const score = bytes[offset++]
+        yield [i, j, score >> 3, score & 7]
+      }
+    },
+    lookup(i, j) {
+      if (i % n === j % n) return null
+      const code = bytes[roundOffset(n, Math.max(i, j), Math.min(i, j))]
+      if (code === undefined) return null
+      const wins = code >> 3
+      const draws = code & 7
+      return { wins: i > j ? wins : fightsPerPair - wins - draws, draws }
+    },
   }
 }
 
@@ -53,20 +132,28 @@ function describe(p) {
 
 export function makeResults(manifest, engine, state, pairs) {
   engine.validate(state)
-  if (!pairs.length || pairs.length > maxPairs || BigInt(pairs.length) !== BigInt(state.done))
+  const count = Number(state.done)
+  if (
+    !count ||
+    count > (manifest.mode === 'all' ? maxPairs : maxLegacyPairs) ||
+    state.rows.length > maxBuilds ||
+    (count <= maxLegacyPairs && pairs.length !== count)
+  )
     throw new Error('The saved matchups do not cover this checkpoint.')
   const builds = state.rows.map((_, i) => {
     const { player: p, name } = engine.entrant(i)
     return [...describe(p), name]
   })
   return {
-    version: 1,
+    version: count > maxLegacyPairs ? 3 : 1,
     balance: manifest.balance,
     mode: manifest.mode,
     seconds: manifest.fight.seconds,
     complete: state.done === engine.total,
     builds,
-    pairs,
+    ...(count > maxLegacyPairs
+      ? { count, scores: packScores(manifest.groups.length, count, pairs) }
+      : { pairs }),
   }
 }
 
@@ -75,10 +162,10 @@ function invalid() {
 }
 
 export function readResults(db, file, balance) {
-  if (file?.version !== 1) invalid()
+  if (file?.version !== 1 && file?.version !== 3) invalid()
   if (!balance || file.balance !== balance)
     throw new Error('Balance or simulation changed. These results are out of date.')
-  const { mode, seconds, complete, builds, pairs } = file
+  const { mode, seconds, complete, builds } = file
   if (
     !['all', 'profiles', 'fit'].includes(mode) ||
     !Number.isInteger(seconds) ||
@@ -87,10 +174,17 @@ export function readResults(db, file, balance) {
     typeof complete !== 'boolean' ||
     !Array.isArray(builds) ||
     builds.length < 2 ||
-    builds.length > 4096 ||
-    (!Array.isArray(pairs) && !(pairs instanceof PackedPairs)) ||
-    !pairs.length ||
-    pairs.length > maxPairs
+    builds.length > maxBuilds ||
+    builds.includes(undefined)
+  )
+    invalid()
+  const packed = file.version === 3 ? packedPrefix(db, file) : null
+  const pairs = packed ?? file.pairs
+  if (
+    !packed &&
+    ((!Array.isArray(pairs) && !(pairs instanceof PackedPairs)) ||
+      !pairs.length ||
+      pairs.length > maxLegacyPairs)
   )
     invalid()
   const byHero = new Map()
@@ -121,7 +215,7 @@ export function readResults(db, file, balance) {
     return { index, name, player: p, played: 0, wins: 0, draws: 0, scores: new Map() }
   })
   const n = rows.length
-  const grid = new Uint8Array(n * n)
+  const grid = packed ? null : new Uint8Array(n * n)
   function add(i, j, wins, draws) {
     const row = rows[i]
     const hero = rows[j].player.hero
@@ -132,7 +226,7 @@ export function readResults(db, file, balance) {
     row.played += fightsPerPair
     row.wins += wins
     row.draws += draws
-    grid[i * n + j] = 1 + wins * 8 + draws
+    if (grid) grid[i * n + j] = 1 + wins * 8 + draws
   }
   for (const pair of pairs) {
     if (!Array.isArray(pair) || pair.length !== 4 || !pair.every(Number.isSafeInteger)) invalid()
@@ -146,7 +240,7 @@ export function readResults(db, file, balance) {
       draws < 0 ||
       wins + draws > fightsPerPair ||
       rows[i].player.hero === rows[j].player.hero ||
-      grid[i * n + j]
+      grid?.[i * n + j]
     )
       invalid()
     add(i, j, wins, draws)
@@ -163,6 +257,7 @@ export function readResults(db, file, balance) {
   }
   function lookup(i, j) {
     if (!Number.isInteger(i) || !Number.isInteger(j) || i < 0 || j < 0 || i >= n || j >= n) return null
+    if (packed) return packed.lookup(i, j)
     const code = grid[i * n + j] - 1
     return code < 0 ? null : { wins: Math.floor(code / 8), draws: code % 8 }
   }

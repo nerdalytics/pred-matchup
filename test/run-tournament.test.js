@@ -37,6 +37,15 @@ test('the CLI previews a bounded run unless --run is explicit, and refuses unsaf
   await assert.rejects(run(['--out', 'bad.txt']), /FILE.json/)
 })
 
+test('all-mode previews allow packed prefixes within both the pairing and build caps', async (t) => {
+  const { run, log } = setup(t)
+  const preview = (rounds) => run(['--mode', 'all', '--rounds', String(rounds)])
+  await preview(1001)
+  assert.match(log.at(-2), /3006003 pairings · 18036018 fights/)
+  await assert.rejects(preview(1366), /4096 builds/)
+  await assert.rejects(preview(1500), /6000000 pairings/)
+})
+
 test('cancellation while preparing heroes leaves no checkpoint or results', async (t) => {
   const { out, run, log } = setup(t)
   const controller = new AbortController()

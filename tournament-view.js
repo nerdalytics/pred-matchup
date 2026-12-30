@@ -5,10 +5,10 @@ import { openRounds } from './published-rounds.js'
 import { openRankings } from './published-rankings.js'
 import { showRanking } from './tournament-ranking.js'
 import { fightsPerPair } from './tournament-engine.js'
-import { makeResults, maxBytes, maxPairs, publishedResults, readResults, resultsBlob } from './tournament-results.js'
+import { makeResults, maxBytes, publishedResults, readResults, resultsBlob } from './tournament-results.js'
 import { sharedRounds, sharedSeconds, unpackPairs } from './tournament-checkpoint.js'
 import { createRun } from './tournament-run.js'
-import { balanceKey, tournamentStore } from './tournament-store.js'
+import { balanceKey, pairLimit, tournamentStore } from './tournament-store.js'
 import { art, esc, selected } from './ui.js'
 
 const pools = {
@@ -205,7 +205,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
         if (source.size > maxBytes) throw new Error('Choose a results file under 64 MB.')
         file = JSON.parse(await source.text())
       }
-      if (source === 'published' && file?.version === 3)
+      if (source === 'published' && file?.version === 3 && file.files)
         throw new Error('Choose a tournament pool to load shared rounds.')
       if (!file) throw new Error('No results have been published yet. Open an exported tournament JSON file.')
       if (signal.aborted || !alive() || worker) return
@@ -425,6 +425,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
           trial,
         )
     } else {
+      const recorded = pairLimit(progress)
       const totals = full
         ? `<details class="trial-totals"><summary>Full search totals</summary>
           <p>${num(builds)} builds</p><p>${num(total)} pairings</p><p>${num(total * BigInt(fightsPerPair))} fights</p></details>`
@@ -440,7 +441,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       ${manifest.shared && current ? `<p class="save-meta">Shared results · ${full ? `First ${sharedRounds} rounds from GitHub` : 'All duels from GitHub'}</p>` : ''}
       <p data-reused class="save-meta">${num(progress.reused ?? 0)} pairings reused</p>
       <div class="save-tools">${actions}</div>
-      ${done && current && !worker ? (done <= maxPairs ? '<div class="save-tools"><button class="secondary" data-local-ranks>Rank builds</button><button class="secondary" data-export-results>Export results</button></div>' : `<p>Above ${num(maxPairs)} pairings, only local standings are available.</p>`) : ''}
+      ${done && current && !worker ? (done <= recorded ? '<div class="save-tools"><button class="secondary" data-local-ranks>Rank builds</button><button class="secondary" data-export-results>Export results</button></div>' : `<p>This run saved the first ${num(recorded)} pairing scores. You can still view local standings.</p>`) : ''}
       </div>
       <p class="save-meta">${!current ? 'Discard these results and prepare a new run to use the current balance.' : complete ? 'Complete for this pool. These are simulated duels, not team win rates.' : full ? warning : 'Progress saves after each batch. Closing or hiding this window pauses the run.'}</p>
       ${done && !complete && current ? `<p>${worker ? 'Pause to see results.' : engine.through?.(progress.state.depth) === done ? 'Partial results · Every build tested has faced the full field so far.' : 'Partial results · Builds may have faced different opponents.'}</p>` : ''}`
@@ -570,7 +571,15 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       job.postMessage(
         prepare
           ? { prepare, db, mode: settings ? 'evolution' : mode, settings, seconds, balance }
-          : { manifest, db, state: progress.state, balance, oneRound, imported },
+          : {
+              manifest,
+              db,
+              state: progress.state,
+              balance,
+              oneRound,
+              imported,
+              recordUntil: pairLimit(progress),
+            },
       )
     } catch (reason) {
       fail(reason)

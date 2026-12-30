@@ -3,11 +3,12 @@ import { buildPool, poolMode } from './tournament-pool.js'
 import { createRun } from './tournament-run.js'
 import { balanceKey } from './tournament-store.js'
 import { fightSettings } from './match-rules.js'
-
+import { scoreByte } from './tournament-ranges.js'
 import { maxPairs, publishedResults, readResults } from './tournament-results.js'
 
 let engine, state, limit
 let reused = 0
+let recordUntil = maxPairs
 async function matchingReport(data) {
   try {
     const file = data.imported ?? (data.manifest.shared ? null : await publishedResults())
@@ -56,12 +57,14 @@ self.onmessage = async ({ data }) => {
         throw new Error('The saved schedule changed. Prepare new builds.')
       state = data.state
       engine.validate(state)
+      recordUntil = data.recordUntil ?? maxPairs
       limit = data.oneRound ? engine.through(state.depth + 1n) : total
     }
     const pairs = []
+    const packed = Boolean(engine.schedule)
     function collect(i, j, { wins, draws }, cached) {
       if (cached) reused++
-      if (state.done < maxPairs) pairs.push([i, j, wins, draws])
+      if (state.done < recordUntil) pairs.push(packed ? scoreByte(wins, draws) : [i, j, wins, draws])
     }
     const start = performance.now()
     const before = state.done
@@ -79,7 +82,12 @@ self.onmessage = async ({ data }) => {
           discoveries: state.discoveries.slice(previousDiscoveries),
         }
       : state
-    self.postMessage({ state: delta, pairs, reused, paused: state.done === limit })
+    self.postMessage({
+      state: delta,
+      pairs: packed ? Uint8Array.from(pairs) : pairs,
+      reused,
+      paused: state.done === limit,
+    })
   } catch (error) {
     self.postMessage({ error: error.message || 'Could not simulate this matchup.' })
   }

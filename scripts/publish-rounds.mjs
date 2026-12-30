@@ -9,7 +9,7 @@ import { fightSettings } from '../match-rules.js'
 import { db as roster } from '../qa/fight-fixture.js'
 import { sharedRounds, sharedSeconds, restoreRounds } from '../tournament-checkpoint.js'
 import { buildPool } from '../tournament-pool.js'
-import { makeResults, maxBytes, readResults } from '../tournament-results.js'
+import { makeResults, maxBytes, PackedPairs, readResults } from '../tournament-results.js'
 import { createRun } from '../tournament-run.js'
 import { balanceKey } from '../tournament-store.js'
 import { rulesVersion } from './tournament-version.mjs'
@@ -35,14 +35,21 @@ export function stageRounds(file, site, db, balance) {
       engine.start(),
       size,
       (i, j, { wins, draws }) => {
-        if (mode === 'all' && (file.pairs[offset][0] !== i || file.pairs[offset][1] !== j))
+        if (
+          mode === 'all' &&
+          file.version === 1 &&
+          (file.pairs[offset][0] !== i || file.pairs[offset][1] !== j)
+        )
           throw new Error('Unexpected shared pairing order.')
         scores[offset++] = wins * 8 + draws
       },
       [],
     )
-    if (mode === 'all' && !isDeepStrictEqual(makeResults(config, engine, state, file.pairs), file))
-      throw new Error('Unexpected shared opening builds.')
+    if (mode === 'all') {
+      const pairs = file.version === 1 ? file.pairs : new PackedPairs(engine, [scores])
+      if (!isDeepStrictEqual(makeResults(config, engine, state, pairs), file))
+        throw new Error('Unexpected shared opening builds.')
+    }
     const checkpoint = {
       version: 1,
       mode,

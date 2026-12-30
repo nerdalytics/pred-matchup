@@ -1,4 +1,5 @@
 import { simulationVersion } from './tournament-version.js'
+import { maxLegacyPairs, maxPairs } from './tournament-results.js'
 
 // Keep unknown balance fields by default. Some scaling labels are identifiers
 // used by combat rules, so only discard known display and source fields.
@@ -45,6 +46,28 @@ export async function balanceKey(db, version = simulationVersion) {
   return digest
 }
 
+// Older clients kept standings after they stopped recording scores. Only
+// extend a log that was still complete when the client upgraded.
+export function pairLimit(progress) {
+  if (!progress || progress.state.done <= maxLegacyPairs) return maxPairs
+  return progress.savedPairs === Math.min(Number(progress.state.done), maxPairs) ? maxPairs : maxLegacyPairs
+}
+
+// Packed scores are positional. Check the actual IndexedDB keys before
+// flattening legacy batches, so a missing or overlapping chunk cannot shift
+// the remainder of an export to different opponents.
+export function pairingChunks(offsets, chunks, done) {
+  let next = 0
+  for (const [index, chunk] of chunks.entries()) {
+    if (offsets[index] !== next || !(chunk instanceof Uint8Array || Array.isArray(chunk)) || !chunk.length)
+      throw new Error('Invalid tournament score chunk.')
+    next += chunk.length
+  }
+  if (offsets.length !== chunks.length || next !== Number(done) || next > maxPairs)
+    throw new Error('The saved matchups do not cover this checkpoint.')
+  return chunks.flat()
+}
+
 // Only one run per browser. The immutable entrants and settings stay in their
 // own record. A single transaction commits the cursor and all scores together.
 // A tab with an older revision cannot overwrite or resurrect another tab's run.
@@ -53,7 +76,16 @@ export function checkpoint(previous, change) {
   if ((previous?.revision ?? null) !== change.expected)
     throw new Error('Another tab changed this tournament. Reopen it to see the latest results.')
   if (change.discard) return null
-  return { ...change.progress, revision: crypto.randomUUID() }
+  const result = { ...change.progress, revision: crypto.randomUUID() }
+  if (result.state.depth !== undefined) {
+    const limit = pairLimit(previous)
+    const start = Math.min(Number(previous?.state.done ?? 0), limit)
+    const end = Math.min(Number(result.state.done), limit)
+    if (end - start !== (change.pairs?.length ?? 0))
+      throw new Error('The saved matchups do not cover this checkpoint.')
+    if (end > maxLegacyPairs) result.savedPairs = end
+  }
+  return result
 }
 
 export function tournamentStore(change, exportRevision) {
@@ -69,17 +101,22 @@ export function tournamentStore(change, exportRevision) {
       const progress = store.get('progress')
       // Numeric keys are the offsets of committed pairing chunks. A normal
       // restore reads only two small records regardless of the run's length.
-      const chunks = exportRevision ? store.getAll(IDBKeyRange.upperBound(Number.MAX_SAFE_INTEGER)) : null
+      const range = exportRevision && IDBKeyRange.upperBound(Infinity)
+      const offsets = range && store.getAllKeys(range)
+      const chunks = range && store.getAll(range)
       const manifest = change || chunks ? null : store.get('manifest')
       let result
-      tx.oncomplete = () =>
-        resolve(
-          chunks
-            ? chunks.result.flat()
-            : change
-              ? result
-              : result && { progress: result, manifest: manifest.result },
-        )
+      tx.oncomplete = () => {
+        if (!chunks)
+          return resolve(change ? result : result && { progress: result, manifest: manifest.result })
+        try {
+          resolve(
+            pairingChunks(offsets.result, chunks.result, result.state.discoveries ? 0 : result.state.done),
+          )
+        } catch (error) {
+          reject(error)
+        }
+      }
       tx.onabort = () => reject(tx.error ?? new Error('Could not save this tournament.'))
       progress.onsuccess = () => {
         try {

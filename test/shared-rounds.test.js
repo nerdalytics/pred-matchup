@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { hash } from 'node:crypto'
 import { existsSync, mkdtempSync, readFileSync, rmSync, truncateSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -6,7 +7,7 @@ import test from 'node:test'
 import { fightSettings } from '../match.js'
 import { db as source } from '../qa/fight-fixture.js'
 import { fightPool } from '../scripts/fight-pool.mjs'
-import { mergeRounds, runRounds } from '../scripts/shared-rounds.mjs'
+import { mergeRounds, prepareRounds, runRounds } from '../scripts/shared-rounds.mjs'
 import { rulesVersion } from '../scripts/tournament-version.mjs'
 import { adaptiveRun } from '../tournament-adaptive.js'
 import { sharedRounds, sharedSeconds } from '../tournament-checkpoint.js'
@@ -52,19 +53,21 @@ function paths(t) {
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const parts = join(dir, 'parts')
   const out = join(dir, 'merged.json')
-  return { parts, out, merge: () => mergeRounds(parts, out, db, groups) }
+  const first = `${out}.opening`
+  return { parts, out, first, merge: () => mergeRounds(parts, out, db, 20, first) }
 }
 
 test('parallel parts match serial Every build and leave the next round unscored', async (t) => {
-  const { parts, out } = paths(t)
+  const { parts, out, first } = paths(t)
   const full = process.env.FULL_DUEL_PARITY === '1'
   const workers = full ? fightPool : sampledPool
-  let previous
+  let previous = first
+  await prepareRounds(previous, db, workers)
   for (const stage of [20, 30, sharedRounds]) {
     const dir = parts + stage
     const target = stage === sharedRounds ? out : out + stage
     for (const index of [1, 0]) await runRounds(index, 2, dir, db, workers, stage, previous)
-    await mergeRounds(dir, target, db, groups, stage, previous)
+    await mergeRounds(dir, target, db, stage, previous)
     previous = target
   }
   const balance = await balanceKey(db, rulesVersion(new URL('../', import.meta.url).pathname))
@@ -74,10 +77,21 @@ test('parallel parts match serial Every build and leave the next round unscored'
   const pairs = []
   const count = Number(engine.through(BigInt(sharedRounds)))
   let simulated = 0
-  const state = engine.batch(engine.start(), count, (i, j, { wins, draws }, reused) => {
-    if (!reused) simulated++
-    pairs.push([i, j, wins, draws])
-  })
+  const state = engine.start()
+  for (const stage of [20, 30, sharedRounds]) {
+    const through = Number(engine.through(BigInt(stage)))
+    engine.batch(state, through - pairs.length, (i, j, { wins, draws }, reused) => {
+      if (!reused) simulated++
+      pairs.push([i, j, wins, draws])
+    })
+    if (stage < sharedRounds) {
+      const checkpoint = JSON.parse(readFileSync(out + stage))
+      assert.deepEqual(checkpoint.parents, state.parents)
+      assert.deepEqual(checkpoint.improvements, state.improvements)
+      assert.deepEqual(checkpoint.rows, state.rows)
+      assert.deepEqual(checkpoint.groups, JSON.parse(JSON.stringify(engine.frozen())))
+    }
+  }
   assert.equal(pairs.length, sharedRounds ** 2)
   assert.equal(simulated, full ? count : sharedRounds)
   t.diagnostic(
@@ -90,15 +104,19 @@ test('parallel parts match serial Every build and leave the next round unscored'
   assert.deepEqual(reused, state)
   assert.deepEqual(cached.tasks(reused, 1), engine.tasks(state, 1))
   assert.throws(() => cached.tasks(cached.start(), count), /generation/)
-  await assert.rejects(runRounds(0, 1, parts, db, undefined, 30, out), /preceding/)
-  await assert.rejects(mergeRounds(parts + 20, out, db, groups, 40), /stage/)
+  await assert.rejects(runRounds(0, 1, parts, db, undefined, 30, out), /Invalid/)
+  await assert.rejects(mergeRounds(parts + 20, out, db, 40), /stage/)
 })
 
 test('incomplete or damaged shared rounds never become a resumable export', async (t) => {
-  const { parts, out, merge } = paths(t)
+  const { parts, out, first, merge } = paths(t)
+  let prepared = 0
   let scored = 0
   const workers = () => ({
-    prepare: () => groups,
+    prepare() {
+      prepared++
+      return groups
+    },
     configure: () => {},
     score(tasks) {
       scored += tasks.length
@@ -106,6 +124,7 @@ test('incomplete or damaged shared rounds never become a resumable export', asyn
     },
     close: () => {},
   })
+  await prepareRounds(first, db, workers)
   for (const [part, count] of [
     [-1, 2],
     [1, 1],
@@ -113,15 +132,18 @@ test('incomplete or damaged shared rounds never become a resumable export', asyn
     [1, 3],
     [0.5, 1],
   ])
-    await assert.rejects(runRounds(part, count, parts, db, workers), /Invalid tournament/)
-  await runRounds(0, 2, parts, db, workers)
+    await assert.rejects(runRounds(part, count, parts, db, workers, 20, first), /Invalid tournament/)
+  await runRounds(0, 2, parts, db, workers, 20, first)
   await assert.rejects(merge(), /mismatched/)
-  await runRounds(1, 2, parts, db, workers)
+  await runRounds(1, 2, parts, db, workers, 20, first)
   assert.equal(scored, 20 ** 2)
+  assert.equal(prepared, 1)
   const path = join(parts, 'rounds-0.json')
   const original = JSON.parse(readFileSync(path))
   rmSync(path)
   await assert.rejects(merge(), /consecutive/)
+  writeFileSync(path, JSON.stringify({ ...original, scores: original.scores.slice(4) }))
+  await assert.rejects(merge(), /digest/)
   for (const change of [
     (part) => {
       part.key = 'other balance'
@@ -130,20 +152,23 @@ test('incomplete or damaged shared rounds never become a resumable export', asyn
       part.index = 1
     },
     (part) => {
-      part.pairs.pop()
+      part.end++
     },
     (part) => {
-      part.pairs.reverse()
+      part.start++
     },
     (part) => {
-      part.pairs[1][2] = 7
+      const bytes = Buffer.from(part.scores, 'base64')
+      bytes[1] = 7
+      part.scores = bytes.toString('base64')
     },
     (part) => {
-      part.pairs[0].push(4)
+      part.scores = part.scores.slice(4)
     },
   ]) {
-    const part = structuredClone(original)
+    const { digest: _, ...part } = original
     change(part)
+    part.digest = hash('sha256', JSON.stringify(part))
     writeFileSync(path, JSON.stringify(part))
     await assert.rejects(merge(), /mismatched|Unexpected|Invalid/)
   }

@@ -3343,6 +3343,19 @@ test('shared rounds show new leaders, continue from round 41 and survive a reloa
   await fits()
   await tap('.round-history > summary')
   assert.deepEqual((await download()).pairs,pairs)
+  // Seed the explicit rows written by older browsers after the shared 40.
+  // Resume the partially played round, append packed batches and export both.
+  const legacy=[]
+  engine.batch(state,2,(i,j,{wins,draws})=>legacy.push([i,j,wins,draws]),scores.slice(0,2))
+  await page.evaluate(async ({state,pairs})=>{
+    const {tournamentStore}=await import(new URL('tournament-store.js',document.baseURI).href)
+    const {progress}=await tournamentStore()
+    await tournamentStore({expected:progress.revision,progress:{...progress,state},pairs})
+  },{state,pairs:legacy})
+  await page.reload()
+  await open()
+  await status('Paused')
+  assert.equal(await done(),'4802')
   await tap('[data-next-round]')
   await dialog.locator('[data-trial-done="5043"]').waitFor({timeout:120000})
   await status('Paused')
@@ -3354,7 +3367,7 @@ test('shared rounds show new leaders, continue from round 41 and survive a reloa
   await tap('.round-history > summary')
   assert.match(await history.innerText(),/Round 41 · Remaining builds/)
   await tap('.round-history > summary')
-  assert.deepEqual((await download()).pairs.slice(0,count),pairs)
+  assert.deepEqual((await download()).pairs.slice(0,count+legacy.length),pairs.concat(legacy))
   await tap('[data-discard]')
   await tap('[data-confirm-discard]')
   await tap('[data-prepare]')

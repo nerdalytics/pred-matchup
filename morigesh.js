@@ -3,8 +3,19 @@ import { gap, travel } from './position.js'
 
 // See data/morigesh.md for source IDs and the assumed channel and contact radius.
 export const curseDuration = 1
+export const markRange = 1220
 const swarmDuration = 3.5
 const touch = 100
+
+// Basic attacks reach farther than Mark. Stopping at their range can
+// leave Morigesh unable to start her Mark → Curse combo against a kiter.
+export function approachMark(a, b, t, pace) {
+  if (a.cd.alternative > t || a.silenceUntil > t || a.diveExitUntil > t || gap(a, b) <= markRange)
+    return false
+  if (!a.spells.some((s) => s.slot === 'alternative' && s.cost <= a.mana)) return false
+  travel(a, b, pace)
+  return true
+}
 
 export function curseTarget(a) {
   const b = a.doll

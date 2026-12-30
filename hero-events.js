@@ -101,8 +101,9 @@ function hair(a) {
   a.cloneHits = ((a.cloneHits ?? 0) + 1) % 5
   if (a.cloneHits) return
   // 84000 Hairs is innate. Model its four clone limits at 1/6/11/16.
-  const max = 2 + Math.floor((a.p.level - 1) / 5) + Number(a.p.augment === 'masterful-mimicry')
-  a.clones = Math.min(max, (a.clones ?? 0) + 1)
+  const max = 2 + tier(a) + Number(a.p.augment === 'masterful-mimicry')
+  if (a.clones >= max) return
+  a.clones = (a.clones ?? 0) + 1
   log(a, 'Spawned a clone')
 }
 function fullBloodlust(a, b, t) {
@@ -144,7 +145,12 @@ function augmentHit(a, b, t, slot, lost, e) {
   }
 }
 export function heroDamage(a, b, t, slot, lost, e) {
-  if (b.orb?.until > t && a !== b.orb.owner && a.side === b.orb.owner.side && gap(b, b.orb.center) <= b.orb.radius)
+  if (
+    b.orb?.until > t &&
+    a !== b.orb.owner &&
+    a.side === b.orb.owner.side &&
+    gap(b, b.orb.center) <= b.orb.radius
+  )
     e.heal(a, b.orb.ratio * lost, t, a)
   augmentHit(a, b, t, slot, lost, e)
   if (slot === 'effect') return
@@ -179,13 +185,19 @@ export function heroDamage(a, b, t, slot, lost, e) {
   }
   if (h === 'countess' && spell) {
     a.hits ??= new Map()
-    if (a.hits.get(b) > t) {
-      a.hits.delete(b)
+    const paired = a.hits.get(b) > t
+    if (paired) a.hits.delete(b)
+    else a.hits.set(b, t + 4)
+    // Feast guarantees a bleed even as an opener. Count one application
+    // when it is also the second hit, without replacing an earlier bleed.
+    if (paired || slot === 'ultimate') {
       a.hemorrhage ??= new Map()
       a.hemorrhage.set(b, t + 4)
-      e.burn(b, a, 'haemorrhage', hitValue(a.passive, a, b), t, 4, 'true')
-      log(a, 'Two hits triggered Haemorrhage')
-    } else a.hits.set(b, t + 4)
+      a.bloodTithe = (a.bloodTithe ?? []).filter((until) => until > t)
+      a.bloodTithe.push(t + 4)
+      e.burn(b, a, 'haemorrhage', hitValue(a.passive, a, b), t, 4, 'true', Infinity)
+      log(a, paired ? 'Two hits triggered Haemorrhage' : 'Feast applied Haemorrhage')
+    }
   }
   if (h === 'crunch' && a.p.ranks.ultimate) {
     a.comboHits = ((a.comboHits ?? 0) + 1) % 3
@@ -227,7 +239,7 @@ export function heroDamage(a, b, t, slot, lost, e) {
     a.lilithAt = t + 100 / a.stats.attackSpeed
     e.hit(a, b, hitValue(a.passive, a, b), 'magical', t)
   }
-  if (h === 'wukong') hair(a)
+  if (h === 'wukong' && spell) hair(a)
   if (h === 'zarus') {
     a.gladiator = Math.min(8, (a.gladiator ?? 0) + 1)
     a.gladiatorUntil = t + 5
@@ -316,11 +328,7 @@ export function heroBasic(a, b, t, crit, damage, e, enemies) {
     if (crit) e.burn(b, a, 'drongo', hitValue(a.passive, a, b), t, 3, 'physical')
     if (a.radsUntil > t) rads(a, b, t, e)
   }
-  if (
-    a.p.augment === 'imperial-duelist' &&
-    !a.fixedDuel &&
-    b.p.hero && b.hp > 0
-  ) {
+  if (a.p.augment === 'imperial-duelist' && !a.fixedDuel && b.p.hero && b.hp > 0) {
     b.duelists ??= new Map()
     b.duelists.set(a, t + 3)
     log(a, 'Imperial Duelist marked a hero')
@@ -420,7 +428,15 @@ export function heroBasic(a, b, t, crit, damage, e, enemies) {
     a.quiverTarget = b
     if (!a.followCount) e.hit(a, b, value(a, b, 'Extra damage'), 'physical', t)
   }
-  if (h === 'wukong' && a.clones) e.hit(a, b, a.clones * value(a, b, 'Clone hit'), 'physical', t)
+  if (h === 'wukong') {
+    // Only existing clones can mirror this swing. Their individual hits
+    // are effects, so they cannot generate more Hair themselves.
+    if (a.clones && b.hp) {
+      const hit = value(a, b, 'Clone hit')
+      for (let i = 0; i < a.clones && b.hp; i++) e.hit(a, b, hit, 'physical', t)
+    }
+    if (damage) hair(a)
+  }
   if (h === 'yin') {
     a.storm = Math.min(6, (a.stormUntil > t ? a.storm : 0) + 1)
     a.stormUntil = t + 3
@@ -435,6 +451,14 @@ export function heroBasic(a, b, t, crit, damage, e, enemies) {
           e.hit(a, x, damage * (0.2 + 0.1 * a.p.ranks.secondary), 'physical', t)
   }
 }
+export function assassinMovement(a, t) {
+  if (a.p.hero === 'feng-mao' && a.p.ranks.primary)
+    return 1 + (value(a, a, 'Passive movement speed (%)') / 100) * (a.parryUntil > t ? 2 : 1)
+  let factor = 1
+  if (a.bloodTithe) for (const until of a.bloodTithe) if (until > t) factor += 0.05
+  return factor
+}
+
 export function heroSpeed(a, t) {
   let bonus = a.rallyUntil > t ? a.rallySpeed : 0
   if (a.p.hero === 'mourn' && !(a.extractAt > t)) bonus += 15 + 3 * tier(a)
@@ -525,7 +549,27 @@ export function rally(a, center, t, allies) {
   schedule(a, t + 0.25, boost, 31, 0.25)
   log(a, 'Rally Point increased fire rate')
 }
-export function heroTakedown(a, b, t, heal) {
+function bloodWell(a, b, t, heal) {
+  // The card gives the duration and charges but no radius. Anchor a small
+  // pool at the defeat and only spend a charge when Countess is inside.
+  const center = { x: b.x, y: b.y }
+  let charges = 18
+  schedule(
+    a,
+    t + 0.25,
+    (time) => {
+      if (gap(a, center) > 250) return
+      heal(a, value(a, a, 'Health per pool charge'), time, a)
+      a.mana = Math.min(a.stats.mana, a.mana + value(a, a, 'Mana per pool charge'))
+      log(a, 'Blood Well restored health and mana')
+      return --charges > 0
+    },
+    120 / 0.25,
+    0.25,
+  )
+}
+
+export function heroTakedown(a, b, t, heal, kill) {
   if (a.p.hero === 'gadget') gainFDA(a, 20)
   if (a.p.hero === 'the-fey') {
     a.stride = 0.3
@@ -538,6 +582,7 @@ export function heroTakedown(a, b, t, heal) {
   if (a.p.augment === 'press-the-advantage') rally(a, b, t, a.allies ?? [a])
 
   const h = a.p.hero
+  if (a.p.augment === 'blood-well' && heal) bloodWell(a, b, t, heal)
   if (a.p.augment === 'execution-mandate') for (const s of skills) refund(a, s, t, 0.4)
   if (a.p.augment === 'flow-state' && refundSlot(a, t, 'secondary', null, 1)) {
     a.resets++
@@ -553,10 +598,23 @@ export function heroTakedown(a, b, t, heal) {
   if (h === 'feng-mao') {
     refund(a, 'alternative', t, 0.8)
     if (a.tower && a.side !== a.tower.side) a.diveExitUntil = t + 3
+    if (kill) {
+      const execution = a.shatterTarget === b
+      if (execution) {
+        a.shatterUntil = t + 14
+        log(a, 'Execution unlocked Earth Shatter')
+      }
+      if (a.p.augment === 'ichorous-glaive' && heal)
+        heal(a, value(a, a, execution ? 'Execution heal' : 'Ordinary kill'), t, a)
+    }
   }
   if (h === 'kira' || h === 'wraith') {
     a.cd.secondary = t
     log(a, 'Takedown refreshed mobility')
+  }
+  if (kill && a.p.augment === 'prosperous-path' && a.spells[0]?.spirit && a.hp < a.max) {
+    heal(a, value(a, a, 'Spirit stance kill'), t, a)
+    log(a, 'Prosperous Path · Spirit kill restored health')
   }
   if (h === 'valmont') {
     const mana = [3, 3, 4, 4, 5, 5, 6, 7, 8, 10, 12, 15, 18, 21, 24, 27, 30, 33][a.p.level - 1]

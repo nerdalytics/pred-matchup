@@ -8,9 +8,9 @@ import { arcaneMoveSpeed, argusReady } from './argus.js'
 import { steelReady, steelEngageDistance } from './steel.js'
 import { addAid } from './aid.js'
 import { combatMatch, scoreboardMatch } from './lanes.js'
-import { blackHoleRadius, tornSpaceReach, vineRadius } from './hero-spells.js'
+import { blackHoleRadius, canExecute, eventideReach, tornSpaceReach, vineRadius } from './hero-spells.js'
 import { purgeInRange } from './hero-combos.js'
-import { canStart } from './hero-events.js'
+import { assassinMovement, canStart } from './hero-events.js'
 import { snipeRange, wraithReady } from './hero-rotations.js'
 import { supportFence, supportMove, supportReturn } from './hero-support.js'
 import { itemJump, itemMovement, itemRebirth } from './fight-items.js'
@@ -32,7 +32,7 @@ import {
 } from './combat-effects.js'
 import { duelSeats, profileFor, sampleTeams } from './fight-profile.js'
 import { unleashing } from './khaimera.js'
-import { curseDuration, curseTarget, moveSwarm } from './morigesh.js'
+import { approachMark, curseDuration, curseTarget, markRange, moveSwarm } from './morigesh.js'
 import { narbashAura } from './narbash.js'
 import { fluxMovement, phaseBlink, phaseReady } from './phase.js'
 import { buckshotRange, formation, gap, openingTargets, travel } from './position.js'
@@ -163,6 +163,10 @@ function engageDistance(a, t) {
   if (a.p.hero === 'akeron' && ready('secondary')) return webRange
   if (a.p.hero === 'eden' && a.melee && ready('alternative')) return 1300
   if (a.p.hero === 'wukong') return wukongEngageDistance(a, t)
+  if (a.p.hero === 'countess' || a.p.hero === 'feng-mao') {
+    const dash = a.p.hero === 'countess' ? 'primary' : 'alternative'
+    if (ready(dash) && a.spells.find((s) => s.slot === dash)?.cost <= a.mana) return 900
+  }
   if (a.p.hero === 'steel') return steelEngageDistance(a, t)
   if (a.p.hero === 'khaimera' && ready('alternative')) return a.p.augment === 'feral-ambush' ? 1265 : 1150
   if (
@@ -257,12 +261,14 @@ function move(a, b, t, terrain) {
   if (a.hoverUntil > t) pace *= a.hoverSpeed ?? 1
   if (a.rage >= 50) pace *= 1.08
   if (a.flux || a.lanceSlow) pace *= fluxMovement(a, t)
+  pace *= assassinMovement(a, t)
   if (a.p.minors.includes('broken-wings')) pace = step * a.base.movementSpeed
   if (!a.buff.slowImmune && a.slowUntil > t && !(a.immuneUntil > t))
     pace *= 1 - a.slow * (a.slowDuration ? (a.slowUntil - t) / a.slowDuration : 1)
   pace *= attackPace(a, t, step)
   if (a.diveExitUntil > t && towerRetreat(a, t, pace, onRetreatCast)) return
   if (a.swarm?.until > t) return moveSwarm(a, b, t, pace)
+  if (a.p.hero === 'morigesh' && approachMark(a, b, t, pace)) return
   if (a.p.hero === 'gideon' && approachBlackHole(a, b, t, pace)) return
   const range = gunRange(a, t)
   // Avoid backing out of Purge just to reach normal ranged attack spacing.
@@ -272,9 +278,11 @@ function move(a, b, t, terrain) {
 }
 
 function canCast(a, spell, b, t, distance, team) {
+  const shatter = a.p.hero === 'feng-mao' && spell.slot === 'ultimate' && a.shatterUntil > t
+  const leap = a.p.hero === 'countess' && spell.slot === 'ultimate'
   if (
-    ((a.cd[spell.slot] ?? 0) > t && !(spell.slot === 'ultimate' && a.reloadUntil > t)) ||
-    ((a.debuff.ground || a.rootUntil > t) && spell.type === 'MOBILITY') ||
+    ((a.cd[spell.slot] ?? 0) > t && !(spell.slot === 'ultimate' && a.reloadUntil > t) && !shatter) ||
+    ((a.debuff.ground || a.rootUntil > t) && (spell.type === 'MOBILITY' || leap)) ||
     !canChain(spell, b, t)
   )
     return false
@@ -284,9 +292,8 @@ function canCast(a, spell, b, t, distance, team) {
   if (a.p.hero === 'muriel' && spell.slot === 'ultimate' && !team.some((x) => x !== a && x.hp)) return false
   if (a.p.hero === 'zinx' && spell.slot === 'ultimate')
     return a.mana >= spell.cost && team.some((x) => x.hp > 0 && x.hp < x.max * 0.4)
-  if (a.p.hero === 'feng-mao' && spell.slot === 'ultimate' && a.shatterUntil > t) return distance <= 550
   const usesHeat = a.p.hero === 'eden' && spell.slot === 'ultimate'
-  if (!usesHeat && a.mana < spell.cost && a.stats.mana) return false
+  if (!usesHeat && !shatter && a.mana < spell.cost && a.stats.mana) return false
   if (
     a.tower &&
     a.side !== a.tower.side &&
@@ -297,6 +304,7 @@ function canCast(a, spell, b, t, distance, team) {
     return true
   if (a.p.hero === 'phase') return phaseReady(a, spell, b, t, team)
   if (a.p.hero === 'wraith') return wraithReady(a, spell, b, t, distance)
+  if (a.p.hero === 'countess' && spell.slot === 'secondary') return distance <= eventideReach
   if (outOfReach(a, b, t) && !spell.healOnly && spell.type !== 'RANGED') {
     const ranged = spell.slot === 'alternative' && (a.p.hero === 'narbash' || a.p.hero === 'khaimera')
     if (!ranged) return false
@@ -307,7 +315,9 @@ function canCast(a, spell, b, t, distance, team) {
   if (a.p.hero === 'gideon') {
     if (spell.slot === 'ultimate') return distance <= blackHoleRadius
     if (spell.slot === 'secondary')
-      return distance <= tornSpaceReach(spell.rank) && a.mana >= spell.cost + (readyBlackHole(a, t)?.cost ?? 0)
+      return (
+        distance <= tornSpaceReach(spell.rank) && a.mana >= spell.cost + (readyBlackHole(a, t)?.cost ?? 0)
+      )
   }
   if (a.p.hero === 'lt-belica') return belicaReady(a, spell, b, t, distance)
   if (a.p.hero === 'the-fey') {
@@ -340,7 +350,7 @@ function canCast(a, spell, b, t, distance, team) {
   }
   if (a.p.hero === 'morigesh') {
     if (spell.slot === 'ultimate') return !!curseTarget(a)
-    if (spell.slot === 'alternative') return distance <= 1220 && b.hp > 0
+    if (spell.slot === 'alternative') return distance <= markRange && b.hp > 0
     if (spell.slot === 'primary')
       return distance <= a.range * (a.p.augment === 'cursed-infestation' ? 1.1 : 1) && b.hp > 0
   }
@@ -417,7 +427,14 @@ function act(a, team, enemies, t, rng, fight) {
   const accuracy = a.settings.aim / 100
   if (t >= a.castReady && t >= a.silenceUntil) {
     const hurt = a.support && team.some((ally) => ally.hp > 0 && ally.hp < 0.82 * ally.max)
+    // Take the execute or enhanced Feast before another cast can lose the
+    // window. Save Earth Shatter while healthy unless time is running out.
+    const feng = a.p.hero === 'feng-mao'
+    const finish = feng ? distance <= 550 && canExecute(a, b) : a.hemorrhage?.get(b) > t
+    const expiring = a.shatterUntil > t && a.shatterUntil <= t + 1
+    const hold = feng && !finish && !expiring && a.hp > 0.35 * a.max && fight.seconds - t > 1
     const ready = (s) =>
+      !(hold && s.slot === 'ultimate') &&
       canCast(a, s, b, t, distance, team) &&
       (a.p.hero !== 'zinx' ||
         s.slot !== 'alternative' ||
@@ -425,7 +442,8 @@ function act(a, team, enemies, t, rng, fight) {
     const spell =
       a.p.hero === 'wukong'
         ? chooseWukong(a, b, t, distance, ready)
-        : (a.tower &&
+        : (finish && a.spells.find((s) => s.slot === 'ultimate' && ready(s))) ||
+          (a.tower &&
             a.side !== a.tower.side &&
             a.p.hero === 'terra' &&
             a.spells.find((s) => s.slot === 'ultimate' && ready(s))) ||

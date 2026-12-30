@@ -20,7 +20,7 @@ export const heroCoverage = {
   bayle: partial('Cursed Edge bleeds after three hits. Kingslayer uses one target and a nearby slam.'),
   boris: partial('Chrono Swipe applies on-hit effects twice. Roar uses a timed area check.'),
   countess: partial(
-    'Feast heals on bleeding targets. Its magical power unit is unverified. Shadow Slip returns at low health.',
+    'Eventide travels an estimated 1,200 units. Haemorrhage stacks have separate timers. Feast heals on bleeding targets. Its magical power unit is unverified.',
   ),
   crunch: partial('Re-Crunch repeats a cast with Turbo tracking. Punches use one selected target.'),
   dekker: uncertain(
@@ -32,7 +32,7 @@ export const heroCoverage = {
   ),
   faith: partial('Kindred Light channels into one ally. Book Buddy chases misses without wall bounces.'),
   'feng-mao': partial(
-    'Hamstring checks isolation. Earth Shatter checks the execute threshold in an estimated area.',
+    'Reaping Dash hits a path and landing area of estimated size. Safeguard boosts movement. Earth Shatter executions unlock a free recast for 14s.',
   ),
   gadget: partial(
     'Seek and Destroy slows. Security Gate roots but allows attacks. Droid speed, placement and area sizes are estimates.',
@@ -67,7 +67,9 @@ export const heroCoverage = {
   kwang: uncertain(
     'The model assumes Energized refunds time only if a bolt reaches hero HP. Blade placement and teleport paths are simplified.',
   ),
-  legion: partial('Shots scale with penetration and Heavy Caliber. Reload timing is omitted. Mine scatter and grenade paths are approximate.'),
+  legion: partial(
+    'Shots scale with penetration and Heavy Caliber. Reload timing is omitted. Mine scatter and grenade paths are approximate.',
+  ),
   'lt-belica': partial(
     'Pulsefire Rounds assumes all three bullets land together. Void Drone can zap enemy casts. Void Bomb detonates after 1s. Wave length and drone radius are estimates. Enemies do not attack drones.',
   ),
@@ -95,12 +97,16 @@ export const heroCoverage = {
   ),
   rampage: partial('Behemoth boosts recovery and shortens Rumble. Jungle geography is omitted.'),
   renna: partial('Stupor can mesmerize and Soulfire uses wave damage. Hover height is omitted.'),
-  revenant: partial('Landing the fourth round clears the attack movement penalty and grants speed. Scar directs missiles and can root its target. Realm isolation is omitted.'),
+  revenant: partial(
+    'Landing the fourth round clears the attack movement penalty and grants speed. Scar directs missiles and can root its target. Realm isolation is omitted.',
+  ),
   riktor: partial('Shock Therapy breaks shields and silences. Hook paths omit minion and terrain collision.'),
   scarlett: partial(
     'Dash shielding and Swan Song restraint use ability values. Edge hits depend on estimated position.',
   ),
-  serath: partial('Fallen Grace assumes an immediate pickup for the refund. Free Heresy and Ascend’s vertical collision are omitted.'),
+  serath: partial(
+    'Fallen Grace assumes an immediate pickup for the refund. Free Heresy and Ascend’s vertical collision are omitted.',
+  ),
   sevarog: partial(
     'Siphon steals max health. Colossal Blow uses an estimated knockback distance and recorded Souls.',
   ),
@@ -128,7 +134,7 @@ export const heroCoverage = {
     'Wraith can weave basic attacks between snipes. The model assumes one detonation per mark. Peekaboo! explodes within 325 units. Knock, Knock! has a 45-unit projectile radius. Sonar vision and terrain are omitted.',
   ),
   wukong: partial(
-    'Auto can switch between Body and Spirit. No height bonus or independent clone movement. Staff reach and windup use estimates.',
+    'Auto switches stances and holds Force Push to stay in melee. Clones mirror later basics. Staff reach and clone limits by level are estimates. Height and independent clone movement are omitted.',
   ),
   yin: partial('Rising Storm tracks repeated hits. Reflection is limited to ranged basics.'),
   yurei: partial(

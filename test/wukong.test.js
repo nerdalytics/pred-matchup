@@ -202,6 +202,8 @@ test('Windsurge crosses a target, Pole Vault grants attack speed, Force Push can
   assert.equal(pick(a, b, 2).slot, 'secondary')
   fire(a, b, 'secondary', 2)
   close(b.slowUntil, 2.75)
+  assert.equal(pick(a, b, 3), undefined)
+  a.allies = [a, fighter(1, -500, 'steel')]
   assert.equal(pick(a, b, 3).slot, 'alternative')
   fire(a, b, 'alternative', 3)
   close(b.x, -500)
@@ -252,6 +254,8 @@ test('A real Auto trial can chain both forms without modifying the next trial or
   assert.ok(lead.interactions.includes('84000 Hairs · Spirit'))
   assert.ok(lead.interactions.includes('84000 Hairs · Body'))
   assert.ok(lead.interactions.includes('Spawned a clone'))
+  // Windsurge was the only alternative cast. No solo shove out of melee.
+  assert.equal(lead.gear.casts.alternative, 1)
   assert.ok(result.theirs.disabled > 1)
   assert.deepEqual(result, run())
   assert.equal(a.wukongReserve, undefined)
@@ -274,4 +278,101 @@ test('Guard a channel or at low health, but prioritize a push when protecting an
   assert.equal(push.slot, 'alternative')
   assert.equal(push.spirit, false)
   assert.equal(peeler.swapWukong, undefined)
+})
+
+test('Auto saves Force Push for an interrupt or a finish, accounting for armor and shields', () => {
+  const a = monkey()
+  const b = target(175)
+  a.cd = { primary: 20, secondary: 20 }
+  a.wukongReserve = { primary: 20, secondary: 20, alternative: 20 }
+  assert.equal(pick(a, b, 0), undefined)
+  b.channelUntil = 1
+  assert.equal(pick(a, b, 0).slot, 'alternative')
+  b.hp = 120
+  assert.equal(pick(a, b, 1), undefined)
+  b.hp = 50
+  b.shields = [{ amount: 50, until: 2 }]
+  assert.equal(pick(a, b, 1), undefined)
+  advance(b, 1, 2)
+  assert.equal(pick(a, b, 2).slot, 'alternative')
+  fire(a, b, 'alternative', 2)
+  close(b.hp, 0)
+  const body = monkey({ conditions: { spirit: 0 } })
+  body.cd = { primary: 20, secondary: 20 }
+  assert.equal(pick(body, target(175), 0).slot, 'alternative')
+})
+
+test('Existing level 18 clones each hit for 15% of live total power starting on the following swing', () => {
+  for (const [augment, cap] of [
+    ['', 5],
+    ['masterful-mimicry', 6],
+  ]) {
+    const a = monkey({ augment })
+    const b = fighter(5, 100, 'riktor', { augment: 'wanton-warden' })
+    b.stats.physicalArmor = 0
+    b.hp = b.max = 100000
+    close(a.stats.physicalPower, 141.6)
+    for (let i = 1; i <= 35; i++) {
+      const before = a.damage
+      const hits = b.recoveries?.length ?? 0
+      const existing = Math.min(cap, Math.floor((i - 1) / 5))
+      a.itemPower = i > 10 ? 20 : 0
+      basic(a, b, i, () => 1, [b])
+      const swing = 141.6 + 0.825 * a.itemPower
+      close(a.damage - before, swing + existing * 0.15 * (141.6 + a.itemPower))
+      assert.equal(b.recoveries.length - hits, 1 + existing)
+      assert.equal(a.cloneHits, i % 5)
+      assert.equal(a.clones ?? 0, Math.min(cap, Math.floor(i / 5)))
+    }
+  }
+})
+
+test('Hair counts damaging strikes and the Mimicry timer, skipping buffs and fully shielded hits', () => {
+  const a = monkey({ augment: 'masterful-mimicry', conditions: { spirit: 1 } })
+  const b = target()
+  a.arrival = 3
+  fire(a, b, 'primary', 3)
+  advance(a, 3, 3.75)
+  fire(a, b, 'alternative', 3.75)
+  close(a.cloneHits, 1)
+  advance(a, 3.75, 4.5)
+  fire(a, b, 'secondary', 4.5)
+  advance(a, 4.5, 5.5)
+  close(a.cloneHits, 1)
+  advance(a, 5.5, 5.625)
+  close(a.cloneHits, 2)
+  b.shields = [{ amount: 1000, until: 7 }]
+  basic(a, b, 6, () => 1, [b])
+  close(a.cloneHits, 2)
+  advance(b, 6, 7)
+  for (const t of [7, 8]) basic(a, b, t, () => 1, [b])
+  advance(a, 5.625, 8.375)
+  close(a.cloneHits, 4)
+  advance(a, 8.375, 8.5)
+  close(a.cloneHits, 0)
+  close(a.clones, 1)
+})
+
+test('Prosperous Path heals the killer in the current Spirit stance, excluding Body kills and assists', () => {
+  const a = monkey({ augment: 'prosperous-path' })
+  a.hp = a.max - 1000
+  const b = target(500)
+  b.hp = 1
+  assert.equal(pick(a, b, 0).spirit, true)
+  commit(a, b, 0)
+  fire(a, b, 'alternative', 0)
+  close(a.healing, 25)
+  close(a.hp, a.max - 975)
+  const other = target(500)
+  basic(a, other, 1, () => 1, [other])
+  other.hp = 1
+  basic(fighter(1, 500, 'steel'), other, 2, () => 1, [other])
+  close(a.healing, 25)
+  a.cd.secondary = 10
+  const last = target(500)
+  assert.equal(pick(a, last, 3).spirit, false)
+  commit(a, last, 3)
+  last.hp = 1
+  basic(a, last, 3, () => 1, [last])
+  close(a.healing, 25)
 })

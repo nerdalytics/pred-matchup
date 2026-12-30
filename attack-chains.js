@@ -28,7 +28,7 @@ export function contribution(a, b, t, heal) {
   if (b.hp || !b.contributors) return
   for (const [source, last] of b.contributors) {
     if (!source.hp || t - last > 5) continue
-    heroTakedown(source, b, t, heal)
+    heroTakedown(source, b, t, heal, source === a)
     itemTakedown(source, b, t, source === a)
     blessingTakedown(source, source === a, t, heal)
     const { cd, p } = source

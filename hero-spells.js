@@ -5,6 +5,7 @@ import { argus } from './argus.js'
 import { hitValue } from './fight-profile.js'
 import { active, control, field, log, refund, schedule, slow, speed, value } from './hero-timing.js'
 import { bonusPower, magic } from './item-helpers.js'
+import { lineProjectile } from './line-tempo.js'
 import { gap, travel } from './position.js'
 
 // Entered conditional modifiers already affect the profile's rows.
@@ -13,6 +14,8 @@ const closest = (a, targets) =>
   targets.reduce((best, x) => (!best || gap(a, x) < gap(a, best) ? x : best), null)
 
 export const vineRadius = 800
+// Eventide uses the estimated ranged ability reach. Its width and speed come from 1.19.
+export const eventideReach = 1200
 // Torn Space scales by rank (1.9). Black Hole's damage radius rose in
 // 1.12. Use the same radius for the pull and check it again on each tick.
 export const tornSpaceReach = (rank) => 725 + 75 * rank
@@ -229,10 +232,13 @@ function boris({ a, b, t, r, slot, roll, rows, area, strike, repeat, lock, effec
   return true
 }
 
-function countess({ a, b, t, slot, rows, roll, strike, lock, repeat, effects, area }) {
-  if (slot === 'ultimate') {
+function countess(ctx) {
+  const { a, b, t, slot, rows, roll, strike, lock, repeat, effects, area } = ctx
+  if (slot === 'secondary') lineProjectile(ctx, eventideReach, 2500, 125 / 2)
+  else if (slot === 'ultimate') {
     if (roll() && !effects.blocked(b, t)) {
       const enhanced = a.hemorrhage?.get(b) > t
+      travel(a, b, gap(a, b))
       lock(b, t)
       repeat(
         1,
@@ -240,14 +246,9 @@ function countess({ a, b, t, slot, rows, roll, strike, lock, repeat, effects, ar
         (time) => {
           // The scaling row already includes 5% of target max health.
           const lost = strike(b, time, rows[0], enhanced ? 1.5 : 1)
-          if (lost && b.hp && !(a.hemorrhage?.get(b) > time)) {
-            a.hemorrhage ??= new Map()
-            a.hemorrhage.set(b, time + 4)
-            effects.burn(b, a, 'haemorrhage', hitValue(a.passive, a, b), time, 4, 'true')
-          }
           if (lost && enhanced) {
             effects.heal(a, lost, time, a)
-            log(a, 'Feast consumed Haemorrhage bonus')
+            log(a, 'Feast healed from Haemorrhage')
           }
         },
         true,
@@ -433,14 +434,30 @@ function faith({ a, b, t, slot, r, rows, area, allies, roll, strike, lock, repea
   return true
 }
 
+export function canExecute(a, b) {
+  return b.hp > 0 && b.hp < value(a, b, 'Execute threshold')
+}
+
 function feng({ a, b, t, slot, area, enemies, roll, strike, effects, rows }) {
   if (slot === 'primary') a.fengWard = t + 1.5
-  else if (slot === 'secondary') {
+  else if (slot === 'alternative') {
+    // Reaping Dash hits each enemy once, along its path or at the landing.
+    // Estimate a 200-unit-wide path and a slightly wider 150-unit end radius.
+    const { along, across, length } = castLine(a, b)
+    travel(a, b, 900)
+    if (roll())
+      for (const x of enemies) {
+        if (!active(x, t)) continue
+        const distance = along(x)
+        const inPath = distance >= 0 && distance <= Math.min(length, 900) && across(x) <= 100
+        if (inPath || gap(a, x) <= 150) strike(x, t)
+      }
+  } else if (slot === 'secondary') {
     for (let i = 0; i < 2; i++) {
       const hits = area(a, 550).filter((x) => roll() && !effects.blocked(x, t))
       for (const x of hits)
         if (strike(x, t, rows[0], 1, hits.length === 1 ? value(a, x, 'Extra when isolated') : 0)) {
-          slow(x, t, 0.4, 1)
+          slow(x, t, 0.4, 1.25)
           if (hits.length === 1) log(a, 'Isolated glaive hit')
         }
     }
@@ -451,14 +468,12 @@ function feng({ a, b, t, slot, area, enemies, roll, strike, effects, rows }) {
       const distance = along(x)
       if (!active(x, t) || distance < 0 || distance > 550 || across(x) > 100) continue
       if (roll() && !effects.blocked(x, t)) {
-        if (x.hp <= value(a, x, 'Execute threshold')) {
+        if (canExecute(a, x)) {
+          // Only a credited kill unlocks the recast. Neural Regenesis can
+          // prevent death even though the strike takes the target to 0 HP.
+          a.shatterTarget = x
           strike(x, t, rows[0], 0, x.hp, 'true')
-          if (!x.hp) {
-            if (a.p.augment === 'ichorous-glaive') effects.heal(a, value(a, a, 'Execution heal'), t, a)
-            a.shatterUntil = t + 14
-            a.cd.ultimate = t
-            log(a, 'Execution unlocked Earth Shatter')
-          }
+          a.shatterTarget = null
         } else strike(x, t)
       }
     }

@@ -9,8 +9,7 @@ const timedNotes = {
     'Iron Rose automatically protects the nearest eligible ally for 5s. It cuts physical and magical damage by 20% and adds vines at 75% damage. The current ally range is unclear, so the model sets no distance limit between allies.',
   'seeds-of-dominion':
     'A landed Imperial Lash refunds 10% of its cooldown. The fight omits the thornbush slow and movement damage.',
-  'roar-of-torment':
-    'Consume pushes without biting. Roar adds 275% to each tick for 3.75× normal damage.',
+  'roar-of-torment': 'Consume pushes without biting. Roar adds 275% to each tick for 3.75× normal damage.',
   'mana-catalyst':
     'Mana returns from hero HP lost, capped at maximum mana. Damage absorbed by shields gives no refund.',
   'arcane-engine':
@@ -31,6 +30,8 @@ const timedNotes = {
     'Both armors rise by 15% at four live canisters. The model shares their 5s expiry. The manual switch forces the bonus.',
   'savage-shred':
     'After a hit consumes the mark, physical armor falls 35% for 5s against the team. A full shield prevents consumption. The manual preview applies to Boris from the start.',
+  'blood-well':
+    'Takedowns leave a pool for 120s at the defeated hero’s position. Within an estimated 250 units, Countess consumes one of 18 charges every 0.25s for health and mana.',
   'shadow-echo':
     'The return repeats damage within 350 units of the departure point. Countess only tries to return at 35% health or less.',
   'sanguine-slash':
@@ -62,7 +63,7 @@ const timedNotes = {
   'book-buddy':
     'A miss starts 300 units beyond the aim point. The tome chases at Faith’s base speed. Reveal and wall bounces are omitted.',
   'ichorous-glaive':
-    'Earth Shatter executions restore 35% of missing health. The fight omits the 4% heal on ordinary kills.',
+    'Hero kills restore 4% of missing health, or 35% for Earth Shatter executions. Assists grant no healing. The fight has no minions.',
   'auto-lock-amp':
     'The droid moves 20% faster and checks for a nearby target every 0.5s. Its starting speed is estimated from Gadget’s movement speed.',
   'event-horizon':
@@ -244,7 +245,9 @@ const timedNotes = {
   illusionist:
     'After 0.375s, allies within 800 units gain speed and camouflage. Hiding ends near the next ready attack or after 3s. Vision is omitted.',
   'masterful-mimicry':
-    'Hair builds every 5.5s from level 1 and one extra clone can join. Clones mirror basic attacks and cannot die independently.',
+    'Gain one Hair every 5.5s and one extra clone slot. Existing clones mirror each landed basic and cannot die independently.',
+  'prosperous-path':
+    'A Spirit kill restores 2.5% of missing health. Assists grant no healing. Body gold and minion kills are outside the fight.',
   'energy-transfer':
     'Only reflected ranged basics grant the shield. The model holds the speed bonus at 20% for 2s without simulating its fade.',
   'storm-of-salvation':

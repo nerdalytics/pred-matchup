@@ -1,7 +1,8 @@
 import { strict as assert } from 'node:assert'
 import test from 'node:test'
 import { basic, heal } from '../combat-effects.js'
-import { abilities } from '../hero-spells.js'
+import { assassinMovement } from '../hero-events.js'
+import { abilities, eventideReach } from '../hero-spells.js'
 import { advance, close, fighter, fire, spell } from '../qa/fight-fixture.js'
 
 const noCrit = () => 0.999
@@ -157,6 +158,7 @@ test('Countess suppresses before Feast deals damage. A previous Haemorrhage incr
     if (marked) a.hemorrhage = new Map([[b, 2]])
     fire(a, b, 'ultimate', 0)
     close(b.ccUntil, 0.75)
+    close(a.x, b.x)
     advance(a, 0, 0.625)
     close(b.hp, b.max)
     advance(a, 0.625, 0.75)
@@ -166,6 +168,90 @@ test('Countess suppresses before Feast deals damage. A previous Haemorrhage incr
     drained.push(damage)
   }
   close(drained[1], 1.5 * drained[0])
+})
+
+test('Countess stacks separate four-second bleeds and speed bonuses without refreshing the first', () => {
+  const [a, b] = pair('countess')
+  b.hp = b.max = 10000
+  fire(a, b, 'primary', 0)
+  fire(a, b, 'alternative', 0.75)
+  close(assassinMovement(a, 0.75), 1.05)
+  fire(a, b, 'ultimate', 1.5)
+  advance(a, 1.5, 2.25)
+  assert.deepEqual(
+    b.burns.map((burn) => [burn.key, burn.dps, burn.until]),
+    [
+      ['haemorrhage', 100, 4.75],
+      ['haemorrhage', 100, 6.25],
+    ],
+  )
+  close(assassinMovement(a, 2.25), 1.1)
+  close(assassinMovement(a, 4.75), 1.05)
+  close(assassinMovement(a, 6.25), 1)
+  const before = b.hp
+  advance(b, 2.25, 6.25)
+  close(before - b.hp, 650)
+})
+
+test('Eventide passes through heroes along its original line at 2,500 units per second', () => {
+  const [a, b] = pair('countess')
+  b.x = 1000
+  const near = Object.assign(opponent(6, 250), { y: 62.5 })
+  const wide = Object.assign(opponent(7, 250), { y: 63 })
+  const edge = opponent(8, eventideReach)
+  const far = opponent(9, eventideReach + 1)
+  fire(a, b, 'secondary', 0, [a], [b, near, wide, edge, far])
+  a.y = 500
+  advance(a, 0, 0.125)
+  close(near.max - near.hp, 270)
+  close(b.hp, b.max)
+  advance(a, 0.125, 0.5)
+  for (const x of [near, b, edge]) close(x.max - x.hp, 270)
+  for (const x of [wide, far]) close(x.hp, x.max)
+})
+
+test('Feast adds one bleed when its damage also completes a pair of ability hits', () => {
+  const [a, b] = pair('countess')
+  fire(a, b, 'alternative', 0)
+  fire(a, b, 'ultimate', 0.75)
+  advance(a, 0.75, 1.5)
+  assert.equal(b.burns.length, 1)
+  close(assassinMovement(a, 1.5), 1.05)
+})
+
+test('Blood Well spends its 18 charges only near the defeat, restoring health and mana', () => {
+  const [a, b] = pair('countess', { augment: 'blood-well' })
+  a.hp = a.max / 2
+  a.mana = 0
+  b.hp = 1
+  basic(a, b, 0, noCrit)
+  b.x += 251
+  a.x = b.x
+  advance(a, 0, 0.5)
+  close(a.healing, 0)
+  close(a.mana, 0)
+  a.x--
+  advance(a, 0.5, 0.75)
+  close(a.healing, a.max * 0.02)
+  close(a.mana, a.stats.mana * 0.025)
+  advance(a, 0.75, 6)
+  close(a.healing, a.max * 0.36)
+  close(a.mana, a.stats.mana * 0.45)
+})
+
+test('Blood Well triggers on a damage assist but unused charges expire after 120 seconds', () => {
+  const [a, b] = pair('countess', { augment: 'blood-well' })
+  a.hp /= 2
+  basic(a, b, 0, noCrit)
+  b.hp = 1
+  basic(fighter(1, 0, 'grux'), b, 1, noCrit)
+  advance(a, 1, 1.25)
+  close(a.healing, a.max * 0.02)
+  a.x = -1
+  advance(a, 1.25, 121)
+  a.x = b.x
+  advance(a, 121, 122)
+  close(a.healing, a.max * 0.02)
 })
 
 test('Crunch repeats the last punch and spends Turbo on his third cast', () => {
@@ -237,15 +323,85 @@ test('Feng Mao gains isolated Hamstring damage, executes below threshold and can
   fire(a, b, 'secondary', 0)
   fire(c, d, 'secondary', 0, [c], [d, nearby])
   assert.ok(b.hp < d.hp)
+  close(b.slowUntil, 1.25)
   close(nearby.hp, d.hp)
   b.hp = 100
   fire(a, b, 'ultimate', 0.5)
   close(b.hp, 0)
-  assert.ok(a.shatterUntil > 1)
+  close(a.shatterUntil, 14.5)
+  close(a.cd.ultimate, 0.5 + spell(a, 'ultimate').cooldown)
   const mp = a.mana
   fire(a, d, 'ultimate', 1)
   close(a.mana, mp)
   close(a.shatterUntil, 0)
+})
+
+test('Feng Mao blinks to the Reaping Dash endpoint and hits each enemy on the path or landing once', () => {
+  const [a, b] = pair('feng-mao')
+  b.x = 800
+  const path = Object.assign(opponent(6, 400), { y: 100 })
+  const wide = Object.assign(opponent(7, 400), { y: 101 })
+  const landing = opponent(8, 950)
+  const far = opponent(9, 951)
+  fire(a, b, 'alternative', 0, [a], [b, path, wide, landing, far])
+  close(a.x, 800)
+  for (const x of [b, path, landing]) close(x.max - x.hp, 135 + 0.06 * x.max)
+  for (const x of [wide, far]) close(x.hp, x.max)
+})
+
+test('Safeguard doubles passive movement for five seconds only after blocking an ability', () => {
+  const [a, b] = pair('feng-mao')
+  const c = fighter(6, 200, 'countess')
+  fire(a, b, 'primary', 0)
+  close(assassinMovement(a, 0), 1.06)
+  fire(c, a, 'alternative', 0.5)
+  close(a.hp, a.max)
+  close(assassinMovement(a, 0.5), 1.12)
+  close(assassinMovement(a, 5.5), 1.06)
+})
+
+test('Ichorous Glaive heals on ordinary kills only, while Reaping Dash also refunds on assists', () => {
+  for (const assist of [false, true]) {
+    const [a, b] = pair('feng-mao', { augment: 'ichorous-glaive' })
+    a.hp -= 1000
+    a.cd.alternative = 11
+    basic(a, b, 0, noCrit)
+    b.hp = 1
+    basic(assist ? fighter(1, 0, 'grux') : a, b, 1, noCrit)
+    close(a.healing, assist ? 0 : 40)
+    close(a.cd.alternative, 3)
+    assert.equal(a.shatterUntil, undefined)
+  }
+})
+
+test('Earth Shatter requires health below threshold and a confirmed defeat for the execution reward', () => {
+  const [a, b] = pair('feng-mao')
+  b.hp = 480
+  fire(a, b, 'ultimate', 0)
+  close(b.hp, 80)
+  assert.equal(a.shatterUntil, undefined)
+  const [c, d] = pair('feng-mao', { augment: 'ichorous-glaive' })
+  c.hp -= 1000
+  d.hp = 100
+  const z = fighter(6, 300, 'zinx')
+  fire(z, c, 'ultimate', 0.5, [z, d])
+  fire(c, d, 'ultimate', 1)
+  close(d.revivalAt, 3.5)
+  assert.equal(c.shatterUntil, undefined)
+  close(c.healing, 0)
+})
+
+test('two Earth Shatter executions refund the dash and heal from each remaining deficit in sequence', () => {
+  const [a, b] = pair('feng-mao', { augment: 'ichorous-glaive' })
+  const c = opponent(6, 400)
+  a.hp -= 1000
+  a.cd.alternative = 11
+  b.hp = c.hp = 100
+  fire(a, b, 'ultimate', 1, [a], [b, c])
+  assert.equal(a.earnedTakedowns, 2)
+  close(a.healing, 350 + 0.35 * 650)
+  close(a.cd.alternative, 1 + 10 * 0.2 ** 2)
+  close(a.shatterUntil, 15)
 })
 
 test('Hamstring checks isolation after each swing’s misses, blocks and kills', () => {

@@ -5,14 +5,16 @@ import { shieldBlocks } from './steel.js'
 // Omeda 1.19, Line Tempo. Kiba's melee reach is a separate stat.
 // Interpret the size as a radius, following the projectile radius in 1.12.
 export const wolfRange = 1650
-const speed = 3800
-const radius = 95
 const step = 0.125
-const stride = speed * step
 const epsilon = 1e-8
 
-export function lineTempo({ a, b, t, enemies, roll, strike }) {
+export function lineTempo(ctx) {
+  lineProjectile(ctx, wolfRange, 3800, 95)
+}
+
+export function lineProjectile({ a, b, t, enemies, roll, strike }, reach, speed, radius) {
   if (!roll()) return
+  const stride = speed * step
   const origin = { x: a.x ?? 0, y: a.y ?? 0 }
   const d = gap(origin, b)
   const dx = d ? ((b.x ?? 0) - origin.x) / d : a.side ? -1 : 1
@@ -26,11 +28,11 @@ export function lineTempo({ a, b, t, enemies, roll, strike }) {
   const positions = new Map(enemies.map((target) => [target, project(target)]))
   const hit = new Set()
 
-  // Interpolate both positions to the instant the wolf passes the target.
+  // Interpolate both positions to the instant the projectile passes the target.
   // Stop partway through the final tick, even if a target moves into range later.
   function advance(time, index) {
     const start = (index - 1) * stride
-    const front = Math.min(wolfRange, start + stride)
+    const front = Math.min(reach, start + stride)
     const from = point(start)
     const wall = shieldBlocks(from, point(front), time, enemies, 'projectile')
     const contacts = []
@@ -58,5 +60,5 @@ export function lineTempo({ a, b, t, enemies, roll, strike }) {
     }
     return !wall
   }
-  schedule(a, t + step, advance, Math.ceil(wolfRange / stride), step)
+  schedule(a, t + step, advance, Math.ceil(reach / stride), step)
 }

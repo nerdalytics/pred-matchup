@@ -2,9 +2,10 @@ import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { basic, cast, upkeep } from '../combat-effects.js'
+import { skirmish } from '../fight.js'
 import { profileFor } from '../fight-profile.js'
-import { catalog, player } from '../match.js'
-import { curseDuration, curseTarget, moveSwarm } from '../morigesh.js'
+import { catalog, fightSettings, player } from '../match.js'
+import { approachMark, curseDuration, curseTarget, markRange, moveSwarm } from '../morigesh.js'
 
 const data = (name) => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url)))
 const db = catalog(
@@ -74,6 +75,45 @@ function fire(a, b, slot, t, enemies = [b], rng = () => 0) {
   )
 }
 const close = (n, expected) => assert.ok(Math.abs(n - expected) < 1e-8, `${n} vs ${expected}`)
+
+test('Morigesh walks into Mark range only while the spell is available', () => {
+  const a = fighter()
+  const b = fighter(1300)
+  const cost = a.spells.find((s) => s.slot === 'alternative').cost
+  for (const change of [
+    { cd: { alternative: 2 } },
+    { silenceUntil: 2 },
+    { diveExitUntil: 2 },
+    { mana: cost - 1 },
+    { spells: a.spells.filter((s) => s.slot !== 'alternative') },
+  ]) {
+    const blocked = { ...a, ...change }
+    assert.equal(approachMark(blocked, b, 1, 50), false)
+    assert.equal(blocked.x, 0)
+  }
+  a.mana = cost
+  assert.equal(approachMark(a, b, 1, 50), true)
+  close(a.x, 50)
+  b.x = a.x + markRange
+  assert.equal(approachMark(a, b, 1.125, 50), false)
+  close(a.x, 50)
+})
+
+test('Morigesh can reach a kiting Maco for Mark and Curse in duels and focused team fights', () => {
+  const profile = (hero) => profileFor(db, { ...player(hero), level: 18 })
+  const settings = fightSettings({ seconds: 5, sides: [{ aim: 100, blink: 'off' }, { blink: 'off' }] })
+  // This opening used to leave Morigesh firing basics at about 1,295 units for the rest of the duel.
+  const duel = skirmish([profile('morigesh'), profile('maco')], settings, 2, undefined, { track: 0 })
+  assert.equal(duel.gear.casts.alternative, 1)
+  assert.equal(duel.gear.casts.ultimate, 1)
+
+  const profiles = [profile('morigesh'), profile('muriel')]
+  profiles[5] = profile('maco')
+  profiles[6] = profile('murdock')
+  const group = { seats: [0, 1, 5, 6], plans: { 0: { target: 5 } } }
+  const { fighters } = skirmish(profiles, settings, 2, group)
+  assert.ok(fighters[0].interactions.includes('Curse hit a marked hero'))
+})
 
 test('a failed Mark cannot heal or unlock Curse, and a valid Curse follows its victim through target switches', () => {
   const a = fighter(0, { augment: 'ritual-of-death' })

@@ -8,7 +8,7 @@ const boundaries = [20, 30]
 // The schedule depends only on how many builds each hero can field. Only
 // the identity of the next ten builds depends on the scores at a boundary.
 // Save those votes once. Later fights change the totals in the live rows.
-export function adaptiveRun(db, opening, fight, lookup) {
+export function adaptiveRun(db, opening, fight, lookup, stackingFirst = true) {
   const count = opening.length
   if (count < 2) throw new Error('Missing hero loadouts')
   let groups = opening
@@ -16,7 +16,7 @@ export function adaptiveRun(db, opening, fight, lookup) {
   let restored
   function spacesFor(pool) {
     return pool.map((group) => {
-      const space = fullSpace(db, group[0].player.hero, group)
+      const space = fullSpace(db, group[0].player.hero, group, stackingFirst)
       if (!space.length || (group.length >= 20 && space.prefix !== group.length))
         throw new Error('Invalid or duplicate tournament build.')
       return space
@@ -27,7 +27,7 @@ export function adaptiveRun(db, opening, fight, lookup) {
   // Leave the raw pools lazy for previews and the short local runs.
   function explored() {
     if (groups[0].length < 20) {
-      groups = explore(db, opening)
+      groups = explore(db, opening, stackingFirst)
       spaces = spacesFor(groups)
     }
     return groups
@@ -42,7 +42,7 @@ export function adaptiveRun(db, opening, fight, lookup) {
   function select(votes) {
     const depth = boundaries[parents.length]
     if (explored()[0].length === depth) {
-      groups = evolve(db, groups, votes)
+      groups = evolve(db, groups, votes, stackingFirst)
       spaces = spacesFor(groups)
     }
     parents.push(votes)

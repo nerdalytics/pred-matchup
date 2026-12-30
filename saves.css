@@ -93,9 +93,18 @@
 .tournament .save-card { margin-block:.45rem; width:100% }
 .tournament [data-trial-results] .search { margin-bottom:.6rem }
 .tournament .save-title { flex-wrap:wrap }
+.tournament .timing-badge {
+  display:inline-flex; align-items:center; gap:.3rem; max-width:100%;
+  padding:.15rem .4rem; border-radius:.35rem; background:#183753; color:#b5e5ff;
+  font-size:.77rem; font-weight:650; line-height:1.35; vertical-align:middle;
+}
+.timing-badge svg { flex:none }
+.tournament .save-card:has(.timing-badge) { border-color:#4e8db7 }
+.tournament .save-card:has(.timing-badge) .purchase-order { color:#b5e5ff }
+.tournament [data-trial-results] .save-tabs { margin-bottom:.55rem; font-size:.82rem }
 .tournament [data-trial-body] { display:grid; gap:.65rem; min-width:0 }
 .tournament [data-trial-results]:empty, .tournament [role=alert]:empty { display:none }
-.tournament .trial-totals summary, .tournament .round-history > summary { display:list-item; color:var(--gold); min-height:0; line-height:var(--tap) }
+.tournament .round-history > summary { display:list-item; color:var(--gold); min-height:0; line-height:var(--tap) }
 .round-history > .save-meta { padding-block:.45rem; line-height:1.4 }
 .round-history > div { border-top:1px solid var(--line) }
 .round-history > details > summary::before, .round-history > details > details > summary::before { content:'+'; color:var(--gold) }

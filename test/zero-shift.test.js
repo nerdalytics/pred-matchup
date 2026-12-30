@@ -8,7 +8,7 @@ import { basicHit } from '../fight-profile.js'
 import { loadout } from '../loadout-view.js'
 import { fightSettings, newMatch, player } from '../match.js'
 import { gap } from '../position.js'
-import { close, db, fighter, fire, spell } from '../qa/fight-fixture.js'
+import { advance, close, db, fighter, fire, spell } from '../qa/fight-fixture.js'
 import { decodeMatch, encodeMatch } from '../share.js'
 
 const eden = (options = {}) => fighter(0, 0, 'eden', options)
@@ -203,6 +203,7 @@ test('Control, unready spells and distance prevent an invalid dive', () => {
   a.heat = 300
   assert.equal(intent(a, b, 3.5), null)
   fire(a, b, 'ultimate', 3.5)
+  advance(a, 3.5, 3.75)
   close(a.heat, 0)
   close(b.slow, 0.15)
 })

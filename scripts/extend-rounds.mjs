@@ -1,5 +1,5 @@
-// Only the coordinator selects evolutionary challengers. Round 61 follows
-// the same open-ended schedule as a local run continued from round 60.
+// Only the coordinator selects evolutionary challengers. Every shard
+// scores a range of the same frozen generation.
 import { hash } from 'node:crypto'
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
@@ -9,7 +9,7 @@ import { fightSettings } from '../match-rules.js'
 import { db as roster } from '../qa/fight-fixture.js'
 import { evolve } from '../tournament-candidates.js'
 import { sharedSeconds } from '../tournament-checkpoint.js'
-import { evolvedThrough, extensionDepths, previousDepth, sharedRounds } from '../tournament-depths.js'
+import { extensionDepths, previousDepth, sharedRounds } from '../tournament-depths.js'
 import { fightsPerPair } from '../tournament-engine.js'
 import { decodeScores, roundOffset, roundRange, scoreByte } from '../tournament-ranges.js'
 import {
@@ -22,7 +22,9 @@ import {
 } from '../tournament-results.js'
 import { createRun } from '../tournament-run.js'
 import { balanceKey } from '../tournament-store.js'
+import { previous, stacking } from '../tournament-update.js'
 import { fightPool } from './fight-pool.mjs'
+import { originalDigests, originalOpening, originalRelease } from './original-rounds.mjs'
 import { rulesVersion } from './tournament-version.mjs'
 
 const root = resolve(import.meta.dirname, '..')
@@ -95,12 +97,11 @@ function replay(engine, state, pairs, depth, heroes, training) {
   if (state.depth !== BigInt(depth) || state.done !== BigInt(stop)) throw new Error('Incomplete tournament.')
 }
 
-function challengers(db, groups, state, extensionVotes, through) {
+function challengers(db, groups, state, extensionVotes, frozen) {
   const votes = state.rows.map(([wins, draws]) => [wins, draws])
   extensionVotes.push(votes)
-  // Reserving an ordinary entrant in fullSpace changes the stride and every
-  // later build. Keep the existing field and let engine.entrant resolve it.
-  return through <= evolvedThrough ? evolve(db, groups, votes) : groups
+  // Check generations 3 and 4 against their original parent votes and draw.
+  return evolve(db, groups, votes, !frozen || groups[0].length >= 60)
 }
 
 function portable(config, engine, state, pairs) {
@@ -116,8 +117,9 @@ async function prepare(db, through, prior, workers) {
   const { config, start, heroes, depth } = stage
   const legacy = depth === sharedRounds
   const { key: parent, data: file } = read(prior, !legacy)
+  const original = originalRelease(file, parent, depth, config.balance)
   if (
-    file.balance !== config.balance ||
+    (!original && file.balance !== config.balance) ||
     file.seconds !== sharedSeconds ||
     file.version !== (legacy ? 1 : 3) ||
     file.mode !== 'all' ||
@@ -137,11 +139,31 @@ async function prepare(db, through, prior, workers) {
       pairs[k] = scoreByte(pair[2], pair[3])
     }
   }
-  const pool = workers(db, Math.min(availableParallelism(), heroes))
-  try {
-    config.groups = await pool.prepare('profiles', [...db.heroes.keys()])
-  } finally {
-    await pool.close()
+  // Generation 5 already has the new balance key. Verify its inherited
+  // 60-round prefix before trusting the old opening to prepare generation 6.
+  const inherited = config.balance === stacking && file.parent === originalDigests[60]
+  if (inherited) {
+    const count = pairCount(heroes, 60)
+    const prefix = {
+      ...file,
+      balance: previous,
+      builds: file.builds.slice(0, heroes * 60),
+      count,
+      scores: encode(pairs.subarray(0, count)),
+      parent: originalDigests[50],
+    }
+    if (digest({ ...prefix, digest: digest(prefix) }) !== originalDigests[60])
+      throw new Error('The original 60-round checkpoint changed.')
+  }
+  const frozen = original || inherited
+  if (frozen) config.groups = originalOpening(db, file)
+  else {
+    const pool = workers(db, Math.min(availableParallelism(), heroes))
+    try {
+      config.groups = await pool.prepare('profiles', [...db.heroes.keys()])
+    } finally {
+      await pool.close()
+    }
   }
   let engine = createRun(db, config)
   const state = engine.start()
@@ -150,15 +172,16 @@ async function prepare(db, through, prior, workers) {
   config.groups = engine.frozen()
   for (const boundary of extensionDepths) {
     if (boundary > depth) break
-    config.groups = challengers(db, config.groups, state, extensionVotes, boundary)
+    config.groups = challengers(db, config.groups, state, extensionVotes, frozen)
     engine = createRun(db, config)
     replay(engine, state, pairs, boundary, heroes)
   }
   const expected = legacy
     ? makeResults(config, engine, state, file.pairs)
     : { ...portable(config, engine, state, pairs), parent: file.parent }
+  if (original) expected.balance = previous
   if (!isDeepStrictEqual(expected, file)) throw new Error('Unexpected preceding tournament builds.')
-  config.groups = challengers(db, config.groups, state, extensionVotes, through)
+  config.groups = challengers(db, config.groups, state, extensionVotes, frozen)
   return { ...stage, state, extensionVotes, pairs, parent }
 }
 
@@ -200,7 +223,7 @@ async function manifest(db, through, prepared, count) {
     groups.some(
       (group, h) =>
         !Array.isArray(group) ||
-        group.length !== Math.min(through, evolvedThrough) ||
+        group.length !== through ||
         group.some((entry) => entry?.player?.hero !== ids[h]),
     )
   )
@@ -285,7 +308,7 @@ function finish(db, stage, pairs) {
   )
     throw new Error('Inconsistent extension standings or improvements.')
   const { better, equal, worse, mean } = heldOut(state.rows, training, heroes)
-  const opponents = through === depth + 1 ? through : `${depth + 1}–${through}`
+  const opponents = `${depth + 1}–${through}`
   console.log(
     `Through ${through} · ${start} reused · ${end - start} new pairings · ${(end - start) * fightsPerPair} new fights`,
   )
@@ -315,14 +338,17 @@ export async function mergeExtension(dir, out, through, prepared, db = roster) {
 }
 
 export async function validateExtension(prior, out, through, db = roster, workers = fightPool) {
-  const { data: file } = read(out)
+  const { data: file, key } = read(out)
   const stage = await prepare(db, through, prior, workers)
+  const original = originalRelease(file, key, through, stage.config.balance)
+  if (!original && file.balance !== stage.config.balance) throw new Error('Unexpected extension balance.')
   if (file.parent !== stage.parent || file.count !== stage.end)
     throw new Error('Wrong extension parent or depth.')
   const pairs = decodeScores(file.scores, stage.end)
   if (!isDeepStrictEqual(stage.pairs, pairs.subarray(0, stage.start)))
     throw new Error('The extension changed published scores.')
   const expected = finish(db, stage, pairs)
+  if (original) expected.balance = previous
   if (!isDeepStrictEqual(expected, file)) throw new Error('Unexpected extension builds or settings.')
   const { config, state, extensionVotes } = stage
   // Match the exact persisted groups, including the absence of undefined

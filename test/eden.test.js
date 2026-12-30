@@ -4,7 +4,7 @@ import { kit } from '../ability-view.js'
 import { basic } from '../combat-effects.js'
 import { skirmish } from '../fight.js'
 import { fightSettings, newMatch, player } from '../match.js'
-import { close, db, fighter, fire, spell } from '../qa/fight-fixture.js'
+import { advance, close, db, fighter, fire, spell } from '../qa/fight-fixture.js'
 import { decodeMatch, encodeMatch } from '../share.js'
 import { fightRanks } from '../skill-order.js'
 
@@ -110,6 +110,8 @@ for (const melee of [false, true]) {
     assert.equal(a.damage, 0)
     a.heat = 300
     fire(a, b, 'ultimate', 1)
+    assert.equal(a.damage, 0)
+    advance(a, 1, 1.25)
     assert.equal(a.casts, 1)
     assert.ok(a.damage > 0)
     assert.equal(a.heat, 0)

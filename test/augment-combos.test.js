@@ -57,7 +57,7 @@ test('Rampage augments alter impact damage, cooldowns and vulnerability independ
     c = withAugment('rampage', 'the-rumbling'),
     d = withAugment('rampage', 'tiny-titan')
   fire(a, b, 'primary', 0)
-  close(a.damage, 480)
+  close(a.damage, 2 * (240 + 0.6 * 0.025 * a.max))
   b.x = 200
   fire(c, b, 'secondary', 0)
   advance(c, 0, 0.5)

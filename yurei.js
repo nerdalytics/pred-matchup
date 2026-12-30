@@ -1,6 +1,7 @@
+import { beginChannel } from './cc.js'
 import { contribution } from './attack-chains.js'
 import { hitValue } from './fight-profile.js'
-import { gap } from './position.js'
+import { canDisplace, gap } from './position.js'
 
 // Ability IDs 73364–73368 in the 1.19.1 export. See data/yurei.md for
 // geometry assumptions and the separate cooldown and damage sources.
@@ -141,6 +142,9 @@ export function yureiCast(a, b, spell, t, rng, accuracy, enemies, effects) {
   }
   const duration = 1.5
   let last = t
+  beginChannel(a, t + duration, () => {
+    a.soulstorm = null
+  })
   a.soulstorm = {
     until: t + duration,
     reduction: a.p.augment === 'soul-weaver' ? 0.2 + 0.05 * nearby(t).length : 0,
@@ -159,7 +163,7 @@ export function yureiCast(a, b, spell, t, rng, accuracy, enemies, effects) {
       reset(a, time)
       for (const target of targets) {
         if (!target.hp) continue
-        if (!(target.immuneUntil > time)) {
+        if (canDisplace(target, time)) {
           target.x = a.x
           target.y = a.y
         }

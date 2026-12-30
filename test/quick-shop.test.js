@@ -4,6 +4,7 @@ import heroes from '../data/heroes.json' with { type: 'json' }
 import items from '../data/items.json' with { type: 'json' }
 import { prune } from '../loadout.js'
 import { catalog, newMatch, player } from '../match.js'
+import { inventory } from '../profile.js'
 import {
   nextEmpty,
   quickEdit,
@@ -156,6 +157,19 @@ test('tiles update ownership and availability in place for the next slot', () =>
   assert.ok(disabled().every((value) => !value))
   assert.equal(tiles[0].classList.owned, false)
   assert.equal(tiles[0]['aria-label'], 'Tunic')
+})
+
+test('stack limits keep goal descriptions, proposed purchases and keyboard instructions intact', () => {
+  const p = player('wraith')
+  p.items.splice(0, 3, 'manta-scythe', 'resolution', 'tunic')
+  p.planned = { 0: 'manta-scythe' }
+  const html = inventory(db, p)
+  assert.deepEqual([...html.matchAll(/class="stack-limit">(\d+)/g)].map((m) => m[1]), ['999', '400'])
+  assert.match(html, /data-planned [^>]+aria-description="Proposed · Drag [^"]+reorder · Unlimited stacks"/)
+  assert.match(html, /aria-label="Item 1 · Manta Scythe"/)
+  const shop = quickTile(db.items.get('resolution'), { label: '+5 damage', gain: 5 })
+  assert.match(shop, /aria-description="\+5 damage · Maximum 400 bonus mana"/)
+  assert.match(shop, /class="stack-limit">400</)
 })
 
 test('movement, confirmation and replacement each have their own undo step in the quick shop', () => {

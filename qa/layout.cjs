@@ -3294,7 +3294,7 @@ test('build trials finish exactly one round on request and load published result
   await page.goto(base)
   await open()
   await prepare('all')
-  await tap('.trial-totals summary')
+  assert.match(await dialog.locator('[data-generation-cost]').innerText(),/Through round 40/)
   await fits()
   assert.match(await dialog.locator('[data-round-left]').innerText(),/3 pairings left this round · 18 fights/)
   await tap('[data-next-round]')
@@ -3384,6 +3384,20 @@ test('shared rounds show new leaders, continue from round 41 and survive a reloa
   assert.match(await dialog.locator('[data-trial-done]').innerText(),/40 full rounds/)
   assert.match(await dialog.locator('[data-reused]').innerText(),/4,800 pairings reused/)
   assert.equal(await dialog.locator('[data-trial-results] details').count(),3)
+  const scoreList=dialog.locator('[data-hero-scores]')
+  await tap('[data-build-type="timing"]')
+  const firstTrial=scoreList.locator('details').first()
+  await firstTrial.locator('summary .timing-badge').tap()
+  await firstTrial.locator('.save-card').first().waitFor()
+  assert.equal(await firstTrial.locator('.save-card:not(:has(.timing-badge))').count(),0)
+  assert.match(await firstTrial.locator('.purchase-order').first().innerText(),/Tested .+ in slot [1-6]/)
+  await fits()
+  await tap('[data-build-type="standard"]')
+  await scoreList.locator('summary').first().tap()
+  await scoreList.locator('.save-card').first().waitFor()
+  assert.equal(await scoreList.locator('.timing-badge').count(),0)
+  await tap('[data-build-type="all"]')
+  assert.equal(await done(),'4800')
   await tap('.round-history > summary')
   const history=dialog.locator('.round-history')
   const labels=await history.innerText()
@@ -3398,7 +3412,7 @@ test('shared rounds show new leaders, continue from round 41 and survive a reloa
   await tap('.round-history > summary')
   assert.deepEqual((await download()).pairs,pairs)
   // Seed the explicit rows written by older browsers after the shared 40.
-  // Resume the partially played round, append packed batches and export both.
+  // Restore the completed generation, then resume with newly evolved challengers.
   const legacy=[]
   engine.batch(state,2,(i,j,{wins,draws})=>legacy.push([i,j,wins,draws]),scores.slice(0,2))
   await page.evaluate(async ({state,pairs})=>{
@@ -3411,6 +3425,13 @@ test('shared rounds show new leaders, continue from round 41 and survive a reloa
   await status('Paused')
   assert.equal(await done(),'4802')
   assert.equal(checks,1,'skip even the index after local play')
+  await tap('[data-rewind]')
+  await tap('[data-keep]')
+  assert.equal(await done(),'4802')
+  await tap('[data-rewind]')
+  await tap('[data-confirm-rewind]')
+  await dialog.locator('[data-trial-done="4800"]').waitFor()
+  assert.match(await dialog.locator('[data-resume]').innerText(),/Finish generation 3/)
   await tap('[data-next-round]')
   await dialog.locator('[data-trial-done="5043"]').waitFor({timeout:120000})
   await status('Paused')
@@ -3420,9 +3441,9 @@ test('shared rounds show new leaders, continue from round 41 and survive a reloa
   assert.equal(await done(),'5043')
   assert.match(await dialog.locator('[data-reused]').innerText(),/4,800 pairings reused/)
   await tap('.round-history > summary')
-  assert.match(await history.innerText(),/Round 41 · Remaining builds/)
+  assert.match(await history.innerText(),/Round 41 · Generation 3/)
   await tap('.round-history > summary')
-  assert.deepEqual((await download()).pairs.slice(0,count+legacy.length),pairs.concat(legacy))
+  assert.deepEqual((await download()).pairs.slice(0,count),pairs)
   // The same published extension must leave local play alone, but advance
   // a fresh shared checkpoint without discarding its earlier score chunks.
   const {writeFileSync,readFileSync}=require('node:fs')
@@ -3437,7 +3458,7 @@ test('shared rounds show new leaders, continue from round 41 and survive a reloa
   const extensions=[]
   function publish(round) {
     const {ready,state}=prior
-    const next={...config,groups:round===61?ready.groups:evolve(db,ready.groups,state.rows)}
+    const next={...config,groups:evolve(db,ready.groups,state.rows)}
     const extended=createRun(db,next)
     const total=Number(extended.through(BigInt(round)))
     const bytes=new Uint8Array(total)
@@ -3453,7 +3474,6 @@ test('shared rounds show new leaders, continue from round 41 and survive a reloa
     prior=block.next
     parent=block.digest
     writeFileSync(join(folder,`${parent}.bin`),block.compressed)
-    if(round===61) return {...published,continuation:{through:61,digest:parent}}
     extensions.push(parent)
     return {...index,through:round,extensions:[...extensions]}
   }
@@ -3516,22 +3536,25 @@ test('shared rounds show new leaders, continue from round 41 and survive a reloa
 
   published=publish(60)
   await reopen(10800)
-  published=publish(61)
-  await reopen(11163)
-  assert.match(await dialog.innerText(),/First 61 rounds from GitHub/)
-  assert.match(await dialog.locator('[data-reused]').innerText(),/11,163 pairings reused/)
+  published=publish(70)
+  await reopen(14700)
+  published=publish(80)
+  await reopen(19200)
+  assert.match(await dialog.innerText(),/First 80 rounds from GitHub/)
+  assert.match(await dialog.locator('[data-reused]').innerText(),/19,200 pairings reused/)
   await tap('.round-history > summary')
-  assert.match(await history.innerText(),/Round 61 · Remaining builds/)
+  assert.match(await history.innerText(),/Round 61 · Generation 5/)
+  assert.match(await history.innerText(),/Round 80 · Generation 6/)
   const lengths=await page.evaluate(async()=>{
     const {tournamentStore}=await import(new URL('tournament-store.js',document.baseURI))
     const {progress}=await tournamentStore()
     return (await tournamentStore(undefined,progress.revision)).map(chunk=>chunk.length)
   })
-  assert.deepEqual(lengths,[4800,2700,3300,363])
+  assert.deepEqual(lengths,[4800,2700,3300,3900,4500])
   const exported=await download()
   assert.deepEqual(exported.pairs.slice(0,count),pairs)
   assert.deepEqual(Uint8Array.from(exported.pairs,([,,w,d])=>8*w+d),prior.pairs)
-  assert.equal(downloads,4)
+  assert.equal(downloads,5)
   await tap('[data-discard]')
   await tap('[data-confirm-discard]')
   await tap('[data-pool=fit]')
@@ -3539,7 +3562,7 @@ test('shared rounds show new leaders, continue from round 41 and survive a reloa
   await status('Complete')
   assert.equal(await done(),'3')
   assert.match(await dialog.locator('[data-reused]').innerText(),/3 pairings reused/)
-  assert.equal(downloads,5,'only fetch the selected pools')
+  assert.equal(downloads,6,'only fetch the selected pools')
   assert.deepEqual(errors,[])
 })
 

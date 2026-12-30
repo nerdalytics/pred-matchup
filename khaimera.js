@@ -1,4 +1,4 @@
-import { applyControl, cleanse } from './cc.js'
+import { applyControl, cleanse, commitUnstoppable } from './cc.js'
 import { hitValue } from './fight-profile.js'
 import { gap } from './position.js'
 
@@ -102,8 +102,14 @@ export function khaimeraCast(a, b, spell, t, rng, accuracy, enemies, effects) {
     effects.heal(a, hitValue(row, a, a) + bonus, t)
     return
   }
+  if (spell.slot === 'ultimate') {
+    // 1.19 grants immunity during Cull. Its single initial stun can
+    // still be cleansed without the following strikes reapplying it.
+    commitUnstoppable(a, t + 1.5)
+    if (rng() < accuracy) cull(a, b, spell, t, enemies, effects)
+    return
+  }
   if (rng() >= accuracy) return
-  if (spell.slot === 'ultimate') return cull(a, b, spell, t, enemies, effects)
   a.x = b.x
   a.y = b.y
   if (effects.blocked(b, t)) return
@@ -116,7 +122,7 @@ export function khaimeraCast(a, b, spell, t, rng, accuracy, enemies, effects) {
 
 export function khaimeraUpkeep(a, t, dt, heal) {
   if (a.cull) {
-    if (!a.hp || a.buff.stasis || a.ccUntil > t || a.silenceUntil > t) a.cull = null
+    if (!a.hp || a.buff.stasis) a.cull = null
     else a.cull(t)
   }
   if (t <= 0 || !a.rage) return

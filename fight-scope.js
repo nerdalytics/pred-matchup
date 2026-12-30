@@ -8,9 +8,8 @@ const timedNotes = {
   'court-of-roses':
     'Iron Rose automatically protects the nearest eligible ally for 5s. It cuts physical and magical damage by 20% and adds vines at 75% damage. The current ally range is unclear, so the model sets no distance limit between allies.',
   'seeds-of-dominion':
-    'A landed Imperial Lash refunds 10% of its cooldown. The fight omits the thornbush slow and movement damage.',
-  'roar-of-torment':
-    'Consume pushes without biting. Roar adds 275% to each tick for 3.75× normal damage.',
+    'A landed Imperial Lash refunds 10% of its cooldown and plants a 4s thornbush. It slows enemies by 10% and deals 2 true damage per 35 units traveled.',
+  'roar-of-torment': 'Consume pushes without biting. Roar adds 275% to each tick for 3.75× normal damage.',
   'mana-catalyst':
     'Mana returns from hero HP lost, capped at maximum mana. Damage absorbed by shields gives no refund.',
   'arcane-engine':
@@ -31,6 +30,8 @@ const timedNotes = {
     'Both armors rise by 15% at four live canisters. The model shares their 5s expiry. The manual switch forces the bonus.',
   'savage-shred':
     'After a hit consumes the mark, physical armor falls 35% for 5s against the team. A full shield prevents consumption. The manual preview applies to Boris from the start.',
+  'blood-well':
+    'Takedowns leave a pool for 120s at the defeated hero’s position. Within an estimated 250 units, Countess consumes one of 18 charges every 0.25s for health and mana.',
   'shadow-echo':
     'The return repeats damage within 350 units of the departure point. Countess only tries to return at 35% health or less.',
   'sanguine-slash':
@@ -62,7 +63,7 @@ const timedNotes = {
   'book-buddy':
     'A miss starts 300 units beyond the aim point. The tome chases at Faith’s base speed. Reveal and wall bounces are omitted.',
   'ichorous-glaive':
-    'Earth Shatter executions restore 35% of missing health. The fight omits the 4% heal on ordinary kills.',
+    'Hero kills restore 4% of missing health, or 35% for Earth Shatter executions. Assists grant no healing. The fight has no minions.',
   'auto-lock-amp':
     'The droid moves 20% faster and checks for a nearby target every 0.5s. Its starting speed is estimated from Gadget’s movement speed.',
   'event-horizon':
@@ -154,7 +155,7 @@ const timedNotes = {
   'justices-reach':
     'Charged shots gain range and pierce heroes within 100 units of the aim line. Secondary hits do not repeat item triggers.',
   'sting-operation':
-    'Static Trap checks a 180-unit radius around its aim point. The fight omits the two extra trap charges.',
+    'Stores four traps instead of two. An enemy entering the estimated 180-unit radius after arming can trigger the trap once. Charges refill one at a time.',
   'circuit-reset':
     'Alacrity removes 1.5s from the recipient’s active ability cooldowns. The shield applies immediately without projectile travel.',
   'essence-nullifier':
@@ -178,7 +179,7 @@ const timedNotes = {
   'final-flash':
     'Energy Lance checks one target within 1,610 units ten times. Other heroes cannot intercept the beam.',
   'rock-awe':
-    'The bonus uses distance at cast time. Rampage normally casts within 550 units, far short of the 4,000 needed for double damage.',
+    'A thrown boulder scales with distance to the first hero it hits, up to double damage at 4,000 units. Shattering it on a Pounce landing grants no distance bonus.',
   'the-rumbling':
     'Each cast costs 5 extra mana and slows Rampage by 60% for 0.8s. Either pulse can reset Rumble on HP damage within an estimated 500 units.',
   'tiny-titan':
@@ -190,17 +191,19 @@ const timedNotes = {
   'hellfire-blast':
     'Every fourth round gets the bonus if it lands. Misses spend a round. Reload timing is simplified.',
   'wardens-leash':
-    'Riplash moves your chosen teammate within 1,500 units to Riktor and refunds 60% of the cost and cooldown. No obstacles block the rescue.',
+    'Riplash can rescue your chosen teammate within 1,925 units. An enemy can intercept the hook. A successful rescue refunds 60% of its cost and cooldown.',
   'wanton-warden':
     'Each hit that leaves Riktor alive starts a separate 5s recovery based on HP lost. Damage absorbed by shields adds nothing.',
   'scarlet-dawn':
     'Qualifying hits refund part of the remaining cooldown. Each Minueta stab can trigger a refund. Camp leaders are absent.',
   'crushing-descent':
-    'Ascend checks the stun on a landed cast against one target, before checking HP damage. Landing height and splash are omitted.',
+    'Ascend assumes a 0.375s dive and 450-unit impact radius. Only enemies losing HP can be stunned for 0.2s before tenacity.',
   'vital-resonance':
-    'The model assumes immediate Fallen Grace pickup on a credited takedown. It heals for 170% of physical power and omits the free Heresy cast.',
+    'Collect a visage within 10s to heal for 170% of physical power and refund 65% of remaining basic ability cooldowns. Pickup uses melee reach and activates learned Heresy for free.',
+  'wrath-unleashed':
+    'Each damaging basic, Heaven’s Fury strike or Chastise grants 0.75% attack speed for 3s. Multiple on-hit effects count as one contact. Entered stacks stay fixed.',
   'unholy-pursuit':
-    'Phantom Rush adds one Soul and 2 HP on hero damage. Colossal Blow refreshes the dash on damage. New Souls affect tiers but do not rebuild all stats.',
+    'Phantom Rush grants one extra Soul per hero damaged. New Souls grant health and can unlock tiers during combat. Colossal Blow refreshes the dash on hero contact.',
   gravebreaker:
     'Knockback uses 425 units of reach as the estimated base distance, then applies the Soul tier bonus. The fight omits damage to structures.',
   'grim-harvest':
@@ -208,7 +211,7 @@ const timedNotes = {
   encore:
     'A lethal wolf hit resets All-Kill unless a revival is pending. A teammate’s killing blow does not trigger the reset.',
   'atomised-artillery':
-    'The three reduced blasts roll aim separately in the same instant. Later blasts stop if the original target dies.',
+    'After a 0.6s windup, three orbs fire 0.65s apart. Each can hit a different hero. The simulation treats the whole volley as buffered.',
   'assault-mk-ii':
     'Hover lasts 4.25s and missiles fire in pairs. During Hypercharge the model estimates their interval from bonus attack speed.',
   'plasma-barrage':
@@ -244,7 +247,9 @@ const timedNotes = {
   illusionist:
     'After 0.375s, allies within 800 units gain speed and camouflage. Hiding ends near the next ready attack or after 3s. Vision is omitted.',
   'masterful-mimicry':
-    'Hair builds every 5.5s from level 1 and one extra clone can join. Clones mirror basic attacks and cannot die independently.',
+    'Gain one Hair every 5.5s and one extra clone slot. Clones follow in a line and mirror landed basics within melee range. They cannot die independently.',
+  'prosperous-path':
+    'A Spirit kill restores 2.5% of missing health. Assists grant no healing. Body gold and minion kills are outside the fight.',
   'energy-transfer':
     'Only reflected ranged basics grant the shield. The model holds the speed bonus at 20% for 2s without simulating its fade.',
   'storm-of-salvation':

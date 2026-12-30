@@ -11,6 +11,8 @@ import { wukong } from './wukong.js'
 import { shiftEden, edenContact, edenHeat, edenOnHit } from './eden.js'
 import { releaseTome, storeTome } from './faith.js'
 import { shieldBlocks } from './steel.js'
+import { gainSoul, reflectSouls, soulAura } from './sevarog.js'
+import { checkTraps, placeTrap, spendTrap } from './static-trap.js'
 import { creditAid } from './aid.js'
 import {
   rotations,
@@ -22,7 +24,7 @@ import {
 } from './hero-rotations.js'
 import { abilities } from './hero-spells.js'
 import { combos } from './hero-combos.js'
-import { context, tickTimeline, log } from './hero-timing.js'
+import { active, context, schedule, tickTimeline, log, slow } from './hero-timing.js'
 import * as hero from './hero-events.js'
 import * as support from './hero-support.js'
 import { towerArmor, towerAggro, suppressTower } from './tower.js'
@@ -132,6 +134,7 @@ export function towerHit(a, raw, t) {
   const armor = targetArmor(towerSource, a, 'physical', 'tower', t)
   const terror = minor(a, 'terror') ? 0.75 : 1
   const lost = healthLoss(a, (raw * terror * 100) / (100 + 0.55 * armor))
+  if (lost && a.p.hero === 'sevarog') reflectSouls(a, null, lost, t, reflect)
   if (!a.hp) contribution(towerSource, a, t, heal)
   return lost
 }
@@ -190,7 +193,7 @@ function targetArmor(a, b, kind, slot, t, critical) {
   if (b.rustUntil > t && !a.p.conditions.rust) armor *= 1 - b.rust
   if (kind === 'physical') {
     if (a.beam?.until > t && slot === 'basic') armor -= Math.max(0, armor - b.base.physicalArmor) * 0.25
-    if (a.p.augment === 'hellfire-blast' && slot === 'basic' && a.shots % 4 === 0)
+    if (a.p.augment === 'hellfire-blast' && slot === 'basic' && fourthRound(a))
       armor -= 0.3 * Math.max(0, armor - b.base.physicalArmor)
     if (b.buckshotUntil > t) armor *= 0.85
     if (b.breach > t && !a.p.conditions.breach) armor *= 0.65
@@ -199,6 +202,7 @@ function targetArmor(a, b, kind, slot, t, critical) {
   } else if (b.magnifyUntil > t && !a.p.conditions.magnify) armor *= 1 - 0.06 * b.magnify
   if (kind === 'magical' && b.shredUntil > t && !a.p.conditions['augment-morigesh-spirit-shred'])
     armor *= 1 - 0.035 * b.shredStacks
+  if (kind === 'magical' && soulAura(a, b)) armor *= 0.85
   armor = support.supportArmor(b, t, armor, kind)
   if (kind === 'physical') {
     if (b.whirlUntil > t) armor *= 1 - b.whirlShred
@@ -219,8 +223,19 @@ function mitigation(a, b, kind, slot, t, critical) {
   return 100 / (100 + Math.max(0, net - blessings.blessingPenetration(a, kind)))
 }
 
+function reflect(source, target, amount, t) {
+  if (target.stoneUntil > t || target.buff.stasis) return
+  const reflected = healthLoss(target, amount)
+  if (!reflected) return
+  source.damage += reflected
+  contribution(source, target, t, heal)
+  crestHit(source, target, t, 'true', 'effect', reflected, hit, heal)
+}
+
 function hit(a, b, raw, kind, t, slot = 'effect', critical = false, hide) {
   if (!raw || b.stoneUntil > t || b.hp <= 0 || b.buff.stasis) return 0
+  // Flight avoids incoming strikes. Existing burns still tick.
+  if (b.flightUntil > t && slot !== 'effect') return 0
   if (b.pact) updatePact(b, t)
   if (a.p.augment === 'critical-override' && slot !== 'basic' && slot !== 'effect') {
     const factor = rollAbilityCrit(a, slot, t, a.rng)
@@ -249,6 +264,8 @@ function hit(a, b, raw, kind, t, slot = 'effect', critical = false, hide) {
   if (incoming > 0 && a.tower) towerAggro(a, b, t)
   if (incoming > 0 && b.p.hero === 'steel') b.steelAt = t + 10 - Math.floor((b.p.level - 1) / 5)
   const lost = healthLoss(b, blessings.blessingDelay(a, b, incoming, t, slot))
+  // Capture the lethal hit before attached item damage or executes run.
+  const soulKill = !b.hp && a.p.hero === 'sevarog' && slot !== 'basic' && slot !== 'effect'
   if (lost) {
     if (a.p.hero === 'akeron') pactHit(a, t, slot, !b.hp)
     if (b.p.hero === 'akeron') pactHit(b, t, 'received')
@@ -265,14 +282,7 @@ function hit(a, b, raw, kind, t, slot = 'effect', critical = false, hide) {
     b.blazeUntil = t + 4
   }
   thresholdCleanse(b, t)
-  if (b.buff.reflect && a.hp > 0) {
-    const reflected = healthLoss(a, power * b.buff.reflect)
-    if (reflected) {
-      b.damage += reflected
-      contribution(b, a, t, heal)
-      crestHit(b, a, t, 'true', 'effect', reflected, hit, heal)
-    }
-  }
+  if (b.buff.reflect && a.hp > 0) reflect(b, a, power * b.buff.reflect, t)
   if (b.hp > 0 && item(a, 'vanquisher') && fraction(b) < 0.05) {
     a.damage += b.hp
     b.hp = 0
@@ -285,8 +295,10 @@ function hit(a, b, raw, kind, t, slot = 'effect', critical = false, hide) {
     if (!b.revivalAt) gear.itemDamage(a, b, t, kind, slot, lost, itemEffects)
   }
   if ((lost || !b.hp) && !b.revivalAt) contribution(a, b, t, heal)
+  if (soulKill && b.takedownAt === t) gainSoul(a)
   if (lost || slot === 'basic') crestHit(a, b, t, kind, slot, lost, hit, heal, hide)
   heal(a, lost * drainRatio(a, kind, slot, t), t)
+  if (lost && b.p.hero === 'sevarog') reflectSouls(b, a, lost, t, reflect)
   if (a.p.hero === 'eden' && slot === 'basic') edenHeat(a, t, slot, lost)
   return lost
 }
@@ -342,7 +354,10 @@ function onBasic(a, b, t, damage, crit, onHit) {
     a.blight = t + 3
     burn(a, b, 'thorns', 30 + 0.3 * b.stats.physicalArmor, t, 3, 'physical')
   }
-  if (a.p.hero === 'grux') burn(b, a, 'bleed', hitValue(a.passive, a, b), t, 5, 'physical', 6)
+  if (a.p.hero === 'grux') {
+    burn(b, a, 'bleed', hitValue(a.passive, a, b), t, 5, 'physical', 6)
+    if (a.hasteUntil > t) hero.warlord(a, b, t)
+  }
   if (a.p.hero === 'sparrow') relentless(a, b, t, hit)
   a.last = b
   proc(a, b, t)
@@ -363,18 +378,22 @@ function burn(target, owner, key, total, t, duration, kind, limit = 1) {
   target.burns.push({ owner, key, kind, dps: total / duration, until: t + duration })
 }
 
+// A miss still empties a chamber. Direct hits outside the timed fight
+// have no separate attempt counter.
+function fourthRound(a) {
+  return (a.attempts || a.shots) % 4 === 0
+}
+
 export function basic(a, b, t, random, enemies = []) {
   a.now = t
   a.rng ??= random
-  if (!b.hp || b.buff.stasis || b.stoneUntil > t) return
+  if (!b.hp || b.buff.stasis || b.stoneUntil > t || b.flightUntil > t) return
   if (!a.melee && (shieldBlocks(a, b, t, enemies, 'basic') || windBarrier(a, b, t, hit))) return
   if (hero.deflect(b, t)) return
   gear.itemBasicReceived(b, t)
   a.shots++
   const beam = a.beam?.until > t
-  // A missed or blocked round still empties a chamber. Direct hits outside
-  // the timed fight do not have a separate attempt counter.
-  const fourth = a.p.hero === 'revenant' && (a.attempts || a.shots) % 4 === 0
+  const fourth = a.p.hero === 'revenant' && fourthRound(a)
   const crit = !beam && gear.itemCrit(a, b, t, fourth || random() < critChance(a, t))
   const unleashed = unleashing(a, t)
   const triple = a.burstUntil > t
@@ -549,6 +568,19 @@ export function upkeep(a, t, dt, enemies = []) {
   }
   tickTimeline(a, t)
   hero.heroTick(a, t, dt, heroEffects)
+  if (a.freeHeresies && a.hp && !a.buff.stasis) {
+    // Resolve only the pickups already earned. A kill from this pulse
+    // may grant another activation on the next tick, never recursively.
+    const count = a.freeHeresies
+    a.freeHeresies = 0
+    const spell = a.spells.find((s) => s.slot === 'ultimate')
+    for (let i = 0; i < count && spell && a.hp; i++) {
+      const effects = castEffects(a.minute ?? 0)
+      combos.serath(context(a, a, spell, t, a.rng, 1, a.allies ?? [a], enemies, effects))
+      log(a, 'Fallen Grace activated Heresy')
+    }
+  }
+  if (a.trapOwners?.size) checkTraps(a, t)
   if (a.pendingHits?.length) {
     a.pendingHits = a.pendingHits.filter(({ at, impact }) => {
       if (at > t) return true
@@ -662,6 +694,7 @@ function castEffects(minute) {
   // for marks, control, follow-up hits and delayed phases on the same target.
   let contacts
   const blocked = (target, time) => {
+    if (target.flightUntil > time) return true
     if (contacts?.has(target)) return contacts.get(target)
     if (target.p.hero !== 'grim-exe' && !gear.canWard(target) && !(target.fengWard > time)) return false
     contacts ??= new Map()
@@ -726,7 +759,9 @@ export function cast(a, b, spell, t, rng, accuracy, allies, minute, enemies) {
   if (free) a.shatterUntil = 0
   const waltz = a.p.augment === 'kinetic-waltz' && a.melee && slot === 'primary'
   const duration = a.p.augment === 'natural-infusion' ? infusionCooldown(a, spell, t) : cooldown
-  a.cd[slot] = t + duration * (waltz ? 0.7 : 1)
+  const trap = a.p.hero === 'murdock' && slot === 'primary'
+  if (trap) spendTrap(a, t, duration)
+  else a.cd[slot] = t + duration * (waltz ? 0.7 : 1)
   a.casts++
   if (a.castsBySlot) a.castsBySlot[slot] = (a.castsBySlot[slot] ?? 0) + 1
   if (a.openingCasts?.length < 4) {
@@ -797,9 +832,10 @@ export function cast(a, b, spell, t, rng, accuracy, allies, minute, enemies) {
         (sum, row) => sum + hitValue(row, a, target) * (row.perVengeanceStack ? stacks : 1),
         0,
       )
+      if (!effects.blocked(target, t)) slow(target, t, 0.3, 1.5)
       const dealt = effects.hit(a, target, raw, 'physical', t, slot)
       a.vengeance.delete(target)
-      if (!target.hp) killed = true
+      if (!target.hp && target.takedownAt === t) killed = true
       if (dealt) spellEffects(a, target, spell, t)
     }
     if (killed) {
@@ -815,12 +851,29 @@ export function cast(a, b, spell, t, rng, accuracy, allies, minute, enemies) {
     if (handler({ ...ctx, recipient, healingGem })) return
   }
   const landed = rng() < accuracy && !healingGem
-  // Static Trap stays on the ground while arming. A blink or dash can
-  // leave the footprint even after the initial aim roll succeeds.
-  const trap = a.p.hero === 'murdock' && slot === 'primary' ? { x: b.x, y: b.y } : null
-  const impact = (time) => {
-    if (trap && gap(trap, b) > (a.p.augment === 'sting-operation' ? 180 : 150)) return
-    resolveSpell(a, b, spell, time, { landed, recipient, healingGem, waltz }, effects)
+  const impact = (time, target = b) =>
+    resolveSpell(a, target, spell, time, { landed, recipient, healingGem, waltz }, effects)
+  if (slot === 'ultimate' && (a.p.hero === 'murdock' || a.p.hero === 'grim-exe' || a.p.hero === 'eden')) {
+    // Murdock's time to fire comes from 1.4. GTFO and Limit Break
+    // describe a short channel without a duration, so estimate those.
+    const eden = a.p.hero === 'eden'
+    const until = t + (eden ? 0.25 : a.p.hero === 'murdock' ? 0.667 : 0.5)
+    schedule(
+      a,
+      until,
+      (time) => {
+        if (eden) a.channelUntil = time + (a.melee ? 2.4 : 1)
+        if (active(b, time)) impact(time)
+      },
+      1,
+      0,
+      { until, slot },
+    )
+    return
+  }
+  if (trap) {
+    if (landed) placeTrap(a, b, enemies ?? [b], spell, t, (target, time) => impact(time, target))
+    return
   }
   if (spell.control?.delay) {
     if (landed) {
@@ -855,7 +908,6 @@ function resolveSpell(a, b, spell, t, { landed, recipient, healingGem, waltz }, 
   }
   if (landed) {
     if (a.p.hero === 'eden') edenContact(a, b, slot, t)
-    if (a.p.hero === 'riktor' && slot === 'primary') b.shields = []
     if (applyControl(a, b, spell, t)) immobilize(a, b, t)
     if (slot === 'primary' && a.p.augment === 'disc-of-demise') a.cd.primary -= (a.cd.primary - t) * 0.12
     if (slot === 'primary' && a.p.augment === 'photon-efficiency') a.cd.primary -= cooldown * 0.15
@@ -915,8 +967,7 @@ export function attackInterval(a, t) {
   if (unleashing(a, t)) return 1 / (item(a, 'cursed-ring') ? 4 : 3)
   // Undo the preview multiplier locally so live bonuses enter the same
   // calculation as earned stacks. The shared loadout stays untouched.
-  if (a.fixedSpeed > 1)
-    a = { ...a, stats: { ...a.stats, attackSpeed: a.stats.attackSpeed / a.fixedSpeed } }
+  if (a.fixedSpeed > 1) a = { ...a, stats: { ...a.stats, attackSpeed: a.stats.attackSpeed / a.fixedSpeed } }
   let speed =
     (a.cycloneSpeed ?? 0) +
     (a.buff.speed ?? 0) +
@@ -936,7 +987,8 @@ export function attackInterval(a, t) {
   if (['eden', 'revenant', 'legion'].includes(a.p.hero))
     return 1 / (a.stats.attackRate ?? 1) / (a.rallySelf && a.rallyUntil > t ? 1 + a.rallySpeed / 100 : 1)
   speed = gear.itemSpeed(a, t, speed) + hero.heroSpeed(a, t)
-  const stacks = a.crossUntil > t ? 0.075 * a.crossStacks : a.shellsUntil > t ? 0.04 * a.shells : 0
+  let stacks = a.crossUntil > t ? 0.075 * a.crossStacks : a.shellsUntil > t ? 0.04 * a.shells : 0
+  if (a.p.augment === 'red-mist' && !(a.fixedSpeed > 1)) stacks = hero.redMist(a, t)
   const total = (a.stats.attackSpeed + speed) * (a.fixedSpeed > 1 ? a.fixedSpeed : 1 + stacks)
   const chill = a.chilledUntil > t ? 0.8 : 1
   return (

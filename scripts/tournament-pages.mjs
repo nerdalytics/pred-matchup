@@ -32,6 +32,7 @@ function fingerprint(assets) {
 
 export function publish(site, path, balance, commit, exec = execFileSync) {
   const info = packSnapshot(site, path)
+  if (!depths().includes(info.through)) throw new Error('Unsupported tournament publication depth.')
   if (info.balance !== balance || !/^[0-9a-f]{40}$/.test(commit))
     throw new Error('Cannot publish a snapshot from another balance or commit.')
   const tag = `${snapshotKey(balance)}-${info.through}`
@@ -84,7 +85,7 @@ function* candidates(key, exec) {
       draft === false &&
       tag.startsWith(prefix) &&
       !tag.startsWith(`${key}-`) &&
-      /^[a-f0-9]{64}-(40|50|60|61)$/.test(tag.slice(prefix.length))
+      /^[a-f0-9]{64}-(40|50|60|61|70|80)$/.test(tag.slice(prefix.length))
     )
       yield { tag, assets }
   }

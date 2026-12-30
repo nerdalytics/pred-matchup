@@ -1,4 +1,6 @@
 import { hitValue } from './fight-profile.js'
+import { active, schedule } from './hero-timing.js'
+import { lineProjectile } from './line-tempo.js'
 import { gap } from './position.js'
 
 // Dissonance uses the defeated hero's position, not Skylar's current target.
@@ -36,6 +38,16 @@ export function missile(a, b, t, hit) {
   hit(a, b, raw, 'physical', t)
   if (a.p.augment === 'assault-mk-ii') hit(a, b, raw, 'physical', t)
   a.interactions?.add('Air Assault fired a missile')
+}
+
+// Keep the chosen target through the charge. If it disappears between
+// shots, aim the next blast at the nearest visible enemy instead.
+function aimAt(a, b, enemies, time) {
+  if (active(b, time)) return b
+  let nearest
+  for (const other of enemies)
+    if (active(other, time) && (!nearest || gap(a, other) < gap(a, nearest))) nearest = other
+  return nearest
 }
 
 export function skylarCast(a, b, spell, t, rng, accuracy, enemies, { hit, spellEffects, blocked }) {
@@ -80,10 +92,21 @@ export function skylarCast(a, b, spell, t, rng, accuracy, enemies, { hit, spellE
     return
   }
   const blasts = a.p.augment === 'atomised-artillery' ? 3 : 1
-  for (let i = 0; i < blasts && b.hp; i++) {
-    if (rng() >= accuracy) continue
-    for (const target of enemies) {
-      if (gap(b, target) <= 450 && !(target.hidden > t)) impact(target, t, rows)
-    }
+  const first = t + 0.6
+  const interval = 0.65
+  const speed = 3900
+  const roll = () => rng() < accuracy
+  function strike(center, time) {
+    for (const target of enemies)
+      if (active(target, time) && gap(center, target) <= 450) impact(target, time, rows)
   }
+  function release(time) {
+    const target = aimAt(a, b, enemies, time)
+    if (!target) return
+    // Estimate a 100-unit hero radius and one second of clear travel
+    // before terrain. Released orbs travel independently of Skylar.
+    lineProjectile({ a, b: target, t: time, enemies, roll, strike }, speed, speed, 100, true)
+  }
+  // Patch 1.19 lists Atomiser as CC buffered. Treat the full volley as one cast.
+  schedule(a, first, release, blasts, interval, { until: first + interval * (blasts - 1), slot })
 }

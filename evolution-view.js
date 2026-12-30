@@ -1,4 +1,5 @@
-import { buildLabel, goalLabels } from './ranking-labels.js'
+import { goalLabels } from './ranking-labels.js'
+import { buildTitle, purchaseOrder } from './tournament-labels.js'
 import { choiceButton, names } from './choices.js'
 import { tankPartner } from './evolution.js'
 import { roles } from './match.js'
@@ -225,7 +226,7 @@ export function showEvolution(db, root, report, preview, trial, signal) {
         'beforeend',
         `<details data-evo-row><summary>
         ${art(hero(row), 'hero')}<span>${esc(hero(row).name)} · ${esc(row.player.role)}
-        <span class="save-meta">${esc(buildLabel(row.name))}</span></span>
+        <span class="save-meta">${buildTitle(row.name)}</span></span>
         <strong>#${rank}<br>${points(row.score)}</strong></summary><div></div></details>`,
       )
       const details = list.lastElementChild
@@ -233,6 +234,7 @@ export function showEvolution(db, root, report, preview, trial, signal) {
         if (!details.open || details.querySelector('button')) return
         details.querySelector('div').innerHTML = `<div class="save-card">
            <span class="save-meta">Training ${points(row.training)} · Final test ${points(row.score)}</span>
+           ${purchaseOrder(db, row)}
            ${preview(row.player)}
            ${matchupScores(db, row)}
            <button class="primary" data-evo-open>Try in Heroes</button>

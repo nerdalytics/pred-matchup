@@ -27,7 +27,7 @@ test('each augment has a fight rule, a build calculation or a documented omissio
     if (scope.status === 'partial') notes.add(scope.note)
     counts[scope.status] = (counts[scope.status] ?? 0) + 1
   }
-  assert.deepEqual(counts, { partial: 131, stats: 32, unmodeled: 8 })
+  assert.deepEqual(counts, { partial: 134, stats: 29, unmodeled: 8 })
   assert.equal(notes.size, timedAugments.size)
   for (const id of timedAugments)
     assert.ok(
@@ -41,12 +41,15 @@ test('the coverage panel describes triggered effects even when their values come
     ['argus', 'arcane-engine', /0\.15s/],
     ['boris', 'bolster-bearicade', /canisters/],
     ['boris', 'savage-shred', /35%/],
+    ['countess', 'blood-well', /18 charges/],
     ['crunch', 'combo-crunch', /7\.5%/],
     ['dekker', 'nothin-but-net', /explosion/],
     ['feng-mao', 'imperial-duelist', /3s/],
     ['grim-exe', 'system-restore', /Energy Shield/],
     ['howitzer', 'sniper-shells', /omnivamp/],
     ['serath', 'vital-resonance', /170%/],
+    ['serath', 'wrath-unleashed', /0\.75%/],
+    ['murdock', 'sting-operation', /four traps/],
     ['drongo', 'smog-therapy', /cloud/],
     ['faith', 'libellus', /tome/],
     ['gideon', 'event-horizon', /center/],
@@ -56,6 +59,7 @@ test('the coverage panel describes triggered effects even when their values come
     ['maco', 'ferocious-flight', /1\.5s/],
     ['maco', 'shatterbloom', /0\.25s/],
     ['the-fey', 'verdant-embrace', /explosion/],
+    ['wukong', 'prosperous-path', /Spirit kill/],
     ['zarus', 'flow-state', /Evade/],
     ['zarus', 'master-of-spears', /thrust/],
   ]) {

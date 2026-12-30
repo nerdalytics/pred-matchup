@@ -4,6 +4,10 @@ import {killBonuses} from './kills.js'
 
 export const maxLevel = 18
 
+// Tier grants are cumulative, both at loadout time and during combat.
+export const soulTier = souls => Math.min(4, Math.floor(souls / 40))
+export const soulHealth = souls => 2 * souls + [0, 40, 120, 300, 650][soulTier(souls)]
+
 export function baseStats(row, level) {
   if (!row) return {}
   const n = level - 1
@@ -19,10 +23,8 @@ function conditionalStats(p, base, total, add) {
   const armor = n => {add('physicalArmor', n); add('magicalArmor', n)}
   const rank = Math.min(3,p.ranks.ultimate ?? 1)-1
   if (p.hero === 'sevarog' && c.souls) {
-    // Tier grants accumulate. Keep soul stacks separate from temporary HP.
-    const tier = Math.min(4,Math.floor(c.souls / 40))
-    add('health',2*c.souls + [0,40,120,300,650][tier])
-    if (tier) add('omnivamp',5)
+    add('health',soulHealth(c.souls))
+    if (soulTier(c.souls)) add('omnivamp',5)
   }
   if (p.hero === 'terra' && (c.terraLearned || c.unyielding)) {
     armor([6,9,12][rank])

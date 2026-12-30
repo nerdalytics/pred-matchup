@@ -96,6 +96,25 @@ test('TwinBlast fires piercing rounds and refunds Rocket Dash on successful hits
   close(a.cd.alternative, 2 + spell(a, 'alternative').cooldown)
 })
 
+test('Lilith responds to Crimson Sigil and Bloodbound on one shared timer, never Rupture', () => {
+  const a = fighter(0, 0, 'valmont')
+  const b = enemy()
+  b.stats.physicalArmor = 0
+  shot(a, b, 0)
+  close(a.damage, 117 + 44)
+  fire(a, b, 'secondary', 0.125)
+  close(a.damage, 117 + 44 + 150)
+  shot(a, b, 1)
+  close(a.damage, 2 * (117 + 44) + 150)
+
+  const c = fighter(0, 0, 'valmont')
+  fire(c, b, 'primary', 0)
+  advance(c, 0, 1)
+  close(c.damage, 5 * 52)
+  fire(c, b, 'secondary', 1)
+  close(c.damage, 5 * 52 + 150 + 44)
+})
+
 test('Valmont tethers the enemy, steals attack speed and loses the bind when stunned', () => {
   const a = fighter(0, 0, 'valmont'),
     b = enemy()

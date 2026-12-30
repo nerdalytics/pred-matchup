@@ -30,8 +30,10 @@ test('look up current releases by exact key and ignore incompatible archive vers
     ])
   }
   assert.deepEqual(restore('', '', balance, exec), { status: 'missing' })
-  assert.equal(tags.at(-1), base.tag_name)
-  assert.ok(tags.includes(`${key}-50`))
+  assert.deepEqual(
+    tags,
+    [80, 70, 60, 50, 40].map((depth) => `${key}-${depth}`),
+  )
 })
 
 test('a tampered or incomplete snapshot never replaces the page indexes', (t) => {

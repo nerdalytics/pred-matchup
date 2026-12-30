@@ -1,6 +1,6 @@
-import { applyControl } from './cc.js'
+import { applyControl, beginChannel } from './cc.js'
 import { hitValue } from './fight-profile.js'
-import { gap, travel } from './position.js'
+import { canDisplace, gap, travel } from './position.js'
 
 const available = (b, t) => b.hp > 0 && !b.buff.stasis && !(b.hidden > t)
 const point = (b) => ({ x: b.x ?? 0, y: b.y ?? 0 })
@@ -46,8 +46,13 @@ export function howitzerCast(
     }
   }
 
+  function cancel(time) {
+    a.hoverUntil = time
+    a.charge = a.barrage = null
+  }
   if (slot === 'ultimate') {
     a.hoverUntil = t + 4
+    beginChannel(a, a.hoverUntil, cancel)
     a.hoverSpeed = 0.8 + (a.p.augment === 'combat-thrusters' ? [0.3, 0.6, 1.15][rank - 1] : 0)
     let fired = 0
     a.barrage = (time) => {
@@ -69,6 +74,7 @@ export function howitzerCast(
 
   if (slot === 'primary') {
     a.hoverUntil = t + 0.6
+    beginChannel(a, a.hoverUntil, cancel)
     a.hoverSpeed = 0.6
     let previous = gap(a, b)
     a.charge = (time) => {
@@ -78,8 +84,8 @@ export function howitzerCast(
         previous = distance
         return
       }
-      a.charge = null
-      a.hoverUntil = time
+      a.charge = a.channel = null
+      a.channelUntil = a.hoverUntil = time
       if (!available(b, time) || distance > 2000 || rng() >= accuracy) return
       const center = point(b)
       const portion = 0.65 + 0.35 * Math.min(1, (time - t) / 0.6)
@@ -106,7 +112,7 @@ export function howitzerCast(
         if (blocked(target, time)) continue
         if (applyControl(a, target, spell, time)) immobilize(a, target, time)
         damage(target, time)
-        if (target.hp && !(target.immuneUntil > time))
+        if (target.hp && canDisplace(target, time))
           travel(target, gap(target, center) ? center : a, a.p.augment === 'blast-off' ? -715 : -550)
       }
     }

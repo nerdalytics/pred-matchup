@@ -1,6 +1,6 @@
 import { applyControl } from './cc.js'
 import { area, blessingPower } from './fight-blessings.js'
-import { gap, travel } from './position.js'
+import { canDisplace, gap, travel } from './position.js'
 export const living = (a, t) => a.hp > 0 && !a.buff.stasis && !(a.hidden > t)
 export const pinned = (a, t) => a.rootUntil > t || a.debuff.ground
 export function grant(a, values, until, crest) {
@@ -34,7 +34,7 @@ export function crestArea(a, b, t, enemies, action, { hit, heal, immobilize }) {
   for (const other of enemies) {
     if (!living(other, t) || gap(origin, other) > reach) continue
     if (id === 'rift-walkers') {
-      if (!(other.immuneUntil > t)) travel(other, a, 625)
+      if (canDisplace(other, t)) travel(other, a, 625)
       continue
     }
     const damage = hit(a, other, action.damage, action.kind, t)
@@ -43,7 +43,7 @@ export function crestArea(a, b, t, enemies, action, { hit, heal, immobilize }) {
     if (id === 'nex') slow(other, t, 0.2, 1)
     if (id === 'exodus' && other.hp && !(other.immuneUntil > t)) {
       if (applyControl(a, other, { stun: action.stun }, t)) immobilize(a, other, t)
-      travel(other, a, -350)
+      if (canDisplace(other, t)) travel(other, a, -350)
       impair(other, action.enemyBuff, t + action.enemyDuration)
     }
   }

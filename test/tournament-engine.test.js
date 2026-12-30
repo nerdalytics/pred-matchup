@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { forecasts } from '../build-progression.js'
-import { profileFor } from '../fight-profile.js'
+import { hitValue, profileFor } from '../fight-profile.js'
 import { skirmish } from '../fight.js'
 import { fightSettings, newMatch, player } from '../match.js'
-import { close, db } from '../qa/fight-fixture.js'
+import { close, db, spell } from '../qa/fight-fixture.js'
 import { tournament } from '../tournament-engine.js'
 
 const settings = fightSettings({ seconds: 5, peak: true, minute: 30 })
@@ -75,26 +75,39 @@ test('a stopped tournament resumes identically inside every block, without mirro
 })
 
 test('each opposing hero counts once even when they have several builds', () => {
-  const rival = entry('murdock')
-  const injured = entry('grux', 1)
-  const actor = entry('gadget')
-  const entries = [actor, rival, injured]
-  const score = (list) => {
-    const engine = tournament(db, list, settings)
-    const state = engine.batch(engine.start(), engine.total)
-    return engine.standings(state)[0]
-  }
-  const first = score([actor, rival])
-  const second = score([actor, injured])
-  assert.notEqual(first.points, second.points)
-  const repeated = score([...entries, rival, rival])
-  assert.equal(repeated.opponents, 2)
-  assert.equal(repeated.played, 24)
-  assert.equal(repeated.wins, 3 * first.wins + second.wins)
-  close(repeated.points, (first.points + second.points) / 2)
+  // Supply scores for A's four pairings so the weighting is independent of combat balance.
+  const entries = ['A', 'B', 'B', 'B', 'C'].map((hero) => ({ player: { hero } }))
+  const engine = tournament(db, entries, settings)
+  const scores = [0, 1, 2, 4].map((wins) => ({ wins, draws: 1 }))
+  const state = engine.batch(engine.start(), scores.length, undefined, scores)
+  const [actor] = engine.standings(state)
+  assert.equal(actor.opponents, 2)
+  assert.equal(actor.played, 24)
+  assert.equal(actor.wins, 7)
+  assert.equal(actor.draws, 4)
+  // A earns 4.5/18 against B and 4.5/6 against C. Each opponent carries half the weight.
+  close(actor.points, (25 + 75) / 2)
 })
 
-test('a duel reproduces projected level 18 profiles, explicit zeros, three paces and matched initiatives', () => {
+test('repeating an opponent build preserves the average of the two matchup scores', (t) => {
+  const actor = entry('gadget')
+  const rival = entry('murdock')
+  const injured = entry('grux', 1)
+  const score = (...opponents) => {
+    const engine = tournament(db, [actor, ...opponents], settings)
+    return engine.standings(engine.batch(engine.start(), engine.total))[0]
+  }
+  const first = score(rival)
+  const second = score(injured)
+  const repeated = score(rival, injured, rival, rival)
+  assert.equal(repeated.wins, 3 * first.wins + second.wins)
+  close(repeated.points, (first.points + second.points) / 2)
+  t.diagnostic(
+    `Gadget · ${first.points.toFixed(1)} points vs Murdock · ${second.points.toFixed(1)} vs Grux at 1% HP`,
+  )
+})
+
+test('projected stacks scale Gadget’s power and Gate damage across all three farming rates', (t) => {
   const hero = entry('gadget')
   hero.player.role = 'Midlane'
   hero.player.crest = 'obelisk'
@@ -108,7 +121,15 @@ test('a duel reproduces projected level 18 profiles, explicit zeros, three paces
   ]
   const zero = structuredClone(hero)
   zero.player.conditions = { obeliskSouls: 0, farseer: 0 }
-  const enemy = entry('murdock')
+  for (const id of ['drongo', 'rampage', 'sparrow']) {
+    const [without, withStacks] = checkProjectedDuel(zero, hero, entry(id))
+    t.diagnostic(
+      `Gadget vs ${db.heroes.get(id).name} · wins in six duels · explicit zeros ${without.wins} · projected stacks ${withStacks.wins}`,
+    )
+  }
+})
+
+function checkProjectedDuel(zero, hero, enemy) {
   const entries = [zero, hero, enemy]
   const before = structuredClone(entries)
   const engine = tournament(db, entries, settings)
@@ -116,33 +137,43 @@ test('a duel reproduces projected level 18 profiles, explicit zeros, three paces
   const match = newMatch()
   match.role = 'Midlane'
   match.players[0] = player('gadget')
-  match.players[5] = { ...player('murdock'), role: enemy.player.role }
+  match.players[5] = { ...player(enemy.player.hero), role: enemy.player.role }
   const own = forecasts(db, match, 0)
   const other = forecasts(db, match, 5)
-  for (const i of [0, 1]) {
-    let wins = 0,
-      draws = 0
-    for (const [pace, factor] of [0.6, 1, 1.4].entries()) {
-      const projected = own(entries[i].player, factor).player
-      assert.equal(projected.level, 18)
-      assert.equal(projected.conditions.obeliskSouls > 0, i === 1)
-      const profiles = [
-        profileFor(db, projected, undefined, 0, 30),
-        profileFor(db, other(enemy.player, factor).player, undefined, 5, 30),
-      ]
-      const seed = Math.imul(pace + 1, 2654435761) >>> 0
+  const direct = [zero, hero].map(() => ({ wins: 0, draws: 0 }))
+  for (const [pace, factor] of [0.6, 1, 1.4].entries()) {
+    const [base, stacked] = [zero, hero].map(({ player }) =>
+      profileFor(db, own(player, factor).player, undefined, 0, 30),
+    )
+    const rival = profileFor(db, other(enemy.player, factor).player, undefined, 5, 30)
+    for (const key of ['obeliskSouls', 'farseer']) {
+      assert.equal(base.p.conditions[key], 0)
+      assert.ok(stacked.p.conditions[key] > 0)
+    }
+    // Both counters add one power per stack. Oblivion Crown amplifies that by 25%.
+    const { obeliskSouls, farseer } = stacked.p.conditions
+    const gain = (obeliskSouls + farseer) * 1.25
+    close(stacked.stats.magicalPower - base.stats.magicalPower, gain)
+    const gate = (caster) => hitValue(spell(caster, 'secondary').rows[0], caster, rival)
+    close(gate(stacked) - gate(base), 0.4 * gain)
+
+    const seed = Math.imul(pace + 1, 2654435761) >>> 0
+    for (const [i, caster] of [base, stacked].entries()) {
+      assert.equal(caster.p.level, 18)
       for (const reverse of [false, true]) {
-        const { score } = skirmish(profiles, settings, seed, undefined, { reverse })
-        wins += Number(score === 1)
-        draws += Number(score === 0.5)
+        const { score } = skirmish([caster, rival], settings, seed, undefined, { reverse })
+        direct[i].wins += Number(score === 1)
+        direct[i].draws += Number(score === 0.5)
       }
     }
-    assert.equal(results[i].wins, wins)
-    assert.equal(results[i].draws, draws)
   }
-  assert.notEqual(results[0].wins, results[1].wins)
+  assert.deepEqual(
+    results.slice(0, 2).map(({ wins, draws }) => ({ wins, draws })),
+    direct,
+  )
   assert.deepEqual(entries, before)
-})
+  return direct
+}
 
 test('an all-draw block gives both builds 50 points, including a partial opponent', () => {
   // Zero ticks isolate the scoring rule from any specific hero balance.

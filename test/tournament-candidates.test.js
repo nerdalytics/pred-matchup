@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { isCandidate } from '../advice.js'
+import { isGrowthItem } from '../item-growth.js'
 import { db } from '../qa/fight-fixture.js'
 import { evolve, explore } from '../tournament-candidates.js'
 import { buildPool } from '../tournament-pool.js'
@@ -84,6 +85,66 @@ test('two generations select champions by their own scores and never re-enter ol
     const players = new Set()
     for (let n = 0n; n < 60n; n++) players.add(JSON.stringify(space.at(n).player))
     assert.equal(players.size, 60)
+  }
+})
+
+test('later generations keep scored slots and rank eligible parents by original round and role', () => {
+  const votes = (rounds) => Array(rounds * ids.length).fill([0, 0])
+  let groups = explore(db, profiles)
+  for (let depth = 20; depth < 60; depth += 10) groups = evolve(db, groups, votes(depth))
+  const fifth = evolve(db, groups, votes(60))
+  const sixth = evolve(db, fifth, votes(70))
+  for (const [i, group] of sixth.entries()) {
+    assert.deepEqual(group.slice(0, 60), groups[i])
+    assert.equal(fullSpace(db, ids[i], group).prefix, 80)
+    assert.match(group[60].name, /^Round 61 · G5 · /)
+    assert.match(group[79].name, /^Round 80 · G6 · /)
+  }
+
+  // Model an old search where the first 14 tail rounds all outscore the
+  // best eligible parent at round 75. Phase's support build cannot farm Manta.
+  const mixed = groups.map((group, i) => {
+    const tail = group
+      .slice(0, 14)
+      .map(({ name, player }) => ({ name, player: { ...player, role: 'Jungle' } }))
+    const p = group[0].player
+    if (p.role === 'Support') tail[0].player = { ...p, items: p.items.with(0, 'manta-scythe') }
+    return group.concat(tail, fifth[i][60])
+  })
+  const scores = votes(75)
+  scores.fill([100, 0], 60 * ids.length)
+  scores.fill([99, 0], 74 * ids.length)
+  assert.throws(() => evolve(db, mixed, scores), /generation/)
+  assert.throws(() => evolve(db, mixed, scores.slice(1), true, 5), /complete round/)
+  const extended = evolve(db, mixed, scores, true, 5)
+  for (const [i, group] of extended.entries()) {
+    assert.deepEqual(group.slice(0, 75), mixed[i])
+    assert.equal(fullSpace(db, ids[i], group).prefix, 85)
+    const children = group.slice(75)
+    assert.match(children[0].name, /^Round 76 · G5 · /)
+    assert.ok(children.every(({ player }) => player.role === group[0].player.role))
+    const crest = children.find(({ name }) => name.endsWith('G5 · Crest'))
+    assert.deepEqual(crest.player.items, group[74].player.items)
+  }
+})
+
+test('new suggestions move stackers forward while previous schedules keep their original slots', () => {
+  const votes = Array(20 * ids.length).fill([0, 0])
+  votes[10 * ids.length + 1] = [2, 0]
+  const old = evolve(db, explore(db, profiles, false), votes, false)
+  const current = evolve(db, explore(db, profiles), votes)
+  // Phase's synergy purchase and Kira's crossover both arrived in late slots.
+  assert.equal(old[2][10].player.items[5], 'soulbinder')
+  assert.equal(current[2][10].player.items[0], 'soulbinder')
+  assert.equal(old[1][28].player.items[2], 'manta-scythe')
+  assert.equal(current[1][28].player.items[0], 'manta-scythe')
+  assert.deepEqual(current[1][27], old[1][27])
+  assert.match(current[1][27].name, /Purchase timing/)
+  assert.equal(current[1][27].player.items[4], 'manta-scythe')
+  for (const { name, player } of current.flat()) {
+    if (name.endsWith('Purchase timing')) continue
+    const growth = player.items.filter(isGrowthItem)
+    assert.deepEqual(player.items.slice(0, growth.length), growth, name)
   }
 })
 

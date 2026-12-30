@@ -1,4 +1,5 @@
 import { buildLabel } from './ranking-labels.js'
+import { buildTitle, purchaseOrder } from './tournament-labels.js'
 import { art, esc, selected } from './ui.js'
 
 const pool = { all: 'Every build', fit: 'Hero fit', profiles: 'Nine profiles' }
@@ -48,7 +49,7 @@ export function showRanking(db, root, report, preview, trial) {
           <summary>${art(hero(row), 'hero')}
             <span><strong>#${rank[i]} · ${row.points.toFixed(1)}%</strong>
               <span>${esc(hero(row).name)}</span>
-              <span class="save-meta">${esc(buildLabel(row.name))} · ${esc(row.player.role)}</span>
+              <span class="save-meta">${buildTitle(row.name)} · ${esc(row.player.role)}</span>
             </span>
           </summary>
           <div></div>
@@ -61,6 +62,7 @@ export function showRanking(db, root, report, preview, trial) {
         if (!details.open || details.querySelector('button')) return
         details.querySelector('div').innerHTML = `<div class="save-card">
           <span>${record(row)} · ${quantity(row.played, 'fight')} · ${quantity(row.opponents, 'opponent')}</span>
+          ${purchaseOrder(db, row)}
           ${preview(row.player)}
           <button class="primary" data-rank-open>Try in Heroes</button>
           </div>`
@@ -93,7 +95,7 @@ export function showRanking(db, root, report, preview, trial) {
     const result = score
       ? `${record(score)} · ${quantity(6 - score.wins - score.draws, 'loss', 'losses')}`
       : 'No recorded matchup for these builds.'
-    const label = (i) => `#${rank[i]} ${esc(name(rows[i]))}`
+    const label = (i) => `#${rank[i]} ${esc(hero(rows[i]).name)} · ${buildTitle(rows[i].name)}`
     match.innerHTML = `<div class="save-current">
       <strong>${label(picks[0])}</strong>
       ${b ? `<span>vs ${label(picks[1])}</span><p data-rank-duel>${result}</p>` : '<p>Choose an opposing build below.</p>'}

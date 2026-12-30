@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert'
 import test from 'node:test'
+import { applyControl, cleanse } from '../cc.js'
 import { attackInterval, basic, upkeep } from '../combat-effects.js'
 import { fighter as actor, close, spell, fire as use } from '../qa/fight-fixture.js'
 
@@ -113,7 +114,7 @@ test('Invigorate cleanses before healing and includes only the added regeneratio
   assert.equal(a.immuneUntil, 1.25)
 })
 
-test('Cull grants Rage once per hero in front, distributes six hits and can be interrupted', () => {
+test('Cull grants Rage once per hero in front, distributes six hits and resists control while the victim can cleanse', () => {
   const a = fighter(0, { eternal: 'knell' })
   const b = fighter(200)
   const near = fighter(200)
@@ -134,13 +135,18 @@ test('Cull grants Rage once per hero in front, distributes six hits and can be i
   assert.equal(b.slow, 0.25)
   assert.equal(b.slowUntil, 3)
   assert.equal(a.rage, 40)
-  const interrupted = fighter()
-  fire(interrupted, b, 'ultimate')
-  upkeep(interrupted, 0.25, 0.25)
-  interrupted.ccUntil = 1
-  upkeep(interrupted, 0.5, 0.25)
-  upkeep(interrupted, 1.5, 0.25)
-  close(interrupted.damage, 100)
+  const caster = fighter()
+  const target = fighter(100)
+  fire(caster, target, 'ultimate')
+  upkeep(caster, 0.25, 0.25)
+  cleanse(target, 0.25)
+  applyControl(target, caster, { stun: 1 }, 0.25)
+  close(caster.ccUntil, 0)
+  upkeep(caster, 1.5, 1.25)
+  close(caster.damage, 600)
+  close(target.ccUntil, 0)
+  applyControl(target, caster, { stun: 1 }, 1.5)
+  close(caster.ccUntil, 2.5)
 })
 
 test('Cull after a leap still faces the enemy side and loses hits when a target escapes', () => {

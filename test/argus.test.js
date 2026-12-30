@@ -2,9 +2,11 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { argusReady } from '../argus.js'
 import { applyControl } from '../cc.js'
+import { crest } from '../combat-effects.js'
 import { skirmish } from '../fight.js'
 import { cancelCasts } from '../hero-timing.js'
 import { fightSettings } from '../match.js'
+import { canDisplace } from '../position.js'
 import { advance, close, fighter, fire, spell } from '../qa/fight-fixture.js'
 
 const argus = (options = {}) => fighter(0, 0, 'argus', options)
@@ -117,7 +119,7 @@ test('stun or silence between shots breaks Shredder, while a root allows it to c
     } else {
       close(a.stats.mana - a.mana, 17)
       close(a.damage, 37)
-      close(a.cd.alternative, 0.375 + 3.5)
+      close(a.cd.alternative, 0.25 + 3.5)
       assert.ok(a.interactions.has('Particle Shredder interrupted'))
     }
   }
@@ -223,4 +225,91 @@ test('A target leaving Obliterator range ends the volley unless Infinite Obliter
       close(a.channelUntil, 0.75)
     }
   }
+})
+
+test('Obliterator blocks Consume and Roar movement only until its channel ends', () => {
+  for (const augment of ['', 'roar-of-torment']) {
+    const a = argus()
+    const b = fighter(5, 400, 'akeron', { augment })
+    fire(a, b, 'ultimate', 0)
+    fire(b, a, 'ultimate', 0)
+    advance(b, 0, 0.25)
+    close(a.x, 0)
+    close(b.damage, augment ? 93.75 : 25)
+    a.silenceUntil = 1
+    advance(a, 0.25, 0.375)
+    assert.ok(a.obliteratorUntil > 0.5 && a.channelUntil < 0.5)
+    advance(b, 0.25, 0.5)
+    close(a.x, augment ? -90 : 90)
+  }
+})
+
+test('Pushes and pulls leave channeling Argus in place while damage, stuns and slows still land', () => {
+  for (const [hero, slot, delay = 0, augment = ''] of [
+    ['gideon', 'ultimate', 0.25],
+    ['mourn', 'alternative', 1],
+    ['riktor', 'alternative', 0.125],
+    ['crunch', 'alternative', 0.25],
+    ['legion', 'secondary'],
+    ['sevarog', 'ultimate'],
+    ['yin', 'alternative'],
+    ['yurei', 'ultimate', 1.5],
+    ['narbash', 'alternative', 0.125],
+    ['howitzer', 'secondary', 0.25],
+    ['ikra', 'primary', 0.125, 'undertow'],
+    ['steel', 'primary', 0.375],
+  ]) {
+    function receive(channeling) {
+      const a = argus()
+      const b = fighter(5, 300, hero, { augment })
+      if (channeling) fire(a, b, 'ultimate', 0)
+      if (hero === 'crunch') Object.assign(b, { turbo: 2, turboUntil: 10 })
+      fire(b, a, slot, 0)
+      advance(b, 0, delay)
+      return a
+    }
+    const normal = receive(false)
+    const casting = receive(true)
+    assert.notEqual(normal.x, 0, hero)
+    assert.equal(casting.x, 0, hero)
+    assert.ok(casting.hp < casting.max, hero)
+    assert.equal(casting.hp, normal.hp, hero)
+    assert.equal(casting.ccUntil, normal.ccUntil, hero)
+    assert.equal(casting.slowUntil, normal.slowUntil, hero)
+  }
+})
+
+test('Fly Trap still stuns through Obliterator and crests apply only their remaining effects', () => {
+  const a = argus()
+  const b = fighter(5, 300, 'the-fey')
+  fire(a, b, 'ultimate', 0)
+  fire(b, a, 'ultimate', 0)
+  a.x = 100
+  advance(a, 0, 1)
+  close(a.x, 100)
+  assert.ok(a.ccUntil > 1 && a.hp < a.max)
+  for (const id of ['exodus', 'rift-walkers']) {
+    const actor = fighter(5, id === 'exodus' ? 300 : 900, 'steel', { crest: id })
+    const victim = argus()
+    fire(victim, actor, 'ultimate', 0)
+    crest(actor, victim, 0, [actor])
+    close(victim.x, 0)
+    if (id === 'exodus') assert.ok(victim.ccUntil > 0 && victim.hp < victim.max)
+    else close(actor.x, 500)
+  }
+})
+
+test('Push protection expires with the channel, ordinary immunity or a depleted Reprisal shield', () => {
+  const a = argus()
+  fire(a, target(), 'ultimate', 0)
+  assert.equal(canDisplace(a, a.channelUntil - 0.125), false)
+  assert.equal(canDisplace(a, a.channelUntil), true)
+  const b = target()
+  b.immuneUntil = 1
+  assert.equal(canDisplace(b, 0), false)
+  assert.equal(canDisplace(b, 1), true)
+  b.reprisal = { until: 3, amount: 10 }
+  assert.equal(canDisplace(b, 2), false)
+  b.reprisal.amount = 0
+  assert.equal(canDisplace(b, 2), true)
 })

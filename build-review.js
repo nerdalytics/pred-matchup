@@ -5,7 +5,7 @@ import { goalLabels } from './item-goals.js'
 import { who } from './profile.js'
 import { choices } from './loadout.js'
 import { bindPreviewSave } from './saved-view.js'
-import { art, esc } from './ui.js'
+import { art, esc, stackDescription } from './ui.js'
 
 const perc = (value) => `${Number(value.toFixed(1))}%`
 const mean = (value) => Math.round(value).toLocaleString('en')
@@ -20,7 +20,7 @@ function inventory(db, p) {
     .map((id) => {
       const item = db.items.get(id)
       return item
-        ? `<span aria-label="${esc(item.name)}" role="img" title="${esc(item.name)}">${art(item, 'item')}</span>`
+        ? `<span aria-label="${esc(item.name)}" role="img" title="${esc(item.name)}"${stackDescription(item.id)}>${art(item, 'item')}</span>`
         : '<span></span>'
     })
     .join('')}</span>`

@@ -1,10 +1,22 @@
+import { beginChannel } from './cc.js'
 import { hitValue } from './fight-profile.js'
 import { gap, travel } from './position.js'
 
 // See data/morigesh.md for source IDs and the assumed channel and contact radius.
 export const curseDuration = 1
+export const markRange = 1220
 const swarmDuration = 3.5
 const touch = 100
+
+// Basic attacks reach farther than Mark. Stopping at their range can
+// leave Morigesh unable to start her Mark → Curse combo against a kiter.
+export function approachMark(a, b, t, pace) {
+  if (a.cd.alternative > t || a.silenceUntil > t || a.diveExitUntil > t || gap(a, b) <= markRange)
+    return false
+  if (!a.spells.some((s) => s.slot === 'alternative' && s.cost <= a.mana)) return false
+  travel(a, b, pace)
+  return true
+}
 
 export function curseTarget(a) {
   const b = a.doll
@@ -80,6 +92,9 @@ export function morigeshCast(a, b, spell, t, rng, accuracy, enemies, effects) {
     // The target was resolved before spending mana. Losing the channel
     // consumes the Mark just as a successful cast does.
     a.doll = null
+    beginChannel(a, t + curseDuration, () => {
+      a.curse = null
+    })
     a.curse = {
       at: t + curseDuration,
       finish(time) {
@@ -118,7 +133,7 @@ export function morigeshCast(a, b, spell, t, rng, accuracy, enemies, effects) {
     if (!damage(b, t)) return
     a.doll = b.hp ? b : null
     heal(a, hitValue(rows[1], a, a) * (1 + 0.15 * stacks), t)
-    if (!b.hp) {
+    if (!b.hp && b.takedownAt === t) {
       a.mana = Math.min(a.stats.mana, a.mana + 0.65 * spell.cost)
       a.cd.alternative -= spell.cooldown * 0.5
     }

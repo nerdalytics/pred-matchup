@@ -18,6 +18,33 @@ export function growthNote(id) {
   return growth[id]
 }
 
+// Show the in-game counter. Kills can award different amounts of mana or XP,
+// so the planner's estimate of ordinary kills is not a stack limit.
+const mana = { value: 400, label: 'Maximum 400 bonus mana' }
+const unlimited = { value: 999, label: 'Unlimited stacks' }
+const limits = {
+  malady: unlimited,
+  'manta-scythe': unlimited,
+  soulbinder: unlimited,
+  overlord: unlimited,
+  'alchemical-rod': mana,
+  'azure-core': mana,
+  'soul-chalice': mana,
+  resolution: mana,
+  'orb-of-growth': { value: 500, label: 'Evolves at 500 bonus XP' },
+  'catalytic-drive': { value: 20, label: 'Evolves after 20 executions' },
+  'luxforge-lantern': { value: 15, label: 'Maximum 15 stacks for 30 physical power' },
+  alternator: { value: 15, label: 'Evolves after 15 alternate casts that hit heroes' },
+  obelisk: unlimited,
+  ortus: unlimited,
+  'saphirs-mantle': unlimited,
+  hunt: { value: 40, label: 'Evolves at 40 monster kills' },
+}
+
+export function stackLimit(id) {
+  if (Object.hasOwn(limits, id)) return limits[id]
+}
+
 // The discovery filter includes match-long progression outside the six item
 // slots. Temporary combat stacks and fixed stat conversions stay separate.
 const crests = {
@@ -28,6 +55,7 @@ const crests = {
   'saphirs-mantle':
     'Hit nearby heroes with Atlas. After 6s, keep 20% of its damage as permanent max health. Cooldown 75s.',
 }
+
 const skills = {
   'gadget.passive':
     'Earn 1 FDA stack per minion or monster kill, 5 per ability cast that damages heroes and 20 per takedown. Every 6 stacks give 1 magical power.',

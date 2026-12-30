@@ -1,0 +1,107 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { fightSettings } from '../match-rules.js'
+import { db as source } from '../qa/fight-fixture.js'
+import { adaptiveRun } from '../tournament-adaptive.js'
+import { buildPool } from '../tournament-pool.js'
+import { readResults } from '../tournament-results.js'
+import { createRun } from '../tournament-run.js'
+import { readStandings, standingsFile } from '../tournament-standings.js'
+import { balanceKey, checkpoint, pairLimit } from '../tournament-store.js'
+import { previous, stacking } from '../tournament-update.js'
+
+const heroes = ['grim-exe', 'twinblast']
+const db = { ...source, heroes: new Map(heroes.map((id) => [id, source.heroes.get(id)])) }
+const balance = await balanceKey(db)
+const fight = fightSettings({ seconds: 20, minute: 30, peak: true })
+const config = { mode: 'all', fight, balance, groups: [...buildPool(db, 'profiles')] }
+const engine = createRun(db, config)
+const state = engine.start()
+const advance = (run, cursor, n) => run.batch(cursor, n, undefined, Array(n).fill({ wins: 3, draws: 1 }))
+advance(engine, state, 73 ** 2)
+
+test('standings round-trip preserves builds, points, history and the next pairing without a duel log', () => {
+  const file = JSON.parse(JSON.stringify(standingsFile(config, engine, state)))
+  assert.throws(() => readResults(db, file, balance), /Invalid tournament results/)
+  assert.equal(file.state.depth, 73)
+  assert.equal(file.pairs, undefined)
+  assert.equal(file.scores, undefined)
+  const copy = readStandings(db, file, balance)
+  assert.deepEqual(copy.state, state)
+  assert.deepEqual(copy.engine.standings(copy.state), engine.standings(state))
+  for (let i = 0; i < state.rows.length + 2; i++) assert.deepEqual(copy.engine.entrant(i), engine.entrant(i))
+  const partial = advance(copy.engine, copy.state, 3)
+  assert.deepEqual(partial, advance(engine, structuredClone(state), 3))
+  const restored = readStandings(db, standingsFile(copy.ready, copy.engine, partial), balance)
+  assert.deepEqual(restored.engine.standings(restored.state), engine.standings(partial))
+})
+
+test('a shared round 61 save exported at 73 keeps the original build in every scored slot', () => {
+  const previous = 'b11dff693be23b134a29363b17e7db970e25017e65cc9febe22bf6bb2549705f'
+  const current = '82cffaffefa443eb3174cd6b921c848e2e0c4297eccc45a50ed240e21ccb1a50'
+  // The shared checkpoint contains 60 fixed rounds. The next 13 builds
+  // per hero can only be recovered using the old search order.
+  const groups = heroes.map((_, hero) =>
+    Array.from({ length: 60 }, (_, round) => engine.entrant(round * heroes.length + hero)),
+  )
+  const old = adaptiveRun(db, groups, fight, undefined, false)
+  const original = advance(old, old.start(), 73 ** 2)
+  const manifest = { ...config, balance: previous, groups, shared: true, sharedDepth: 61 }
+  const file = standingsFile(manifest, old, original)
+  assert.equal(file.evolved, 60)
+  assert.equal(file.groups[0].length, 60)
+  const restored = readStandings(db, file, current)
+  const archived = standingsFile(restored.ready, restored.engine, restored.state)
+  assert.equal(archived.evolved, 60)
+  assert.equal(archived.groups[0].length, 73)
+  const copy = readStandings(db, archived, current)
+  assert.deepEqual(copy.state, original)
+  for (let i = 0; i < original.rows.length; i++) assert.deepEqual(copy.engine.entrant(i), old.entrant(i))
+})
+
+test('the current combat rules reject standings from before the pull and interrupt changes', async () => {
+  const mobility = '6875291e4ec8ed4a1f0f7dbbe88aebabf8647313b565e6484c52ece3782c1bf7'
+  const current = await balanceKey(source)
+  for (const key of [previous, stacking, mobility]) {
+    const file = standingsFile({ ...config, balance: key }, engine, state)
+    assert.throws(() => readStandings(db, file, current), /different tournament version/)
+  }
+})
+
+test('only an empty browser can start from standings and later commits never record a discontinuous log', () => {
+  const { ready, state: start } = readStandings(db, standingsFile(config, engine, state), balance)
+  const change = { expected: null, manifest: ready, progress: { state: start } }
+  const saved = checkpoint(null, change)
+  assert.equal(pairLimit(saved), 0)
+  assert.throws(() => checkpoint(saved, change), /Another tab/)
+  const step = {
+    expected: saved.revision,
+    progress: { state: advance(engine, structuredClone(state), 1) },
+  }
+  assert.throws(() => checkpoint(saved, { ...step, pairs: [0] }), /cover/)
+  assert.equal(pairLimit(checkpoint(saved, step)), 0)
+  assert.throws(() => checkpoint(null, { ...change, manifest: config }), /cover/)
+})
+
+test('standings reject malformed tallies, invalid orders, duplicates, foreign saves and mismatched versions', () => {
+  const original = standingsFile(config, engine, state)
+  for (const edit of [
+    (f) => f.state.done++,
+    (f) => f.state.depth--,
+    (f) => f.state.rows[0][0]++,
+    (f) => f.state.improvements.pop(),
+    (f) => f.state.parents.pop(),
+    (f) => f.groups.reverse(),
+    (f) => f.groups[0].pop(),
+    (f) => (f.groups[0][0] = f.groups[0][1]),
+    (f) => (f.groups[0][0][2][0] = 'missing'),
+    (f) => (f.groups[0][0][4] = 'missing'),
+    (f) => (f.groups[0][0][7] = null),
+    (f) => (f.balance = 'unrelated'),
+    (f) => (f.seconds = 0),
+  ]) {
+    const file = structuredClone(original)
+    edit(file)
+    assert.throws(() => readStandings(db, file, balance))
+  }
+})

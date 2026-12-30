@@ -1,8 +1,9 @@
 import { alternateRoles } from './evolution.js'
 import { poolMode } from './tournament-pool.js'
 import { createRun } from './tournament-run.js'
+import { generationPlan, nextGeneration, rewindGeneration } from './tournament-generations.js'
 import { browserPool } from './tournament-browser-pool.js'
-import { balanceKey } from './tournament-store.js'
+import { balanceKey, tournamentStore } from './tournament-store.js'
 import { fightSettings } from './match-rules.js'
 import { scoreByte } from './tournament-ranges.js'
 import { maxPairs, publishedResults, readResults } from './tournament-results.js'
@@ -44,11 +45,22 @@ async function resume(data, queue) {
   const { db, manifest, state, recordUntil = maxPairs } = data
   const { mode, total, fightsPerPair, balance } = manifest
   const report = mode === 'evolution' ? undefined : await matchingReport(data)
-  const engine = createRun(db, manifest, report)
+  let engine = createRun(db, manifest, report)
   if (balance !== data.balance || engine.total !== total || engine.fightsPerPair !== fightsPerPair)
     throw new Error('The saved schedule changed. Prepare new builds.')
   engine.validate(state)
-  const limit = data.oneRound ? engine.through(state.depth + 1n) : total
+  let limit = total
+  let generation
+  if (mode === 'all') {
+    const plan = generationPlan(manifest, engine, state)
+    if (plan.rewind) throw new Error(`Return to round ${plan.rewind} before evolving new builds.`)
+    if (plan.extend) {
+      generation = nextGeneration(db, manifest, engine, state)
+      engine = createRun(db, generation, report)
+      engine.validate(state)
+    }
+    limit = data.oneRound ? engine.through(state.depth + 1n) : plan.limit
+  }
   let reused = 0
   let configured
   async function advance(size, collect) {
@@ -87,12 +99,19 @@ async function resume(data, queue) {
           discoveries: state.discoveries.slice(previousDiscoveries),
         }
       : state
-    return {
+    const reply = {
       state: delta,
       pairs: packed ? Uint8Array.from(pairs) : pairs,
       reused,
       paused: state.done === limit,
     }
+    // The page writes this field and its first results in one transaction.
+    // A paused or failed worker cannot leave unscored children behind.
+    if (generation) {
+      reply.generation = generation
+      generation = undefined
+    }
+    return reply
   }
 }
 
@@ -105,9 +124,15 @@ self.onmessage = async ({ data }) => {
   busy = true
   try {
     if (!data.next) {
-      pool = browserPool(data.db, data.ports)
       if ((await balanceKey(data.db)) !== data.balance)
         throw new Error('Balance or simulation changed. Reload before continuing.')
+      if (data.rewind) {
+        const chunks = await tournamentStore(undefined, data.progress.revision)
+        const result = rewindGeneration(data.db, data.manifest, data.progress, chunks)
+        self.postMessage({ ...result, rewind: true }, [result.pairs.buffer])
+        return
+      }
+      pool = browserPool(data.db, data.ports)
       if (!data.prepare) next = await resume(data, pool.queue)
     }
     const reply = data.prepare ? await prepare(data, pool.queue) : await next()

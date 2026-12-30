@@ -89,6 +89,12 @@ test('only uninterrupted logs can extend past the old score limit', () => {
   assert.equal(standings.state.done, BigInt(maxLegacyPairs + 5))
   assert.equal(pairLimit(standings), maxLegacyPairs)
 
+  const sixMillion = { ...old(6_000_000), savedPairs: 6_000_000 }
+  assert.equal(pairLimit(sixMillion), maxPairs)
+  const missing = { ...old(6_000_001), savedPairs: 6_000_000 }
+  assert.equal(pairLimit(missing), 6_000_000)
+  assert.equal(pairLimit(advance(missing, 100, 0)), 6_000_000)
+
   const nearLimit = { ...old(maxPairs - 1), savedPairs: maxPairs - 1 }
   const stopped = advance(nearLimit, 8, 1)
   assert.equal(stopped.savedPairs, maxPairs)

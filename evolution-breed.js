@@ -1,5 +1,5 @@
 import { sequence } from './fight.js'
-import { isGrowthItem } from './item-growth.js'
+import { growthFirst, isGrowthItem } from './item-growth.js'
 import { conflicts } from './match-rules.js'
 import { loadouts } from './tournament-loadouts.js'
 import { inventories } from './tournament-space.js'
@@ -31,9 +31,8 @@ function replace(db, p, outgoing, choices, rng) {
 }
 
 // Evolve one hero in a fixed role. Score order, never the numerical margin,
-// determines parent selection. Every generation tests each draft choice in
-// isolation on the leader, even if all the initial profiles used the same kit.
-export function breed(db, ranked, generation, seed) {
+// determines parent selection. Preserve the elites' actual purchase slots.
+export function breed(db, ranked, generation, seed, stackingFirst = true) {
   const leader = ranked[0]?.player
   if (!leader || !ranked.every(({ player: p }) => p.hero === leader.hero && p.role === leader.role))
     throw new Error('Breeding needs ranked builds for one hero and role.')
@@ -55,12 +54,12 @@ export function breed(db, ranked, generation, seed) {
   const drafts = loadouts(db, best.hero)
   const seen = new Set()
   const next = []
-  function add(name, p) {
+  function add(name, p, previous) {
     if (!p) return false
     const inventory = gear.indexOf(p.items)
     const draft = drafts.indexOf(p)
     const key = `${inventory}/${draft}`
-    if (inventory < 0n || draft < 0 || seen.has(key)) return false
+    if (inventory < 0n || draft < 0 || seen.has(key) || previous?.has(key)) return false
     seen.add(key)
     // Use the same representative order as tournament exports. Draft decoding
     // also removes temporary scores, observed counters and combat state.
@@ -73,7 +72,8 @@ export function breed(db, ranked, generation, seed) {
     add(name, player)
     if (next.length === 2) break
   }
-  const offer = (label, p) => add(`G${generation} · ${label}`, p)
+  const offer = (label, p) =>
+    add(`G${generation} · ${label}`, stackingFirst && p ? { ...p, items: growthFirst(p.items) } : p)
   const slots = best.items.map((_, i) => i)
   for (const count of [1, 2]) {
     const removed = shuffle(slots, rng).slice(0, count)
@@ -96,13 +96,18 @@ export function breed(db, ranked, generation, seed) {
   shuffle(db.augments[best.hero], rng).some(({ id }) => offer('Augment', { ...best, augment: id }))
 
   // Prefer testing timing on the highest-ranked existing growth purchase.
-  // If every parent lacks one, introduce a stacker alongside the other swaps.
+  // Retry a slot already tried by a lower-ranked parent before leaving the
+  // experiment out of the field. Older checkpoints retain their original draw.
+  const previous = stackingFirst
+    ? new Set(ranked.map(({ player: p }) => `${gear.indexOf(p.items)}/${drafts.indexOf(p)}`))
+    : undefined
   const timed = ranked.some(({ player: p }) => {
     const from = pick(slots.filter((i) => isGrowthItem(p.items[i])))
     if (from === undefined) return false
-    return shuffle(slots, rng).some((to) =>
-      offer('Purchase timing', { ...p, items: p.items.with(from, p.items[to]).with(to, p.items[from]) }),
-    )
+    return shuffle(slots, rng).some((to) => {
+      const items = p.items.with(from, p.items[to]).with(to, p.items[from])
+      return add(`G${generation} · Purchase timing`, { ...p, items }, previous)
+    })
   })
   if (!timed) offer('Stacking item', replace(db, best, [pick(slots)], purchases.filter(isGrowthItem), rng))
 

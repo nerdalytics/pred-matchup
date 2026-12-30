@@ -7,7 +7,7 @@ import {loadout,conditions} from './loadout-view.js'
 import {selectedSeat} from './match.js'
 import { buildStats, maxLevel } from './stats.js'
 import {kit, scaleSummary, percentGuide} from './ability-view.js'
-import {esc, art, selected, title, control} from './ui.js'
+import {esc, art, selected, title, control, stackDescription} from './ui.js'
 import {icon} from './icons.js'
 import { stats, format } from './stats-view.js'
 
@@ -20,7 +20,7 @@ export function levelSelect(p) {
 }
 
 export function inventory(db, p, showEternal = true) {
-  const special = (type, entry) => `<button data-slot="${type}" class="special" ${p.planned?.[type]?'data-planned aria-description="Proposed"':''}>
+  const special = (type, entry) => `<button data-slot="${type}" class="special"${p.planned?.[type]?' data-planned':''}${stackDescription(entry?.id, p.planned?.[type] && 'Proposed')}>
       ${entry ? art(entry, type) : icon(type === 'crest' ? 'crest' : 'crystal', 26)}
       <span><small>${type}</small>${esc(entry?.name || 'Choose')}</span>${icon('down', 15)}
     </button>`

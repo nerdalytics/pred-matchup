@@ -28,7 +28,7 @@ const sha = (value) => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)
 // updating these pins. The cache also requires an unchanged full rule graph.
 const audited = {
   'tournament-engine.js': '3e66b6449dcaa79807220616acbc771ec00623cd999a5190fd176de49cee656c',
-  'fight.js': '382e9fe7039d087b409b15e4bd908bd9a716a6d1051d9e8a243116723935afd1',
+  'fight.js': '7ea81c7c70680c4bb5a87ebb091fed89ed8c622f5f65f6bb0f6092ddec8715a9',
 }
 
 function contract(db) {

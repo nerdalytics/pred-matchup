@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { fightSettings } from '../match.js'
 import { db } from '../qa/fight-fixture.js'
+import { isGrowthItem } from '../item-growth.js'
 import { rulesVersion } from '../scripts/tournament-version.mjs'
 import { buildPool } from '../tournament-pool.js'
 import { createRun } from '../tournament-run.js'
@@ -42,6 +43,24 @@ test('only stacking and evolving purchases keep their exact slots in a six-item 
     assert.equal(BigInt(slots.size), expected)
     assert.equal(index.at(expected), undefined)
   }
+})
+
+test('ordering by growth slots preserves the exact set of inventories and all timing variants', () => {
+  const fixture = shop([...ordinary, ...growth.slice(0, 3), 'cursed-ring', 'cursed-scroll'])
+  const original = inventories(fixture, 'kira')
+  const grouped = inventories(fixture, 'kira', true)
+  assert.equal(grouped.length, original.length)
+  const seen = new Set()
+  for (let rank = 0n; rank < grouped.length; rank++) {
+    const items = grouped.at(rank)
+    const growth = items.filter(isGrowthItem)
+    assert.equal(items.slice(0, growth.length).every(isGrowthItem), rank < grouped.early)
+    assert.equal(grouped.indexOf(items), rank)
+    const old = original.indexOf(items)
+    assert.deepEqual(original.at(old), items)
+    seen.add(old)
+  }
+  assert.equal(BigInt(seen.size), original.length)
 })
 
 test('different item sets and both cursed alternatives remain distinct, with illegal purchases excluded', () => {
@@ -92,7 +111,12 @@ test('preferred builds reserve each stacking position once even across off-role 
   assert.equal(all.at(all.length), undefined)
   const visited = new Set()
   for (let n = 0n; n < all.length; n++) {
-    const { player } = all.at(n)
+    const { player, name } = all.at(n)
+    if (n >= 2n) {
+      // Five roles have one early order each. One was reserved above.
+      assert.equal(player.items[0] === 'malady', n < 6n)
+      assert.equal(name.endsWith('Purchase timing'), n >= 6n)
+    }
     visited.add([player.role, player.items.indexOf('malady')].join())
   }
   assert.equal(visited.size, 30)

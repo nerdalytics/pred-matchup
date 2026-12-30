@@ -1,11 +1,12 @@
 import { terminalBonus } from './basic-on-hit.js'
 import { circuitReset, spendCharge } from './cooldowns.js'
 import { creditAid } from './aid.js'
-import { immobilized } from './cc.js'
+import { immobilized, interruptChannel } from './cc.js'
 import { blessingPower } from './fight-blessings.js'
 import { hitValue } from './fight-profile.js'
 import { active, cancelCasts, log, schedule, slow, speed } from './hero-timing.js'
-import { gap, travel } from './position.js'
+import { lineProjectile } from './line-tempo.js'
+import { canDisplace, gap, travel } from './position.js'
 
 // See data/support.md for the pinned ability descriptions and geometry estimates.
 const point = (x) => ({ x: x.x ?? 0, y: x.y ?? 0 })
@@ -20,7 +21,14 @@ function decay(x, t, amount, duration) {
 }
 export function supportMove(a, t) {
   const stride = a.supportStride
-  return stride?.until > t ? 1 + (stride.amount * (stride.until - t)) / stride.duration : 1
+  const pace = stride?.until > t ? 1 + (stride.amount * (stride.until - t)) / stride.duration : 1
+  // Mourn's channel penalties end with the cast. Keep a separate enemy
+  // slow intact if it is the pull that interrupts Beguile or Abduct.
+  if (a.channelUntil > t) {
+    if (a.abductChargeUntil === a.channelUntil) return pace * 0.75
+    if (a.beguileUntil === a.channelUntil) return pace * 0.7
+  }
+  return pace
 }
 export function supportShield(a, t) {
   return a.sentinelUntil > t ? 1 + a.sentinel : 1
@@ -151,42 +159,85 @@ function zinx({ a, b, t, slot, r, rows, allies, recipient, area, strike, effects
   return true
 }
 
-function mourn({ a, b, t, slot, r, rows, allies, enemies, area, strike, lock, repeat, roll, effects }) {
-  if (slot === 'primary' || slot === 'ultimate') {
-    const global = slot === 'ultimate'
-    const primary = global ? a.spells.find((s) => s.slot === 'primary')?.rows : rows
-    if (global) {
-      speed(a, t, (a.p.augment === 'nightstalker' ? [70, 120, 200][r - 1] : rows[0].value) / 100, 4)
+// Patch 1.8 gives instant reach. Estimate double that at full charge
+// because the export (73388) only specifies the one-second growth time.
+const instantReach = 875
+export const abductRange = 2 * instantReach
+const vineSpeed = 5200 // Patch 1.19 also gives a 60-unit radius.
+
+function chargeTime(distance) {
+  const charge = Math.min(1, Math.max(0, (distance - instantReach) / (abductRange - instantReach)))
+  return Math.ceil(charge * 8) / 8
+}
+
+export const abductDelay = (distance) => chargeTime(distance) + distance / vineSpeed
+
+function abduct(ctx) {
+  const { a, b, t, s, strike, repeat, effects } = ctx
+  const delay = chargeTime(gap(a, b))
+  const reach = instantReach + delay * (abductRange - instantReach)
+  a.abductChargeUntil = t + delay
+  a.abductUntil = t + delay + Math.ceil((8 * reach) / vineSpeed) / 8
+
+  function pull(target, time) {
+    a.abductUntil = time
+    if (effects.blocked(target, time)) return
+    // Dreadful Roots moves Mourn only on terrain contact. An enemy
+    // intercepts the vine even if immune to the pull or shielded.
+    const movable = canDisplace(target, time)
+    slow(target, time, 0.9, 1.25)
+    strike(target, time)
+    const distance = gap(a, target)
+    if (target.hp && distance && movable) {
+      interruptChannel(target, time)
+      target.airborne = target.hoverUntil = time
+      travel(target, a, distance)
+      effects.immobilize(a, target, time)
+      log(a, 'Abduct · pull')
     }
-    if (!primary) return true
-    const friends = nearby(allies, a, global ? Infinity : 700, t)
-    const foes = (global ? enemies.filter((x) => x.hp && !x.buff.stasis) : area(a, 700)).filter(
-      (x) => !effects.blocked(x, t),
-    )
-    // Patch 1.9 specifies seven ticks. Apply on contact, then every 0.5s.
-    for (const x of friends) x.contagionUntil = t + 3
-    for (const x of foes) x.infectedUntil = t + 3
-    function pulse(time) {
-      for (const x of friends)
-        if (x.hp && x.contagionUntil === t + 3) effects.heal(x, hitValue(primary[1], a, x), time, a)
-      for (const x of foes) if (x.hp && x.infectedUntil === t + 3) strike(x, time, primary[0])
-    }
-    pulse(t)
-    repeat(6, 0.5, pulse)
-    log(a, global ? 'Eclipse · global Contagion' : 'Contagion · heal and armor shift')
+  }
+  function release(time) {
+    lineProjectile({ ...ctx, t: time, strike: pull }, reach, vineSpeed, 60, true)
+  }
+  function cancel(time) {
+    a.abductUntil = a.abductChargeUntil = time
+    a.cd.alternative = Math.max(time, a.cd.alternative - 0.5 * s.cooldown)
+  }
+  if (delay) repeat(1, delay, release, true, delay, cancel)
+  else release(t)
+}
+
+function contagion({ a, slot, r, rows, allies, enemies, area, strike, effects }, t) {
+  const global = slot === 'ultimate'
+  const primary = global ? a.spells.find((s) => s.slot === 'primary')?.rows : rows
+  if (global) speed(a, t, (a.p.augment === 'nightstalker' ? [70, 120, 200][r - 1] : rows[0].value) / 100, 4)
+  if (!primary) return
+  const friends = nearby(allies, a, global ? Infinity : 700, t)
+  const foes = (global ? enemies.filter((x) => x.hp && !x.buff.stasis) : area(a, 700, t)).filter(
+    (x) => !effects.blocked(x, t),
+  )
+  // Patch 1.9 specifies seven ticks. Apply on contact, then every 0.5s.
+  for (const x of friends) x.contagionUntil = t + 3
+  for (const x of foes) x.infectedUntil = t + 3
+  function pulse(time) {
+    for (const x of friends)
+      if (x.hp && x.contagionUntil === t + 3) effects.heal(x, hitValue(primary[1], a, x), time, a)
+    for (const x of foes) if (x.hp && x.infectedUntil === t + 3) strike(x, time, primary[0])
+  }
+  pulse(t)
+  schedule(a, t + 0.5, pulse, 6, 0.5)
+  log(a, global ? 'Eclipse · global Contagion' : 'Contagion · heal and armor shift')
+}
+
+function mourn(ctx) {
+  const { a, b, t, slot, area, strike, lock, repeat } = ctx
+  if (slot === 'primary') {
+    contagion(ctx, t)
+  } else if (slot === 'ultimate') {
+    // Patch 1.12. The channel can be interrupted, the released effects persist.
+    repeat(1, 1.08, (time) => contagion(ctx, time), true)
   } else if (slot === 'alternative') {
-    slow(a, t, 0.25, 1)
-    repeat(
-      1,
-      1,
-      (time) => {
-        if (!roll() || !active(b, time) || !strike(b, time) || b.immuneUntil > time) return
-        travel(b, a, gap(a, b))
-        slow(b, time, 0.9, 1.25)
-        log(a, 'Abduct · pull')
-      },
-      true,
-    )
+    abduct(ctx)
   } else if (gap(a, b) <= 250) {
     for (const x of area(a, 250)) {
       strike(x, t)
@@ -195,7 +246,6 @@ function mourn({ a, b, t, slot, r, rows, allies, enemies, area, strike, lock, re
     log(a, 'Beguile · immediate mesmerize')
   } else {
     a.beguileUntil = t + 1.5
-    slow(a, t, 0.3, 1.5)
     repeat(
       1,
       1.5,
@@ -207,6 +257,10 @@ function mourn({ a, b, t, slot, r, rows, allies, enemies, area, strike, lock, re
         log(a, 'Beguile · charged mesmerize')
       },
       true,
+      1.5,
+      (time) => {
+        a.beguileUntil = time
+      },
     )
   }
   return true
@@ -280,17 +334,31 @@ function muriel(ctx) {
     x.reversal = Math.min(1, 0.2 + 0.0005 * magic(a))
     const primary = a.spells.find((s) => s.slot === 'primary')
     if (a.p.augment === 'sacrosanct' && primary) ground(ctx, x, primary.rows)
+    // The 0.6s preparation (patch 0.4) can be interrupted. Model high
+    // flight as out of targeting range until landing. Keep the existing
+    // estimate of 2,500 units/s and the shield's 2.5s maximum duration.
+    const charge = 0.6
+    const arrival = t + Math.min(2.5, charge + gap(a, x) / 2500)
+    function land(time) {
+      if (!x.hp) return
+      travel(a, x, gap(a, x))
+      for (const target of area(x, 500, time)) {
+        strike(target, time, rows[0], 0, 40 + 60 * r + 0.4 * magic(a), 'magical')
+        lock(target, time)
+      }
+      log(a, 'Reversal of Fortune · arrival')
+    }
     repeat(
       1,
-      Math.min(2.5, 0.5 + gap(a, x) / 2500),
+      charge,
       (time) => {
         if (!x.hp) return
-        travel(a, x, gap(a, x))
-        for (const target of area(x, 500, time)) {
-          strike(target, time, rows[0], 0, 40 + 60 * r + 0.4 * magic(a), 'magical')
-          lock(target, time)
-        }
-        log(a, 'Reversal of Fortune · arrival')
+        if (time >= arrival) return land(time)
+        a.airborne = a.flightUntil = arrival
+        a.hidden = Math.max(a.hidden ?? 0, arrival)
+        a.immuneUntil = Math.max(a.immuneUntil ?? 0, arrival)
+        log(a, 'Reversal of Fortune · out of reach')
+        schedule(a, arrival, land)
       },
       true,
     )

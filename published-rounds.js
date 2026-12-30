@@ -118,7 +118,7 @@ export async function openRounds(
     return
   }
   const offered = mode === 'all' ? sharedBlocks(file) : []
-  if (!offered || (file.continuation?.through ?? file.through ?? sharedRounds) <= afterDepth) return
+  if (!offered || (file.through ?? sharedRounds) <= afterDepth) return
   const saved = afterDepth ? await cache(mode).catch(() => undefined) : initial
   const hit = await verified(saved?.bytes, hash)
   if (cached && !hit) return

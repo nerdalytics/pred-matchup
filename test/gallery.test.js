@@ -4,6 +4,7 @@ import { findIcons, galleryEntries, iconDetails } from '../gallery.js'
 import { galleryGroups, sectionMarkup } from '../gallery-groups.js'
 import { sortOptions } from '../gallery-sort.js'
 import { db } from '../qa/fight-fixture.js'
+import { art } from '../ui.js'
 
 const catalog = galleryEntries(db)
 const names = (kind, query = '') => findIcons(catalog, kind, query).map((row) => row.entry.name)
@@ -65,6 +66,36 @@ test('stacking includes hero and crest mechanics and distinguishes camp buffs fr
   assert.deepEqual(names('stacks', 'net stasis'), ["Nothin' But Net"])
   assert.deepEqual(names('stacks', 'kira dusk'), [])
   assert.match(iconDetails(findIcons(catalog, 'stacks', 'manta')[0]), /Seedlings and Shaper are unconfirmed/)
+})
+
+test('only stacking equipment shows a limit, using mana and XP counters instead of estimated kills', () => {
+  const badges = {}
+  for (const { entry, kind, note } of catalog) {
+    const markup = art(entry, kind)
+    const badge = markup.match(/class="stack-limit">(\d+)<\/span>/)
+    assert.equal(!!badge, !!note && ['item', 'crest'].includes(kind), entry.name)
+    if (!badge) continue
+    badges[entry.id] = Number(badge[1])
+    if (badge[1] === '999') assert.match(markup, /Unlimited stacks/)
+  }
+  assert.deepEqual(badges, {
+    'alchemical-rod': 400,
+    'azure-core': 400,
+    'soul-chalice': 400,
+    resolution: 400,
+    'orb-of-growth': 500,
+    'catalytic-drive': 20,
+    'luxforge-lantern': 15,
+    alternator: 15,
+    hunt: 40,
+    malady: 999,
+    'manta-scythe': 999,
+    overlord: 999,
+    soulbinder: 999,
+    obelisk: 999,
+    ortus: 999,
+    'saphirs-mantle': 999,
+  })
 })
 
 test('recipes link each component in order, preserving repeated icons, prices and combine fees', () => {
@@ -155,6 +186,7 @@ test('the displayed grids and detail navigation share the same order and skip hi
     visible.map((_, i) => i),
   )
   assert.equal((markup.match(/<summary>/g) ?? []).length, 8)
+  assert.match(markup, /title="Luxforge Lantern"[^>]+aria-description="Maximum 15 stacks for 30 physical power"/)
   for (const group of galleryGroups(catalog)) {
     const rendered = sectionMarkup(
       group,

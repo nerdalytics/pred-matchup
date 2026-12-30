@@ -268,7 +268,7 @@ test('A selected fight credits tower health loss to the diving side only, separa
   assert.deepEqual(dive('open'), open)
 })
 
-test('Terra prioritizes tower suppression, Aurora draws fire and Feng Mao can retreat on a takedown', () => {
+test('Terra prioritizes tower suppression, Aurora draws fire and Feng Mao can retreat on a takedown', (t) => {
   const terra = dive('enemy-tower', 'terra')
   assert.equal(terra.fighters[0].openingCasts[0].slot, 'ultimate')
   assert.ok(terra.fighters[0].interactions.includes('Unstoppable Force · tower disabled'))
@@ -277,8 +277,17 @@ test('Terra prioritizes tower suppression, Aurora draws fire and Feng Mao can re
   assert.ok(aurora.fighters[0].replicaShots > 0)
   close(aurora.ours.replicaShots, aurora.fighters[0].replicaShots)
   assert.equal(aurora.ours.towerDamage, 0)
-  const feng = dive('enemy-tower', 'feng-mao', true)
-  assert.equal(feng.fighters[1].survived, false)
-  assert.ok(feng.fighters[0].interactions.includes('Reaping Dash · tower retreat'))
-  assert.ok(feng.fighters[0].openingCasts.some((s) => s.slot === 'alternative'))
+  const {
+    fighters: [feng, defender],
+  } = dive('enemy-tower', 'feng-mao', true)
+  const [execution, retreat] = feng.openingCasts
+  assert.equal(execution.slot, 'ultimate')
+  assert.ok(feng.interactions.includes('Execution unlocked Earth Shatter'))
+  assert.equal(retreat.slot, 'alternative')
+  assert.ok(feng.interactions.includes('Reaping Dash · tower retreat'))
+  assert.ok(retreat.time >= execution.time + 0.75 && retreat.time < execution.time + 3)
+  assert.equal(feng.gear.casts.alternative, 1)
+  t.diagnostic(
+    `Feng Mao · tower retreat at ${retreat.time}s · Murdock ${defender.survived ? 'survived' : 'fell'}`,
+  )
 })

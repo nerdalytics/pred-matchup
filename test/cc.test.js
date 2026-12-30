@@ -178,6 +178,7 @@ test('timed traps consume resources on cast and only disable on impact', () => {
   assert.equal(b.ccUntil, 0)
   upkeep(b, 1, tick)
   assert.equal(b.ccUntil, 2.25)
+  assert.equal(a.traps.length, 0)
   assert.equal(b.pendingHits.length, 0)
 })
 
@@ -188,7 +189,7 @@ test('a target moving sideways while Static Trap arms escapes its root and damag
   fire(a, b, 'primary')
   b.y = 400
   upkeep(b, 0.75, tick)
-  assert.equal(b.pendingHits.length, 0)
+  assert.equal(a.traps.length, 1)
   assert.equal(a.damage, 0)
   assert.equal(b.rootUntil, undefined)
 })

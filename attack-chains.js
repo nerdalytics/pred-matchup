@@ -1,4 +1,5 @@
 import { supportRevive } from './hero-support.js'
+import { interruptChannel } from './cc.js'
 import { itemDefeat } from './item-events.js'
 import { heroTakedown } from './hero-events.js'
 import { itemTakedown } from './fight-items.js'
@@ -13,6 +14,7 @@ export function contribution(a, b, t, heal) {
   // Spirit transfer, reflection and delayed damage also reach this path.
   // Neural Regenesis prevents the takedown. Rebirth revives after it.
   if (!b.hp) {
+    if (b.channel) interruptChannel(b, t)
     if (b.takedownAt === t || supportRevive(b, t)) return
     b.takedownAt = t
     itemDefeat(b, t)
@@ -28,7 +30,7 @@ export function contribution(a, b, t, heal) {
   if (b.hp || !b.contributors) return
   for (const [source, last] of b.contributors) {
     if (!source.hp || t - last > 5) continue
-    heroTakedown(source, b, t, heal)
+    heroTakedown(source, b, t, heal, source === a)
     itemTakedown(source, b, t, source === a)
     blessingTakedown(source, source === a, t, heal)
     const { cd, p } = source

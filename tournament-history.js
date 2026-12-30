@@ -1,4 +1,5 @@
 import { readBody } from './published-rounds.js'
+import { buildTitle } from './tournament-labels.js'
 import { esc, selected } from './ui.js'
 
 const modes = { all: 'Every build', fit: 'Hero fit', profiles: 'Nine profiles', overall: 'Overall' }
@@ -51,7 +52,7 @@ function standings(root, file, mode) {
       .map(
         (row) => `<details>
       <summary>${esc(row.hero)}<b>${row.score.toFixed(1)}${mode === 'overall' ? '' : '%'}</b></summary>
-      <div class="save-card"><strong>${esc(row.build)}</strong>
+      <div class="save-card"><strong>${buildTitle(row.build)}</strong>
         <span>${esc(row.items)}</span><span class="save-meta">${esc(row.draft)}</span></div>
     </details>`,
       )

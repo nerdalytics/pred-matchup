@@ -1,7 +1,7 @@
-import { applyControl } from './cc.js'
+import { applyControl, beginChannel } from './cc.js'
 import { hitValue } from './fight-profile.js'
 import { active, log, schedule } from './hero-timing.js'
-import { gap, travel } from './position.js'
+import { canDisplace, gap, travel } from './position.js'
 
 // Healing stance for the selected fight. Distances other than the passive's
 // 1,700 units are estimates. See data/narbash.md.
@@ -65,7 +65,7 @@ function thunk(a, b, spell, t, rng, accuracy, enemies, effects) {
       landed = true
       if (applyControl(a, target, spell, time)) {
         effects.immobilize(a, target, time)
-        travel(target, origin, -225)
+        if (canDisplace(target, time)) travel(target, origin, -225)
       }
       if (effects.hit(a, target, hitValue(spell.rows[0], a, target), 'magical', time, spell.slot))
         effects.spellEffects(a, target, spell, time)
@@ -121,13 +121,16 @@ export function narbashCast(a, b, spell, t, rng, accuracy, allies, enemies, effe
       }
     }
   }
+  function release(time) {
+    a.drums = null
+    // Preserve later control applied independently of this channel.
+    for (const [target, { previous, until }] of held)
+      if (target.ccUntil === until && until > time) target.ccUntil = Math.max(time, previous)
+    return false
+  }
+  beginChannel(a, t + 3, release)
   a.drums = (time) => {
-    if (a.ccUntil > time || a.silenceUntil > time || a.buff.stasis || !a.hp) {
-      // Preserve later control applied independently of this channel.
-      for (const [target, { previous, until }] of held)
-        if (target.ccUntil === until && until > time) target.ccUntil = Math.max(time, previous)
-      return false
-    }
+    if (!a.hp) return release(time)
     if (time < t + ((beat + 1) * 3) / 10) return true
     beat++
     for (const target of enemies) {

@@ -6,9 +6,11 @@ import { readFileSync, statSync } from 'node:fs'
 import { basename, resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { db } from '../qa/fight-fixture.js'
-import { sharedRounds, sharedSeconds } from '../tournament-checkpoint.js'
+import { extensionDepths, sharedRounds, sharedSeconds } from '../tournament-checkpoint.js'
 import { maxBytes } from '../tournament-results.js'
 import { balanceKey } from '../tournament-store.js'
+import { previous, stacking } from '../tournament-update.js'
+import { originalDigests } from './original-rounds.mjs'
 import { settings } from './publish-rankings.mjs'
 import { rulesVersion } from './tournament-version.mjs'
 
@@ -30,6 +32,28 @@ export function releaseTags(balance, search = settings, rounds = sharedRounds, s
       fallback: rounds === 40 && seconds === 20 ? legacy : undefined,
     },
   }
+}
+
+export function extensionTag(parent, through) {
+  if (!/^[0-9a-f]{64}$/.test(parent) || !extensionDepths.includes(through))
+    throw new Error('Invalid tournament extension key.')
+  return `tournament-extension-v1-${through}-${parent}`
+}
+
+// Use the original chain only when all three releases are available.
+// The ranking generator and PR byte comparisons still need exact matches.
+function originalChain(exec) {
+  const base = releaseTags(previous).rounds.fallback
+  let parent
+  for (const [depth, key] of Object.entries(originalDigests)) {
+    const tag = parent ? extensionTag(parent, Number(depth)) : base
+    const assets = published(tag, exec)
+    if (!assets) return
+    requireAsset(assets, files.rounds)
+    if (assets.find(({ name }) => name === files.rounds).digest !== `sha256:${key}`) return
+    parent = key
+  }
+  return base
 }
 
 export function published(tag, exec = execFileSync) {
@@ -99,6 +123,13 @@ export function lookup(tags, pullRequest, exec = execFileSync) {
   }
   if (output.rounds_mode === 'compare' && !freshFiles.some((file) => changes.has(file)))
     output.prove_reuse = 'true'
+  if (output.rounds_mode === 'generate' && tags.rounds.tag === releaseTags(stacking).rounds.tag) {
+    const base = originalChain(exec)
+    if (base) {
+      output.rounds_tag = base
+      output.rounds_mode = 'reuse'
+    }
+  }
   return output
 }
 

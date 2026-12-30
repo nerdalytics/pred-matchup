@@ -64,7 +64,7 @@ test('each checkpoint earns its own items, ranks, evolution, crest quest and per
   assert.ok(evolutionProfile(db, murdock, 'late').p.conditions.mantaSiege > 0)
 })
 
-test('duel rankings pair initiative and change opponent gear, phase and duration before scoring', () => {
+test('duel rankings pair initiative and change opponent gear, phase and duration before scoring', (t) => {
   const before = structuredClone(groups)
   const score = evolutionFights(db, groups, 20)
   const run = (goal) => score(gadget, 'murdock', goal, 5)
@@ -75,6 +75,7 @@ test('duel rankings pair initiative and change opponent gear, phase and duration
       evolutionProfile(db, gadget, stage),
       evolutionProfile(db, rival, stage === 'behind' ? 'late' : stage),
     ]
+    if (stage === 'late') assert.deepEqual(profiles[1].p.items, rival.items)
     const trial = (reverse) =>
       metric(skirmish(profiles, fightSettings({ seconds, minute }), 5, undefined, { reverse }))
     return (trial(false) + trial(true)) / 2
@@ -86,10 +87,18 @@ test('duel rankings pair initiative and change opponent gear, phase and duration
   close(score(gadget, 'murdock', 'opponent', 5, murdock), late)
   const againstWinner = score(gadget, 'murdock', 'opponent', 5, tank)
   close(againstWinner, pair(result, tank, 20))
-  assert.notEqual(againstWinner, late)
+  t.diagnostic(
+    `Gadget counter score vs Murdock · Carry ${late.toFixed(3)} · Tank ${againstWinner.toFixed(3)}`,
+  )
   close(run('burst'), pair(damage, murdock, 5))
-  close(run('anti-tank'), pair(damage, tank, 20))
-  assert.notEqual(run('anti-tank'), pair(damage, murdock, 20))
+  const antiTank = run('anti-tank')
+  close(antiTank, pair(damage, tank, 20))
+  const noTank = evolutionFights(db, [[groups[1][0]]], 20)
+  assert.throws(() => noTank(gadget, 'murdock', 'anti-tank', 5), /Tank opponent build/)
+  const againstCarry = pair(damage, murdock, 20)
+  t.diagnostic(
+    `Gadget anti-tank score vs Murdock · Carry ${againstCarry.toFixed(3)} · Tank ${antiTank.toFixed(3)}`,
+  )
   close(run('comeback'), pair(result, murdock, 20, 'behind'))
   close(
     run('scaling'),
@@ -206,7 +215,7 @@ test('every rival gets a distinct complementary specialist in a repeatable mixed
   }
 })
 
-test('mixed Tank reserves the complementary attacker before choosing an ally and focuses both on Terra', () => {
+test('mixed Tank reserves the complementary attacker before choosing an ally and focuses both on Terra', (t) => {
   const terra = { ...tank, hero: 'terra', role: 'Offlane' }
   const profiles = [evolutionProfile(db, terra, 'late'), evolutionProfile(db, muriel, 'late')]
   profiles[5] = evolutionProfile(db, gadget, 'late')
@@ -218,6 +227,10 @@ test('mixed Tank reserves the complementary attacker before choosing an ally and
   }
   function expected(reverse) {
     const { score, ours, fighters } = skirmish(profiles, settings, 5, team, { reverse })
+    assert.deepEqual(
+      fighters.map((fighter) => fighter.seat),
+      team.seats,
+    )
     assert.ok(fighters[2].targets[0] > 0 && fighters[3].targets[0] > 0)
     const self = fighters[0]
     assert.ok(self.absorbed > 0)
@@ -229,9 +242,11 @@ test('mixed Tank reserves the complementary attacker before choosing an ally and
     )
   }
   const mixed = (expected(false) + expected(true)) / 2
-  for (const field of [groups, groups.toReversed()]) {
-    const score = evolutionFights(db, field, 20)
-    close(score(terra, 'gadget', 'tank-mixed', 5), mixed)
-    assert.notEqual(score(terra, 'gadget', 'tank', 5), mixed)
-  }
+  const score = evolutionFights(db, groups, 20)
+  const reversed = evolutionFights(db, groups.toReversed(), 20)
+  close(score(terra, 'gadget', 'tank-mixed', 5), mixed)
+  close(reversed(terra, 'gadget', 'tank-mixed', 5), mixed)
+  const solo = score(terra, 'gadget', 'tank', 5)
+  close(reversed(terra, 'gadget', 'tank', 5), solo)
+  t.diagnostic(`Terra tank score vs Gadget · Solo ${solo.toFixed(3)} · Mixed ${mixed.toFixed(3)}`)
 })

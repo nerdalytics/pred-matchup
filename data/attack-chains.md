@@ -12,7 +12,7 @@ The [K-75 Storm Rifle](https://github.com/kingoofoooo/predecessor-patch-data_1.1
 
 Abilities 73267–73272. Five landed basics charge the next shot. **Shots Fired** adds 400 range and [40/48/56/64% of physical power](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17). Justice’s Reach adds 250 more range. The [pierce model](../attack-chains.js) hits other enemies within 100 units of the aim line, without repeating item effects.
 
-**Hot Pursuit** gives four seconds of attack speed and a 25% movement bonus that decays to zero. A takedown resets the cooldown. Reactivation during the buff refreshes the duration and adds a stack, up to five. [Buckshot and Static Trap](combat.md) use distance and position. Knockback, extra trap charges and collateral sniper hits remain outside the model.
+**Hot Pursuit** gives four seconds of attack speed and a 25% movement bonus that decays to zero. A takedown resets the cooldown. Reactivation during the buff refreshes the duration and adds a stack, up to five. [Buckshot and Static Trap](combat.md) use distance and position. Static Trap stores two charges, or four with Sting Operation. Buckshot knockback and collateral sniper hits remain outside the model.
 
 ## Skylar
 
@@ -21,7 +21,9 @@ Abilities 73081–73086. The [beam](../skylar.js) replaces basic damage for five
 - The export separates [active beam damage](https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-4-patchnotes) of 1/2.5/4/5.5/7 per hit from the 5/9/13/17/21 on-hit bonus for ordinary attacks. The [1.19 notes](https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19) call the latter Hypercharge damage without distinguishing the two.
 - [Patch 1.18](https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18) gives 25% bonus armor penetration and 0.75% ramp per landed hit, up to 30. A one-second gap drops the stacks. The simulation uses the [1.15.3 on-hit modifier](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15.3) of 14%. The export menu says 10%.
 - **Plasma Grenade** attaches first and explodes 0.75 seconds later. The explosion checks nearby enemies again. **Air Assault** adds 100 range and fires missiles on damage. During Hypercharge the model assumes a half-second missile interval divided by one plus bonus attack speed as a fraction. The exact interval is unknown.
-- **Atomiser** uses missing health at impact. Atomised Artillery resolves three aim rolls immediately. **Dissonance** triggers on Skylar's own kill, dealing triple unit explosion damage after 0.75 seconds. Assumed radii are 350 for the grenade and 450 for Atomiser and Dissonance. The model skips posthumous blasts, minions, vertical aiming, grenade bounces and the ultimate windup.
+- **Atomiser** charges for 0.6 seconds (patch 1.4). **Atomised Artillery** releases three 60% blasts [0.65 seconds apart](https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.18). Patch 1.19 lists Atomiser as CC buffered. Crowd control still disables Skylar while her cast finishes. The model assumes this applies to all three blasts. Each orb rolls aim separately toward the chosen enemy at release, switching to the nearest visible enemy if the original target is unavailable.
+- An orb travels in a straight line at [3,900 units per second](https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19). Force Shield can stop it. The orb explodes on the first enemy hero it hits. Each enemy within 450 units takes damage based on their own missing health at impact. The simulator estimates a 100-unit hero collision radius and caps travel at one second in place of terrain collision.
+- **Dissonance** triggers on Skylar's own kill, dealing triple unit explosion damage after 0.75 seconds. Assumed radii are 350 for the grenade and 450 for Dissonance. The model skips posthumous blasts, minions, vertical aiming and grenade bounces.
 
 ## GRIM.exe
 
@@ -35,7 +37,7 @@ Below 30 mana, **Sentry Mode** restores eight mana per landed attack. Up to four
 
 **Energy Shield** lasts 1.5 seconds. The first enemy ability to connect consumes it, including any later pulses of that cast against GRIM.exe. A miss or basic attack leaves the shield active. The model takes 15/20/25/30/35% missing mana recovery from ability 73166. The wiki lists five points more. [System Restore][grim-augments] heals the wearer on a block and adds decaying movement speed. Shield timing uses the ordinary spell rotation.
 
-[Instant Reload][grim-augments] executes a hero below 5% health after GTFO damage. Killing the target with the orb or [an immediate effect such as Combustion](https://www.predecessorgame.com/en-US/news/patch-notes/v1-6-2-patch-notes) opens an eight-second recast window. The simulation omits Displacement Blast knockback, GTFO channel timing and interception.
+[Instant Reload][grim-augments] executes a hero below 5% health after GTFO damage. Killing the target with the orb or [an immediate effect such as Combustion](https://www.predecessorgame.com/en-US/news/patch-notes/v1-6-2-patch-notes) opens an eight-second recast window. GTFO has an estimated 0.5-second interruptible charge. The simulation omits Displacement Blast knockback and GTFO interception.
 
 [grim]: https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L33351-L33464
 [grim-augments]: https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L33473-L33506
@@ -51,9 +53,11 @@ The [combat tests](../test/magic-on-hit.test.js) check that magical armor mitiga
 
 ## Serath’s spells and takedowns
 
+**Wrath Unleashed** earns 0.75% attack speed for three seconds per basic hit, Heaven’s Fury strike or Chastise hit against heroes. Each stack expires separately. The [model](../test/wrath-unleashed.test.js) counts one contact even when several items apply on-hit effects. A positive entered stack count stays fixed.
+
 [Chastise](https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes) deals magical damage and scales with both types of power. The model keeps The Nephilim’s innate bonus on basic attacks only. Whether Chastise and Heaven’s Fury also trigger this specific bonus remains unverified.
 
-[Fallen Grace](https://www.predecessorgame.com/en-US/news/patch-notes/v1-6-2-patch-notes) reduces the remaining cooldown of each basic ability by 65%. The simulation assumes immediate collection on takedown. In game, [Serath must touch the visage within ten seconds](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L17715-L17719). Travel to the visage and its free Heresy activation remain outside the model.
+[Fallen Grace](https://www.predecessorgame.com/en-US/news/patch-notes/v1-6-2-patch-notes) reduces the remaining cooldown of each basic ability by 65%. [Serath must touch the visage within ten seconds](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L17715-L17719). The [simulation](../test/serath.test.js) places it where the enemy fell and estimates pickup distance using Serath’s melee reach. Pickup also triggers Vital Resonance if equipped. Once learned, Heresy activates for free during upkeep, leaving its mana and cooldown untouched. A kill from this pulse can trigger a new activation on the next tick.
 
 ## Shared triggers
 

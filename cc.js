@@ -7,6 +7,31 @@ const minor = (a, id) => a.p.minors.includes(id)
 const rankValue = (values, rank) => values[Math.min(rank, values.length) - 1]
 export const immobilized = (a, t) => a.ccUntil > t || a.rootUntil > t
 
+// Separate movement and cast locks from damage protection. An unstoppable
+// caster can still be killed, and may already have a longer immunity.
+export function commitUnstoppable(a, until) {
+  a.rushUntil = a.channelUntil = until
+  a.immuneUntil = Math.max(a.immuneUntil ?? 0, until)
+}
+
+// Only register the part of a cast that can still be stopped. Released
+// projectiles and committed movement can outlive that window.
+export function beginChannel(a, until, onInterrupt) {
+  a.channelUntil = until
+  a.channel = { until, onInterrupt }
+  return a.channel
+}
+
+export function interruptChannel(a, t) {
+  const channel = a.channel
+  if (!channel || channel.until < t || a.channelUntil < t) return false
+  a.channel = null
+  a.channelUntil = t
+  channel.onInterrupt?.(t)
+  a.interactions?.add('Channel interrupted')
+  return true
+}
+
 function durationFactor(a, t) {
   const active = a.p.conditions
   let rating = (a.stats.tenacity ?? 0) + (a.buff.tenacity ?? 0)
@@ -70,6 +95,8 @@ export function applyControl(a, b, spell, t) {
     b.ccUntil = Math.max(b.ccUntil, until)
     if (kind === 'restrain') b.restrainUntil = until
   }
+  if ((kind !== 'root' || spell.interrupts) && duration > 0 && interruptChannel(b, t))
+    a.interactions?.add('Interrupted an enemy channel')
   if (a.p.hero === 'riktor' && spell.slot) b.haltedUntil = Math.max(b.haltedUntil ?? 0, until)
   return kind !== 'silence'
 }

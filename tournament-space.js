@@ -4,11 +4,19 @@ import { isGrowthItem } from './item-growth.js'
 import { affordableFirst } from './purchase-costs.js'
 
 const slots = 6
+const positions = Array.from({ length: slots }, (_, i) => i)
+
+// Each of the 64 layouts specifies the slots occupied by growth items.
+// The seven contiguous prefixes (including none and all) come first.
+const layouts = Array.from({ length: 1 << slots }, (_, mask) => {
+  const indices = positions.filter((i) => mask & (1 << i))
+  return { indices, timing: indices.some((slot, i) => slot !== i) }
+}).sort((a, b) => Number(a.timing) - Number(b.timing))
 
 // Choose at most one Tier 3 purchase from each exclusive group. Ordinary
 // items form an unordered set. Each growth item claims a specific slot.
 // With s growth items in a set, this visits 6! / (6 - s)! placements.
-export function inventories(db, hero) {
+export function inventories(db, hero, byLayout = false) {
   const p = player(hero)
   const groups = new Map()
   for (const item of db.items.values()) {
@@ -20,9 +28,10 @@ export function inventories(db, hero) {
   const buckets = [...groups.values()]
   const memo = new Map()
 
-  // Count suffixes without enumerating sets. Open slots include those that
-  // will be filled by already chosen ordinary items once all stacks are placed.
+  // With a fixed layout, every designated slot must take a growth item.
+  // Otherwise ordinary items can fill any slots left over, as in old saves.
   function count(i, left, open) {
+    if (open < 0 || (byLayout && open > left)) return 0n
     if (!left) return 1n
     if (buckets.length - i < left) return 0n
     const key = (i * 7 + left) * 7 + open
@@ -34,11 +43,25 @@ export function inventories(db, hero) {
     return n
   }
 
-  const length = count(0, slots, slots)
+  let length = 0n
+  let early = 0n
+  const ranges = (byLayout ? layouts : [{ indices: positions }]).map(({ indices, timing }) => {
+    const start = length
+    length += count(0, slots, indices.length)
+    if (!timing) early = length
+    return { start, end: length, indices }
+  })
   // The inventory rank identifies a set and its growth positions. Apply the
   // same affordable order to its remaining slots before any simulation.
   function walk(rank, items) {
-    const free = Array.from({ length: slots }, (_, i) => i)
+    const range = items
+      ? ranges.find(
+          ({ indices }) =>
+            !byLayout || positions.every((i) => indices.includes(i) === isGrowthItem(items[i])),
+        )
+      : ranges.find(({ end }) => rank < end)
+    const free = range.indices.slice()
+    rank = items ? range.start : rank - range.start
     const result = Array(slots)
     const ordinary = []
     let left = slots
@@ -64,11 +87,13 @@ export function inventories(db, hero) {
     if (left) return -1n
     if (items) return rank
     const ordered = affordableFirst(db, ordinary)
-    for (const [i, slot] of free.entries()) result[slot] = ordered[i]
+    let next = 0
+    for (const slot of positions) if (!result[slot]) result[slot] = ordered[next++]
     return result
   }
   return {
     length,
+    early,
     at: (index) => (index >= 0n && index < length ? walk(index) : undefined),
     indexOf: (items) => (Array.isArray(items) && items.length === slots ? walk(0n, items) : -1n),
   }
@@ -87,11 +112,26 @@ export function heroSeed(hero) {
   return n >>> 0
 }
 
-// Bring the quick builds to the front. Each later rank still
-// occurs exactly once. A coprime stride mixes gear, roles and draft choices
-// instead of repeating one inventory for tens of thousands of duels.
-export function fullSpace(db, hero, preferred = []) {
-  const gear = inventories(db, hero)
+// A coprime stride visits each unreserved rank in the range exactly once.
+function shuffledRange(hero, start, end, holes) {
+  const size = end - start - BigInt(holes.length)
+  const offset = (BigInt(heroSeed(hero)) * size) / 2n ** 32n
+  let stride = size > 1n ? (size * 618033988749894848n) / 1000000000000000000n : 1n
+  while (size > 1n && gcd(stride, size) !== 1n) stride++
+  return {
+    size,
+    at(index) {
+      let rank = start + ((index * stride + offset) % size)
+      for (const skip of holes) if (rank >= skip) rank++
+      return rank
+    },
+  }
+}
+
+// After the preferred builds, exhaust growth-first orders before testing
+// delayed purchases. Keep the two sets disjoint even for reserved experiments.
+export function fullSpace(db, hero, preferred = [], stackingFirst = true) {
+  const gear = inventories(db, hero, stackingFirst)
   const drafts = loadouts(db, hero)
   const n = BigInt(drafts.length)
   const length = gear.length * n
@@ -108,21 +148,32 @@ export function fullSpace(db, hero, preferred = []) {
   }
   const holes = [...reserved].sort((a, b) => (a < b ? -1 : 1))
   const prefix = BigInt(labels.length)
-  const rest = length - prefix
-  const offset = (BigInt(heroSeed(hero)) * rest) / 2n ** 32n
-  let stride = rest > 1n ? (rest * 618033988749894848n) / 1000000000000000000n : 1n
-  while (rest > 1n && gcd(stride, rest) !== 1n) stride++
+  const split = gear.early * n
+  const early = shuffledRange(
+    hero,
+    0n,
+    split,
+    holes.filter((rank) => rank < split),
+  )
+  const timing = shuffledRange(
+    hero,
+    split,
+    length,
+    holes.filter((rank) => rank >= split),
+  )
   function at(index) {
     if (index < 0n || index >= length) return
-    let rank
+    let rank,
+      name = `Build ${index + 1n}`
     if (index < prefix) rank = labels[Number(index)].rank
+    else if (index < prefix + early.size) rank = early.at(index - prefix)
     else {
-      rank = ((index - prefix) * stride + offset) % rest
-      for (const skip of holes) if (rank >= skip) rank++
+      rank = timing.at(index - prefix - early.size)
+      name += ' · Purchase timing'
     }
     const p = drafts.at(Number(rank % n))
     p.items = gear.at(rank / n)
-    return { player: p, name: labels[Number(index)]?.name ?? `Build ${(index + 1n).toString()}` }
+    return { player: p, name: labels[Number(index)]?.name ?? name }
   }
   return { length, prefix: labels.length, at }
 }

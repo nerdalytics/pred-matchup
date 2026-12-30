@@ -1,12 +1,14 @@
-import { applyControl } from './cc.js'
+import { creditAid } from './aid.js'
+import { applyControl, beginChannel, immobilized } from './cc.js'
 import { hitValue } from './fight-profile.js'
 import { basicSlots, refundSlot } from './cooldowns.js'
-import { gap } from './position.js'
+import { canDisplace, gap } from './position.js'
 
 // See data/phase.md for range sources and the estimated beam tick interval.
 const inFlare = (a, target) => gap(a, target) <= 400
 const lanceRange = (a) => (a.p.augment === 'final-flash' ? 1610 : 2300)
 const available = (b, t) => b.hp > 0 && !b.buff.stasis && !(b.hidden > t)
+const pullDuration = 0.7
 
 function partner(a, allies, t) {
   let best
@@ -32,11 +34,91 @@ function linked(a, t) {
   if (distance <= 1700) link.outside = undefined
   else link.outside ??= t
   if (!owner.hp || !ally.hp || distance >= 2100 || (link.outside != null && t >= link.outside + 1)) {
+    if (link.pull && ally.airborne === link.pull.until) ally.airborne = t
     owner.linkPower = ally.linkPower = 0
     owner.phaseLink = ally.phaseLink = null
     return
   }
   return ally
+}
+
+// Check every nearby opponent. Pulling away from the focused hero can
+// otherwise put a wounded teammate within a second enemy's reach.
+function safer(a, ally, enemies, t) {
+  let before = Infinity
+  let after = Infinity
+  let threatened = false
+  for (const x of enemies) {
+    if (!available(x, t)) continue
+    const reach = Math.max(550, x.range)
+    const from = gap(ally, x)
+    const to = gap(a, x)
+    if (from <= reach) threatened = true
+    if (to <= reach) return false
+    before = Math.min(before, from)
+    after = Math.min(after, to)
+  }
+  return threatened && after >= before + 300
+}
+
+function engage(a, ally, b, enemies, t) {
+  if (a.style === 'protect' || ally.style === 'protect' || ally.support) return false
+  if (a.hp < 0.5 * a.max || ally.hp < 0.65 * ally.max || ally.diveExitUntil > t) return false
+  if ((a.focus != null && a.focus !== b.index) || (ally.focus != null && ally.focus !== b.index)) return false
+  if (!available(b, t) || b.airborne > t || (ally.melee && b.hoverUntil > t)) return false
+  // Auto waits for a vulnerable opponent. Pressure can open a fight.
+  if (a.style !== 'pressure' && b.hp > 0.5 * b.max && !immobilized(b, t)) return false
+  const landing = gap(a, b)
+  if (landing > ally.range || gap(ally, b) < ally.range + 300) return false
+  if (!ally.melee && landing < 0.6 * ally.range) return false
+  return !enemies.some(
+    (x) => x !== b && available(x, t) && (gap(a, x) <= Math.max(550, x.range) || gap(ally, x) <= ally.range),
+  )
+}
+
+export function tryPhasePull(a, b, t, enemies) {
+  const ally = linked(a, t)
+  const link = a.phaseLink
+  if (!ally || link.owner !== a || link.pull || (link.pulled && a.cd.alternative > t)) return false
+  if (!available(a, t) || a.channelUntil > t || a.silenceUntil > t || a.ccUntil > t || a.airborne > t)
+    return false
+  if (!available(ally, t) || immobilized(ally, t) || !canDisplace(ally, t)) return false
+  if (ally.airborne > t || ally.channelUntil > t || ally.debuff.ground) return false
+  if (a.tower && a.side !== a.tower.side && gap(a, a.tower) <= 1600) return false
+  const rescue = ally.hp <= (a.style === 'protect' ? 0.5 : 0.4) * ally.max
+  if (rescue ? !safer(a, ally, enemies, t) : !engage(a, ally, b, enemies, t)) return false
+
+  // Reactivate the paid link. A second pull must wait out the cooldown
+  // even when the two heroes stay linked for the entire fight.
+  a.cd.alternative = t + link.cooldown
+  link.pulled = true
+  ally.airborne = t + pullDuration
+  link.pull = { x: ally.x, y: ally.y, toX: a.x, toY: a.y, until: ally.airborne, rescue }
+  return true
+}
+
+function fly(link, t) {
+  const { owner, ally, pull } = link
+  if (
+    ally.airborne !== pull.until ||
+    ally.debuff.ground ||
+    !available(ally, t) ||
+    immobilized(ally, t) ||
+    !canDisplace(ally, t)
+  ) {
+    if (ally.airborne === pull.until) ally.airborne = t
+    link.pull = null
+    return
+  }
+  // Commit to Phase's position at activation. A later Blink cannot redirect
+  // a teammate who has already left the ground.
+  const f = 1 - Math.max(0, pull.until - t) / pullDuration
+  ally.x = pull.x + (pull.toX - pull.x) * f
+  ally.y = pull.y + (pull.toY - pull.y) * f
+  if (t < pull.until) return
+  link.pull = null
+  if (pull.rescue) creditAid(owner, ally, 'rescue')
+  owner.interactions?.add(pull.rescue ? 'Telekinetic Link · rescue' : 'Telekinetic Link · engage')
 }
 
 export function phaseReady(a, spell, b, t, team) {
@@ -81,6 +163,9 @@ function hyperflux(a, recipient, rows, t) {
 }
 
 function lance(a, b, spell, t, rng, accuracy, effects) {
+  beginChannel(a, t + 2.5, () => {
+    a.lance = null
+  })
   let triggered = false
   let rooted = false
   let pulses = 0
@@ -118,8 +203,11 @@ export function phaseCast(a, b, spell, t, rng, accuracy, allies, enemies, effect
   if (slot === 'alternative') {
     ally = partner(a, allies, t)
     if (!ally) return
-    a.phaseLink = ally.phaseLink = { owner: a, ally }
+    a.phaseLink = ally.phaseLink = { owner: a, ally, cooldown: spell.cooldown }
     a.linkPower = ally.linkPower = hitValue(rows[0], a, ally) / 100
+    // The Link card allows a double tap at selection. Otherwise save the
+    // reactivation until the partner needs help or a target becomes exposed.
+    tryPhasePull(a, b, t, enemies)
   }
   const health = hitValue(a.passive, a, a)
   catalyst(a, a, health, t)
@@ -148,8 +236,12 @@ export function phaseCast(a, b, spell, t, rng, accuracy, allies, enemies, effect
 }
 
 export function phaseUpkeep(a, t, dt, heal) {
-  if (a.phaseLink) linked(a, t)
-  if (a.lance && !a.lance(t)) a.lance = null
+  if (a.phaseLink && linked(a, t) === a && a.phaseLink.pull) fly(a.phaseLink, t)
+  if (a.lance && !a.lance(t)) {
+    a.lance = null
+    a.channel = null
+    a.channelUntil = t
+  }
   if (a.catalyst) {
     for (const effect of a.catalyst) {
       if (t > effect.until) continue

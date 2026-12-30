@@ -1,5 +1,6 @@
+import { ccBuffered } from './cc-buffering.js'
 import { rollAbilityCrit } from './critical.js'
-import { applyControl } from './cc.js'
+import { applyControl, beginChannel, interruptChannel } from './cc.js'
 import { hitValue } from './fight-profile.js'
 import { gap } from './position.js'
 
@@ -12,7 +13,7 @@ export const value = (a, b, label) => {
   return row ? hitValue(row, a, b) : 0
 }
 export function slow(b, t, amount, duration) {
-  if (b.immuneUntil > t || b.buff.slowImmune) return
+  if (b.immuneUntil > t || b.buff.slowImmune || (b.reprisal?.amount > 0 && b.reprisal.until > t)) return
   b.slow = amount
   b.slowDuration = 0
   b.slowUntil = t + duration
@@ -32,24 +33,30 @@ export function control(a, b, t, kind, duration, immobilize) {
 // Timers belong to this fighter in this trial. Nominal deadlines never
 // accumulate tick-rounding drift. Callbacks scheduled during a tick wait
 // until the next tick, and a new cast does not inherit old callbacks.
-export function schedule(a, time, run, count = 1, period = 0, channelUntil = 0) {
+export function schedule(a, time, run, count = 1, period = 0, cast) {
   a.timeline ??= []
-  a.timeline.push({ time, run, count, period, channelUntil, index: 0 })
+  const event = { time, run, count, period, index: 0 }
+  if (cast && ccBuffered(a, cast.slot)) {
+    // Finish this cast under CC. The hero remains disabled for the full
+    // normal duration and cannot start another ability during the cast.
+    a.channelUntil = cast.until
+    event.buffered = true
+  } else if (cast)
+    event.channel = beginChannel(a, cast.until, (t) => {
+      event.cancelled = true
+      cast.onInterrupt?.(t)
+    })
+  a.timeline.push(event)
 }
 export function tickTimeline(a, t) {
+  if (a.channel && (a.ccUntil > t || a.silenceUntil > t || a.buff.stasis)) interruptChannel(a, t)
+  if (a.channel && (a.channel.until <= t || a.channelUntil <= t)) a.channel = null
   if (!a.timeline?.length) return
   const tasks = a.timeline
   a.timeline = []
   for (const event of tasks) {
-    if (
-      event.channelUntil &&
-      t <= event.channelUntil &&
-      (a.ccUntil > t || a.silenceUntil > t || a.buff.stasis)
-    ) {
-      a.channelUntil = t
-      continue
-    }
-    while (event.time <= t + 1e-8 && event.index < event.count && a.hp) {
+    if (event.buffered && a.buff.stasis) continue
+    while (!event.cancelled && event.time <= t + 1e-8 && event.index < event.count && a.hp) {
       event.index++
       if (event.run(t, event.index) === false) {
         event.index = event.count
@@ -57,7 +64,11 @@ export function tickTimeline(a, t) {
       }
       event.time += event.period
     }
-    if (a.hp && event.index < event.count) a.timeline.push(event)
+    if (a.hp && !event.cancelled && event.index < event.count) a.timeline.push(event)
+    else if (event.channel && a.channel === event.channel) {
+      a.channel = null
+      a.channelUntil = t
+    }
   }
 }
 
@@ -86,10 +97,9 @@ export function context(a, b, s, t, rng, aim, allies, enemies, effects) {
     if (!target.hp || effects.blocked(target, time)) return
     if (applyControl(a, target, skill, time)) effects.immobilize(a, target, time)
   }
-  function repeat(count, period, run, channel = false, delay = period) {
-    const until = channel ? t + delay + period * (count - 1) : 0
-    if (until) a.channelUntil = until
-    schedule(a, t + delay, run, count, period, until)
+  function repeat(count, period, run, channel = false, delay = period, onInterrupt) {
+    const cast = channel ? { until: t + delay + period * (count - 1), slot: s.slot, onInterrupt } : undefined
+    schedule(a, t + delay, run, count, period, cast)
   }
   return {
     a,
@@ -115,14 +125,19 @@ export function context(a, b, s, t, rng, aim, allies, enemies, effects) {
 // A revival starts a new life. Do not fast-forward a channel through the
 // time spent dead or replay queued damage when this fighter returns.
 export function cancelCasts(a, t) {
+  interruptChannel(a, t)
+  a.channel = null
   a.shredder?.stop(t)
   a.timeline = []
   a.channelUntil = t
   a.pendingHits = []
-  a.drums = a.lance = a.soulstorm = a.curse = a.swarm = a.beam = a.grenade = null
+  a.cull = a.drums = a.lance = a.soulstorm = a.curse = a.swarm = a.beam = a.grenade = null
   a.mine = a.pop = a.drone = a.drumstick = null
   a.setup = a.gadgetFocus = a.rushFocus = a.forceWall = null
-  a.rushUntil = 0
+  a.rushUntil = a.airborne = a.hoverUntil = a.flightUntil = 0
+  a.boulder = null
+  a.fury = null
+  a.freeHeresies = 0
   a.blooms = a.growth = a.pulled = a.waveHits = null
   a.infusionUntil = 0
   a.libellus = a.arcaneEngine = null

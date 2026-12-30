@@ -157,6 +157,9 @@ function collect(load) {
     block(digest, extensionDepths[index], undefined, parent)
     parent = digest
   }
+  // Preserve the extra shuffled round in a historical snapshot, including
+  // its digest and link to round 60. New searches use only evolved blocks.
+  if (rounds.continuation) block(rounds.continuation.digest, 61, undefined, parent)
   const history = JSON.parse(take('tournament-history.json', 2 * MiB))
   check(
     history.version === 1 &&

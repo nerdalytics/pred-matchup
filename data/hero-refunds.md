@@ -11,7 +11,7 @@ The [1.15 notes](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_No
 
 ## Rampage · Rumble
 
-[Patch 1.12](https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes) and the [1.19.1 descriptions](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L22899-L22925) give a 35% reduction during Behemoth’s 10 seconds. [The simulator](../hero-combos.js) checks at cast time. The descriptions do not specify a change to an already-running cooldown. A manually enabled Behemoth counts as active throughout the scenario, so casting it again cannot double the reduction. [The Rumbling](augments.json) can still reset the timer on damage.
+[Patch 1.12](https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes) and the [1.19.1 descriptions](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L22899-L22925) give a 35% reduction during Behemoth’s 10 seconds. [The simulator](../rampage.js) checks at cast time. The descriptions do not specify a change to an already-running cooldown. A manually enabled Behemoth counts as active throughout the scenario, so casting it again cannot double the reduction. [The Rumbling](augments.json) can still reset the timer on damage.
 
 ## Kwang · Strike of the Heavens
 

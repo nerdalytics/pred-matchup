@@ -108,8 +108,13 @@ test('a duel reproduces projected level 18 profiles, explicit zeros, three paces
   ]
   const zero = structuredClone(hero)
   zero.player.conditions = { obeliskSouls: 0, farseer: 0 }
-  // Keep a matchup where projecting the stacks changes a duel's outcome.
-  const enemy = entry('drongo')
+  // A balance change can leave both builds tied against one opponent.
+  // Check parity in every matchup and require a meaningful difference in at least one.
+  const scores = ['rampage', 'sparrow'].map((id) => checkProjectedDuel(zero, hero, entry(id)))
+  assert.ok(scores.some(([without, withStacks]) => without !== withStacks))
+})
+
+function checkProjectedDuel(zero, hero, enemy) {
   const entries = [zero, hero, enemy]
   const before = structuredClone(entries)
   const engine = tournament(db, entries, settings)
@@ -126,7 +131,10 @@ test('a duel reproduces projected level 18 profiles, explicit zeros, three paces
     for (const [pace, factor] of [0.6, 1, 1.4].entries()) {
       const projected = own(entries[i].player, factor).player
       assert.equal(projected.level, 18)
-      assert.equal(projected.conditions.obeliskSouls > 0, i === 1)
+      for (const key of ['obeliskSouls', 'farseer']) {
+        if (i === 0) assert.equal(projected.conditions[key], 0)
+        else assert.ok(projected.conditions[key] > 0)
+      }
       const profiles = [
         profileFor(db, projected, undefined, 0, 30),
         profileFor(db, other(enemy.player, factor).player, undefined, 5, 30),
@@ -141,9 +149,9 @@ test('a duel reproduces projected level 18 profiles, explicit zeros, three paces
     assert.equal(results[i].wins, wins)
     assert.equal(results[i].draws, draws)
   }
-  assert.notEqual(results[0].wins, results[1].wins)
   assert.deepEqual(entries, before)
-})
+  return [results[0].wins, results[1].wins]
+}
 
 test('an all-draw block gives both builds 50 points, including a partial opponent', () => {
   // Zero ticks isolate the scoring rule from any specific hero balance.

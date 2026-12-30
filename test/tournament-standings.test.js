@@ -8,6 +8,7 @@ import { readResults } from '../tournament-results.js'
 import { createRun } from '../tournament-run.js'
 import { readStandings, standingsFile } from '../tournament-standings.js'
 import { balanceKey, checkpoint, pairLimit } from '../tournament-store.js'
+import { previous, stacking, standingsViewKey } from '../tournament-update.js'
 
 const heroes = ['grim-exe', 'twinblast']
 const db = { ...source, heroes: new Map(heroes.map((id) => [id, source.heroes.get(id)])) }
@@ -56,6 +57,22 @@ test('a shared round 61 save exported at 73 keeps the original build in every sc
   const copy = readStandings(db, archived, current)
   assert.deepEqual(copy.state, original)
   for (let i = 0; i < original.rows.length; i++) assert.deepEqual(copy.engine.entrant(i), old.entrant(i))
+})
+
+test('pre-combat standings can be inspected without re-keying the scores for new fights', () => {
+  const combat = 'fc7b651bf16e7c2d3a30934e38389208ab20c9ad23c5306ea01dece27a3edbb7'
+  for (const key of [previous, stacking]) {
+    const file = standingsFile({ ...config, balance: key }, engine, state)
+    assert.throws(() => readStandings(db, file, combat), /different tournament version/)
+    const snapshot = readStandings(db, file, standingsViewKey(key, combat))
+    assert.equal(snapshot.ready.balance, stacking)
+    assert.deepEqual(snapshot.engine.standings(snapshot.state), engine.standings(state))
+    const exported = standingsFile(snapshot.ready, snapshot.engine, snapshot.state)
+    assert.throws(() => readStandings(db, exported, combat), /different tournament version/)
+    assert.equal(standingsViewKey(key, 'unrelated'), 'unrelated')
+  }
+  assert.equal(standingsViewKey('unrelated', combat), combat)
+  assert.equal(standingsViewKey(combat, combat), combat)
 })
 
 test('only an empty browser can start from standings and later commits never record a discontinuous log', () => {

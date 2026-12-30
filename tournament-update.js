@@ -7,6 +7,13 @@ import { pairLimit, tournamentStore } from './tournament-store.js'
 export const previous = 'b11dff693be23b134a29363b17e7db970e25017e65cc9febe22bf6bb2549705f'
 export const stacking = '82cffaffefa443eb3174cd6b921c848e2e0c4297eccc45a50ed240e21ccb1a50'
 
+// This combat change kept the catalogue and entrant order. Reconstruct the
+// two known schedules for display only, retaining the old scoring key.
+const combat = 'fc7b651bf16e7c2d3a30934e38389208ab20c9ad23c5306ea01dece27a3edbb7'
+export function standingsViewKey(saved, current) {
+  return current === combat && (saved === previous || saved === stacking) ? stacking : current
+}
+
 export function upgradePurchases(db, manifest, state, balance) {
   if (manifest.balance !== previous || balance !== stacking) return manifest
   const next = { ...manifest, balance }

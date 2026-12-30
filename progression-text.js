@@ -2,7 +2,7 @@ import { killBonuses, xyrisFactor } from './kills.js'
 
 // Read balances at the moment the rule awards stacks. Later purchases can
 // change the player again, and a recorded zero is a valid observation.
-const bonuses = {
+const bonusText = {
   gadget: (n) => `${n} FDA · +${Math.floor(n / 6)} magical power`,
   renna: (n) => `${n} Essence · ${3 + Math.floor(n / 50)} Soulfire waves`,
   sevarog: (n) => `${n} souls · tier ${Math.min(4, Math.floor(n / 40))}`,
@@ -45,6 +45,7 @@ const bonuses = {
   ortus: (n) => `${n} stacks · +${3 * n} physical power`,
   'saphirs-mantle': (n) => `+${n} permanent HP`,
 }
+const bonuses = new Map(Object.entries(bonusText))
 const units = { 'orb-of-growth': 'XP', 'catalytic-drive': 'executions', alternator: 'casts' }
 
 export function progressionText(db, p, id, detail) {
@@ -57,11 +58,12 @@ export function progressionText(db, p, id, detail) {
     const result = next ? ` → ${name(next)}` : ''
     return `${Math.min(value, threshold)}/${threshold} ${units[id]}${result}`
   }
+  const formatBonus = bonuses.get(final ?? id)
   if (final && start != null) {
     const when = `${id !== final ? `→ ${name(final)} · ` : ''}from ${Number(start.toFixed(1))}m`
-    return value == null ? when : `${when} · ${bonuses[final](value)}`
+    return value == null || !formatBonus ? when : `${when} · ${formatBonus(value, p)}`
   }
   if (detail.pool)
     return `${detail.pool === 'font' ? killBonuses(p).magic : killBonuses(p).physical}/400 mana`
-  return bonuses[final ?? id](value, p)
+  return formatBonus?.(value, p) ?? '—'
 }

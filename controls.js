@@ -1,6 +1,6 @@
-import { abilities } from './stats.js'
 import { art, esc, selected } from './ui.js'
 import { icon } from './icons.js'
+import { abilities } from './stats-view.js'
 
 // The game calls the saved "alternative" slot Alternate. Bind by slot, never
 // by the order of icons on screen. Sources and exceptions in data/abilities.md.

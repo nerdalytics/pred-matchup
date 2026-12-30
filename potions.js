@@ -1,12 +1,3 @@
-// A potion has its own slot. A stored purchase can be inactive after a lane swap.
-export const potionChoices = {
-  refillable: 'Refillable ×2',
-  'refillable-1': 'Refillable ×1',
-  divine: 'Divine ×2',
-  'divine-1': 'Divine ×1',
-  none: 'No charges',
-}
-
 export const potionDuration = 15
 
 // Patch 1.19.1 gives endpoints. Interpolate the two middle tiers at the

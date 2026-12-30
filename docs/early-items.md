@@ -32,7 +32,7 @@ The [pit Seedling, Shaper and lane Seedlings](https://www.predecessorgame.com/en
 
 ## Stacking crests
 
-The [crest paths](../data/crest-paths.md) show how to reach each active. The [build editor](../build-plan.js) considers the Occult path early for ranged mages and hybrids with strong magical power scaling. A recorded crest always locks the path.
+The [crest paths](../data/crest-paths.md) show how to reach each active. The [build editor](../build-selection.js) considers the Occult path early for ranged mages and hybrids with strong magical power scaling. A recorded crest always locks the path.
 
 - **Occult → Warlock → Obelisk**. Use Condemn on a unit about to die. Its [12s cooldown](https://www.predecessorgame.com/en-US/news/patch-notes/V1-13-patchnotes) starts with activation. The [target struck by the enhanced basic must die within 3s](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L42309-L42325). Each Soul grants 1 magical power and 6 future Condemn damage. No cap is listed. Enter previously farmed Souls to override the search estimate. The fight simulates marked hero deaths and leaves non-hero targets outside the fight.
 - **Rogue → Assassin → Ortus**. A takedown during Limit Breaker grants [3 permanent physical power](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L54219-L54260) and refreshes the 7s duration. Cooldown 90s.

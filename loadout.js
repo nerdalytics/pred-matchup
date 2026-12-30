@@ -1,4 +1,4 @@
-import {killGroups} from './kills.js'
+import {killInputs, maxKills} from './kills.js'
 
 // The pair of minor blessings is positional. Never match by name across Eternals.
 export function choices(db,p) {
@@ -41,80 +41,76 @@ export function sources(db,p) {
 
 // A missing condition leaves combat on Auto. Stored zeroes are explicit
 // locks so selecting Ranged or Body survives a reload and a role change.
-export const stances = {
-  eden: {id:'melee', options:{0:'Ranged',1:'Melee',auto:'Auto'}},
-  wukong: {id:'spirit', options:{0:'Body',1:'Spirit',auto:'Auto'}},
-}
+export const stances = { eden:'melee', wukong:'spirit' }
 
 // Counts and switches are inputs, never inferred from an item or hero pick.
 export function controls(db,p) {
   const fields = new Map()
-  const count = (id,name,max=100000) => fields.set(id,{id,name,max})
-  const toggle = (id,name,initial=0) => fields.set(id,{id,name,initial,toggle:true,max:1})
+  const count = (id,max=100000,source) => fields.set(id,{id,max,source})
+  const toggle = (id,source,initial=0) => fields.set(id,{id,source,initial,toggle:true,max:1})
   for (const source of sources(db,p)) {
     for (const r of source.rules ?? []) {
-      if (r.conditional) toggle(`${source.id}-active`,`${source.name} active`)
-      if (r.requiresReady) toggle(`${source.id}-ready`,`${source.name} ready`,1)
+      if (r.conditional) toggle(`${source.id}-active`,source)
+      if (r.requiresReady) toggle(`${source.id}-ready`,source,1)
       if (r.stack || r.perStack != null || r.multiplierPerStack != null || r.minStacks) {
         const id = r.stack || source.id
-        const title = db.blessings?.stacks?.[id] ?? source.stackLabel ?? `${source.name} stacks`
-        count(id,title,r.maxStacks ?? fields.get(id)?.max)
+        count(id,r.maxStacks ?? fields.get(id)?.max,source)
       }
     }
   }
-  if (p.eternal === 'lotus') count('lotusDamage','Lotus damage rolls')
-  if (p.eternal === 'nihil') count('doom','Doom stacks')
+  if (p.eternal === 'lotus') count('lotusDamage')
+  if (p.eternal === 'nihil') count('doom')
   const stance = stances[p.hero]
-  if (stance) fields.set(stance.id,{id:stance.id,name:'Combat stance',max:1,stance:true})
-  if (p.hero === 'sevarog') count('souls','Souls',9999)
-  if (p.hero === 'narbash') count('nearby','Nearby heroes',9)
-  if (p.augment === 'master-of-spears') toggle('augment-zarus-master-of-spears-active','Preview thrown Spear of Nyr')
-  if (p.hero === 'gadget') count('fda','FDA stacks')
-  if (p.hero === 'renna') count('essence','Essence collected',9999)
-  if (p.hero === 'feng-mao') count('uniqueTakedowns','Different heroes taken down',5)
-  if (p.hero === 'akeron' && p.augment !== 'roar-of-torment') count('consumeHealth','Permanent HP from Consume')
-  if (p.hero === 'zarus') count('coliseumPower','Permanent physical power from Coliseum')
-  if (p.hero === 'iggy-scorch' && p.augment === 'hold-this') count('molotovHits','Previous Molotov explosion hits on heroes')
-  if (p.hero === 'rampage') toggle('jungle','In jungle')
-  if (p.hero === 'rampage') toggle('behemoth','Behemoth active')
+  if (stance) fields.set(stance,{id:stance,max:1,stance:true})
+  if (p.hero === 'sevarog') count('souls',9999)
+  if (p.hero === 'narbash') count('nearby',9)
+  if (p.augment === 'master-of-spears') toggle('augment-zarus-master-of-spears-active')
+  if (p.hero === 'gadget') count('fda')
+  if (p.hero === 'renna') count('essence',9999)
+  if (p.hero === 'feng-mao') count('uniqueTakedowns',5)
+  if (p.hero === 'akeron' && p.augment !== 'roar-of-torment') count('consumeHealth')
+  if (p.hero === 'zarus') count('coliseumPower')
+  if (p.hero === 'iggy-scorch' && p.augment === 'hold-this') count('molotovHits')
+  if (p.hero === 'rampage') toggle('jungle')
+  if (p.hero === 'rampage') toggle('behemoth')
   if (p.hero === 'terra') {
-    toggle('terraLearned','Ultimate learned')
-    toggle('unyielding','Ultimate active')
+    toggle('terraLearned')
+    toggle('unyielding')
   }
-  if (p.hero === 'terra') toggle('tower','Under a tower')
-  if (p.hero === 'wraith') toggle('drone','Solstone Drone')
-  if (p.eternal==='knell') count('rust','Rust stacks on target',4)
-  if (p.minors?.includes('breach')) toggle('breach','Breach on target')
-  if (p.items.some(id=>['basilisk','viper','ruthless-broadsword'].includes(id))) count('corrode','Corrode stacks on target',6)
-  if (p.items.includes('magnify')) count('magnify','Shredding Spells stacks on target',5)
-  if (p.items.includes('golems-gift')) count('golem','Stone Skin stacks',5)
-  if (p.items.includes('mistmeadow-buckler')) toggle('mistwood','Mistwood Guard at 100 charges')
-  if (p.items.includes('transference')) toggle('ionizing','Shielded with Transference')
-  if (p.items.includes('unbroken-will')) toggle('undying','Unbroken Will active')
-  if (p.items.includes('vainglory')) count('pride','Vainglory stacks',10)
-  if (p.items.includes('citadel')) toggle('intimidation','Target in Citadel range')
-  if (p.items.includes('forticus')) count('forticus','Forticus stacks')
-  if (p.items.includes('citadel')) count('citadel','Enemies in Citadel range',5)
-  if (p.items.includes('crystalline-cuirass')) count('cuirass','Cuirass stacks',5)
-  if (p.items.includes('alternator')) count('alternatorHits','Alternator · Alternate casts that damaged heroes',15)
-  if (p.items.includes('catalytic-drive')) count('driveExecutions','Catalytic Drive · Executions',20)
-  if (p.items.includes('malady')) count('demise','Starting Demise stacks · Malady')
-  if (p.items.includes('soulbinder')) count('farseer','Starting Farseer stacks · Soulbinder')
-  if (p.items.includes('gaia-greaves')) count('tremor','Starting Tremor charges',100)
+  if (p.hero === 'terra') toggle('tower')
+  if (p.hero === 'wraith') toggle('drone')
+  if (p.eternal==='knell') count('rust',4)
+  if (p.minors?.includes('breach')) toggle('breach')
+  if (p.items.some(id=>['basilisk','viper','ruthless-broadsword'].includes(id))) count('corrode',6)
+  if (p.items.includes('magnify')) count('magnify',5)
+  if (p.items.includes('golems-gift')) count('golem',5)
+  if (p.items.includes('mistmeadow-buckler')) toggle('mistwood')
+  if (p.items.includes('transference')) toggle('ionizing')
+  if (p.items.includes('unbroken-will')) toggle('undying')
+  if (p.items.includes('vainglory')) count('pride',10)
+  if (p.items.includes('citadel')) toggle('intimidation')
+  if (p.items.includes('forticus')) count('forticus')
+  if (p.items.includes('citadel')) count('citadel',5)
+  if (p.items.includes('crystalline-cuirass')) count('cuirass',5)
+  if (p.items.includes('alternator')) count('alternatorHits',15)
+  if (p.items.includes('catalytic-drive')) count('driveExecutions',20)
+  if (p.items.includes('malady')) count('demise')
+  if (p.items.includes('soulbinder')) count('farseer')
+  if (p.items.includes('gaia-greaves')) count('tremor',100)
   if (p.items.some(id=>['rapid-rapier','omen','lightning-hawk','storm-breaker'].includes(id)))
-    count('momentum','Starting Momentum charges',100)
+    count('momentum',100)
   if (p.crest==='saphirs-mantle') {
-    toggle('saphir','Saphir’s Mantle active')
-    count('saphirHealth','Permanent HP from mantle')
+    toggle('saphir')
+    count('saphirHealth')
   }
-  if (p.crest==='razorback') toggle('razorback','Razorback active')
-  if (p.crest==='ortus') count('ortusTakedowns','Starting Ortus stacks · Takedowns during Limit Breaker')
-  if (p.crest==='obelisk') count('obeliskSouls','Starting Obelisk souls')
-  if (p.hero) count('extraHealth','Other bonus HP')
+  if (p.crest==='razorback') toggle('razorback')
+  if (p.crest==='ortus') count('ortusTakedowns')
+  if (p.crest==='obelisk') count('obeliskSouls')
+  if (p.hero) count('extraHealth')
   // Keep the same IDs for the old Unit kills, River buffs and Overlord
   // inputs so bookmarked and locally saved counts migrate without a copy.
-  for (const group of killGroups(db,p)) {
-    for (const field of group.fields) fields.set(field.id,field)
+  for (const group of killInputs(db,p)) {
+    for (const id of group.fields) fields.set(id,{id,max:maxKills,kill:true})
   }
   return [...fields.values()]
 }
@@ -136,12 +132,10 @@ export function activeRules(db,p) {
   const ranged = p.hero === 'eden' ? !flags.melee : db.heroStats[p.hero]?.base.attackRange >= 1300
   const rules = []
   if (p.hero==='ikra' && ['xyris','vesh'].includes(p.eternal)) rules.push({
-    name:'Herald · Sovereigns',scope:'secondary',cooldownMultiplier:0.75,
-    url:'https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15'
+    scope:'secondary',cooldownMultiplier:0.75,url:db.timings?.patches?.['1.15']?.url
   })
   if (p.hero==='rampage' && flags.behemoth) rules.push({
-    name:'Behemoth',scope:'secondary',cooldownMultiplier:1-rumbleReduction,
-    url:'https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes'
+    scope:'secondary',cooldownMultiplier:1-rumbleReduction,url:db.timings?.patches?.['1.12']?.url
   })
   for (const source of sources(db,p)) {
     for (const r of source.rules ?? []) {
@@ -151,7 +145,7 @@ export function activeRules(db,p) {
       if (r.minLevel && p.level < r.minLevel) continue
       const count = Math.min(flags[r.stack || source.id] ?? 0,r.maxStacks ?? Infinity)
       if (r.minStacks && count < r.minStacks) continue
-      const rule = {...r, name:source.name, url:source.url}
+      const rule = {...r, sourceId:source.id, name:source.name, url:source.url}
       if (r.perLevel != null || r.perStack != null) {
         const per = ranged ? r.rangedPerStack ?? r.perStack : r.perStack
         rule.flat = (r.flat ?? 0) + (r.perLevel ?? 0)*p.level + (per ?? 0)*count

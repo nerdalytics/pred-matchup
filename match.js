@@ -1,24 +1,22 @@
 import {defaultLayout, isLayout} from './controls.js'
 import {syncPlanned} from './planned.js'
-import {potionChoices} from './potions.js'
+import {catalog, conflicts, fightSettings as defaults, player, roles, simulationMatch} from './match-rules.js'
 import {pickOrder} from './ranked.js'
-import {normalizeGroup} from './lineup.js'
-import {objectiveSettings} from './objectives.js'
 import {restoreShops} from './shop.js'
 import {changeChoice,prune} from './loadout.js'
 import {maxLevel} from './stats.js'
 
-export const roles = ['Offlane', 'Jungle', 'Midlane', 'Carry', 'Support']
+export {catalog, conflicts, player, roles}
 export const modes = ['Ranked', 'Standard', 'Other']
 export const teamName = ['Your team', 'Enemy team']
 
-export function catalog(heroes, items, eternals, strategy, heroStats = {}, itemStats = {}, abilities = {}, scaling = {}, modifiers = {}, timings = {}, blessings = {}, augments = {}, bat = {}, movement = {}, mobility = {}, recipes = {}, crestPaths = [], combat = {}) {
-  const index = rows => new Map(rows.map(row => [row.id, row]))
-  return {heroes: index(heroes), items: index(items), eternals: index(eternals), strategy, heroStats, itemStats, abilities, scaling, modifiers, timings, blessings, augments, bat, movement, mobility, recipes, crestPaths, combat}
-}
-
-export function player(hero = '') {
-  return {hero, role:'', level: 1, ranks: {}, hp: 100, targetHp: 100, targetMax: 2000, opponent:'max', peak:false, eternal: '', minors:['',''], augment:'', conditions:{}, crest: '', potion:'refillable', items: Array(6).fill('')}
+// A potion has its own slot. A stored purchase can be inactive after a lane swap.
+export const potionChoices = {
+  refillable: 'Refillable ×2',
+  'refillable-1': 'Refillable ×1',
+  divine: 'Divine ×2',
+  'divine-1': 'Divine ×1',
+  none: 'No charges',
 }
 
 export function owner(m, seat) {
@@ -29,35 +27,16 @@ export function selectedSeat(m) {
   return m.view === 'Heroes' && (m.trying || !m.players[m.active].hero) ? 'trial' : m.active
 }
 
-// Bound all shared settings before using them in rendering or a simulation.
+// The panel state only matters when editing a live or restored match.
 export function fightSettings(input) {
-  const valid = (value,min,max,defaultValue) => Number.isInteger(value) && value>=min && value<=max ? value : defaultValue
-  const group=normalizeGroup(input?.group)
-  const objectives=objectiveSettings(input?.objectives)
-  return {
-    ...(group && {group}),
-    ...(objectives && {objectives}),
-    seconds:valid(input?.seconds,5,60,20),
-    ally:valid(input?.ally,0,4,-1),
-    enemy:valid(input?.enemy,5,9,-1),
-    minute:valid(input?.minute,0,60,0),
-    terrain:['jungle','cliffs','pads','ally-tower','enemy-tower'].includes(input?.terrain)?input.terrain:'open',
-    peak:input?.peak===true,
-    expanded:input?.expanded===true,
-    sides:[0,1].map(i=>{
-      const side=input?.sides?.[i]
-      return {aim:valid(side?.aim,40,100,80),jumps:side?.jumps===true,kite:side?.kite!==false,
-        blink:['engage','escape','off'].includes(side?.blink)?side.blink:'auto'}
-    })
-  }
+  return {...defaults(input), expanded:input?.expanded===true}
 }
 
 export function newMatch() {
   return {
-    mode: 'Ranked', explain:true, layout:defaultLayout, shops: {}, firstPick:'', pickOrder:pickOrder(), fight: fightSettings(), role: 'Carry', view: 'Draft', active: 0,
+    ...simulationMatch('Carry'),
+    mode: 'Ranked', explain:true, layout:defaultLayout, shops: {}, firstPick:'', pickOrder:pickOrder(), view: 'Draft', active: 0,
     trial: player('murdock'), trying: false, draftSeat: 0,
-    players: Array.from({length: 10}, () => player()),
-    bans: ['', '', '', '']
   }
 }
 
@@ -73,17 +52,6 @@ export function blocked(match, id, seat, banning = false) {
 export function mirrors(match) {
   const ours = new Set(match.players.slice(0, 5).map(p => p.hero).filter(Boolean))
   return match.players.slice(5).filter(p => ours.has(p.hero)).map(p => p.hero)
-}
-
-export function conflicts(db, owner, item, slot = -1) {
-  if (owner.hero==='phase' && item.id==='warp-stream') return true
-  return owner.items.some((id, i) => {
-    if (!id || slot === i) return false
-    const owned = db.items.get(id)
-    return (id === item.id && item.tier !== 'component') ||
-      (item.group && owned?.group === item.group) ||
-      item.evolvesFrom === id || owned?.evolvesFrom === item.id
-  })
 }
 
 // Restore only known catalogue IDs. Partial data from older patches is safe to drop.

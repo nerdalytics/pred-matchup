@@ -86,7 +86,7 @@ function bomb({ a, b, t, r, roll, strike, area, rows }) {
   const explode = (time, second) => {
     const targets = area(center, radius, time)
     const isolated = a.p.augment === 'devastating-bombs' && targets.length === 1
-    const applied = rows[0].factors?.some((factor) => factor.name === 'Devastating Bombs')
+    const applied = rows[0].factors?.some((factor) => factor.sourceId === 'augment-lt-belica-devastating-bombs')
     for (const x of targets) {
       const struckDuringStun = a.waveHits?.get(x) > time && x.ccUntil > time
       const extra = second ? 80 + 0.3 * (a.stats.magicalPower ?? 0) : 0

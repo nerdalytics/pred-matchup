@@ -2,13 +2,14 @@ import {slotAttributes} from './item-order.js'
 import {buildTools} from './build-view.js'
 import {choiceButton,numbers} from './choices.js'
 import {attackTiming,movementPanel} from './movement.js'
-import {against,targetPanel} from './targets.js'
+import {against,targetPanel} from './targets-view.js'
 import {loadout,conditions} from './loadout-view.js'
 import {selectedSeat} from './match.js'
-import {stats, buildStats, format, maxLevel} from './stats.js'
+import { buildStats, maxLevel } from './stats.js'
 import {kit, scaleSummary, percentGuide} from './ability-view.js'
 import {esc, art, selected, title, control} from './ui.js'
 import {icon} from './icons.js'
+import { stats, format } from './stats-view.js'
 
 export const who = seat => seat === 'trial' ? 'Test build' : seat === 0 ? 'You' :
   seat < 5 ? `Ally ${seat}` : `Enemy ${seat - 4}`

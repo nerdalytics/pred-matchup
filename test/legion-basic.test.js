@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { basic } from '../combat-effects.js'
 import { basicHit } from '../fight-profile.js'
-import { compareSkills } from '../scaling.js'
 import { close, db, fighter } from '../qa/fight-fixture.js'
+import { compareSkills } from '../stats-view.js'
 
 test('K-75 uses the exported level base once in the preview and a landed shot', () => {
   const b = fighter(5, 100, 'murdock')

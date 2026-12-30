@@ -1,12 +1,14 @@
 import {abilityText,keycap,layoutPicker,mouseKeys} from './controls.js'
 import {rankLimit, startingRank} from './skill-points.js'
 import {stanceSource} from './stance-timing.js'
-import {fightRanks, orderFor} from './skill-order.js'
+import { fightRanks } from './skill-order.js'
 import {choiceButton,numbers} from './choices.js'
 import {movementChanges,skillTravel} from './movement.js'
 import {esc, art, title} from './ui.js'
-import {abilities, buildStats, format, replaced} from './stats.js'
-import {abilityCost, attributes, calculate, compareSkills, cooldownHaste, cooldownTiming, exportSource, maxRank, outputs, ratingPercent, remainingArmor, specialEffects} from './scaling.js'
+import { buildStats, replaced } from './stats.js'
+import { abilityCost, calculate, cooldownHaste, cooldownTiming, maxRank, ratingPercent, remainingArmor, specialEffects } from './scaling.js'
+import { abilities, format, attributes, compareSkills, cooldownSource, exportSource, outputs } from './stats-view.js'
+import { orderFor } from './skill-order-view.js'
 
 const number = n => format('',n)
 const interval = values => values.map(number).join('–')
@@ -131,7 +133,7 @@ function skill(db,p,slot,rows,build,layout,ranks) {
     ${startingRank(p.hero,slot) ? '<span class="rank-preview">Free at level 1 · Requires 300 Heat</span>' : ''}
     <p class="reason">${esc(info.hint)}</p>
     ${stanceTiming(db,p.hero,slot,rank,total) || (cooldown || cost ? `<div class="timing">
-      ${cooldown ? `<span>Cooldown ${cooldown.start !== cooldown.value ? `${number(cooldown.start)} → ` : ''}${number(cooldown.value)}s ${cooldown.conflict ? link(cooldown.source,'1.19.1 estimate') : sourceLink(db,cooldown.source)}</span>` : ''}
+      ${cooldown ? `<span>Cooldown ${cooldown.start !== cooldown.value ? `${number(cooldown.start)} → ` : ''}${number(cooldown.value)}s ${cooldown.conflict ? link(cooldownSource(cooldown),'1.19.1 estimate') : sourceLink(db,cooldownSource(cooldown))}</span>` : ''}
       ${cost}
       ${slot === 'ultimate' && cooldown ? `<span class="haste-detail"><span>${number(total.abilityHaste ?? 0)} ability haste</span> + <span>${number(total.ultimateHaste ?? 0)} ultimate haste</span> = <b>${number(cooldown.haste)} total</b></span>` : ''}
       ${cooldown?.conflict ? `<span>Sources differ. Patch ${sourceLink(db,cooldown.conflict.version)} lists ${number(cooldown.conflict.listed)}s before haste.</span>` : ''}

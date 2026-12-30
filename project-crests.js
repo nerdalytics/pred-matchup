@@ -5,7 +5,6 @@ import { buildStats } from './stats.js'
 // base. Use the actual path and counts if the player is still on the quest.
 function unlock(db, p, saved, path, minute, timeline, record) {
   const { duration, factor, events, observed } = timeline
-  const name = (id) => db.items.get(id).name
   const recorded = saved.crest && !saved.planned?.crest
   const equipped =
     (recorded && saved.crest === p.crest && path.finals.includes(saved.crest)) ||
@@ -14,7 +13,7 @@ function unlock(db, p, saved, path, minute, timeline, record) {
   const q = inQuest && questProgress(db, p)
   const counted = q && [...observed].some((key) => key.startsWith(p.crest))
   if (counted && q.value < q.goal) {
-    record(p.crest, `${q.value}/${q.goal} ${q.resource} · ${name(p.crest)}`, 'recorded')
+    record?.(p, p.crest, { quest: q }, 'recorded')
     return null
   }
   const kills = ['units', 'siege', 'leaders', 'kills'].reduce((sum, k) => sum + events(k), 0)
@@ -37,7 +36,7 @@ function unlock(db, p, saved, path, minute, timeline, record) {
   const ready = mid && counted ? checkpoint : first + stageTime + 0.5
   if (!equipped && ready > duration) {
     const current = mid || first <= duration ? path.middle : path.start
-    record(p.crest, `Still on ${name(current)}`, mixed ? 'mixed' : 'estimated')
+    record?.(p, p.crest, { current }, mixed ? 'mixed' : 'estimated')
     p.crest = current
     return null
   }
@@ -58,14 +57,14 @@ export function projectCrest(db, p, saved, minute, future, timeline, record) {
   const { minutes, start, mixed } = active
   const { factor, events, observed } = timeline
   const c = p.conditions
-  const when = `${id !== final ? `→ ${db.items.get(final).name} · ` : ''}from ${Number(start.toFixed(1))}m`
-  function gain(key, value, label) {
-    if (observed.has(key)) record(id, label(c[key]), 'recorded')
+  function gain(key, value) {
+    if (observed.has(key)) record?.(p, id, { final, value: c[key] }, 'recorded')
     else {
       c[key] = value
-      record(
+      record?.(
+        p,
         id,
-        `${when} · ${label(value)}`,
+        { final, start, value },
         mixed || (observed.has('takedowns') && final !== 'saphirs-mantle') ? 'mixed' : 'estimated',
       )
     }
@@ -74,16 +73,16 @@ export function projectCrest(db, p, saved, minute, future, timeline, record) {
     // Five activations per minute is a hard ceiling, not five free stacks.
     const targets = ['units', 'siege', 'leaders', 'takedowns'].reduce((n, k) => n + events(k, minutes), 0)
     const souls = Math.min(targets, Math.floor(minutes * 5), Math.floor(minutes * 1.35 * factor))
-    gain('obeliskSouls', souls, (n) => `${n} souls · +${n} magical power · +${6 * n} Condemn damage`)
+    gain('obeliskSouls', souls)
   } else if (final === 'ortus') {
     const stacks = Math.floor(events('takedowns', minutes) * 0.45)
-    gain('ortusTakedowns', stacks, (n) => `${n} stacks · +${3 * n} physical power`)
+    gain('ortusTakedowns', stacks)
   } else if (final === 'saphirs-mantle') {
     // One target per successful activation. Use half the completed bonus
     // health as the average while the player is still accumulating gear.
     const { base, total } = buildStats(db, p)
     const bonus = Math.max(0, total.health - base.health)
     const uses = Math.floor(Math.max(0, minutes - 0.1) * Math.min(60 / 75, 0.25 * factor))
-    gain('saphirHealth', Math.floor(uses * 0.2 * (60 + (0.0125 * bonus) / 2)), (n) => `+${n} permanent HP`)
-  } else if (id !== final) record(id, when, mixed ? 'mixed' : 'estimated')
+    gain('saphirHealth', Math.floor(uses * 0.2 * (60 + (0.0125 * bonus) / 2)))
+  } else if (id !== final) record?.(p, id, { final, start }, mixed ? 'mixed' : 'estimated')
 }

@@ -1,4 +1,5 @@
-import { evolutionResults, readEvolutionResults, goalLabels } from './evolution.js'
+import { buildLabel, goalLabels } from './ranking-labels.js'
+import { evolutionResults, readEvolutionResults } from './evolution.js'
 import { chooseEvolution, showEvolution } from './evolution-view.js'
 import { openRounds } from './published-rounds.js'
 import { openRankings } from './published-rankings.js'
@@ -62,7 +63,7 @@ function results(db, root, engine, progress, preview, trial) {
         .map((row) => {
           const { player, name } = engine.entrant(row.index)
           return `<div class="save-card">
-          <span class="save-title">${score(row.points)} · ${esc(name)}</span>
+          <span class="save-title">${score(row.points)} · ${esc(buildLabel(name))}</span>
           <span>${num(row.wins)} wins · ${num(row.draws)} draws · ${num(row.played)} fights · ${row.opponents} opponents</span>
           ${preview(player)}
           <button class="primary" data-trial-build="${row.index}">Try in Heroes</button>
@@ -143,7 +144,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
             const gain = ((100 * extra) / total).toLocaleString('en', { maximumSignificantDigits: 3 })
             const winner = document.createElement('details')
             winner.innerHTML = `<summary>${art(hero, 'hero')} ${esc(hero.name)} <b>+${gain}</b></summary>
-            <p class="save-meta">Round ${esc(previous)} · ${esc(prior.name)} → Round ${esc(round)} · ${esc(current.name)}</p>`
+            <p class="save-meta">Round ${esc(previous)} · ${esc(buildLabel(prior.name))} → Round ${esc(round)} · ${esc(buildLabel(current.name))}</p>`
             winner.ontoggle = () => {
               if (!winner.open || winner.querySelector('button')) return
               winner.insertAdjacentHTML(

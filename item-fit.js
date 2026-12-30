@@ -1,5 +1,5 @@
 import { profileFor } from './fight-profile.js'
-import { player } from './match.js'
+import { player } from './match-rules.js'
 
 // Search priority, not a damage estimate. A rough full item's worth of each
 // stat lets us compare e.g. a health ratio with a power ratio in different units.
@@ -60,8 +60,8 @@ function affinities(kit, tags) {
 // multiplier's extra damage counts here, once for the strongest damage row.
 export function alternateFit(db, p, id) {
   const rule = db.modifiers?.[id]?.find((r) => r.scope === 'alternative' && r.multiplier > 1)
-  const name = db.abilities?.[p.hero]?.alternative?.name
-  if (!rule || !name || !db.combat?.[p.hero] || !db.heroStats?.[p.hero] || p.ranks?.alternative === 0) return
+  if (!rule || !db.combat?.[p.hero]?.alternative || !db.heroStats?.[p.hero] || p.ranks?.alternative === 0)
+    return
   // Keep the selected form and any damage conversion (e.g. Mystic Marksman).
   const reference = {
     ...player(p.hero),
@@ -83,9 +83,7 @@ export function alternateFit(db, p, id) {
     // Roughly 40 extra damage every six seconds earns full priority. Pure
     // magic spells can still benefit but won't use the item's physical stats.
     const priority = Math.min(1, (bonus * 6) / (40 * spell.cooldown)) * (physical ? 1 : 0.4)
-    const percent = Math.round((rule.multiplier - 1) * 100)
-    const reason = `${db.items.get(id).name} adds ${percent}% damage to ${name}${name.endsWith('!') ? '' : '.'}`
-    best = { bonus, priority, reason, magical, kind: row.kind }
+    best = { bonus, priority, multiplier: rule.multiplier, magical, kind: row.kind }
   }
   return best
 }

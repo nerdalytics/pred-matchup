@@ -2,7 +2,7 @@ import { alternateRoles } from './evolution.js'
 import { buildPool, poolMode } from './tournament-pool.js'
 import { createRun } from './tournament-run.js'
 import { balanceKey } from './tournament-store.js'
-import { fightSettings } from './match.js'
+import { fightSettings } from './match-rules.js'
 
 import { maxPairs, publishedResults, readResults } from './tournament-results.js'
 

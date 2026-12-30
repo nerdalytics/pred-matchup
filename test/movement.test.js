@@ -3,10 +3,11 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {catalog,newMatch,player,conflicts} from '../match.js'
 import {render} from '../view.js'
-import {attackRate,buildStats,format,preview} from '../stats.js'
+import { attackRate, buildStats } from '../stats.js'
 import {records} from '../history.js'
 import {movementStats,travelRows} from '../movement.js'
 import {abilityChanges} from '../ability-view.js'
+import { format, preview } from '../stats-view.js'
 
 const data = name => JSON.parse(readFileSync(new URL(`../data/${name}.json`,import.meta.url)))
 const db = catalog(...['heroes','items','eternals','strategy','hero-stats','item-stats',

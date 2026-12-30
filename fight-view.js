@@ -1,5 +1,5 @@
 import { lineup, matchupNames, sidesOf, targetLines, fighterReport } from './lineup-view.js'
-import { objectivePanel } from './objectives.js'
+import { objectivePanel } from './objectives-view.js'
 import { combatMatch, scoreboardMatch } from './lanes.js'
 import { choiceButton } from './choices.js'
 import { icon } from './icons.js'

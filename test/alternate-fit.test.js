@@ -4,6 +4,7 @@ import { suggestItems } from '../advice.js'
 import { pairOptions } from '../build-combinations.js'
 import { planBuild } from '../build-plan.js'
 import { synergyPairs } from '../build-synergies.js'
+import { alternateReason } from '../item-reasons.js'
 import { alternateFit, itemFit } from '../item-fit.js'
 import { newMatch, player } from '../match.js'
 import { close, db } from '../qa/fight-fixture.js'
@@ -38,7 +39,7 @@ test('only the damage multiplier adds priority, regardless of the damage type', 
   const grenade = alternateFit(db, player('twinblast'), id)
   assert.equal(grenade.kind, 'magical')
   close(grenade.bonus, (160 + 0.45 * 50) * 0.15)
-  assert.match(grenade.reason, /Vortex Grenade/)
+  assert.match(alternateReason(db,'twinblast',id,grenade), /Vortex Grenade/)
   close(alternateFit(db, wraith, 'alternata').bonus, snipe.bonus)
   const kit = db.scaling.wraith
   const scaling = { ...db.scaling, wraith: { ...kit, alternative: [...kit.alternative, ...kit.alternative] } }

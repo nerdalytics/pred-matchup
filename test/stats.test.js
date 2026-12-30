@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {catalog, newMatch, player, restore, owner, selectedSeat} from '../match.js'
-import {abilities, baseStats, buildStats, format, preview, stats} from '../stats.js'
+import { baseStats, buildStats } from '../stats.js'
 import {details, picker, render, results} from '../view.js'
 import {suggestItems} from '../advice.js'
 import heroes from '../data/heroes.json' with {type:'json'}
@@ -11,6 +11,7 @@ import strategy from '../data/strategy.json' with {type:'json'}
 import heroStats from '../data/hero-stats.json' with {type:'json'}
 import itemStats from '../data/item-stats.json' with {type:'json'}
 import skills from '../data/abilities.json' with {type:'json'}
+import { abilities, format, preview, stats } from '../stats-view.js'
 
 const db = catalog(heroes, items, eternals, strategy, heroStats, itemStats, skills)
 

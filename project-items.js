@@ -1,5 +1,3 @@
-import { killBonuses } from './kills.js'
-
 // Each component and its finished purchase share one pool even if the player
 // manually entered both. Progress starts with the longest ownership window.
 const manaPools = {
@@ -71,11 +69,10 @@ export function projectItems(db, p, timeline, record) {
     }
     // A final shop visit is assumed after crossing a threshold. The proposed
     // shopping list still contains the base purchase and its original price.
-    const evolve = (next, value, threshold, unit, source) => {
+    const evolve = (next, value, threshold, source) => {
       const reached = value >= threshold
       if (reached) p.items[slot] = next
-      const result = reached ? ` → ${db.items.get(next).name}` : ''
-      record(id, `${Math.min(value, threshold)}/${threshold} ${unit}${result}`, source)
+      record?.(p, id, { value, threshold, next: reached ? next : undefined }, source)
     }
 
     if (pool) {
@@ -90,31 +87,27 @@ export function projectItems(db, p, timeline, record) {
         [`${pool}Units`]: ordinary() + events('kills'),
         [`${pool}Leaders`]: events('leaders'),
       })
-      const b = killBonuses(p)
-      const gained = pool === 'font' ? b.magic : b.physical
-      record(id, `${gained}/400 mana`, source)
+      record?.(p, id, { pool }, source)
     } else if (id === 'manta-scythe') {
       const source = project({ mantaSiege: events('siege'), mantaLeaders: events('leaders') })
-      const power = killBonuses(p).harvest
-      record(id, `${power * 2} stacks · +${power} physical power`, source)
+      record?.(p, id, {}, source)
     } else if (id === 'overlord') {
       const source = project(
         { devourerUnits: ordinary(), devourerLeaders: events('leaders'), devourerHeroes: events('kills') },
         'overlord',
       )
-      const { stacks, health } = killBonuses(p)
-      record(id, `${stacks} stacks · +${health} HP`, source)
+      record?.(p, id, {}, source)
     } else if (id === 'luxforge-lantern') {
       const source = project({ lanternWards: events('wards'), lanternTakedowns: events('takedowns') })
-      record(id, `+${killBonuses(p).lumos}/30 physical power`, source)
+      record?.(p, id, {}, source)
     } else if (id === 'soulbinder') {
       const source = project({ farseer: Math.floor(minutes * farseerPerMinute(db, p, factor)) })
-      record(id, `+${c.farseer} magical power`, source)
+      record?.(p, id, {}, source)
     } else if (id === 'malady') {
       const takedowns = events('takedowns')
       const opportunities = Math.floor(takedowns / 2 + (minutes * factor) / 6)
       const source = project({ demise: Math.min(opportunities, Math.ceil((minutes * 60) / 45) + takedowns) })
-      record(id, `${c.demise} stacks · +${4 * c.demise} Demise damage`, source)
+      record?.(p, id, {}, source)
     } else if (id === 'orb-of-growth') {
       const source = project({
         growthUnits: ordinary(),
@@ -122,15 +115,15 @@ export function projectItems(db, p, timeline, record) {
         growthTakedowns: events('takedowns'),
       })
       const xp = 6 * (c.growthUnits ?? 0) + 15 * (c.growthLeaders ?? 0) + 50 * (c.growthTakedowns ?? 0)
-      evolve('orb-of-enlightenment', xp, 500, 'XP', source)
+      evolve('orb-of-enlightenment', xp, 500, source)
     } else if (id === 'catalytic-drive') {
       const uses = Math.floor(minutes * Math.min(60 / 15, 2 * factor))
       const source = project({ driveExecutions: Math.min(20, ordinary(), uses) })
-      evolve('cybernetic-drive', c.driveExecutions, 20, 'executions', source)
+      evolve('cybernetic-drive', c.driveExecutions, 20, source)
     } else if (id === 'alternator') {
       const casts = minutes * castsPerMinute(db, p, 'alternative')
       const source = project({ alternatorHits: Math.min(15, Math.floor(casts * Math.min(1, 0.2 * factor))) })
-      evolve('alternata', c.alternatorHits, 15, 'casts', source)
+      evolve('alternata', c.alternatorHits, 15, source)
     }
   }
 }

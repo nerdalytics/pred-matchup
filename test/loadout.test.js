@@ -4,7 +4,7 @@ import {catalog, newMatch, player, restore} from '../match.js'
 import {changeChoice, choices, controls, progress, prune, sources} from '../loadout.js'
 import {loadout} from '../loadout-view.js'
 import {perkImage} from '../perk-images.js'
-import {buildStats, stats} from '../stats.js'
+import { buildStats } from '../stats.js'
 import {calculate, specialEffects} from '../scaling.js'
 import heroes from '../data/heroes.json' with {type:'json'}
 import items from '../data/items.json' with {type:'json'}
@@ -18,6 +18,7 @@ import modifiers from '../data/modifiers.json' with {type:'json'}
 import timings from '../data/timings.json' with {type:'json'}
 import blessings from '../data/blessings.json' with {type:'json'}
 import augments from '../data/augments.json' with {type:'json'}
+import { stats } from '../stats-view.js'
 
 const db = catalog(heroes,items,eternals,strategy,heroStats,itemStats,abilities,scaling,
   modifiers,timings,blessings,augments)

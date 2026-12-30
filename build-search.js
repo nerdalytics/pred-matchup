@@ -1,8 +1,8 @@
 import { replayFights } from './build-fight-cache.js'
 import { finalistPlans } from './build-finalists.js'
-import { goalLabels as rankingLabels } from './evolution.js'
+import { goalLabels as rankingLabels } from './ranking-labels.js'
 import { openRankings } from './published-rankings.js'
-import { deferManta, growthNote, purchaseOrder, staleMantaSlot } from './item-growth.js'
+import { deferManta, isGrowthItem, purchaseOrder, staleMantaSlot } from './item-growth.js'
 import { buildSignature, forecasts, progressionReport } from './build-progression.js'
 import { endMinute, scenarioFactors } from './progress-timeline.js'
 import { candidateRotation } from './rotation-estimate.js'
@@ -292,7 +292,7 @@ export function buildChallenges(db, projected, seat, plan) {
 export function alternateOrder(saved, plan) {
   const { player } = plan
   const open = player.items.flatMap((id, i) => (id && !saved.items[i] ? [i] : []))
-  const stacking = open.filter((i) => growthNote(player.items[i]))
+  const stacking = open.filter((i) => isGrowthItem(player.items[i]))
   if (open.length < 2 || !stacking.length) return
   const a = open[0]
   const b = stacking.find((i) => i !== a) ?? open.at(-1)

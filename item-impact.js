@@ -1,7 +1,7 @@
 import { basicSequence, expectedCrit } from './critical.js'
 import { attackReach, castWeight, combinedCast } from './fight-profile.js'
 import { calculate } from './scaling.js'
-import { buildStats, format, replaced, stats } from './stats.js'
+import { buildStats, replaced } from './stats.js'
 
 // These augments explicitly add an ally shield or heal to the base kit.
 const aidAugments = {
@@ -121,12 +121,12 @@ export function itemImpact(db, p, enemy) {
     const gain = (key) => (after[key] ?? 0) - (old[key] ?? 0)
     let score = 0,
       best = 0,
-      fit = ''
+      fit
     function add(key, value) {
       score += value
       if (value <= best) return
       best = value
-      fit = `${stats[key]} ${format(key, gain(key), true)}`
+      fit = {key, amount:gain(key)}
     }
     // Normalize by representative item grants so that e.g. health and
     // armor can compete with damage. Concentrate on marginal improvements.

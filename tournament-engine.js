@@ -1,7 +1,7 @@
-import { projectBuild } from './build-progression.js'
+import { projectBuild } from './progression-rules.js'
 import { profileFor } from './fight-profile.js'
 import { skirmish } from './fight.js'
-import { player } from './match.js'
+import { player } from './match-rules.js'
 import { endMinute, scenarioFactors } from './progress-timeline.js'
 
 export const fightsPerPair = 2 * scenarioFactors.length

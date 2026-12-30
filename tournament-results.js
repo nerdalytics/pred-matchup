@@ -1,5 +1,5 @@
 import { importImprovements } from './tournament-improvements.js'
-import { player } from './match.js'
+import { player } from './match-rules.js'
 import { inventories } from './tournament-space.js'
 import { loadouts } from './tournament-loadouts.js'
 import { fightsPerPair } from './tournament-engine.js'

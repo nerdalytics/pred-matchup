@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { progressionText } from '../progression-text.js'
 import { killBonuses } from '../kills.js'
 import { player } from '../match.js'
 import { projectItems } from '../project-items.js'
@@ -28,7 +29,9 @@ function trial(
     events: (kind, time) => Math.floor((farm[kind] ?? 0) * time * factor),
   }
   const lines = []
-  projectItems(db, p, timeline, (id, text, source) => lines.push({ id, text, source }))
+  projectItems(db, p, timeline, (owner, id, detail, source) =>
+    lines.push({ id, text: progressionText(db, owner, id, detail), source }),
+  )
   return { p, lines, b: killBonuses(p), stats: buildStats(db, p).total }
 }
 

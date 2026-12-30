@@ -5,7 +5,7 @@ import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'n
 import { availableParallelism } from 'node:os'
 import { join, resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import { fightSettings } from '../match.js'
+import { fightSettings } from '../match-rules.js'
 import { db as roster } from '../qa/fight-fixture.js'
 import { sharedRounds, sharedSeconds } from '../tournament-checkpoint.js'
 import { buildPool } from '../tournament-pool.js'

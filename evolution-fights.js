@@ -1,7 +1,8 @@
-import { projectBuild } from './build-progression.js'
+import { profileNames } from './tournament-profiles.js'
+import { projectBuild } from './progression-rules.js'
 import { profileFor } from './fight-profile.js'
 import { sequence, skirmish } from './fight.js'
-import { fightSettings, player } from './match.js'
+import { fightSettings, player } from './match-rules.js'
 import { purchasesAt } from './progress-timeline.js'
 
 const stages = {
@@ -110,7 +111,7 @@ export function evolutionFights(db, groups, seconds) {
       throw new Error('Counter requires the opposing hero’s winning build.')
     const group = opponents.get(opponentHero)
     const rival =
-      goal === 'anti-tank' ? group.find(({ name }) => name.split(' · ').includes('Tank')) : group[0]
+      goal === 'anti-tank' ? group.find(({ name }) => name.split(' · ').includes(profileNames.frontline)) : group[0]
     if (!rival) throw new Error('An anti-tank trial requires a Tank opponent build.')
 
     function paired(stage) {

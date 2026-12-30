@@ -1,7 +1,7 @@
 // Scoreboard order is independent of draft order and of the combat seat IDs.
 export const lanes = ['Offlane', 'Jungle', 'Midlane', 'Support', 'Carry']
 
-const recorded = (m, seat) => (seat === 0 ? m.role : m.players[seat].role)
+export const recordedRole = (m, seat) => (seat === 0 ? m.role : m.players[seat].role)
 
 // Place confirmed roles first. A shared match from an older version may have
 // duplicates. The first seat keeps that row and the others stay visible.
@@ -9,7 +9,7 @@ export function laneSeats(m, side, db) {
   if (side !== 0 && side !== 1) return []
   if (m.laneOrder) return m.laneOrder.slice(side * 5, side * 5 + 5)
   const seats = lanes.map((_, i) => side * 5 + i)
-  const rows = lanes.map((role) => seats.find((seat) => recorded(m, seat) === role))
+  const rows = lanes.map((role) => seats.find((seat) => recordedRole(m, seat) === role))
   const open = seats.filter((seat) => !rows.includes(seat))
   if (!db || open.length < 2 || !open.some((seat) => m.players[seat].hero))
     return rows.map((seat) => seat ?? open.shift())
@@ -54,36 +54,6 @@ export function scoreboardMatch(db, m) {
     else if (p.role !== role) players[seat] = { ...p, role, suggestedLane: true }
   }
   return { ...m, players, laneOrder }
-}
-
-// Only roles move. A drop onto another hero swaps the two displayed lanes,
-// even if one of the heroes was still unconfirmed. Blank rows stay blank.
-export function placeInLane(m, seat, role, db) {
-  if (!Number.isInteger(seat) || seat < 0 || seat >= 10) return false
-  if (role === '' && seat !== 0 && recorded(m, seat)) {
-    m.players[seat].role = ''
-    return true
-  }
-  if (!lanes.includes(role)) return false
-
-  const rows = laneSeats(m, Math.floor(seat / 5), db)
-  const from = lanes[rows.indexOf(seat)]
-  const other = rows[lanes.indexOf(role)]
-  const swap = other !== seat && (m.players[other].hero || recorded(m, other))
-  let changed = false
-  for (const n of rows) {
-    const current = recorded(m, n)
-    let next = current
-    if (n === seat) next = role
-    else if (n === other && swap) next = from
-    // Drop stale duplicate claims only on rows touched by this move.
-    else if (current === role || (swap && current === from)) next = ''
-    if (current === next) continue
-    if (n === 0) m.role = next
-    else m.players[n].role = next
-    changed = true
-  }
-  return changed
 }
 
 // Combat needs a concrete role for skill orders and potions even during

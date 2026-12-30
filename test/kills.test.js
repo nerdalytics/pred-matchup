@@ -3,10 +3,12 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { catalog, newMatch, player, restore } from '../match.js'
 import { encodeMatch, decodeMatch } from '../share.js'
-import { killBonuses, killGroups, killNotes, questProgress, xyrisFactor } from '../kills.js'
+import { killBonuses, questProgress, xyrisFactor } from '../kills.js'
 import { killsPanel, conditions } from '../loadout-view.js'
 import { controls, prune, changeChoice } from '../loadout.js'
-import { buildStats, preview, replaced } from '../stats.js'
+import { buildStats, replaced } from '../stats.js'
+import { preview } from '../stats-view.js'
+import { killGroups, killNotes } from '../kills-view.js'
 
 const data = (name) => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url)))
 const db = catalog(

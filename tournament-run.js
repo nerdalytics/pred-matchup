@@ -1,5 +1,5 @@
 import { evolution } from './evolution.js'
-import { fightSettings } from './match.js'
+import { fightSettings } from './match-rules.js'
 import { tournament } from './tournament-engine.js'
 import { adaptiveRun } from './tournament-adaptive.js'
 

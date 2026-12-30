@@ -1,7 +1,7 @@
-import { stats } from './stats.js'
 import { choiceButton } from './choices.js'
 import { goalLabels } from './item-goals.js'
 import { esc } from './ui.js'
+import { stats } from './stats-view.js'
 
 const effects = {
   antiheal: 'Anti-heal',

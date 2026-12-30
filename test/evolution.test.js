@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { db as source } from '../qa/fight-fixture.js'
-import { evolutionResults, readEvolutionResults, searchJobs, goalLabels, tankPartner } from '../evolution.js'
+import { evolutionResults, readEvolutionResults, searchJobs, rankingGoals, tankPartner } from '../evolution.js'
 import { buildPool, poolMode } from '../tournament-pool.js'
 import { createRun } from '../tournament-run.js'
 
@@ -24,7 +24,7 @@ function step(engine, state, chunk = 256) {
 test('all rankings keep separate champions and use fresh, evenly weighted tests, including the baseline', () => {
   const engine = createRun(db, config)
   const state = engine.start()
-  const labels = Object.keys(goalLabels).filter((g) => g !== 'opponent')
+  const labels = rankingGoals.filter((g) => g !== 'opponent')
   assert.equal(labels.length, 9)
   const perGoal = (groups[0].length + 24) * 4
   assert.equal(engine.total, 2 * labels.length * (perGoal + 12) + perGoal + 27)
@@ -144,7 +144,7 @@ test('interrupted populations resume across generation boundaries and reject cor
 
 test('counter jobs skip mirrors without excluding that hero from other rankings', () => {
   const jobs = searchJobs(db, { ...settings, hero: 'all' })
-  assert.equal(jobs.length, ids.length * Object.keys(goalLabels).length - 1)
+  assert.equal(jobs.length, ids.length * rankingGoals.length - 1)
   assert.ok(jobs.every((j) => !j.panel.includes(j.hero)))
   assert.ok(jobs.some((j) => j.hero === settings.opponent && j.goal === 'overall'))
   for (const changes of [

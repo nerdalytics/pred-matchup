@@ -280,3 +280,19 @@ test('one Binding Verse adds one noncritical tome in a burst, with more casts ov
   const long = itemGoal(db, m, 0, 'overpower').value
   assert.ok(long(withTome) - long(p) > 2 * 76)
 })
+
+test('changing the preferred swap keeps its matching counter or synergy explanation', () => {
+  const match = newMatch()
+  match.players[0] = {
+    ...player('murdock'),
+    level: 18,
+    items: ['imperator', 'sky-splitter', 'tainted-rounds', 'equinox', 'plasma-blade', 'ashbringer'],
+  }
+  for (const [i, id] of ['steel', 'gadget', 'rampage'].entries()) match.players[i + 5] = player(id)
+  const picks = suggestItems(db, match, 0, 'overpower')
+  assert.ok(picks.length)
+  for (const pick of picks) {
+    assert.equal(pick.reason, pick.swaps[0].reason)
+    assert.doesNotMatch(pick.reason, /undefined/)
+  }
+})

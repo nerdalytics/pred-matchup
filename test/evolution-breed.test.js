@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { breed, populationSize } from '../evolution-breed.js'
-import { growthNote } from '../item-growth.js'
+import { isGrowthItem } from '../item-growth.js'
 import { player } from '../match.js'
 import { db } from '../qa/fight-fixture.js'
 import { loadouts } from '../tournament-loadouts.js'
@@ -109,11 +109,11 @@ test('item swaps, purchase timing, parent crossover and whole-shop exploration r
 
 test('a single non-stacking parent can evolve and every generation respects special item and role rules', () => {
   let generation = parents('phase', 'Jungle').slice(1)
-  assert.ok(!generation[0].player.items.some(growthNote))
+  assert.ok(!generation[0].player.items.some(isGrowthItem))
   for (let n = 2; n < 10; n++) {
     generation = breed(db, generation, n, 0)
     check(generation, 'phase', 'Jungle')
-    assert.ok(generation.some((c) => c.player.items.some(growthNote)))
+    assert.ok(generation.some((c) => c.player.items.some(isGrowthItem)))
     assert.ok(generation.every((c) => !c.player.items.includes('warp-stream')))
     generation = generation.toReversed()
   }

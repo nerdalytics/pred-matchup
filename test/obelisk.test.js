@@ -9,7 +9,8 @@ import { prune } from '../loadout.js'
 import { newMatch, player, restore } from '../match.js'
 import { close, db, fighter } from '../qa/fight-fixture.js'
 import { decodeMatch, encodeMatch } from '../share.js'
-import { buildStats, preview, replaced } from '../stats.js'
+import { buildStats, replaced } from '../stats.js'
+import { preview } from '../stats-view.js'
 
 test('Obelisk souls survive sharing and clear independently from Sevarog souls', async () => {
   const m = newMatch()

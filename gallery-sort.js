@@ -1,5 +1,5 @@
 import { coverageFor, coverageLabels } from './coverage-view.js'
-import { abilities, format, stats } from './stats.js'
+import { abilities, format, stats } from './stats-view.js'
 
 const slots = ['passive', 'basic', 'primary', 'secondary', 'alternative', 'ultimate']
 const reviewed = new Set(['augment', 'eternal', 'minor', 'crest', 'item'])

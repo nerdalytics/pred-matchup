@@ -8,7 +8,7 @@ In the [Murdock and Faith test](../test/swaps.test.js), both builds have six ite
 
 ## How Best match chooses a swap
 
-1. The [ranking logic](../advice.js) reads heroes, Eternals, crests and equipment from both teams. It checks each eligible purchase against the [inventory rules](../match.js) with one slot open at a time. It excludes duplicates, incompatible purchases and direct purchases of evolved items.
+1. The [ranking logic](../item-priority.js) reads heroes, Eternals, crests and equipment from both teams. It checks each eligible purchase against the [inventory rules](../match-rules.js) with one slot open at a time. It excludes duplicates, incompatible purchases and direct purchases of evolved items.
 2. It scores the incoming and outgoing items against the same retained gear. The score uses the hero’s core priorities, the strongest matching synergy and the weight of each distinct relevant counter the other completed gear does not provide. Enemy purchases can introduce threats or increase their weight. Allied anti-heal and anti-shield reduce the priority of buying another source.
 3. A suggested swap must increase that score, preserve relevant counter coverage and either add a counter or replace unfinished gear. Evolved items and Overlord with recorded stacks are protected from automatic recommendations. A manually selected comparison can still give up a counter, stacks or an evolution.
 4. With no qualifying swap, **Keep your build** appears. **Compare only** identifies alternatives you can inspect. Filters can also hide recommended swaps.

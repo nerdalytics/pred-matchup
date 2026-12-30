@@ -1,4 +1,4 @@
-import { player, roles } from './match.js'
+import { player, roles } from './match-rules.js'
 
 // Only the two positional minor groups belonging to the selected Eternal
 // can pair. Keep this small list independent of roles, crests and augments.

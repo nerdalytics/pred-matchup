@@ -1,20 +1,23 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { kit } from '../ability-view.js'
 import { fightRanks, profileFor, sampleTeams } from '../fight-profile.js'
 import { fightResults } from '../fight-view.js'
 import { simulate } from '../fight.js'
-import { orders, patch } from '../leveling-charts.js'
-import { lanes, placeInLane } from '../lanes.js'
+import { orders } from '../leveling-charts.js'
+import { patch, sources } from '../leveling-sources.js'
+import { lanes } from '../lanes.js'
+import { placeInLane } from '../lane-edit.js'
 import { newMatch, player } from '../match.js'
 import { db } from '../qa/fight-fixture.js'
 import { calculate } from '../scaling.js'
-import { chooseOrder, legalOrder, readOrder } from '../scripts/skill-orders.mjs'
+import { chooseOrder, legalOrder, readOrder, renderOrders } from '../scripts/skill-orders.mjs'
 import { decodeMatch, encodeMatch } from '../share.js'
-import { orderFor } from '../skill-order.js'
-import { against } from '../targets.js'
+import { against } from '../targets-view.js'
 import supplement from '../scripts/skill-tabs.json' with { type: 'json' }
 import archive from '../data/archive.json' with { type: 'json' }
+import { orderFor } from '../skill-order-view.js'
 
 test('every hero and role has a legal point at every level, including six-rank Wukong', () => {
   assert.equal(patch, archive[0].version.split('.').slice(0, 2).join('.'))
@@ -28,10 +31,11 @@ test('every hero and role has a legal point at every level, including six-rank W
       const current = { ...player(hero), role }
       const { source, steps } = orderFor(current)
       if (source !== role) missing.push([hero, role, source])
-      const row = charts[source]
-      if (row.tab > 1 && source === role)
-        reviewed.push({ hero, role, tab: row.tab, order: row.order, rate: row.rate, matches: row.matches })
-      assert.equal(row.adjusted ?? row.order, legalOrder(hero, row.order))
+      const { original, tab, rate, matches } = sources[hero][source]
+      const order = original ?? charts[source]
+      if (tab > 1 && source === role) reviewed.push({ hero, role, tab, order, rate, matches })
+      assert.equal(charts[source], legalOrder(hero, order))
+      assert.deepEqual(orderFor(current), { source, patch, tab, rate, matches, adjusted: !!original, steps })
       assert.equal(steps.length, 18)
       let previous = hero === 'eden' ? { ultimate: 1 } : {}
       for (let level = 1; level <= 18; level++) {
@@ -63,6 +67,25 @@ test('every hero and role has a legal point at every level, including six-rank W
     supplement.selections,
   )
   assert.match(kit(db, { ...player('kira'), role: 'Jungle' }), /No Jungle chart/)
+})
+
+test('the importer reproduces both snapshots and keeps build statistics out of combat', async () => {
+  const entries = {}
+  for (const [hero, { defaultRole, ...roles }] of Object.entries(orders)) {
+    const entry = { defaultRole }
+    for (const [role, legal] of Object.entries(roles)) {
+      const { original, ...stats } = sources[hero][role]
+      entry[role] = original ? { order: original, adjusted: legal, ...stats } : { order: legal, ...stats }
+    }
+    entries[hero] = entry
+  }
+  const snapshot = renderOrders(entries)
+  for (const [name, content] of Object.entries(snapshot))
+    assert.equal(content, await readFile(new URL(`../${name}`, import.meta.url), 'utf8'))
+  entries.wraith.Midlane.matches++
+  const updated = renderOrders(entries)
+  assert.equal(updated['leveling-charts.js'], snapshot['leveling-charts.js'])
+  assert.notEqual(updated['leveling-sources.js'], snapshot['leveling-sources.js'])
 })
 
 test('rank locks spend the budget first and survive role changes, level 18, and a shared URL', async () => {

@@ -1,4 +1,4 @@
-import { fightSettings } from './match.js'
+import { fightSettings } from './match-rules.js'
 import { createRun } from './tournament-run.js'
 import { maxPairs, PackedPairs } from './tournament-results.js'
 

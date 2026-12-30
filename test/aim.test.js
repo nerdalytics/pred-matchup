@@ -99,3 +99,13 @@ test('preferences render before the worker replies and each simulated teammate h
   assert.doesNotMatch(boardContents(db, m), /preferred aid/)
   assert.equal(assignLink(m, pair, 4, 0, true).clear, false)
 })
+
+test('combat reports translate event IDs without rewriting stored interaction frequencies', () => {
+  const events = Object.freeze({ 'Divine Potion': 0.75, 'Refillable Potion': 0.5, 'Unknown <event>': 0.25 })
+  const html = fighterReport(db, setup(), [
+    { seat: 0, target: -1, survived: 1, disabled: 0, longest: 0, damage: 0, healing: 0, interactions: events },
+  ])
+  assert.match(html, /Used Divine Potion · 75%/)
+  assert.match(html, /Used Refillable Potion · 50%/)
+  assert.match(html, /Unknown &lt;event&gt; · 25%/)
+})

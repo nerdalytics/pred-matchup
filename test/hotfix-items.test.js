@@ -3,8 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { catalog, player } from '../match.js'
 import { assembly } from '../recipes.js'
-import { compareSkills } from '../scaling.js'
-import { preview } from '../stats.js'
+import { compareSkills, preview } from '../stats-view.js'
 
 const data = (name) => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url)))
 const items = data('items')

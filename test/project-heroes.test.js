@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert'
 import test from 'node:test'
+import { progressionText } from '../progression-text.js'
 import { basic } from '../combat-effects.js'
 import { blessingFactor, blessingTakedown, marrowRatio } from '../fight-blessings.js'
 import { prune } from '../loadout.js'
@@ -14,7 +15,9 @@ function project(hero, options = {}, factor = 1, minute = 0) {
   const p = { ...player(hero), level: 18, ...structuredClone(options) }
   const timeline = timelineFor(db, p, p, minute, factor)
   const rows = new Map()
-  projectHeroes(db, p, timeline, (id, text, source) => rows.set(id, { text, source }))
+  projectHeroes(db, p, timeline, (owner, id, detail, source) =>
+    rows.set(id, { text: progressionText(db, owner, id, detail), source }),
+  )
   const c = p.conditions
   prune(db, p)
   assert.deepEqual(p.conditions, c, 'all estimates have a valid matching control')

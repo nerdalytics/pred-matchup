@@ -1,18 +1,19 @@
+import { growthNote } from './stacking.js'
 import { isCandidate } from './advice.js'
 import { buildAlternatives, planBuild } from './build-plan.js'
-import { deferManta, growthNote } from './item-growth.js'
+import { deferManta, isGrowthItem } from './item-growth.js'
 import { scoreboardMatch } from './lanes.js'
 import { choices } from './loadout.js'
 
 // Reserve timing-sensitive purchases first. A recorded item can displace a
 // stacker, but should never move one whose original slot is still available.
 function purchases(db, player, items, deferred) {
-  const priority = (slot) => (growthNote(items[slot]) ? Number(Boolean(player.items[slot])) : 2)
+  const priority = (slot) => (isGrowthItem(items[slot]) ? Number(Boolean(player.items[slot])) : 2)
   const order = [...items.keys()].sort((a, b) => priority(a) - priority(b))
   for (const index of order) {
     const id = items[index]
     if (deferred && id === 'manta-scythe') continue
-    const slot = growthNote(id) && !player.items[index] ? index : player.items.indexOf('')
+    const slot = isGrowthItem(id) && !player.items[index] ? index : player.items.indexOf('')
     if (slot < 0) break
     if (isCandidate(db, player, db.items.get(id))) player.items[slot] = id
   }

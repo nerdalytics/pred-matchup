@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {player} from '../match.js'
-import {buildStats, preview} from '../stats.js'
-import {calculate, compareSkills} from '../scaling.js'
+import { buildStats } from '../stats.js'
+import { calculate } from '../scaling.js'
 import {profileFor} from '../fight-profile.js'
 import combat from '../data/combat.json' with {type:'json'}
 import heroStats from '../data/hero-stats.json' with {type:'json'}
@@ -10,6 +10,7 @@ import itemStats from '../data/item-stats.json' with {type:'json'}
 import modifiers from '../data/modifiers.json' with {type:'json'}
 import scaling from '../data/scaling.json' with {type:'json'}
 import timings from '../data/timings.json' with {type:'json'}
+import { preview, compareSkills, cooldownSource } from '../stats-view.js'
 
 const db = {heroStats, itemStats, modifiers, scaling, timings, combat}
 const cooldowns = p => calculate(db,p).filter(row => row.kind === 'cooldown')
@@ -33,7 +34,7 @@ test('reviewed cooldown conflicts retain the patch value and use the combat esti
         }
         found.add(`${hero} ${slot}`)
         assert.deepEqual(row.conflict,{listed,version:patch.version})
-        assert.match(row.source,/predecessor_1\.19\.1_complete\.json/)
+        assert.match(cooldownSource(row),/predecessor_1\.19\.1_complete\.json/)
       }
     }
   }

@@ -1,4 +1,3 @@
-import { xyrisFactor } from './kills.js'
 import { choices } from './loadout.js'
 
 // Starting conditions only. The simulation owns subsequent triggers, deaths
@@ -14,63 +13,46 @@ export function projectHeroes(db, p, timeline, record) {
   const fromKills = observed.has('unitKills')
   const fromTakedowns = observed.has('takedowns')
   const prior = fromKills || fromTakedowns
-  function grant(id, key, estimate, describe, mixed = false) {
+  function grant(id, key, estimate, mixed = false) {
     const saved = observed.has(key)
     if (!saved) c[key] = estimate
-    record(id, describe(c[key]), saved ? 'recorded' : mixed ? 'mixed' : 'estimated')
+    record?.(p, id, { value: c[key] }, saved ? 'recorded' : mixed ? 'mixed' : 'estimated')
   }
 
   switch (p.hero) {
     case 'gadget': {
       const blast = augment?.id === 'blast-zone' ? 3 * Math.floor(pace / 2) : 0
       const stacks = farm + 5 * Math.floor(2 * pace) + 20 * takedowns + blast
-      grant(p.hero, 'fda', stacks, (n) => `${n} FDA · +${Math.floor(n / 6)} magical power`, prior)
+      grant(p.hero, 'fda', stacks, prior)
       break
     }
     case 'renna':
       // Omeda's 1.19 target includes Essence from all sources.
-      grant(
-        p.hero,
-        'essence',
-        Math.floor((100 * pace) / 16),
-        (n) => `${n} Essence · ${3 + Math.floor(n / 50)} Soulfire waves`,
-      )
+      grant(p.hero, 'essence', Math.floor((100 * pace) / 16))
       break
     case 'sevarog': {
       const dash = augment?.id === 'unholy-pursuit' ? Math.floor(pace / 2) : 0
       const souls = Math.round(0.65 * (farm + events('kills'))) + dash
-      grant(p.hero, 'souls', souls, (n) => `${n} souls · tier ${Math.min(4, Math.floor(n / 40))}`, prior)
+      grant(p.hero, 'souls', souls, prior)
       break
     }
     case 'feng-mao': {
       // Expected distinct targets when each takedown has five equally likely opponents.
       const unique = Math.round(5 * (1 - 0.8 ** takedowns))
-      grant(p.hero, 'uniqueTakedowns', unique, (n) => `${n}/5 different heroes taken down`, fromTakedowns)
+      grant(p.hero, 'uniqueTakedowns', unique, fromTakedowns)
       break
     }
     case 'akeron':
       if (augment?.id === 'roar-of-torment') break
       // Older records could include Consume in the general bonus HP field.
       if (observed.has('extraHealth') && !observed.has('consumeHealth')) {
-        record(p.hero, `+${c.extraHealth} other HP · Consume estimate off`, 'recorded')
+        record?.(p, p.hero, { extraHealth: c.extraHealth }, 'recorded')
         break
       }
-      grant(
-        p.hero,
-        'consumeHealth',
-        125 * Math.round(events('kills', afterSix) / 3),
-        (n) => `+${n} HP from Consume`,
-        prior,
-      )
+      grant(p.hero, 'consumeHealth', 125 * Math.round(events('kills', afterSix) / 3), prior)
       break
     case 'zarus':
-      grant(
-        p.hero,
-        'coliseumPower',
-        8 * Math.round(events('takedowns', afterSix) / 4),
-        (n) => `+${n} physical power from Coliseum`,
-        fromTakedowns,
-      )
+      grant(p.hero, 'coliseumPower', 8 * Math.round(events('takedowns', afterSix) / 4), fromTakedowns)
       break
   }
 
@@ -78,116 +60,80 @@ export function projectHeroes(db, p, timeline, record) {
   const key = `augment-${p.hero}-${aug}`
   switch (aug) {
     case 'nothin-but-net':
-      grant(aug, key, Math.floor(pace), (n) => `${n} hits · +${2 * n} magical power`)
+      grant(aug, key, Math.floor(pace))
       break
     case 'soul-shards':
-      grant(aug, key, Math.floor(pace / 5), (n) => `${n} groups of 5 · +${2 * n}% heal and shield power`)
+      grant(aug, key, Math.floor(pace / 5))
       break
     case 'hold-this':
-      grant(aug, 'molotovHits', Math.floor(pace), (n) => `${n} hits · +${5 * n} explosion damage`)
+      grant(aug, 'molotovHits', Math.floor(pace))
       break
     case 'ram':
-      grant(
-        aug,
-        key,
-        Math.floor(takedowns / 2),
-        (n) => `${n} retained stacks · +${5 * n} magical power`,
-        fromTakedowns,
-      )
+      grant(aug, key, Math.floor(takedowns / 2), fromTakedowns)
       break
     case 'spectral-bounty':
-      grant(
-        aug,
-        key,
-        Math.round(events('kills', afterSix) / 3),
-        (n) => `${n} Reckoning kills · +${4 * n} to both powers`,
-        prior,
-      )
+      grant(aug, key, Math.round(events('kills', afterSix) / 3), prior)
       break
     case 'endless-hunt':
-      grant(aug, key, takedowns, (n) => `+${n} physical penetration`, fromTakedowns)
+      grant(aug, key, takedowns, fromTakedowns)
       break
     case 'sanguine-banquet': {
       const minions = events('siege') + (p.role === 'Jungle' ? 0 : events('units'))
-      grant(aug, key, minions + 10 * events('kills'), (n) => `+${2 * n} mana`, prior)
+      grant(aug, key, minions + 10 * events('kills'), prior)
       break
     }
     case 'the-ascended':
-      grant(aug, key, Math.floor(duration), (n) => `+${5 * n} HP · +${n} physical power`)
+      grant(aug, key, Math.floor(duration))
       break
   }
   if (!deity) return
 
   switch (p.eternal) {
     case 'xyris':
-      grant(
-        p.eternal,
-        'unitKills',
-        Math.min(500, farm + events('kills')),
-        (n) => `${n} unit kills · +${Number(((xyrisFactor(p) - 1) * 100).toFixed(1))}% damage`,
-        fromTakedowns,
-      )
+      grant(p.eternal, 'unitKills', Math.min(500, farm + events('kills')), fromTakedowns)
       break
     case 'krix':
-      grant(p.eternal, 'krixHits', Math.floor(1.5 * pace), (n) => `${n} qualifying basic hits`)
+      grant(p.eternal, 'krixHits', Math.floor(1.5 * pace))
       break
     case 'nihil':
-      grant(p.eternal, 'takedowns', takedowns, (n) => `${n} takedowns for Doom scaling`)
+      grant(p.eternal, 'takedowns', takedowns)
       break
     case 'satariel':
-      grant(
-        p.eternal,
-        'fearless',
-        Math.min(6, events('takedowns', 6)),
-        (n) => `${n}/6 Fearless stacks`,
-        fromTakedowns,
-      )
+      grant(p.eternal, 'fearless', Math.min(6, events('takedowns', 6)), fromTakedowns)
       break
     case 'lotus':
-      lotus(c, observed, Math.floor(duration / 2) + takedowns, record)
+      lotus(p, observed, Math.floor(duration / 2) + takedowns, record)
       break
   }
   for (const minor of minors) {
     const id = minor?.id
     switch (id) {
       case 'bone-collector':
-        record(
+        record?.(
+          p,
           id,
-          c.unitKills >= 100 ? '+10% crit chance' : `${100 - c.unitKills} kills to unlock`,
+          { value: c.unitKills },
           fromKills ? 'recorded' : fromTakedowns ? 'mixed' : 'estimated',
         )
         break
       case 'glacier':
-        grant(id, 'glacier', Math.floor(gold / 300), (n) => `+${n} magical armor`)
+        grant(id, 'glacier', Math.floor(gold / 300))
         break
       case 'memory-leak':
         if (db.heroStats[p.hero]?.base.mana || observed.has('manaCharges'))
-          grant(
-            id,
-            'manaCharges',
-            manaEarned(db.combat[p.hero], pace),
-            (n) => `+${n}/400 mana${n === 400 ? ' · +4% movement speed' : ''}`,
-          )
+          grant(id, 'manaCharges', manaEarned(db.combat[p.hero], pace))
         break
       case 'bottomless-vial':
-        grant(
-          id,
-          'riverBuffs',
-          Math.min(30, events('river')),
-          (n) => `${n} river buffs · +${5 * n} magical power`,
-          fromKills,
-        )
+        grant(id, 'riverBuffs', Math.min(30, events('river')), fromKills)
         break
       case 'cannibalism':
-        grant(id, 'takedowns', takedowns, (n) => `${n} takedowns · +${25 * n} HP`)
+        grant(id, 'takedowns', takedowns)
         break
       case 'tithe-of-death':
-        grant(id, 'takedowns', Math.min(15, takedowns), (n) => `+${2 * Math.min(15, n)} ability haste`)
+        grant(id, 'takedowns', Math.min(15, takedowns))
         break
       case 'growing-threat':
-        grant(id, 'minutes', Math.floor(duration), (n) =>
-          n >= 16 ? '+12% damage · +5% omnivamp' : `${16 - n} min to unlock`,
-        )
+        grant(id, 'minutes', Math.floor(duration))
         break
     }
   }
@@ -204,7 +150,8 @@ function manaEarned(spells, pace) {
 
 // Spread only the unaccounted rolls across the unrecorded outcomes. A
 // recorded zero rules out the corresponding outcome just like any other count.
-function lotus(c, observed, rolls, record) {
+function lotus(p, observed, rolls, record) {
+  const c = p.conditions
   const keys = ['lotusDamage', 'lotusHealth', 'lotusHaste', 'lotusSpeed']
   const pending = keys.filter((k) => !observed.has(k))
   const used = keys.reduce((n, k) => n + (observed.has(k) ? c[k] : 0), 0)
@@ -216,9 +163,5 @@ function lotus(c, observed, rolls, record) {
     : pending.length === keys.length && !observed.has('takedowns')
       ? 'estimated'
       : 'mixed'
-  record(
-    'lotus',
-    `Rolls · ${c.lotusDamage} damage · ${c.lotusHealth} HP · ${c.lotusHaste} haste · ${c.lotusSpeed} speed`,
-    source,
-  )
+  record?.(p, 'lotus', {}, source)
 }

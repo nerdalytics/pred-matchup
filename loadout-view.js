@@ -3,9 +3,10 @@ import { abilityText } from './controls.js'
 import { choiceCoverage, coverageLabels, questionLinks } from './coverage-view.js'
 import { art, esc, selected } from './ui.js'
 import { choiceButton } from './choices.js'
-import { choices, progress, controls, stances } from './loadout.js'
+import { choices, progress, controls } from './loadout.js'
+import { conditionLabel, stanceOptions } from './conditions-view.js'
 import { icon } from './icons.js'
-import { killGroups, killNotes } from './kills.js'
+import { killGroups, killNotes } from './kills-view.js'
 
 function effect(entry, type, hero, layout) {
   if (!entry) return ''
@@ -40,7 +41,7 @@ function optionGroup(label, key, options, active, {hero, planned}, layout) {
 }
 
 function combatStance(p) {
-  const stance = stances[p.hero]
+  const stance = stanceOptions[p.hero]
   if (!stance) return ''
   return `<div class="role-control"><span>Combat stance</span>
     ${choiceButton('Combat stance', `data-stance data-condition="${stance.id}"`, stance.options, p.conditions[stance.id] ?? 'auto')}
@@ -131,7 +132,9 @@ export function conditions(db, p) {
     <p>Enter observed counts and toggle active effects. Find best build estimates missing progress. Enter 0 to record none or clear a count to allow estimates. Use Other bonus HP for extra health the calculator hasn’t counted.</p>
     <div class="scenario">
       ${fields
-        .map(({ name, id, max, toggle, initial = 0 }) => {
+        .map((field) => {
+          const { id, max, toggle, initial = 0 } = field
+          const name = conditionLabel(db, field)
           const value = p.conditions[id] ?? (toggle ? initial : '')
           const props = toggle
             ? `type="checkbox" ${value ? 'checked' : ''}`

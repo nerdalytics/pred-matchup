@@ -1,3 +1,4 @@
+import { buildLabel } from './ranking-labels.js'
 import { art, esc, selected } from './ui.js'
 
 const pool = { all: 'Every build', fit: 'Hero fit', profiles: 'Nine profiles' }
@@ -12,7 +13,7 @@ export function showRanking(db, root, report, preview, trial) {
     .filter((row) => row.played)
     .sort((a, b) => b.points - a.points || b.opponents - a.opponents || a.index - b.index)
   const hero = (row) => db.heroes.get(row.player.hero)
-  const name = (row) => `${hero(row).name} · ${row.name}`
+  const name = (row) => `${hero(row).name} · ${buildLabel(row.name)}`
   const rank = []
   for (const [i, row] of rows.entries()) {
     rank.push(i && row.points === rows[i - 1].points ? rank[i - 1] : i + 1)
@@ -47,7 +48,7 @@ export function showRanking(db, root, report, preview, trial) {
           <summary>${art(hero(row), 'hero')}
             <span><strong>#${rank[i]} · ${row.points.toFixed(1)}%</strong>
               <span>${esc(hero(row).name)}</span>
-              <span class="save-meta">${esc(row.name)} · ${esc(row.player.role)}</span>
+              <span class="save-meta">${esc(buildLabel(row.name))} · ${esc(row.player.role)}</span>
             </span>
           </summary>
           <div></div>

@@ -1,9 +1,19 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { rankingGoals } from '../evolution.js'
+import { itemGoals } from '../goal-score.js'
+import { profileNames } from '../tournament-profiles.js'
+import { buildLabel, goalLabels as rankingLabels } from '../ranking-labels.js'
 import { goalLabels } from '../item-goals.js'
 import { db } from '../qa/fight-fixture.js'
 import { loadouts } from '../tournament-loadouts.js'
 import { buildPool } from '../tournament-pool.js'
+
+test('all profile and ranking identifiers have display labels', () => {
+  assert.deepEqual(new Set(Object.keys(rankingLabels)), new Set(rankingGoals))
+  assert.deepEqual(new Set(Object.keys(goalLabels)), new Set(itemGoals))
+  assert.deepEqual(new Set(Object.keys(profileNames)), new Set(['fit', ...itemGoals]))
+})
 
 function complete(p) {
   assert.equal(p.level, 18)
@@ -34,7 +44,7 @@ test('Hero fit yields one neutral build per requested hero independently of Rank
 test('Profiles represents each goal once and does not repeat identical builds', () => {
   const [fit] = [...buildPool(db, 'fit', ['gadget'])][0]
   const [rows] = [...buildPool(db, 'profiles', ['gadget'])]
-  const names = rows.flatMap((row) => row.name.split(' · '))
+  const names = rows.flatMap((row) => buildLabel(row.name).split(' · '))
   assert.deepEqual(names.sort(), ['Hero fit', ...Object.values(goalLabels)].sort())
   assert.deepEqual(rows[0].player, fit.player)
   assert.equal(new Set(rows.map(({ player }) => JSON.stringify(player))).size, rows.length)

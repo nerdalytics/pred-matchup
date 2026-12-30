@@ -1,5 +1,6 @@
+import { buildLabel, goalLabels } from './ranking-labels.js'
 import { choiceButton, names } from './choices.js'
-import { goalLabels, tankPartner } from './evolution.js'
+import { tankPartner } from './evolution.js'
 import { roles } from './match.js'
 import { art, esc } from './ui.js'
 
@@ -224,7 +225,7 @@ export function showEvolution(db, root, report, preview, trial, signal) {
         'beforeend',
         `<details data-evo-row><summary>
         ${art(hero(row), 'hero')}<span>${esc(hero(row).name)} · ${esc(row.player.role)}
-        <span class="save-meta">${esc(row.name)}</span></span>
+        <span class="save-meta">${esc(buildLabel(row.name))}</span></span>
         <strong>#${rank}<br>${points(row.score)}</strong></summary><div></div></details>`,
       )
       const details = list.lastElementChild

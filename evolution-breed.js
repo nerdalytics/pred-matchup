@@ -1,6 +1,6 @@
 import { sequence } from './fight.js'
-import { growthNote } from './item-growth.js'
-import { conflicts } from './match.js'
+import { isGrowthItem } from './item-growth.js'
+import { conflicts } from './match-rules.js'
 import { loadouts } from './tournament-loadouts.js'
 import { inventories } from './tournament-space.js'
 
@@ -46,9 +46,9 @@ export function breed(db, ranked, generation, seed) {
   // expensive it is to buy each item. Only growth positions define a variant.
   // add() restores purchase order before any child enters a fight.
   function mutationOrder(p) {
-    const ordinary = purchases.filter((id) => p.items.includes(id) && !growthNote(id))
+    const ordinary = purchases.filter((id) => p.items.includes(id) && !isGrowthItem(id))
     let next = 0
-    return { ...p, items: p.items.map((id) => (growthNote(id) ? id : ordinary[next++])) }
+    return { ...p, items: p.items.map((id) => (isGrowthItem(id) ? id : ordinary[next++])) }
   }
   const best = mutationOrder(leader)
   const gear = inventories(db, best.hero)
@@ -98,13 +98,13 @@ export function breed(db, ranked, generation, seed) {
   // Prefer testing timing on the highest-ranked existing growth purchase.
   // If every parent lacks one, introduce a stacker alongside the other swaps.
   const timed = ranked.some(({ player: p }) => {
-    const from = pick(slots.filter((i) => growthNote(p.items[i])))
+    const from = pick(slots.filter((i) => isGrowthItem(p.items[i])))
     if (from === undefined) return false
     return shuffle(slots, rng).some((to) =>
       offer('Purchase timing', { ...p, items: p.items.with(from, p.items[to]).with(to, p.items[from]) }),
     )
   })
-  if (!timed) offer('Stacking item', replace(db, best, [pick(slots)], purchases.filter(growthNote), rng))
+  if (!timed) offer('Stacking item', replace(db, best, [pick(slots)], purchases.filter(isGrowthItem), rng))
 
   // Keep the common purchases. Cross half the differing items with the
   // strongest suitable mate, and inherit its Eternal and both blessings together.

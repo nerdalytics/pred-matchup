@@ -1,29 +1,28 @@
 import { breed, populationSize } from './evolution-breed.js'
 import { evolutionFights, mixedPartner } from './evolution-fights.js'
-import { roles } from './match.js'
+import { roles } from './match-rules.js'
 import { inventories } from './tournament-space.js'
 import { loadouts } from './tournament-loadouts.js'
 
-export const goalLabels = {
-  overall: 'Overall',
-  opponent: 'Counter',
-  'anti-tank': 'Anti-tank',
-  burst: 'Burst',
-  sustain: 'Sustain',
-  support: 'Support',
-  tank: 'Tank 1v1',
-  'tank-mixed': 'Tank 2v2',
-  comeback: 'Comeback',
-  scaling: 'Scaling',
-}
-const goals = Object.keys(goalLabels)
+export const rankingGoals = [
+  'overall',
+  'opponent',
+  'anti-tank',
+  'burst',
+  'sustain',
+  'support',
+  'tank',
+  'tank-mixed',
+  'comeback',
+  'scaling',
+]
 const mean = (a) => a.reduce((sum, n) => sum + n, 0) / a.length
 const score = (n) => Number.isFinite(n) && n >= 0 && n <= 1
 const invalid = () => {
   throw new Error('Invalid evolutionary search data.')
 }
 
-const otherGoals = goals.filter((g) => g !== 'opponent')
+const otherGoals = rankingGoals.filter((g) => g !== 'opponent')
 
 // A job writes three consecutive rows. Run each required ranking once,
 // then give every directed counter its own population and opponent panel.
@@ -32,7 +31,7 @@ export function searchJobs(db, { hero, role, goal, generations, opponent = '', s
   if (roster.length < 2 || (hero !== 'all' && !db.heroes.has(hero)))
     throw new Error('Choose a valid hero or all heroes.')
   if (role !== 'auto' && !roles.includes(role)) throw new Error('Choose a valid role or auto.')
-  if (goal !== 'all' && !goals.includes(goal)) throw new Error('Unknown ranking goal.')
+  if (goal !== 'all' && !rankingGoals.includes(goal)) throw new Error('Unknown ranking goal.')
   if (!Number.isInteger(generations) || generations < 2 || generations > 20)
     throw new Error('Choose 2 to 20 generations.')
   if (!Number.isInteger(seconds) || seconds < 5 || seconds > 60) invalid()
@@ -48,7 +47,7 @@ export function searchJobs(db, { hero, role, goal, generations, opponent = '', s
   const selected = (id) => (role === 'auto' ? primary(id) : role)
   const sources = new Map()
   function add(id, ranking, lane, panel, bucket, rivals) {
-    const base = 1 + roster.indexOf(id) * goals.length + goals.indexOf(ranking)
+    const base = 1 + roster.indexOf(id) * rankingGoals.length + rankingGoals.indexOf(ranking)
     const job = {
       hero: id,
       goal: ranking,
@@ -57,7 +56,7 @@ export function searchJobs(db, { hero, role, goal, generations, opponent = '', s
       bucket,
       row: starts[bucket],
       trials: rivals ? otherGoals.length : panel.length,
-      seed: rivals ? base + (roster.indexOf(panel[0]) + 1) * roster.length * goals.length : base,
+      seed: rivals ? base + (roster.indexOf(panel[0]) + 1) * roster.length * rankingGoals.length : base,
       sources: rivals,
     }
     starts[bucket] += 3
@@ -225,7 +224,8 @@ function seed(job, generation, index) {
 // The mixed ranking can therefore recover both enemy names from its export.
 function validationSeed(db, goal, opponent, trial = 0) {
   const stride = goal === 'opponent' ? 16 : 8
-  const index = goals.indexOf(goal) * 1024 + [...db.heroes.keys()].indexOf(opponent) * stride + trial + 1
+  const index =
+    rankingGoals.indexOf(goal) * 1024 + [...db.heroes.keys()].indexOf(opponent) * stride + trial + 1
   return Math.imul(index, 2654435761) >>> 0
 }
 

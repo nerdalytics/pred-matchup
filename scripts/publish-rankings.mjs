@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import { goalLabels, readEvolutionResults } from '../evolution.js'
+import { rankingGoals, readEvolutionResults } from '../evolution.js'
 import { db as roster } from '../qa/fight-fixture.js'
 import { sharedRounds, sharedSeconds } from '../tournament-checkpoint.js'
 import { maxBytes } from '../tournament-results.js'
@@ -49,7 +49,7 @@ function split(db, file, balance) {
       throw new Error('Ranking differs from the original tournament.')
     parts.set(path, `${JSON.stringify(shard)}\n`)
   }
-  for (const goal of Object.keys(goalLabels)) {
+  for (const goal of rankingGoals) {
     if (goal !== 'opponent') part(`rankings/${goal}.json`, goal)
   }
   for (const hero of db.heroes.keys()) {

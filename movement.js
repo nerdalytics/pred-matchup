@@ -1,7 +1,7 @@
 import {fightRanks} from './skill-order.js'
 import {keycap} from './controls.js'
-import {abilities,format} from './stats.js'
 import {esc,title} from './ui.js'
+import { abilities, format } from './stats-view.js'
 
 const ref = (url,label) => `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)} ↗</a>`
 const guide = file => `https://github.com/nerdalytics/pred-matchup/blob/main/data/${file}.md`

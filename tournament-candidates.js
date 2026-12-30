@@ -1,5 +1,5 @@
-import { isCandidate } from './advice.js'
-import { synergyPairs } from './build-synergies.js'
+import { isCandidate } from './item-priority.js'
+import { synergyPairs } from './synergy-rules.js'
 import { breed, shuffle } from './evolution-breed.js'
 import { sequence } from './fight.js'
 import { itemFit } from './item-fit.js'

@@ -1,6 +1,6 @@
-import { conflicts, player } from './match.js'
+import { conflicts, player } from './match-rules.js'
 import { loadouts } from './tournament-loadouts.js'
-import { growthNote } from './item-growth.js'
+import { isGrowthItem } from './item-growth.js'
 import { affordableFirst } from './purchase-costs.js'
 
 const slots = 6
@@ -15,7 +15,7 @@ export function inventories(db, hero) {
     if (item.tier !== 'complete' || item.evolvesFrom || conflicts(db, p, item)) continue
     const key = item.group || item.id
     if (!groups.has(key)) groups.set(key, [])
-    groups.get(key).push({ id: item.id, growth: Boolean(growthNote(item.id)) })
+    groups.get(key).push({ id: item.id, growth: Boolean(isGrowthItem(item.id)) })
   }
   const buckets = [...groups.values()]
   const memo = new Map()

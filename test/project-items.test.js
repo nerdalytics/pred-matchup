@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { progressionText } from '../progression-text.js'
 import { killBonuses } from '../kills.js'
 import { player } from '../match.js'
 import { projectItems } from '../project-items.js'
@@ -28,9 +29,23 @@ function trial(
     events: (kind, time) => Math.floor((farm[kind] ?? 0) * time * factor),
   }
   const lines = []
-  projectItems(db, p, timeline, (id, text, source) => lines.push({ id, text, source }))
+  projectItems(db, p, timeline, (owner, id, detail, source) =>
+    lines.push({ id, text: progressionText(db, owner, id, detail), source }),
+  )
   return { p, lines, b: killBonuses(p), stats: buildStats(db, p).total }
 }
+
+test('progress reports use only registered bonus formatters and preserve crest timing', () => {
+  const p = player('gadget')
+  for (const id of ['unknown', 'constructor', 'toString', '__proto__']) {
+    assert.equal(progressionText(db, p, id, { value: 3 }), '—')
+    assert.equal(progressionText(db, p, id, { final: id, start: 5, value: 3 }), 'from 5m')
+  }
+  assert.equal(
+    progressionText(db, p, 'obelisk', { final: 'obelisk', start: 5, value: 3 }),
+    'from 5m · 3 souls · +3 magical power · +18 Condemn damage',
+  )
+})
 
 test('buying the same item set earlier changes which progress and evolutions are available', () => {
   const ids = ['orb-of-growth', 'alternator', 'catalytic-drive', 'soulbinder', 'manta-scythe', 'malady']

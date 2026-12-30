@@ -1,37 +1,8 @@
 import {baseCritDamage, critDamage} from './critical.js'
 import {activeRules} from './loadout.js'
 import {killBonuses} from './kills.js'
-// Stat keys use the units in data/hero-stats.md and data/item-stats.md.
-export const stats = {
-  health: 'Health', mana: 'Mana',
-  physicalPower: 'Physical power', magicalPower: 'Magical power',
-  attackSpeed: 'Attack speed', basicAttackTime: 'BAT · Basic attack timer', attackRate: 'Attacks per second',
-  critChance: 'Crit chance', critDamage: 'Crit damage', abilityHaste: 'Ability haste',
-  ultimateHaste: 'Ultimate haste', physicalArmor: 'Physical armor', magicalArmor: 'Magical armor',
-  tenacity: 'Tenacity', physicalPenetration: 'Physical pen.', magicalPenetration: 'Magical pen.',
-  hybridPenetration: 'Hybrid pen.', lifesteal: 'Lifesteal', magicalLifesteal: 'Magic lifesteal',
-  omnivamp: 'Omnivamp', healShieldPower: 'Heal & shield power',
-  healthRegen: 'Health regen/s', manaRegen: 'Mana regen/s',
-  movementSpeed: 'Move speed', attackRange: 'Attack range',
-  cleave: 'Cleave', goldPerSecond: 'Bonus gold/s',
-  healthRegenPercent: 'Health regen bonus', manaRegenPercent: 'Mana regen bonus',
-  movementSpeedPercent: 'Move speed bonus'
-}
-
-export const abilities = {
-  primary: 'Primary', secondary: 'Secondary', alternative: 'Alternate',
-  ultimate: 'Ultimate', basic: 'Basic attack', passive: 'Passive'
-}
 
 export const maxLevel = 18
-const percent = new Set(['attackSpeed', 'critChance', 'critDamage', 'lifesteal', 'magicalLifesteal',
-  'omnivamp', 'healShieldPower', 'cleave'])
-
-export function format(key, number, signed = false) {
-  const value = Number(number.toFixed(key==='basicAttackTime' || key==='attackRate' ? 3 : 2))
-  const unit = key.endsWith('Percent') || percent.has(key) ? '%' : key === 'basicAttackTime' ? 's' : ''
-  return (value < 0 ? '−' : signed && value ? '+' : '') + Math.abs(value) + unit
-}
 
 export function baseStats(row, level) {
   if (!row) return {}
@@ -180,7 +151,8 @@ export function buildStats(db, player) {
   let magicalPowerFactor = 1
   for (const rule of statRules) {
     if (rule.stat==='health' || !rule.multiplier || !total[rule.stat]) continue
-    const factor = rule.name === 'Agawar’s Protection' && player.hp < 40 ? 1.2 : rule.multiplier
+    const factor = player.hp < 40 && db.modifiers?.['aegis-of-agawar']?.includes(rule)
+      ? 1.2 : rule.multiplier
     total[rule.stat] *= factor
     if (rule.stat==='magicalPower') magicalPowerFactor *= factor
   }
@@ -220,16 +192,4 @@ export function replaced(player, slot, id, consumed = []) {
   if (slot === 'crest') next.crest = id
   else next.items[slot] = id
   return next
-}
-
-// Leave all equipped items intact until the player commits to a choice.
-export function preview(db, player, slot, id, before = buildStats(db, player).total, consumed) {
-  const after = buildStats(db, replaced(player, slot, id, consumed)).total
-  const changes = []
-  for (const key of Object.keys(stats)) {
-    const from = before[key] ?? 0
-    const to = after[key] ?? 0
-    if (format(key, from) !== format(key, to)) changes.push({key, from, to})
-  }
-  return changes
 }

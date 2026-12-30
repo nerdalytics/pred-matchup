@@ -103,6 +103,9 @@ test('Devastating Bombs applies the isolated bonus exactly once, including a man
       augment: 'devastating-bombs',
       conditions: { 'augment-lt-belica-devastating-bombs-active': manual },
     })
+    // Renaming the augment must not award the isolated bonus twice.
+    const bomb = a.spells.find((s) => s.slot === 'alternative')
+    for (const factor of bomb.rows[0].factors ?? []) factor.name = 'Renamed bonus'
     const b = enemy()
     fire(a, b, 'alternative', 0)
     advance(a, 0, 0.875)

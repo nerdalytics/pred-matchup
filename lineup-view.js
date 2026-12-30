@@ -241,6 +241,14 @@ function openingReport(db, hero, opening) {
   return `<details class="opening-casts"><summary>Most common opening · ${Math.round(opening.share * 100)}%</summary>${casts.join('')}</details>`
 }
 
+// Combat records stable event IDs. Change their captions here so the same
+// recorded frequencies can be shown with new wording.
+const eventLabels = new Map([
+  ['Refillable Potion', 'Used Refillable Potion'],
+  ['Divine Potion', 'Used Divine Potion'],
+])
+const eventLabel = (id) => eventLabels.get(id) ?? id
+
 export function fighterReport(db, m, fighters) {
   if (!fighters) return ''
   const pct = (n) => Math.round(n * 100)
@@ -263,6 +271,7 @@ export function fighterReport(db, m, fighters) {
       ${
         m.players[f.seat].hero
           ? Object.entries(f.interactions ?? {})
+              .map(([id, rate]) => [eventLabel(id), rate])
               .sort((a, b) => a[0].localeCompare(b[0]))
               .map(([event, rate]) => `<span>${esc(event)} · ${pct(rate)}%</span>`)
               .join('')

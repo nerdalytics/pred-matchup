@@ -4,7 +4,7 @@ import { planBuild } from './build-plan.js'
 import { forecasts, progressionReport } from './build-progression.js'
 import { skirmish } from './fight.js'
 import { profileFor } from './fight-profile.js'
-import { growthNote } from './item-growth.js'
+import { isGrowthItem } from './item-growth.js'
 import { combatMatch } from './lanes.js'
 import { prune } from './loadout.js'
 import { newMatch, player, restore } from './match.js'
@@ -30,7 +30,7 @@ function timing(db, p, forecast) {
   const { slots, rows } = forecast(p)
   const notes = []
   for (const [index, id] of p.items.entries()) {
-    if (!growthNote(id) || !rows.has(id) || rows.get(id).source === 'recorded') continue
+    if (!isGrowthItem(id) || !rows.has(id) || rows.get(id).source === 'recorded') continue
     if (id === 'manta-scythe' && p.role === 'Support') {
       notes.push('Support assumes no last hits on siege minions or camp leaders for Manta Scythe.')
       continue

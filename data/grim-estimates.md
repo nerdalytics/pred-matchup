@@ -1,6 +1,6 @@
 # Grim.EXE and Plasma Blade in build comparisons
 
-The [candidate search](../rotation-estimate.js) compares one rotation plus one or four seconds of attacks. The [shop goals](../item-goals.js) use three seconds for burst and the selected fight duration for sustained damage. Both use the same [shot estimates](../grim-estimates.js). The [timed fight](attack-chains.md#grimexe) determines what actually lands in each simulated encounter.
+The [candidate search](../rotation-estimate.js) compares one rotation plus one or four seconds of attacks. The [shop goals](../goal-score.js) use three seconds for burst and the selected fight duration for sustained damage. Both use the same [shot estimates](../grim-estimates.js). The [timed fight](attack-chains.md#grimexe) determines what actually lands in each simulated encounter.
 
 ## What contributes to a shot
 

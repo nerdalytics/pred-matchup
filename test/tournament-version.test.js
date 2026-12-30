@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { appendFileSync, copyFileSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 import { db } from '../qa/fight-fixture.js'
 import { releaseKey } from '../scripts/publish-rankings.mjs'
-import { rulesVersion } from '../scripts/tournament-version.mjs'
+import { ruleModules, rulesVersion } from '../scripts/tournament-version.mjs'
+import { buildPool } from '../tournament-pool.js'
 import { balanceKey } from '../tournament-store.js'
+
+const root = resolve(import.meta.dirname, '..')
 
 test('the published tournament and browser saves survive artwork, copy and citation edits', async () => {
   const display = structuredClone(db)
@@ -14,7 +18,19 @@ test('the published tournament and browser saves survive artwork, copy and citat
   display.items.get('malady').hint = 'Updated item help'
   display.heroStats.kira.url = 'https://example.com'
   display.abilities.kira.basic.hint = 'A clearer explanation'
-  display.augments.kira[0].text = 'Updated description'
+  display.abilities.kira.alternative.name = ''
+  display.augments.kira[0].text = ''
+  display.augments.kira[0].stackLabel = 'Translated stacks'
+  display.items.get('malady').name = 'Translated item'
+  display.heroes.get('kira').name = 'Translated hero'
+  display.blessings.stacks.unitKills = 'Last hits'
+  display.crestPaths[0].quest = 'Updated help'
+  display.strategy.requirements[0].trigger = 'Help an ally'
+  display.strategy.starters.Carry.reverse()
+  display.timings.patches = {}
+  display.movement.common = []
+  display.mobility = {}
+  display.bat = {}
   display.form = { fresh: true }
   assert.equal(await balanceKey(display), await balanceKey(db))
   assert.equal(await releaseKey(display), await releaseKey(db))
@@ -22,8 +38,15 @@ test('the published tournament and browser saves survive artwork, copy and citat
     (d) => d.heroStats.kira.base.health++,
     (d) => d.items.get('malady').cost++,
     (d) => d.heroes.get('kira').roles.unshift('Support'),
-    (d) => (d.augments.kira[0].text = ''),
-    (d) => (d.items.get('malady').name = 'A different tie breaker'),
+    (d) => (d.augments.kira[0].rules = []),
+    (d) => d.heroStats.kira.base.basicAttackTime++,
+    (d) => d.movement.heroes.kira[0].value++,
+    (d) => d.timings.heroes.kira.primary.cooldown.values[0]++,
+    (d) => d.strategy.requirements[0].heroes.pop(),
+    (d) => d.crestPaths[0].finals.pop(),
+    (d) => d.blessings.eternals.aion.minor[0].pop(),
+    (d) => (d.scaling.kira.basic[0].label = 'Changed formula identifier'),
+    (d) => (d.combat.kira.primary.trigger = 'hit'),
     (d) => (d.combat.kira.newRule = 1),
   ]) {
     const next = structuredClone(display)
@@ -33,14 +56,76 @@ test('the published tournament and browser saves survive artwork, copy and citat
   }
 })
 
-test('changes to rendering and coverage leave the rules intact while new fight dependencies count', (t) => {
-  const root = resolve(import.meta.dirname, '..')
+test('renaming items and removing descriptions cannot affect generated builds', () => {
+  const display = structuredClone(db)
+  for (const item of display.items.values()) item.name = 'Same name'
+  for (const rows of Object.values(display.augments)) for (const row of rows) row.text = ''
+  display.abilities = {}
+  const ids = ['murdock', 'lt-belica', 'muriel']
+  assert.deepEqual([...buildPool(display, 'fit', ids)], [...buildPool(db, 'fit', ids)])
+})
+
+test('the fingerprint covers the complete Node import graph and rules never render the UI', () => {
+  // Load both entry points in a fresh process. Cached test imports could hide
+  // a new dependency or a re-export missed by the dependency scanner.
+  const actual = execFileSync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      `
+    import { registerHooks } from 'node:module'
+    import { relative } from 'node:path'
+    import { fileURLToPath } from 'node:url'
+    const files = []
+    registerHooks({ load(url, context, next) {
+      if (url.startsWith('file:')) files.push(relative(process.cwd(), fileURLToPath(url)))
+      return next(url, context)
+    } })
+    for (const entry of process.argv.slice(1)) await import(entry)
+    console.log(JSON.stringify(files.sort()))
+  `,
+      './tournament-run.js',
+      './tournament-pool.js',
+    ],
+    { cwd: root, encoding: 'utf8' },
+  )
+  const modules = ruleModules(root)
+  assert.deepEqual([...modules.keys()].sort(), JSON.parse(actual))
+  for (const [file, code] of modules) {
+    assert.doesNotMatch(file, /-view\.js$/)
+    assert.doesNotMatch(
+      code,
+      /<(?:button|section|span|div|details|label|input|summary|option|p|select)\b|\b(?:document|window)\.\w/,
+      file,
+    )
+  }
+})
+
+test('rendering edits preserve browser and release keys while new fight dependencies count', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'pred-rules-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
-  for (const file of readdirSync(root).filter((name) => name.endsWith('.js')))
-    copyFileSync(join(root, file), join(dir, file))
+  const files = readdirSync(root).filter((name) => name.endsWith('.js'))
+  for (const file of files) copyFileSync(join(root, file), join(dir, file))
   const original = rulesVersion(root)
   for (const file of [
+    ...files.filter((file) => file.endsWith('-view.js')),
+    'app.js',
+    'match.js',
+    'lineup.js',
+    'lane-edit.js',
+    'advice.js',
+    'item-reasons.js',
+    'item-goals.js',
+    'build-plan.js',
+    'build-synergies.js',
+    'build-combinations.js',
+    'build-progression.js',
+    'progression-text.js',
+    'stacking.js',
+    'ranking-labels.js',
+    'leveling-sources.js',
+    'ranked-form.js',
     'icons.js',
     'ui.js',
     'choices.js',
@@ -52,11 +137,33 @@ test('changes to rendering and coverage leave the rules intact while new fight d
     'fight-scope.js',
     'item-coverage.js',
     'crest-coverage.js',
-  ])
-    appendFileSync(join(dir, file), '\n// Edited presentation')
-  assert.equal(rulesVersion(dir), original)
+  ]) {
+    assert.ok(files.includes(file), file)
+    appendFileSync(join(dir, file), '\nexport const caption = "New caption"')
+  }
+  const edited = rulesVersion(dir)
+  assert.equal(edited, original)
+  assert.equal(await releaseKey(db, edited), await releaseKey(db))
+  assert.equal(await balanceKey(db, edited), await balanceKey(db, original))
 
-  for (const file of ['fight.js', 'tournament-candidates.js', 'targets.js', 'objectives.js']) {
+  for (const file of [
+    'fight.js',
+    'tournament-candidates.js',
+    'targets.js',
+    'objectives.js',
+    'match-rules.js',
+    'lineup-rules.js',
+    'progression-rules.js',
+    'build-selection.js',
+    'item-priority.js',
+    'goal-score.js',
+    'synergy-rules.js',
+    'skill-order.js',
+    'leveling-charts.js',
+    'stats.js',
+    'loadout.js',
+    'kills.js',
+  ]) {
     appendFileSync(join(dir, file), '\nexport const newRule = 1')
     assert.notEqual(rulesVersion(dir), original)
     copyFileSync(join(root, file), join(dir, file))

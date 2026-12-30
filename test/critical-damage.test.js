@@ -4,7 +4,7 @@ import { basic } from '../combat-effects.js'
 import { abilityCritEffect, basicCritRate, critChance, critMultiplier, expectedCrit } from '../critical.js'
 import { basicHit } from '../fight-profile.js'
 import { advance, close, fighter, fire, spell } from '../qa/fight-fixture.js'
-import { format } from '../stats.js'
+import { format } from '../stats-view.js'
 
 const target = (items = [], index = 5) => {
   const b = fighter(index, 100, 'murdock', { items })

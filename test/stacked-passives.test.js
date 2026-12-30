@@ -8,7 +8,8 @@ import { prune } from '../loadout.js'
 import { newMatch, player, restore } from '../match.js'
 import { close, db, fighter, fire } from '../qa/fight-fixture.js'
 import { decodeMatch, encodeMatch } from '../share.js'
-import { buildStats, preview, replaced } from '../stats.js'
+import { buildStats, replaced } from '../stats.js'
+import { preview } from '../stats-view.js'
 
 test('Demise and Farseer inputs follow their owners through sharing and sales', async () => {
   const m = newMatch()

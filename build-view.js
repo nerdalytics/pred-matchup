@@ -1,5 +1,6 @@
+import { growthNote } from './stacking.js'
 import { purchasePanel } from './purchase-view.js'
-import { earlyPurchases, growthNote } from './item-growth.js'
+import { earlyPurchases } from './item-growth.js'
 import { gearReport } from './gear-view.js'
 import { art, esc } from './ui.js'
 import { icon } from './icons.js'
@@ -8,7 +9,8 @@ import { profileGuide, profileHint } from './profile-guide.js'
 import { goalLabels } from './item-goals.js'
 import { choices } from './loadout.js'
 import { buildKeys, draftKeys, itemKeys, pickValue } from './planned.js'
-import { buildStats, format, stats } from './stats.js'
+import { buildStats } from './stats.js'
+import { format, stats } from './stats-view.js'
 
 export function buildTools(db, p, extra = '') {
   const plan = planButton(db, p)

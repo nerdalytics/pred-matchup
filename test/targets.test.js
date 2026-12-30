@@ -2,12 +2,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {catalog,newMatch,player,restore} from '../match.js'
-import {against,armorEstimate} from '../targets.js'
+import {against} from '../targets-view.js'
+import {armorEstimate} from '../targets.js'
 import {calculate} from '../scaling.js'
-import {buildStats,preview,replaced} from '../stats.js'
+import { buildStats, replaced } from '../stats.js'
 import {render,results,picker} from '../view.js'
 import {assembly} from '../recipes.js'
 import {shopFor,rememberShop,sortedPicks} from '../shop.js'
+import { preview } from '../stats-view.js'
 
 const data = name => JSON.parse(readFileSync(new URL(`../data/${name}.json`,import.meta.url)))
 const db = catalog(...['heroes','items','eternals','strategy','hero-stats','item-stats',
@@ -170,7 +172,7 @@ test('item previews and mark damage follow the power ratio and the selected oppo
   near(calculate(db,k).find(r=>r.label==='Death Mark').value,15+1000*.077)
   const mori=player('morigesh')
   mori.items[0]='golems-gift'
-  near(calculate(db,mori).find(r=>r.label.startsWith('Pestilence')).value,2000*.0019)
+  near(calculate(db,mori).find(r=>r.label?.startsWith('Pestilence')).value,2000*.0019)
 })
 
 test('temporary gear and hero effects change defenses only when recorded',()=>{

@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { cast, upkeep } from '../combat-effects.js'
 import { profileFor } from '../fight-profile.js'
-import { catalog, player } from '../match.js'
+import { catalog, player } from '../match-rules.js'
 
 const data = (name) => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url)))
 export const db = catalog(

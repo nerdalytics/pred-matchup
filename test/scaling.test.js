@@ -2,11 +2,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {catalog, player, restore} from '../match.js'
-import {abilities, buildStats, replaced} from '../stats.js'
-import {compareSkills, calculate, maxRank, attributes, outputs, ratingPercent, remainingArmor, specialEffects} from '../scaling.js'
+import { buildStats, replaced } from '../stats.js'
+import { calculate, maxRank, ratingPercent, remainingArmor, specialEffects } from '../scaling.js'
 import {kit, scaleSummary, abilityChanges} from '../ability-view.js'
 import {compile} from '../scripts/timings.mjs'
 import {records} from '../history.js'
+import { abilities, compareSkills, attributes, outputs } from '../stats-view.js'
 
 const data = name => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url)))
 const db = catalog(...['heroes','items','eternals','strategy','hero-stats','item-stats',
@@ -139,6 +140,9 @@ test('percentage reduction, stat conversions and hero passives use the correct i
   assert.deepEqual(flipped.total,total)
   p.hp = 39
   near(buildStats(db,p).total.physicalArmor,total.physicalArmor/1.1*1.2)
+  const renamed = structuredClone(db.modifiers)
+  for (const effect of renamed['aegis-of-agawar']) effect.name = 'Translated effect'
+  assert.deepEqual(buildStats({...db,modifiers:renamed},p).total,buildStats(db,p).total)
   for (const [id,key,rate] of [['legion','abilityHaste',.7],['eden','physicalPower',.6]]) {
     const b = buildStats(db,replaced(player(id),0,'plasma-blade'))
     near(b.total[key],(b.base[key] ?? 0)+(db.itemStats['plasma-blade'][key] ?? 0)+rate*30)

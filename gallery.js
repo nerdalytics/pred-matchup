@@ -6,9 +6,9 @@ import { sortOptions } from './gallery-sort.js'
 import { purchaseCosts } from './purchase-costs.js'
 import { stackNote, campLeaders, perkNote } from './stacking.js'
 import { searchText } from './match.js'
-import { abilities, format, stats } from './stats.js'
 import { art, esc } from './ui.js'
 import { utilityIcons } from './utility-icons.js'
+import { abilities, format, stats } from './stats-view.js'
 
 const categories = {
   item: 'Items',

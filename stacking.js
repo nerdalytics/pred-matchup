@@ -1,5 +1,22 @@
-import { growthNote } from './item-growth.js'
 import { choices } from './loadout.js'
+
+const growth = {
+  malady: 'Damage a hero below 40% HP. Each Demise trigger adds 4 damage to later triggers.',
+  'manta-scythe': 'Last-hit siege minions and camp leaders for +0.5 permanent physical power each.',
+  soulbinder: 'Hit a hero with an ability from 1,450+ units for +1 magical power. Cooldown 8s.',
+  overlord: 'Earn 1 HP per stack and an extra 125 at 100. Keep stacking after 100.',
+  'azure-core': 'Start with Alchemical Rod. Up to 100 ordinary kills for 400 mana.',
+  resolution: 'Start with Soul Chalice. Up to 100 ordinary kills for 400 mana.',
+  'orb-of-growth': 'Earn 500 bonus XP, then return to base to evolve.',
+  'catalytic-drive': 'Execute 20 units, then return to base to evolve.',
+  'luxforge-lantern': 'Reach 30 power with 15 takedowns or ward kills.',
+  alternator: 'Hit heroes with 15 alternate casts, then return to base to evolve.',
+}
+export function growthNote(id) {
+  if (id === 'alchemical-rod') return 'Carry up to 400 earned mana into Azure Core.'
+  if (id === 'soul-chalice') return 'Carry up to 400 earned mana into Resolution.'
+  return growth[id]
+}
 
 // The discovery filter includes match-long progression outside the six item
 // slots. Temporary combat stacks and fixed stat conversions stay separate.

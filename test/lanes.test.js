@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import heroes from '../data/heroes.json' with { type: 'json' }
 import items from '../data/items.json' with { type: 'json' }
-import { lanes, laneSeats, placeInLane } from '../lanes.js'
+import { lanes, laneSeats } from '../lanes.js'
+import { placeInLane } from '../lane-edit.js'
 import { catalog, newMatch, player } from '../match.js'
 import { decodeMatch, encodeMatch } from '../share.js'
 

@@ -1,21 +1,6 @@
 import {fightRanks} from './skill-order.js'
 import {armorEstimate} from './targets.js'
-import {abilities, buildStats, replaced} from './stats.js'
-
-export const attributes = {
-  power:'total physical power', bonusPower:'bonus physical power', magicalPower:'magical power',
-  health:'max health', bonusHealth:'bonus health', missingHealth:'missing health', healthRegen:'health regen',
-  targetHealth:'target max health', targetMissingHealth:'target missing health', targetCurrentHealth:'target current health',
-  bonusPhysicalArmor:'bonus physical armor', bonusMagicalArmor:'bonus magical armor',
-  physicalArmor:'physical armor', magicalArmor:'magical armor',
-  physicalPenetration:'physical penetration', magicalPenetration:'magical penetration',
-  mana:'max mana', bonusMana:'bonus mana', abilityHaste:'ability haste',
-  attackSpeed:'attack speed', bonusAttackSpeed:'bonus attack speed', critChance:'crit chance'
-}
-export const outputs = {
-  physical:'Physical damage', magical:'Magical damage', true:'True damage', damage:'Damage',
-  heal:'Healing', shield:'Shield', buff:'Effect'
-}
+import {buildStats} from './stats.js'
 
 export function remainingArmor(shreds) {
   return shreds.reduce((remaining, rate) => remaining * (1 - rate / 100), 1)
@@ -66,7 +51,6 @@ const active = ['primary','secondary','alternative','ultimate']
 // Only resolve reviewed conflicts between the combat export and these specific
 // patch records. A later patch must be checked again. See data/scaling.md.
 const reviewed = {73199:'1.14', 73282:'1.13', 73329:'1.14'}
-export const exportSource = 'https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json'
 
 function baseCooldown(db, hero, slot, rank, time, change) {
   if (change?.cooldownBase) return {seconds:at(change.cooldownBase,rank), source:change.url}
@@ -74,7 +58,7 @@ function baseCooldown(db, hero, slot, rank, time, change) {
   const combat = db.combat?.[hero]?.[slot]
   const seconds = combat?.cooldown?.[rank-1]
   if (Number.isFinite(seconds) && reviewed[combat.id] === time.version && seconds !== listed) {
-    return {seconds, source:exportSource, conflict:{listed, version:time.version}}
+    return {seconds, source:'combat', conflict:{listed, version:time.version}}
   }
   return {seconds:listed, source:time.version}
 }
@@ -87,7 +71,7 @@ export function calculate(db, p, build = buildStats(db,p), ranks = fightRanks(p)
   const {base, total, effects} = build
   const values = inputs(p, build)
   const rows = []
-  for (const slot of Object.keys(abilities)) {
+  for (const slot of [...active,'basic','passive']) {
     const rank = Math.min(ranks[slot] ?? 1, maxRank(db,p.hero,slot))
     const changes = effects.filter(r=>r.scope===slot)
     const extras = changes.filter(r=>r.extra).map(r=>({...r.extra,augment:r.name}))
@@ -135,7 +119,7 @@ export function calculate(db, p, build = buildStats(db,p), ranks = fightRanks(p)
       const {seconds, source, conflict} = baseCooldown(db,p.hero,slot,rank,time,cd)
       const thrust = slot==='alternative' && p.augment==='master-of-spears' && !p.conditions?.['augment-zarus-master-of-spears-active']
       const start = Math.max(0,(seconds + (cd?.cooldownFlat ?? 0)) * (thrust ? 0.4 : cd?.cooldownMultiplier ?? 1))
-      rows.push({slot, rank, kind:'cooldown', label:'Cooldown', start,
+      rows.push({slot, rank, kind:'cooldown', start,
         ...cooldownTiming(total,slot,start), source:cd?.url ?? source, conflict})
     }
   }
@@ -149,27 +133,4 @@ export function specialEffects(build) {
   return build.effects.filter(r => r.scope === 'ability' && (r.flat != null || r.minMultiplier)).map(r => ({
     ...r, amount:r.flat == null ? null : (r.flat + r.ratio * (build.total[r.from] ?? 0)) * scale
   }))
-}
-
-export function compareSkills(db, player, slot, id, current = calculate(db,player), consumed) {
-  if (!current.length) return []
-  const after = calculate(db,replaced(player,slot,id,consumed))
-  return current.flatMap((row,i) => {
-    const next = after[i]
-    if (row.factors?.length > 1 || next.factors?.length > 1) return []
-    // Estimated base damage cancels in a swap unless the multiplier changes.
-    const partial = row.partial && !row.estimateBaseGrowth
-    const estimated = row.partial && row.estimateBaseGrowth && row.factor !== next.factor
-    if (partial && row.factor !== next.factor) return []
-    const equal = row.value.toFixed(2) === next.value.toFixed(2)
-    if (equal && !!row.range === !!next.range) return []
-    if (row.range || next.range) {
-      // The unreported crit curve may differ between builds. Compare bounds
-      // directly. Subtracting them would suggest a precise, unsupported gain.
-      return [{slot:row.slot,label:row.label,kind:row.kind,partial:row.partial,
-        fromRange:row.range ?? [row.value], toRange:next.range ?? [next.value]}]
-    }
-    return [{slot:row.slot, label:row.label, kind:row.kind, partial, estimated,
-      from:row.value, to:next.value}]
-  })
 }

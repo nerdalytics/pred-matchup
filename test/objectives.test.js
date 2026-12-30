@@ -2,13 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import heroes from '../data/heroes.json' with { type: 'json' }
 import { catalog, newMatch, player } from '../match.js'
-import {
-  applyObjectives,
-  changeObjective,
-  hasPrimal,
-  objectivePanel,
-  objectiveSettings,
-} from '../objectives.js'
+import { applyObjectives, hasPrimal, objectiveSettings } from '../objectives.js'
+import { changeObjective, objectivePanel } from '../objectives-view.js'
 import { decodeMatch, encodeMatch } from '../share.js'
 
 const db = catalog(heroes, [], [], {})

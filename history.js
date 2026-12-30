@@ -1,8 +1,8 @@
 import {choiceButton} from './choices.js'
 import { discontinuities } from './scripts/continuity.mjs'
-import { abilities } from './stats.js'
 import { esc } from './ui.js'
 import { dialogHead } from './view.js'
+import { abilities } from './stats-view.js'
 
 const labels = { general: 'Base stats', ...abilities }
 const cache = new Map()

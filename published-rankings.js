@@ -1,4 +1,4 @@
-import { goalLabels, readEvolutionResults } from './evolution.js'
+import { rankingGoals, readEvolutionResults } from './evolution.js'
 
 const index = new URL('./data/rankings.json', import.meta.url)
 const folder = new URL('tournaments/', index).href
@@ -85,7 +85,7 @@ export async function openRankings(db, balance, signal) {
     const counter = goal === 'opponent'
     const path = counter ? `counter/${opponent}.json` : `rankings/${goal}.json`
     if (
-      !Object.hasOwn(goalLabels, goal) ||
+      !rankingGoals.includes(goal) ||
       (counter ? !db.heroes.has(opponent) : opponent !== '') ||
       !hex(files[path])
     )

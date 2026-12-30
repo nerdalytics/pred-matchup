@@ -1,6 +1,6 @@
 # Critical strikes · 1.19.1
 
-The [stat preview](../stats.js), [item comparisons](../item-goals.js), [build search](../build-search.js) and [combat](../combat-effects.js) use [the same critical rules](../critical.js). The preview gives the damage percentage of a critical basic hit. The probability of that hit is a separate stat.
+The [stat preview](../stats.js), [item comparisons](../goal-score.js), [build search](../build-search.js) and [combat](../combat-effects.js) use [the same critical rules](../critical.js). The preview gives the damage percentage of a critical basic hit. The probability of that hit is a separate stat.
 
 ## Imperator with other crit items
 

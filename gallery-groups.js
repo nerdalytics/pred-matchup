@@ -2,7 +2,7 @@ import { choiceButton } from './choices.js'
 import { ascendingSort, sortIcons, sortValue } from './gallery-sort.js'
 import { categoryIcon, icon } from './icons.js'
 import { roles } from './match.js'
-import { art, esc } from './ui.js'
+import { art, esc, stackDescription } from './ui.js'
 
 const itemOrder = ['Tier 3', 'Tier 2', 'Tier 1', 'Evolved', 'Potions', 'Vision', 'Jungle', 'Tonics']
 
@@ -37,7 +37,8 @@ function badge({ kind, portrait, owner }, name) {
 function card(row, index, key) {
   const name = esc(row.entry.name)
   const value = esc(sortValue(row, key))
-  return `<button data-index="${index}" title="${name}" aria-label="${name} · ${esc(row.type)}${value ? ` · ${value}` : ''}">
+  const description = row.kind === 'item' || row.kind === 'crest' ? stackDescription(row.entry.id) : ''
+  return `<button data-index="${index}" title="${name}" aria-label="${name} · ${esc(row.type)}${value ? ` · ${value}` : ''}"${description}>
     ${art(row.entry, row.kind)}<span class="icon-name">${name}</span>
     ${value ? `<span class="icon-value">${value}</span>` : ''}</button>`
 }

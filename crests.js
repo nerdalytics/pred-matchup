@@ -1,6 +1,6 @@
 import { magicRatios, stackNote } from './stacking.js'
 import { icon } from './icons.js'
-import { art, esc } from './ui.js'
+import { art, esc, stackDescription } from './ui.js'
 import { crestCoverage } from './crest-coverage.js'
 
 const ids = (path) => [path.start, path.middle, ...path.finals]
@@ -17,7 +17,7 @@ function choice(row, equipped, stage = '') {
   if (!row) return ''
   const { entry } = row
   return `<button type="button" class="crest-pick" data-value="${entry.id}"
-    aria-current="${entry.id === equipped}" aria-label="${esc(entry.name)}" aria-description="${esc(entry.hint)}">
+    aria-current="${entry.id === equipped}" aria-label="${esc(entry.name)}"${stackDescription(entry.id, entry.hint)}>
     ${art(entry, 'crest')}
     <span>${stage ? `<small>${stage}</small>` : ''}${stageName(entry)}</span>
     ${entry.id === equipped ? icon('check', 15) : ''}

@@ -5,7 +5,7 @@ import { choices } from './loadout.js'
 import { who } from './profile.js'
 import { buildSeat, buildSource, useBuild } from './saved-builds.js'
 import { deleteSave, listSaves, writeSave } from './saved-store.js'
-import { art, esc, selected } from './ui.js'
+import { art, esc, selected, stackDescription } from './ui.js'
 
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 const profile = (goal) => goalLabels[goal] ?? 'Hero fit'
@@ -72,7 +72,8 @@ export function bindPreviewSave(root, db, source) {
 function tile(entry, type, proposed = false) {
   if (!entry) return '<span class="save-empty"></span>'
   const name = (proposed ? 'Proposed ' : '') + entry.name
-  return `<span class="save-tile" role="img" aria-label="${esc(name)}" title="${esc(name)}"${proposed ? ' data-planned' : ''}>${art(entry, type)}</span>`
+  const description = entry.tier ? stackDescription(entry.id) : ''
+  return `<span class="save-tile" role="img" aria-label="${esc(name)}" title="${esc(name)}"${proposed ? ' data-planned' : ''}${description}>${art(entry, type)}</span>`
 }
 
 function preview(db, record, details = false) {

@@ -5,7 +5,7 @@ import { reorderItems, slotAttributes } from './item-order.js'
 import { syncPlanned } from './planned.js'
 import { who } from './profile.js'
 import { goalDelta } from './shop.js'
-import { art, esc, selected } from './ui.js'
+import { art, esc, selected, stackDescription } from './ui.js'
 
 export function nextEmpty(items, after = -1) {
   for (let step = 1; step <= items.length; step++) {
@@ -138,7 +138,7 @@ export function quickHeader(db, m, target) {
 }
 
 export function quickTile(entry, goal) {
-  const description = goal ? ` aria-description="${esc(goal.label)}"` : ''
+  const description = stackDescription(entry.id, goal?.label)
   return `<button data-value="${entry.id}" title="${esc(entry.name)}"${description}>${art(entry)}${goalDelta(goal,true)}<span>${esc(entry.name)}</span></button>`
 }
 

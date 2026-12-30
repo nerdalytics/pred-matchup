@@ -1,4 +1,5 @@
 import { syncPlanned } from './planned.js'
+import { stackDescription } from './ui.js'
 
 // Apply the same permutation to the items and their proposed markers.
 // Keep old references intact for Undo. Progress belongs to the item itself.
@@ -30,5 +31,6 @@ export function reorderItems(p, from, to) {
 export function slotAttributes(p, slot) {
   if (!p.items[slot]) return ''
   const proposed = p.planned?.[slot] ? 'Proposed · ' : ''
-  return `data-movable ${proposed ? 'data-planned ' : ''}aria-keyshortcuts="ArrowLeft ArrowRight" aria-description="${proposed}Drag or use left and right arrows to reorder"`
+  const description = stackDescription(p.items[slot], `${proposed}Drag or use left and right arrows to reorder`)
+  return `data-movable ${proposed ? 'data-planned ' : ''}aria-keyshortcuts="ArrowLeft ArrowRight"${description}`
 }

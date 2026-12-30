@@ -352,6 +352,21 @@ nav button[aria-pressed=true] {
 .art:is(.minor,.augment,.item,.crest) img { object-fit: contain }
 .art b { font-size: 1.1em }
 .art:has(img:not([hidden])) b { visibility: hidden }
+.art:has(> .stack-limit) { container-type: inline-size }
+.art:has(> .stack-limit) > b { font-size: min(1.1em, 48cqi); margin-bottom: min(22cqi, .5rem) }
+.art > .stack-limit {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: .08em .32em .16em .24em;
+  border-top-left-radius: .4em;
+  background: #060c17f2;
+  color: var(--gold);
+  font: 700 clamp(.44rem, 18cqi + .28rem, .94rem)/1 var(--display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
 .cover { display: flex; position: relative; aspect-ratio: 1.17; isolation: isolate; align-items: end }
 .cover .art, .slot .art, .ban .art, .gear .art { position: absolute; inset: 0 }
 .cover .art { z-index: -2; font-size: 2.1rem }

@@ -27,7 +27,7 @@ import {tiers,defaultTier,shopFor,shopFilters, accepts, sortedPicks, compareItem
 import {modes, roles, teamName, blocked, conflicts, searchText} from './match.js'
 import {suggestItems} from './advice.js'
 import {icon} from './icons.js'
-import {esc, selected, title, control, art} from './ui.js'
+import {esc, selected, title, control, art, stackDescription} from './ui.js'
 import { buildStats } from './stats.js'
 import {calculate} from './scaling.js'
 import {abilityChanges, gearEffects} from './ability-view.js'
@@ -334,7 +334,7 @@ export function results(db, match, target, query, filter, shop = {}) {
       type==='item' && p.hero==='phase' && entry.id==='warp-stream' ? 'Unavailable to Phase' :
       type === 'item' && conflicts(db, p, entry, slot) ? 'Already equipped or conflicts' : ''
     const note=unavailable || (flex?'Flex support':'')
-    const attrs = `data-value="${entry.id}" ${unavailable ? 'disabled' : ''}`
+    const attrs = `data-value="${entry.id}" ${unavailable ? 'disabled' : ''}${gear ? stackDescription(entry.id) : ''}`
     const plan = type==='item' ? assembly(db,p,entry.id,slot) : null
     const previewHtml = gear && !unavailable ? comparison(db,p,m.layout,slot ?? type,entry.id,before.total,skills) : ''
     const pick = hero ?

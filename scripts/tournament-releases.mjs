@@ -73,9 +73,11 @@ export function lookup(tags, pullRequest, exec = execFileSync) {
         }).split('\0'),
       )
     : null
+  const reuseFiles = ['scripts/tournament-reuse.mjs', 'scripts/previous-tournament.mjs']
+  const freshFiles = ['scripts/shared-rounds.mjs', 'tournament-ranges.js']
   const triggers = {
     rankings: ['scripts/partition-tournament.mjs'],
-    rounds: ['scripts/shared-rounds.mjs', 'tournament-ranges.js'],
+    rounds: [...freshFiles, ...reuseFiles],
   }
   const releases = new Map()
   const output = {}
@@ -95,6 +97,8 @@ export function lookup(tags, pullRequest, exec = execFileSync) {
       break
     }
   }
+  if (output.rounds_mode === 'compare' && !freshFiles.some((file) => changes.has(file)))
+    output.prove_reuse = 'true'
   return output
 }
 

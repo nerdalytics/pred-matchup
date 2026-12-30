@@ -12,7 +12,7 @@ The [K-75 Storm Rifle](https://github.com/kingoofoooo/predecessor-patch-data_1.1
 
 Abilities 73267–73272. Five landed basics charge the next shot. **Shots Fired** adds 400 range and [40/48/56/64% of physical power](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.17). Justice’s Reach adds 250 more range. The [pierce model](../attack-chains.js) hits other enemies within 100 units of the aim line, without repeating item effects.
 
-**Hot Pursuit** gives four seconds of attack speed and a 25% movement bonus that decays to zero. A takedown resets the cooldown. Reactivation during the buff refreshes the duration and adds a stack, up to five. [Buckshot and Static Trap](combat.md) use distance and position. Knockback, extra trap charges and collateral sniper hits remain outside the model.
+**Hot Pursuit** gives four seconds of attack speed and a 25% movement bonus that decays to zero. A takedown resets the cooldown. Reactivation during the buff refreshes the duration and adds a stack, up to five. [Buckshot and Static Trap](combat.md) use distance and position. Static Trap stores two charges, or four with Sting Operation. Buckshot knockback and collateral sniper hits remain outside the model.
 
 ## Skylar
 
@@ -50,6 +50,8 @@ Lt. Belica gains [Pulsefire Rounds](https://github.com/kingoofoooo/predecessor-p
 The [combat tests](../test/magic-on-hit.test.js) check that magical armor mitigates the extra damage, only the physical attack benefits from a critical strike and Aurora gets one Frost Storm stack per landed attack.
 
 ## Serath’s spells and takedowns
+
+**Wrath Unleashed** earns 0.75% attack speed for three seconds per basic hit, Heaven’s Fury strike or Chastise hit against heroes. Each stack expires separately. The [model](../test/wrath-unleashed.test.js) counts one contact even when several items apply on-hit effects. A positive entered stack count stays fixed.
 
 [Chastise](https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes) deals magical damage and scales with both types of power. The model keeps The Nephilim’s innate bonus on basic attacks only. Whether Chastise and Heaven’s Fury also trigger this specific bonus remains unverified.
 

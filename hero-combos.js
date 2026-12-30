@@ -7,7 +7,7 @@ import { hitsPerCast } from './fight-profile.js'
 import { rally, transfer } from './hero-events.js'
 import { active, control, field, log, refund, schedule, slow, speed, value } from './hero-timing.js'
 import { rumbleReduction } from './loadout.js'
-import { gap, travel } from './position.js'
+import { canDisplace, gap, travel } from './position.js'
 import { steel } from './steel.js'
 
 const point = (x) => ({ x: x.x, y: x.y })
@@ -73,8 +73,8 @@ function ikra({ a, b, t, slot, r, roll, strike, area, effects, allies, repeat, l
       if (dealt && a.p.augment === 'undertow') {
         a.cd.primary = Math.max(t, a.cd.primary - 1.5)
         repeat(10, 0.125, (time) => {
-          if (!(b.ccUntil > time) || !b.hp || b.immuneUntil > time) return false
-          travel(b, a, 0.125 * b.stats.movementSpeed)
+          if (!(b.ccUntil > time) || !b.hp) return false
+          if (canDisplace(b, time)) travel(b, a, 0.125 * b.stats.movementSpeed)
         })
         log(a, 'Undertow · suspended pull')
       }
@@ -95,7 +95,19 @@ function ikra({ a, b, t, slot, r, roll, strike, area, effects, allies, repeat, l
   return true
 }
 
-function kaelen({ a, b, t, s, slot, repeat, roll, area, strike, effects, rows, allies, criticalHit }) {
+function kaelen({ a, b, t, s, slot, repeat, roll, area, strike, lock, effects, rows, allies, criticalHit }) {
+  const frost = field(a, 'Frostbite tick')
+  function frostbite(x, time, factor = 1) {
+    if (effects.blocked(x, time)) return
+    x.frostbite = time + 1
+    // Keep the stronger impact slow while the patch continues to deal damage.
+    const remaining = x.slowDuration ? (x.slowUntil - time) / x.slowDuration : 1
+    if (!(x.slowUntil > time && x.slow * remaining > 0.12)) slow(x, time, 0.12, 1)
+    if (!(x.frostTick > time)) {
+      x.frostTick = time + 0.5
+      strike(x, time, frost, factor)
+    }
+  }
   if (slot === 'ultimate') {
     const center = point(b)
     const winter = a.p.augment === 'last-winter'
@@ -127,14 +139,7 @@ function kaelen({ a, b, t, s, slot, repeat, roll, area, strike, effects, rows, a
           a,
           time + 0.5,
           (now) => {
-            for (const x of area(center, 550, now)) {
-              x.frostbite = now + 1
-              slow(x, now, 0.12, 1)
-              if (!(x.frostTick > now)) {
-                x.frostTick = now + 0.5
-                strike(x, now, field(a, 'Frostbite tick'), 2)
-              }
-            }
+            for (const x of area(center, 550, now)) frostbite(x, now, 2)
           },
           14,
           0.5,
@@ -166,20 +171,16 @@ function kaelen({ a, b, t, s, slot, repeat, roll, area, strike, effects, rows, a
         }
       }
     }
-  } else if (roll()) strike(b, t)
-  const frost = field(a, 'Frostbite tick')
+  } else if (roll() && !effects.blocked(b, t)) {
+    lock(b, t)
+    slow(b, t, 0.5, 1.5)
+    strike(b, t)
+  }
   repeat(
     11,
     0.5,
     (time) => {
-      for (const x of area(origin, 400, time)) {
-        x.frostbite = time + 1
-        slow(x, time, 0.12, 1)
-        if (!(x.frostTick > time)) {
-          x.frostTick = time + 0.5
-          strike(x, time, frost)
-        }
-      }
+      for (const x of area(origin, 400, time)) frostbite(x, time)
     },
     false,
     0,
@@ -289,7 +290,7 @@ function legion({ a, b, t, slot, r, rows, area, allies, repeat, rng, roll, strik
   } else if (slot === 'secondary') {
     const standard = point(a)
     a.immuneUntil = t + 0.5
-    for (const x of area(a, 400)) if (strike(x, t, rows[1])) travel(x, a, -250)
+    for (const x of area(a, 400)) if (strike(x, t, rows[1]) && canDisplace(x, t)) travel(x, a, -250)
     if (a.p.augment === 'press-the-advantage') {
       rally(a, standard, t, allies)
       return true
@@ -548,7 +549,7 @@ function riktor({ a, b, t, slot, r, roll, strike, area, repeat, rows, effects, l
       log(a, 'Riplash rescued the chosen ally')
       return true
     }
-    if (roll() && strike(b, t) && !(b.immuneUntil > t)) {
+    if (roll() && strike(b, t) && canDisplace(b, t)) {
       travel(b, a, gap(a, b))
       log(a, 'Hook pulled target into range')
     }
@@ -627,7 +628,7 @@ function sevarog({ a, b, t, r, slot, roll, area, repeat, rows, strike, effects }
       const projection = dx * (x.x - a.x) + dy * ((x.y ?? 0) - (a.y ?? 0))
       if (projection < gap(a, x) * 0.5 || effects.blocked(x, t)) continue
       strike(x, t)
-      if (!x.hp || x.immuneUntil > t) continue
+      if (!x.hp || !canDisplace(x, t)) continue
       x.x += dx * displacement
       x.y = (x.y ?? 0) + dy * displacement
       log(a, grave ? 'Gravebreaker · Soul tier knockback' : 'Colossal Blow · knockback')

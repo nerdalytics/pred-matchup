@@ -56,6 +56,21 @@ test('Rolls cap at 100% without discarding excess crit used by other formulas', 
   assert.equal(cursed.combatCritHits ?? 0, 0)
 })
 
+test('Hellfire Blast ignores bonus armor on the fourth round even if an earlier shot missed', () => {
+  function damage(attempts, landed) {
+    const a = fighter(0, 0, 'revenant', { augment: 'hellfire-blast' })
+    const b = fighter(5, 100, 'murdock')
+    b.stats.physicalArmor += 100
+    a.attempts = attempts
+    a.shots = landed
+    basic(a, b, 0, () => 1)
+    return a.damage
+  }
+  close(damage(4, 2), damage(4, 3))
+  close(damage(5, 3), damage(5, 4))
+  assert.ok(damage(4, 2) > damage(5, 3))
+})
+
 test('Revenant uses the chosen Hellfire rank and a guaranteed fourth round', () => {
   const a = fighter(0, 0, 'revenant', { items: ['imperator'], ranks: { alternative: 1 } })
   assert.equal(a.base.critDamage, 142)

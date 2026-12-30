@@ -7,11 +7,14 @@ import { pairLimit, tournamentStore } from './tournament-store.js'
 export const previous = 'b11dff693be23b134a29363b17e7db970e25017e65cc9febe22bf6bb2549705f'
 export const stacking = '82cffaffefa443eb3174cd6b921c848e2e0c4297eccc45a50ed240e21ccb1a50'
 
-// This combat change kept the catalogue and entrant order. Reconstruct the
-// two known schedules for display only, retaining the old scoring key.
+// Both combat changes kept the catalogue and entrant order. Reconstruct
+// the known schedules for display only, retaining the old scoring key.
 const combat = 'fc7b651bf16e7c2d3a30934e38389208ab20c9ad23c5306ea01dece27a3edbb7'
+const field = 'f3839d75101f212bac9d83aa1ca0ccbd69b05a6aa1d867a6d0f52ee5c411f7e2'
 export function standingsViewKey(saved, current) {
-  return current === combat && (saved === previous || saved === stacking) ? stacking : current
+  if (current === field && saved === combat) return combat
+  if ((current === field || current === combat) && (saved === previous || saved === stacking)) return stacking
+  return current
 }
 
 export function upgradePurchases(db, manifest, state, balance) {

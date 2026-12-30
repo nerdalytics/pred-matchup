@@ -88,6 +88,48 @@ test('Kaelen keeps spinning through stuns and roots only Frostbitten dash target
   fire(a, fresh, 'secondary', 4)
   assert.ok(!fresh.rootUntil)
 })
+test('Rimefang stuns on impact and its stronger slow survives Frostbite until expiry', () => {
+  const a = fighter(0, 0, 'kaelen')
+  const b = dummy()
+  fire(a, b, 'alternative', 0)
+  close(b.ccUntil, 0.2)
+  const hp = b.hp
+  advance(a, 0, 1)
+  assert.ok(b.frostbite > 1 && b.hp < hp)
+  close(b.slow, 0.5)
+  close(b.slowUntil, 1.5)
+  advance(a, 1, 1.5)
+  close(b.slow, 0.12)
+  close(b.slowUntil, 2.5)
+})
+test('Frostbite preserves the slows from Winter’s Pursuit and Frostfall', () => {
+  for (const [slot, time, slow, until] of [
+    ['secondary', 0.5, 0.25, 1.2],
+    ['ultimate', 2, 0.6, 3],
+  ]) {
+    const a = fighter(0, 0, 'kaelen')
+    const b = dummy()
+    fire(a, b, slot, 0)
+    advance(a, 0, time)
+    assert.ok(b.frostbite > time)
+    close(b.slow, slow)
+    close(b.slowUntil, until)
+  }
+})
+test('a missed Rimefang applies no impact control and a parry also blocks its Frostbite', () => {
+  const a = fighter(0, 0, 'kaelen')
+  const b = fighter(5, 100, 'feng-mao')
+  fire(a, b, 'alternative', 0, [a], [b], () => 1)
+  assert.equal(b.ccUntil, 0)
+  assert.ok(!b.slowUntil)
+  const c = fighter(1, 0, 'kaelen')
+  fire(b, c, 'primary', 1)
+  fire(c, b, 'alternative', 1)
+  advance(c, 1, 2)
+  close(b.hp, b.max)
+  assert.equal(b.ccUntil, 0)
+  assert.ok(!b.slowUntil && !b.frostbite)
+})
 test('Kallari uses the current missing health on delayed Death Mark and doubles a marked dash', () => {
   const a = fighter(0, 0, 'kallari'),
     b = dummy()
@@ -101,6 +143,48 @@ test('Kallari uses the current missing health on delayed Death Mark and doubles 
   close(b.hp, 4200)
   advance(a, 3.375, 3.5)
   close(b.hp, 4200 - mark)
+})
+test('Dusk slows each marked enemy except those with immunity or a spell shield', () => {
+  const a = fighter(0, 0, 'kira')
+  const b = dummy()
+  const other = dummy(6)
+  const immune = dummy(7)
+  const shielded = fighter(8, 100, 'feng-mao')
+  const unmarked = dummy(9)
+  for (const x of [b, other, immune, shielded]) swing(a, x, 0)
+  fire(shielded, a, 'primary', 0.5)
+  immune.immuneUntil = 2
+  fire(a, b, 'primary', 1, [a], [b, other, immune, shielded, unmarked])
+  for (const x of [b, other]) {
+    close(x.slow, 0.3)
+    close(x.slowUntil, 2.5)
+  }
+  for (const x of [immune, shielded, unmarked]) assert.ok(!x.slowUntil)
+})
+test('Dusk and Mark distinguish a prevented defeat from a kill followed by Rebirth', () => {
+  for (const [hero, slot, manaRefund, cooldownRefund] of [
+    ['kira', 'primary', 0.35, 1],
+    ['morigesh', 'alternative', 0.65, 0.5],
+  ]) {
+    for (const prevented of [true, false]) {
+      const a = fighter(0, 0, hero)
+      const b = fighter(5, 100, 'murdock', { items: ['rebirth'] })
+      if (hero === 'kira') swing(a, b, 0)
+      b.hp = 1
+      if (prevented) {
+        const zinx = fighter(6, 100, 'zinx')
+        fire(zinx, a, 'ultimate', 0.5, [zinx, b])
+      }
+      const mana = a.mana
+      const { cooldown, cost } = spell(a, slot)
+      fire(a, b, slot, 1)
+      close(b.hp, 0)
+      close(prevented ? b.revivalAt : b.reviveAt, prevented ? 3.5 : 4)
+      close(a.mana, mana - cost * (prevented ? 1 : 1 - manaRefund))
+      close(a.cd[slot], 1 + cooldown * (prevented ? 1 : 1 - cooldownRefund))
+      if (hero === 'kira') assert.equal(a.resets, prevented ? 0 : 1)
+    }
+  }
 })
 test('Mercy and Purge benefit from critical hits and lifesteal while Raven follows its own clock', () => {
   for (const slot of ['ultimate', 'alternative']) {
@@ -299,9 +383,9 @@ test('Body stance spawns clones after five hits, respecting the innate level cap
   for (let i = 0; i < 4; i++) swing(a, b, i)
   assert.equal(a.clones, undefined)
   swing(a, b, 4)
-  assert.equal(a.clones, 1)
+  assert.equal(a.clones.length, 1)
   for (let i = 5; i < 30; i++) swing(a, b, i)
-  assert.equal(a.clones, 5)
+  assert.equal(a.clones.length, 5)
   for (const [level, cap] of [
     [1, 2],
     [6, 3],
@@ -311,7 +395,7 @@ test('Body stance spawns clones after five hits, respecting the innate level cap
     const w = fighter(0, 0, 'wukong', { level })
     const target = dummy()
     for (let i = 0; i < 30; i++) swing(w, target, i)
-    assert.equal(w.clones, cap)
+    assert.equal(w.clones.length, cap)
   }
 })
 test('Rebirth never releases missed channel ticks at resurrection', () => {

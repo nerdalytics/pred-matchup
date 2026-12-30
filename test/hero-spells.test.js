@@ -349,6 +349,22 @@ test('Feng Mao blinks to the Reaping Dash endpoint and hits each enemy on the pa
   for (const x of [wide, far]) close(x.hp, x.max)
 })
 
+test('an automatic exit hits each enemy on the extended path exactly once, keeping the execute in reach', () => {
+  for (const execute of [true, false]) {
+    const [a, b] = pair('feng-mao')
+    a.style = 'auto'
+    fire(a, b, 'secondary', 0)
+    if (execute) b.hp = 400
+    const other = opponent(6, 700)
+    const hp = b.hp
+    fire(a, b, 'alternative', 0.75, [a], [b, other])
+    close(a.x, execute ? 250 : 900)
+    close(hp - b.hp, 135 + 0.06 * hp)
+    close(other.max - other.hp, execute ? 0 : 135 + 0.06 * other.max)
+    assert.equal(a.dashExitUntil, execute ? undefined : 1.5)
+  }
+})
+
 test('Safeguard doubles passive movement for five seconds only after blocking an ability', () => {
   const [a, b] = pair('feng-mao')
   const c = fighter(6, 200, 'countess')

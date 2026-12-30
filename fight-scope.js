@@ -155,7 +155,7 @@ const timedNotes = {
   'justices-reach':
     'Charged shots gain range and pierce heroes within 100 units of the aim line. Secondary hits do not repeat item triggers.',
   'sting-operation':
-    'Static Trap checks a 180-unit radius around its aim point. The fight omits the two extra trap charges.',
+    'Stores four traps instead of two. An enemy entering the estimated 180-unit radius after arming can trigger the trap once. Charges refill one at a time.',
   'circuit-reset':
     'Alacrity removes 1.5s from the recipient’s active ability cooldowns. The shield applies immediately without projectile travel.',
   'essence-nullifier':
@@ -200,6 +200,8 @@ const timedNotes = {
     'Ascend checks the stun on a landed cast against one target, before checking HP damage. Landing height and splash are omitted.',
   'vital-resonance':
     'The model assumes immediate Fallen Grace pickup on a credited takedown. It heals for 170% of physical power and omits the free Heresy cast.',
+  'wrath-unleashed':
+    'Each damaging basic, Heaven’s Fury strike or Chastise grants 0.75% attack speed for 3s. Multiple on-hit effects count as one contact. Entered stacks stay fixed.',
   'unholy-pursuit':
     'Phantom Rush adds one Soul and 2 HP on hero damage. Colossal Blow refreshes the dash on damage. New Souls affect tiers but do not rebuild all stats.',
   gravebreaker:
@@ -245,7 +247,7 @@ const timedNotes = {
   illusionist:
     'After 0.375s, allies within 800 units gain speed and camouflage. Hiding ends near the next ready attack or after 3s. Vision is omitted.',
   'masterful-mimicry':
-    'Gain one Hair every 5.5s and one extra clone slot. Existing clones mirror each landed basic and cannot die independently.',
+    'Gain one Hair every 5.5s and one extra clone slot. Clones follow in a line and mirror landed basics within melee range. They cannot die independently.',
   'prosperous-path':
     'A Spirit kill restores 2.5% of missing health. Assists grant no healing. Body gold and minion kills are outside the fight.',
   'energy-transfer':

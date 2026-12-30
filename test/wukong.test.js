@@ -322,7 +322,7 @@ test('Existing level 18 clones each hit for 15% of live total power starting on 
       close(a.damage - before, swing + existing * 0.15 * (141.6 + a.itemPower))
       assert.equal(b.recoveries.length - hits, 1 + existing)
       assert.equal(a.cloneHits, i % 5)
-      assert.equal(a.clones ?? 0, Math.min(cap, Math.floor(i / 5)))
+      assert.equal(a.clones?.length ?? 0, Math.min(cap, Math.floor(i / 5)))
     }
   }
 })
@@ -350,7 +350,37 @@ test('Hair counts damaging strikes and the Mimicry timer, skipping buffs and ful
   close(a.cloneHits, 4)
   advance(a, 8.375, 8.5)
   close(a.cloneHits, 0)
-  close(a.clones, 1)
+  close(a.clones.length, 1)
+})
+
+test('clones trail Wukong around turns and catch up in order after Windsurge', () => {
+  const a = spirit()
+  const b = target(100)
+  b.stats.physicalArmor = 0
+  b.hp = b.max = 100000
+  for (let i = 0; i < 15; i++) basic(a, b, i, () => 1, [b])
+  assert.equal(a.clones.length, 3)
+  a.x = 100
+  advance(a, 14, 14.125)
+  a.y = 100
+  advance(a, 14.125, 14.25)
+  assert.deepEqual(a.clones, [
+    { x: 100, y: 100 },
+    { x: 100, y: 0 },
+    { x: 0, y: 0 },
+  ])
+  b.x = 700
+  b.y = 100
+  fire(a, b, 'alternative', 14.25)
+  close(a.x, 820)
+  for (let i = 0; i <= 3; i++) {
+    const t = 14.25 + i / 8
+    if (i) advance(a, t - 0.125, t)
+    const before = a.damage
+    basic(a, b, t, () => 1, [b])
+    close(a.damage - before, 141.6 * (1 + 0.15 * i))
+  }
+  assert.equal(spirit().clones, undefined)
 })
 
 test('Prosperous Path heals the killer in the current Spirit stance, excluding Body kills and assists', () => {

@@ -20,6 +20,25 @@ function skirmishAgainstTwo(hero, hp, mana) {
   return skirmish([a, null, null, null, null, b, c], settings, 1, group)
 }
 
+test('Feng Mao shields, swings, dashes out and returns for another swing against Murdock', () => {
+  const profile = (hero) => profileFor(db, { ...player(hero), level: 18 })
+  const profiles = [profile('feng-mao'), null, null, null, null, profile('murdock')]
+  const settings = fightSettings({ seconds: 20, sides: [{ aim: 100 }, { aim: 100 }] })
+  const {
+    fighters: [feng],
+  } = skirmish(profiles, settings, Math.imul(5, 2654435761) >>> 0, {
+    seats: [0, 5],
+    plans: {},
+  })
+  assert.deepEqual(
+    feng.openingCasts.map((s) => s.slot),
+    ['primary', 'secondary', 'alternative', 'secondary'],
+  )
+  assert.ok(feng.interactions.includes('Spellshield doubled passive'))
+  assert.ok(feng.interactions.includes('Reaping Dash · disengaged after Hamstring'))
+  assert.ok(feng.gear.casts.ultimate)
+})
+
 test('Feng Mao spends a single ultimate cost to execute two separate targets in succession', () => {
   const { fighters, theirs } = skirmishAgainstTwo('feng-mao', 6, 100)
   assert.equal(theirs.alive, 0)

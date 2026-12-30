@@ -108,7 +108,8 @@ test('a duel reproduces projected level 18 profiles, explicit zeros, three paces
   ]
   const zero = structuredClone(hero)
   zero.player.conditions = { obeliskSouls: 0, farseer: 0 }
-  const enemy = entry('murdock')
+  // Keep a matchup where projecting the stacks changes a duel's outcome.
+  const enemy = entry('drongo')
   const entries = [zero, hero, enemy]
   const before = structuredClone(entries)
   const engine = tournament(db, entries, settings)
@@ -116,7 +117,7 @@ test('a duel reproduces projected level 18 profiles, explicit zeros, three paces
   const match = newMatch()
   match.role = 'Midlane'
   match.players[0] = player('gadget')
-  match.players[5] = { ...player('murdock'), role: enemy.player.role }
+  match.players[5] = { ...player(enemy.player.hero), role: enemy.player.role }
   const own = forecasts(db, match, 0)
   const other = forecasts(db, match, 5)
   for (const i of [0, 1]) {

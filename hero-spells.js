@@ -6,7 +6,7 @@ import { hitValue } from './fight-profile.js'
 import { active, control, field, log, refund, schedule, slow, speed, value } from './hero-timing.js'
 import { bonusPower, magic } from './item-helpers.js'
 import { lineProjectile } from './line-tempo.js'
-import { gap, travel } from './position.js'
+import { canDisplace, gap, travel } from './position.js'
 
 // Entered conditional modifiers already affect the profile's rows.
 const dynamic = (a, id) => a.p.augment === id && !a.p.conditions[`augment-${a.p.hero}-${id}-active`]
@@ -135,11 +135,11 @@ function akeron({ a, b, t, r, rows, slot, roll, area, repeat, strike, lock, effe
           // The pinned perk describes a 275% increase, applied to the
           // ordinary tick before mitigation. The push replaces the bite.
           if (a.p.augment === 'roar-of-torment') {
-            if (strike(x, time, rows[0], 3.75) && !(x.immuneUntil > time)) travel(x, a, -90)
+            if (strike(x, time, rows[0], 3.75) && canDisplace(x, time)) travel(x, a, -90)
             continue
           }
           if (bitten.has(x) || !strike(x, time) || !x.hp) continue
-          if (!(x.immuneUntil > time)) travel(x, a, 90)
+          if (canDisplace(x, time)) travel(x, a, 90)
           if (gap(a, x) > 120) continue
           bitten.add(x)
           const damage = strike(x, time, rows[1])
@@ -307,7 +307,7 @@ function crunch({ a, b, t, s, slot, roll, strike, lock, effects }) {
   if (skill.slot === 'alternative') {
     travel(a, b, 900 * (a.p.augment === 'lunge-crunch' ? 1.15 : 1))
     lock(b, t, skill)
-    if (enhanced) travel(b, a, -300)
+    if (enhanced && canDisplace(b, t)) travel(b, a, -300)
   }
   if (skill.slot === 'secondary') {
     slow(b, t, 0.5, 1)
@@ -443,13 +443,23 @@ function feng({ a, b, t, slot, area, enemies, roll, strike, effects, rows }) {
   else if (slot === 'alternative') {
     // Reaping Dash hits each enemy once, along its path or at the landing.
     // Estimate a 200-unit-wide path and a slightly wider 150-unit end radius.
-    const { along, across, length } = castLine(a, b)
-    travel(a, b, 900)
+    const { along, across, length, dx, dy } = castLine(a, b)
+    const exiting = a.swept === b && a.sweepUntil > t && length <= 550 && !canExecute(a, b)
+    const reach = exiting ? 900 : Math.min(length, 900)
+    if (exiting) {
+      // Dash through the slowed opponent. Do not Blink straight back in
+      // during cast recovery. A newly available execution ends the pause.
+      a.x += reach * dx
+      a.y = (a.y ?? 0) + reach * dy
+      a.dashExitUntil = t + 0.75
+      log(a, 'Reaping Dash · disengaged after Hamstring')
+    } else travel(a, b, reach)
+    a.swept = null
     if (roll())
       for (const x of enemies) {
         if (!active(x, t)) continue
         const distance = along(x)
-        const inPath = distance >= 0 && distance <= Math.min(length, 900) && across(x) <= 100
+        const inPath = distance >= 0 && distance <= reach && across(x) <= 100
         if (inPath || gap(a, x) <= 150) strike(x, t)
       }
   } else if (slot === 'secondary') {
@@ -458,6 +468,10 @@ function feng({ a, b, t, slot, area, enemies, roll, strike, effects, rows }) {
       for (const x of hits)
         if (strike(x, t, rows[0], 1, hits.length === 1 ? value(a, x, 'Extra when isolated') : 0)) {
           slow(x, t, 0.4, 1.25)
+          if (a.style === 'auto' && !a.tower && x === b) {
+            a.swept = b
+            a.sweepUntil = t + 1.25
+          }
           if (hits.length === 1) log(a, 'Isolated glaive hit')
         }
     }
@@ -492,6 +506,8 @@ function castLine(a, b) {
   return {
     along: (p) => ((p.x ?? 0) - x) * dx + ((p.y ?? 0) - y) * dy,
     across: (p) => Math.abs(((p.x ?? 0) - x) * dy - ((p.y ?? 0) - y) * dx),
+    dx,
+    dy,
     length,
   }
 }
@@ -623,7 +639,7 @@ function gideon({ a, b, t, r, slot, area, roll, strike, rows, effects }) {
       t + 0.25,
       (time) => {
         for (const x of area(center, blackHoleRadius, time))
-          if (strike(x, time, rows[0], 1 / 14) && !(x.immuneUntil > time)) {
+          if (strike(x, time, rows[0], 1 / 14) && canDisplace(x, time)) {
             travel(x, center, 70)
             log(a, 'Black Hole pulled a hero')
           }

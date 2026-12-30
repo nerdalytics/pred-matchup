@@ -65,6 +65,8 @@ export function prepareCast(a, b, s, t, enemies = [b]) {
 export function parry(a, t) {
   if (!(a.fengWard > t)) return false
   a.fengWard = 0
+  // Damage can follow a block in this same tick, before the next refresh.
+  if (!(a.parryUntil > t)) add(a, 'heroPower', value(a, a, 'Passive physical power'))
   a.parryUntil = t + 5
   log(a, 'Spellshield doubled passive')
   return true
@@ -102,9 +104,23 @@ function hair(a) {
   if (a.cloneHits) return
   // 84000 Hairs is innate. Model its four clone limits at 1/6/11/16.
   const max = 2 + tier(a) + Number(a.p.augment === 'masterful-mimicry')
-  if (a.clones >= max) return
-  a.clones = (a.clones ?? 0) + 1
+  a.clones ??= []
+  const line = a.clones
+  if (line.length >= max) return
+  const tail = line.at(-1) ?? a
+  line.push({ x: tail.x, y: tail.y })
   log(a, 'Spawned a clone')
+}
+
+// Each follower visits its predecessor's last position. One simulation
+// tick per link is an estimate. Working backwards preserves turns and
+// lets the tail catch up while Wukong stands still.
+function followWukong(a) {
+  for (let i = a.clones.length - 1; i >= 0; i--) {
+    const ahead = i ? a.clones[i - 1] : a
+    a.clones[i].x = ahead.x
+    a.clones[i].y = ahead.y
+  }
 }
 function fullBloodlust(a, b, t) {
   return b.burns.filter((x) => x.key === 'bleed' && x.owner === a && x.until > t).length >= 6
@@ -131,6 +147,17 @@ function augmentHit(a, b, t, slot, lost, e) {
   }
   if (id === 'scarlet-dawn' && (slot !== 'basic' || a.cindaraUntil > t || a.shots % 3 === 0))
     refund(a, 'secondary', t, slot === 'alternative' ? 0.05 : 0.08)
+  // Serath's basics, Heaven's Fury and Chastise apply on-hit effects.
+  // Count each damaging contact once, regardless of attached item effects.
+  if (
+    id === 'wrath-unleashed' &&
+    (slot === 'basic' || slot === 'primary' || slot === 'alternative') &&
+    !a.p.conditions['augment-serath-wrath-unleashed']
+  ) {
+    a.wrath ??= []
+    while (a.wrath[0] <= t) a.wrath.shift()
+    a.wrath.push(t + 3)
+  }
   if (id === 'unholy-pursuit') {
     if (slot === 'ultimate') a.cd.alternative = t
     if (slot === 'alternative') {
@@ -235,7 +262,7 @@ export function heroDamage(a, b, t, slot, lost, e) {
   if (h === 'shinbi' && spell && slot !== 'ultimate') track(a, b, t)
   if (h === 'terra' && slot !== 'ultimate') a.hersir = Math.min(5, (a.hersir ?? 0) + 1)
   if (h === 'twinblast' && a.p.ranks.secondary) refund(a, 'secondary', t, 0.07 + 0.01 * a.p.ranks.secondary)
-  if (h === 'valmont' && (slot === 'primary' || slot === 'secondary') && !(a.lilithAt > t)) {
+  if (h === 'valmont' && (slot === 'basic' || slot === 'secondary') && !(a.lilithAt > t)) {
     a.lilithAt = t + 100 / a.stats.attackSpeed
     e.hit(a, b, hitValue(a.passive, a, b), 'magical', t)
   }
@@ -433,7 +460,7 @@ export function heroBasic(a, b, t, crit, damage, e, enemies) {
     // are effects, so they cannot generate more Hair themselves.
     if (a.clones && b.hp) {
       const hit = value(a, b, 'Clone hit')
-      for (let i = 0; i < a.clones && b.hp; i++) e.hit(a, b, hit, 'physical', t)
+      for (const clone of a.clones) if (b.hp && gap(clone, b) <= a.range) e.hit(a, b, hit, 'physical', t)
     }
     if (damage) hair(a)
   }
@@ -471,10 +498,12 @@ export function heroSpeed(a, t) {
   if (a.cellsUntil > t) bonus += a.cells * (7 + 3 * tier(a))
   if (a.energyUntil > t) bonus += 45
   if (a.burstUntil > t) bonus += 0.2 * a.stats.attackSpeed
+  if (a.wrath) for (const until of a.wrath) if (until > t) bonus += 0.75
   if (a.stormUntil > t) bonus += a.stats.attackSpeed * a.storm * (0.03 + 0.01 * tier(a))
   return bonus
 }
 export function heroTick(a, t, dt, e) {
+  if (a.clones) followWukong(a)
   if (a.p.hero === 'bayle' && a.hp < a.max * 0.35) {
     if (a.p.augment === 'frenzied-fighter' || !(a.berserkReady > t)) {
       a.berserkUntil = t + 7

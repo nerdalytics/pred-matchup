@@ -1,5 +1,15 @@
 export const buckshotRange = 1550
 
+// Synaptic Obliterator protects only against pushes and pulls. The channel
+// can end before its last scheduled beam, for example after a silence.
+export function canDisplace(target, t) {
+  return !(
+    target.immuneUntil > t ||
+    (target.reprisal?.amount > 0 && target.reprisal.until > t) ||
+    (target.obliteratorUntil > t && target.channelUntil > t)
+  )
+}
+
 // Some isolated combat checks have no map coordinates. Treat them as colocated.
 export function gap(a, b) {
   const dx = (a.x ?? 0) - (b.x ?? 0)

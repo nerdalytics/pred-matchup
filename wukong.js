@@ -1,6 +1,6 @@
 import { hitValue } from './fight-profile.js'
 import { active, log, slow, speed } from './hero-timing.js'
-import { gap, travel } from './position.js'
+import { canDisplace, gap, travel } from './position.js'
 import { shieldBlocks } from './steel.js'
 import { effectiveArmor } from './targets.js'
 
@@ -19,14 +19,6 @@ export function wukongEngageDistance(a, t) {
     return s.spirit ? dashReach : vaultReach
   }
   return Math.max(reach(a.spells, a.cd), reach(a.wukongOther, a.wukongReserve))
-}
-
-function canDisplace(b, t) {
-  return !(
-    b.immuneUntil > t ||
-    (b.reprisal?.amount > 0 && b.reprisal.until > t) ||
-    (b.obliteratorUntil > t && b.channelUntil > t)
-  )
 }
 
 // After spending both gap closers, an automatic shove can strand Wukong

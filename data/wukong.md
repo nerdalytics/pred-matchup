@@ -12,7 +12,9 @@ After both gap closers, pushing the target 1,000 units away can cost several bas
 
 ## Hair, clones and augments
 
-Each basic or ability hit that damages enemy health earns one Hair. At five Hair, Wukong spends the stacks to summon a clone. Existing clones each mirror the next landed basic with a separate physical hit for 15% of current total physical power. For example, a level 18 Wukong with 141.6 physical power gets 21.24 damage per clone before armor. A new clone cannot join the swing that summoned it.
+Each basic or ability hit that damages enemy health earns one Hair. At five Hair, Wukong spends the stacks to summon a clone. Clones follow Wukong in a line. Each copies the preceding position once per combat tick. The 0.125-second delay per follower is an estimate. After a dash, the tail can take several ticks to reach the new target.
+
+Existing clones within melee reach of Wukong’s target mirror a landed basic with separate physical hits for 15% of current total physical power. For example, a level 18 Wukong with 141.6 physical power gets 21.24 damage per clone before armor. A new clone cannot join the swing that summoned it.
 
 The simulation estimates the four clone limits at levels 1, 6, 11 and 16. **Masterful Mimicry** adds one slot, raising the level 18 cap from five to six, and grants one Hair every 5.5 seconds after joining. **Prosperous Path** heals Wukong for 2.5% of missing health on his own Spirit kills, using his stance at the time of the kill. The fight omits the Body gold reward and minion kills. **From Up High** has no effect on flat ground.
 
@@ -28,6 +30,6 @@ The simulation estimates the four clone limits at levels 1, 6, 11 and 16. **Mast
 - The simulation rounds the throw to the next combat tick. It checks range, aim and Steel’s wall when the staff is released. During the windup, damage reduction applies to physical and magical damage. Stun, silence, stasis or death interrupt the throw. Flight time and collision with intervening heroes are omitted.
 - The model estimates Pole Vault can start within 750 units and cover up to 500 horizontally. High Impact uses flat-ground damage. Body strikes use an estimated reach of 550. The simulation omits high ground, Somersault height and allies walking on clouds.
 - Windsurge can travel up to 850 units and aims 120 units beyond the target. Force Push can displace an enemy by 1,000 units. The model tracks one enemy per strike.
-- The export gives clone health as 16% of Wukong’s health. It omits attack timing, lifespan and whether clones can generate Hair. Mirroring basics is a timing estimate. Clones and item effects earn no Hair in this model. Clones have no independent health, positions or knockback.
+- The export gives clone health as 16% of Wukong’s health. It omits attack timing, lifespan and whether clones can generate Hair. Mirroring basics is a timing estimate. Clones and item effects earn no Hair in this model. The simulation omits clone health and Force Push displacement of clones.
 
 [Regression tests](../test/wukong.test.js) cover switches, control, item effects, interruptions, mana, ranks, repeated fights and the ability reference.

@@ -129,7 +129,7 @@ export function morigeshCast(a, b, spell, t, rng, accuracy, enemies, effects) {
     if (!damage(b, t)) return
     a.doll = b.hp ? b : null
     heal(a, hitValue(rows[1], a, a) * (1 + 0.15 * stacks), t)
-    if (!b.hp) {
+    if (!b.hp && b.takedownAt === t) {
       a.mana = Math.min(a.stats.mana, a.mana + 0.65 * spell.cost)
       a.cd.alternative -= spell.cooldown * 0.5
     }

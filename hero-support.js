@@ -5,7 +5,7 @@ import { immobilized } from './cc.js'
 import { blessingPower } from './fight-blessings.js'
 import { hitValue } from './fight-profile.js'
 import { active, cancelCasts, log, schedule, slow, speed } from './hero-timing.js'
-import { gap, travel } from './position.js'
+import { canDisplace, gap, travel } from './position.js'
 
 // See data/support.md for the pinned ability descriptions and geometry estimates.
 const point = (x) => ({ x: x.x ?? 0, y: x.y ?? 0 })
@@ -180,10 +180,12 @@ function mourn({ a, b, t, slot, r, rows, allies, enemies, area, strike, lock, re
       1,
       1,
       (time) => {
-        if (!roll() || !active(b, time) || !strike(b, time) || b.immuneUntil > time) return
-        travel(b, a, gap(a, b))
+        if (!roll() || !active(b, time) || !strike(b, time)) return
+        if (canDisplace(b, time)) {
+          travel(b, a, gap(a, b))
+          log(a, 'Abduct · pull')
+        }
         slow(b, time, 0.9, 1.25)
-        log(a, 'Abduct · pull')
       },
       true,
     )

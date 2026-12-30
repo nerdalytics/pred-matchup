@@ -11,6 +11,7 @@ import { wukong } from './wukong.js'
 import { shiftEden, edenContact, edenHeat, edenOnHit } from './eden.js'
 import { releaseTome, storeTome } from './faith.js'
 import { shieldBlocks } from './steel.js'
+import { checkTraps, placeTrap, spendTrap } from './static-trap.js'
 import { creditAid } from './aid.js'
 import {
   rotations,
@@ -22,7 +23,7 @@ import {
 } from './hero-rotations.js'
 import { abilities } from './hero-spells.js'
 import { combos } from './hero-combos.js'
-import { context, tickTimeline, log } from './hero-timing.js'
+import { context, tickTimeline, log, slow } from './hero-timing.js'
 import * as hero from './hero-events.js'
 import * as support from './hero-support.js'
 import { towerArmor, towerAggro, suppressTower } from './tower.js'
@@ -190,7 +191,7 @@ function targetArmor(a, b, kind, slot, t, critical) {
   if (b.rustUntil > t && !a.p.conditions.rust) armor *= 1 - b.rust
   if (kind === 'physical') {
     if (a.beam?.until > t && slot === 'basic') armor -= Math.max(0, armor - b.base.physicalArmor) * 0.25
-    if (a.p.augment === 'hellfire-blast' && slot === 'basic' && a.shots % 4 === 0)
+    if (a.p.augment === 'hellfire-blast' && slot === 'basic' && fourthRound(a))
       armor -= 0.3 * Math.max(0, armor - b.base.physicalArmor)
     if (b.buckshotUntil > t) armor *= 0.85
     if (b.breach > t && !a.p.conditions.breach) armor *= 0.65
@@ -363,6 +364,12 @@ function burn(target, owner, key, total, t, duration, kind, limit = 1) {
   target.burns.push({ owner, key, kind, dps: total / duration, until: t + duration })
 }
 
+// A miss still empties a chamber. Direct hits outside the timed fight
+// have no separate attempt counter.
+function fourthRound(a) {
+  return (a.attempts || a.shots) % 4 === 0
+}
+
 export function basic(a, b, t, random, enemies = []) {
   a.now = t
   a.rng ??= random
@@ -372,9 +379,7 @@ export function basic(a, b, t, random, enemies = []) {
   gear.itemBasicReceived(b, t)
   a.shots++
   const beam = a.beam?.until > t
-  // A missed or blocked round still empties a chamber. Direct hits outside
-  // the timed fight do not have a separate attempt counter.
-  const fourth = a.p.hero === 'revenant' && (a.attempts || a.shots) % 4 === 0
+  const fourth = a.p.hero === 'revenant' && fourthRound(a)
   const crit = !beam && gear.itemCrit(a, b, t, fourth || random() < critChance(a, t))
   const unleashed = unleashing(a, t)
   const triple = a.burstUntil > t
@@ -549,6 +554,7 @@ export function upkeep(a, t, dt, enemies = []) {
   }
   tickTimeline(a, t)
   hero.heroTick(a, t, dt, heroEffects)
+  if (a.trapOwners?.size) checkTraps(a, t)
   if (a.pendingHits?.length) {
     a.pendingHits = a.pendingHits.filter(({ at, impact }) => {
       if (at > t) return true
@@ -726,7 +732,9 @@ export function cast(a, b, spell, t, rng, accuracy, allies, minute, enemies) {
   if (free) a.shatterUntil = 0
   const waltz = a.p.augment === 'kinetic-waltz' && a.melee && slot === 'primary'
   const duration = a.p.augment === 'natural-infusion' ? infusionCooldown(a, spell, t) : cooldown
-  a.cd[slot] = t + duration * (waltz ? 0.7 : 1)
+  const trap = a.p.hero === 'murdock' && slot === 'primary'
+  if (trap) spendTrap(a, t, duration)
+  else a.cd[slot] = t + duration * (waltz ? 0.7 : 1)
   a.casts++
   if (a.castsBySlot) a.castsBySlot[slot] = (a.castsBySlot[slot] ?? 0) + 1
   if (a.openingCasts?.length < 4) {
@@ -797,9 +805,10 @@ export function cast(a, b, spell, t, rng, accuracy, allies, minute, enemies) {
         (sum, row) => sum + hitValue(row, a, target) * (row.perVengeanceStack ? stacks : 1),
         0,
       )
+      if (!effects.blocked(target, t)) slow(target, t, 0.3, 1.5)
       const dealt = effects.hit(a, target, raw, 'physical', t, slot)
       a.vengeance.delete(target)
-      if (!target.hp) killed = true
+      if (!target.hp && target.takedownAt === t) killed = true
       if (dealt) spellEffects(a, target, spell, t)
     }
     if (killed) {
@@ -815,12 +824,11 @@ export function cast(a, b, spell, t, rng, accuracy, allies, minute, enemies) {
     if (handler({ ...ctx, recipient, healingGem })) return
   }
   const landed = rng() < accuracy && !healingGem
-  // Static Trap stays on the ground while arming. A blink or dash can
-  // leave the footprint even after the initial aim roll succeeds.
-  const trap = a.p.hero === 'murdock' && slot === 'primary' ? { x: b.x, y: b.y } : null
-  const impact = (time) => {
-    if (trap && gap(trap, b) > (a.p.augment === 'sting-operation' ? 180 : 150)) return
-    resolveSpell(a, b, spell, time, { landed, recipient, healingGem, waltz }, effects)
+  const impact = (time, target = b) =>
+    resolveSpell(a, target, spell, time, { landed, recipient, healingGem, waltz }, effects)
+  if (trap) {
+    if (landed) placeTrap(a, b, enemies ?? [b], spell, t, (target, time) => impact(time, target))
+    return
   }
   if (spell.control?.delay) {
     if (landed) {

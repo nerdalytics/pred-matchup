@@ -32,7 +32,7 @@ export const heroCoverage = {
   ),
   faith: partial('Kindred Light channels into one ally. Book Buddy chases misses without wall bounces.'),
   'feng-mao': partial(
-    'Reaping Dash hits a path and landing area of estimated size. Safeguard boosts movement. Earth Shatter executions unlock a free recast for 14s.',
+    'Auto favors Safeguard, Hamstring and a dash through the enemy. The exit timing and path width are estimates. Earth Shatter executions earn a free recast.',
   ),
   gadget: partial(
     'Seek and Destroy slows. Security Gate roots but allows attacks. Droid speed, placement and area sizes are estimates.',
@@ -83,7 +83,7 @@ export const heroCoverage = {
     'Contagion applies seven ticks. Extract cleaves in an estimated arc. Fog of war is omitted.',
   ),
   murdock: partial(
-    'Shots Fired, Buckshot range and Hot Pursuit resets interact. Sniper aim is probabilistic.',
+    'Traps persist until triggered, expired or replaced. Trap radii are estimated. Buckshot knockback and collateral sniper hits are omitted.',
   ),
   muriel: partial('Alacrity and Reversal can shield allies. Flight and impact geometry are approximate.'),
   neon: partial(
@@ -134,7 +134,7 @@ export const heroCoverage = {
     'Wraith can weave basic attacks between snipes. The model assumes one detonation per mark. Peekaboo! explodes within 325 units. Knock, Knock! has a 45-unit projectile radius. Sonar vision and terrain are omitted.',
   ),
   wukong: partial(
-    'Auto switches stances and holds Force Push to stay in melee. Clones mirror later basics. Staff reach and clone limits by level are estimates. Height and independent clone movement are omitted.',
+    'Auto switches stances. Clones trail Wukong in a line and mirror basics within reach. The delay per follower is estimated. Height and clone health are omitted.',
   ),
   yin: partial('Rising Storm tracks repeated hits. Reflection is limited to ranged basics.'),
   yurei: partial(

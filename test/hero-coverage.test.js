@@ -27,7 +27,7 @@ test('each augment has a fight rule, a build calculation or a documented omissio
     if (scope.status === 'partial') notes.add(scope.note)
     counts[scope.status] = (counts[scope.status] ?? 0) + 1
   }
-  assert.deepEqual(counts, { partial: 133, stats: 30, unmodeled: 8 })
+  assert.deepEqual(counts, { partial: 134, stats: 29, unmodeled: 8 })
   assert.equal(notes.size, timedAugments.size)
   for (const id of timedAugments)
     assert.ok(
@@ -48,6 +48,8 @@ test('the coverage panel describes triggered effects even when their values come
     ['grim-exe', 'system-restore', /Energy Shield/],
     ['howitzer', 'sniper-shells', /omnivamp/],
     ['serath', 'vital-resonance', /170%/],
+    ['serath', 'wrath-unleashed', /0\.75%/],
+    ['murdock', 'sting-operation', /four traps/],
     ['drongo', 'smog-therapy', /cloud/],
     ['faith', 'libellus', /tome/],
     ['gideon', 'event-horizon', /center/],

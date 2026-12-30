@@ -75,6 +75,21 @@ test('pre-combat standings can be inspected without re-keying the scores for new
   assert.equal(standingsViewKey(combat, combat), combat)
 })
 
+test('the field update keeps earlier standings read-only and refuses unknown rules', () => {
+  const combat = 'fc7b651bf16e7c2d3a30934e38389208ab20c9ad23c5306ea01dece27a3edbb7'
+  const field = 'f3839d75101f212bac9d83aa1ca0ccbd69b05a6aa1d867a6d0f52ee5c411f7e2'
+  for (const key of [previous, stacking, combat]) {
+    const file = standingsFile({ ...config, balance: key }, engine, state)
+    assert.throws(() => readStandings(db, file, field), /different tournament version/)
+    const view = readStandings(db, file, standingsViewKey(key, field))
+    assert.equal(view.ready.balance, key === previous ? stacking : key)
+    assert.deepEqual(view.state, state)
+  }
+  assert.equal(standingsViewKey(field, field), field)
+  assert.equal(standingsViewKey('unrelated', field), field)
+  assert.equal(standingsViewKey(field, combat), combat)
+})
+
 test('only an empty browser can start from standings and later commits never record a discontinuous log', () => {
   const { ready, state: start } = readStandings(db, standingsFile(config, engine, state), balance)
   const change = { expected: null, manifest: ready, progress: { state: start } }

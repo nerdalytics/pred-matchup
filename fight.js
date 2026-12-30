@@ -6,6 +6,7 @@ import { wolfRange } from './line-tempo.js'
 import { attackPace, keepDistance, startAttackMovement } from './combat-movement.js'
 import { arcaneMoveSpeed, argusReady } from './argus.js'
 import { steelReady, steelEngageDistance } from './steel.js'
+import { watchTraps } from './static-trap.js'
 import { addAid } from './aid.js'
 import { combatMatch, scoreboardMatch } from './lanes.js'
 import { blackHoleRadius, canExecute, eventideReach, tornSpaceReach, vineRadius } from './hero-spells.js'
@@ -163,6 +164,10 @@ function engageDistance(a, t) {
   if (a.p.hero === 'akeron' && ready('secondary')) return webRange
   if (a.p.hero === 'eden' && a.melee && ready('alternative')) return 1300
   if (a.p.hero === 'wukong') return wukongEngageDistance(a, t)
+  // When both halves of a short trade are ready, close with Auto Blink
+  // and save Reaping Dash for the exit.
+  if (a.p.hero === 'feng-mao' && a.style === 'auto' && !a.tower && ready('secondary') && ready('alternative'))
+    return 550
   if (a.p.hero === 'countess' || a.p.hero === 'feng-mao') {
     const dash = a.p.hero === 'countess' ? 'primary' : 'alternative'
     if (ready(dash) && a.spells.find((s) => s.slot === dash)?.cost <= a.mana) return 900
@@ -208,6 +213,7 @@ function approachBlackHole(a, b, t, pace) {
 
 function move(a, b, t, terrain) {
   if (a.rootUntil > t || a.airborne > t || a.curse || a.rushUntil > t) return
+  if (a.dashExitUntil > t && !canExecute(a, b)) return
   if (a.p.hero === 'gideon' && a.channelUntil > t) return
   if (a.obliteratorUntil > t && a.channelUntil > t) return
   const engage = a.settings.blink === 'engage' || (a.settings.blink === 'auto' && a.melee)
@@ -279,9 +285,13 @@ function move(a, b, t, terrain) {
 
 function canCast(a, spell, b, t, distance, team) {
   const shatter = a.p.hero === 'feng-mao' && spell.slot === 'ultimate' && a.shatterUntil > t
+  const spareTrap = spell.slot === 'primary' && a.trapCharges > 0
   const leap = a.p.hero === 'countess' && spell.slot === 'ultimate'
   if (
-    ((a.cd[spell.slot] ?? 0) > t && !(spell.slot === 'ultimate' && a.reloadUntil > t) && !shatter) ||
+    ((a.cd[spell.slot] ?? 0) > t &&
+      !(spell.slot === 'ultimate' && a.reloadUntil > t) &&
+      !shatter &&
+      !spareTrap) ||
     ((a.debuff.ground || a.rootUntil > t) && (spell.type === 'MOBILITY' || leap)) ||
     !canChain(spell, b, t)
   )
@@ -305,6 +315,7 @@ function canCast(a, spell, b, t, distance, team) {
   if (a.p.hero === 'phase') return phaseReady(a, spell, b, t, team)
   if (a.p.hero === 'wraith') return wraithReady(a, spell, b, t, distance)
   if (a.p.hero === 'countess' && spell.slot === 'secondary') return distance <= eventideReach
+  if (a.p.hero === 'feng-mao' && spell.slot === 'primary') return distance <= 900
   if (outOfReach(a, b, t) && !spell.healOnly && spell.type !== 'RANGED') {
     const ranged = spell.slot === 'alternative' && (a.p.hero === 'narbash' || a.p.hero === 'khaimera')
     if (!ranged) return false
@@ -339,6 +350,7 @@ function canCast(a, spell, b, t, distance, team) {
     return distance > a.range && distance <= 900
   if (a.p.hero === 'skylar' && spell.slot === 'alternative' && a.beam?.until > t) return false
   if (a.p.hero === 'skylar' && spell.slot === 'secondary') return distance <= a.range + 100
+  if (a.p.hero === 'murdock' && spell.slot === 'primary') return distance <= 1550
   if (a.p.hero === 'murdock' && spell.slot === 'secondary') return distance <= gunRange(a, t)
   if (a.p.hero === 'grim-exe' && spell.slot === 'alternative') return distance <= gunRange(a, t)
   if (a.p.hero === 'howitzer' && spell.slot === 'primary') return distance <= 2000
@@ -431,6 +443,7 @@ function act(a, team, enemies, t, rng, fight) {
     // window. Save Earth Shatter while healthy unless time is running out.
     const feng = a.p.hero === 'feng-mao'
     const finish = feng ? distance <= 550 && canExecute(a, b) : a.hemorrhage?.get(b) > t
+    const trade = feng && a.style === 'auto' && !a.tower && distance <= 550
     const expiring = a.shatterUntil > t && a.shatterUntil <= t + 1
     const hold = feng && !finish && !expiring && a.hp > 0.35 * a.max && fight.seconds - t > 1
     const ready = (s) =>
@@ -443,6 +456,7 @@ function act(a, team, enemies, t, rng, fight) {
       a.p.hero === 'wukong'
         ? chooseWukong(a, b, t, distance, ready)
         : (finish && a.spells.find((s) => s.slot === 'ultimate' && ready(s))) ||
+          (trade && a.spells.find((s) => (s.slot === 'primary' || s.slot === 'secondary') && ready(s))) ||
           (a.tower &&
             a.side !== a.tower.side &&
             a.p.hero === 'terra' &&
@@ -589,6 +603,7 @@ export function skirmish(profiles, settings, seed, group, { split = false, rever
       }
       entrant.allies = teams[entrant.side]
       entrant.foes = teams[1 - entrant.side]
+      if (t) for (const owner of entrant.foes) if (owner.traps?.length) watchTraps(entrant, owner)
       entrant.terrain = settings.terrain
       entrant.rng = rng
       entrant.minute = settings.minute

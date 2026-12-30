@@ -2,7 +2,7 @@ import { blessingLifesteal } from './fight-blessings.js'
 import { basicHit, hitsPerCast, hitValue } from './fight-profile.js'
 import { line } from './hero-support.js'
 import { active, field, log, refund, slow, speed } from './hero-timing.js'
-import { gap, travel } from './position.js'
+import { canDisplace, gap, travel } from './position.js'
 import { shieldBlocks } from './steel.js'
 
 const point = (x) => ({ x: x.x ?? 0, y: x.y ?? 0 })
@@ -267,8 +267,9 @@ function fey(ctx) {
         impact(time) {
           if (!active(x, time) || gap(x, center) > 1600 || effects.blocked(x, time)) return
           strike(x, time)
-          if (!x.hp || x.immuneUntil > time) return
+          if (!x.hp) return
           lock(x, time)
+          if (!canDisplace(x, time)) return
           if (x.ccUntil > time) {
             a.pulled ??= new Map()
             a.pulled.set(x, x.ccUntil)
@@ -494,7 +495,7 @@ function yin({ a, b, t, slot, rows, effects, area, roll, strike, repeat }) {
         effects.protect(a, hitValue(rows[1], a, a), time + 3, a, time)
         speed(a, time, 0.2, 2)
       }
-    for (const x of area(a, 500)) if (strike(x, t) && !(x.immuneUntil > t)) travel(x, a, -300)
+    for (const x of area(a, 500)) if (strike(x, t) && canDisplace(x, t)) travel(x, a, -300)
   } else if (slot === 'secondary') {
     a.lashUntil = t + (a.p.augment === 'storm-of-salvation' ? 7 : 6)
     log(a, 'Windburn · cleaving attacks')

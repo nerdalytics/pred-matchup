@@ -111,7 +111,9 @@ test('Morigesh can reach a kiting Maco for Mark and Curse in duels and focused t
   profiles[5] = profile('maco')
   profiles[6] = profile('murdock')
   const group = { seats: [0, 1, 5, 6], plans: { 0: { target: 5 } } }
-  const { fighters } = skirmish(profiles, settings, 2, group)
+  // Murdock can open with two traps. Let Morigesh finish the one-second
+  // Curse channel after closing the distance through that control.
+  const { fighters } = skirmish(profiles, { ...settings, seconds: 7 }, 2, group)
   assert.ok(fighters[0].interactions.includes('Curse hit a marked hero'))
 })
 

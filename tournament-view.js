@@ -131,7 +131,7 @@ function results(db, root, engine, progress, preview, trial) {
 export function showTournament(db, seconds, dialog, open, head, back, preview, trial) {
   open(`${head('Build tournament')}<div class="saves tournament">
     <button class="link" data-trial-back>‹ Saved builds &amp; matches</button>
-    <p class="save-meta">80% aim · Auto Blink · Both teams kite</p>
+    <p class="save-meta">Open ground · No minions<br>80% aim · Auto Blink · Both teams kite</p>
     <div data-portable hidden>
       <div class="save-tools">
         <button class="secondary" data-published-results>Published rankings</button>

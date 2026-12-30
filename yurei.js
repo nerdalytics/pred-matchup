@@ -150,6 +150,8 @@ export function yureiCast(a, b, spell, t, rng, accuracy, enemies, effects) {
       const targets = nearby(time)
       for (const target of targets) {
         strike(target, rows[0], time, 1, portion)
+        // Reflected damage can trigger a revival and cancel this cast mid-hit.
+        if (a.soulstorm !== this) return
         a.soulRip.set(target, time + 4)
       }
       if (time < this.until) return
@@ -163,7 +165,9 @@ export function yureiCast(a, b, spell, t, rng, accuracy, enemies, effects) {
         }
         tear(a, target, time)
         strike(target, rows[1], time)
+        if (a.soulstorm !== this) return
       }
+      a.soulstorm = null
     },
   }
 }

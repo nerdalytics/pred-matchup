@@ -39,9 +39,12 @@ export async function balanceKey(db, version = simulationVersion) {
   })
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(snapshot))
   const digest = Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('')
-  // Preserve the published 40 rounds and browser checkpoints from 6e64a79
-  // only for that exact set of rules and balance inputs, minus presentation.
-  if (digest === '70fcda46ee4959400f61695a7d5f63a5d01b047a5893d27b722443da135ce65b')
+  // Preserve the published rounds and browser checkpoints from 6e64a79.
+  // The Soulstorm fix only affects duels that previously threw before scoring.
+  if (
+    digest === '70fcda46ee4959400f61695a7d5f63a5d01b047a5893d27b722443da135ce65b' ||
+    digest === '3928b940e8cd715a5c0d04d0db0a885a86bc88ba90d6aecfbbea6d523c9947a2'
+  )
     return 'b11dff693be23b134a29363b17e7db970e25017e65cc9febe22bf6bb2549705f'
   return digest
 }

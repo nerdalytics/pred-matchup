@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { attackInterval, basic, cast, upkeep } from '../combat-effects.js'
-import { profileFor } from '../fight-profile.js'
+import { hitValue, profileFor } from '../fight-profile.js'
 import { catalog, player } from '../match.js'
 
 const data = (name) => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url)))
@@ -164,6 +164,7 @@ test('Soulstorm pulls and strikes after 1.5s, resets Severance and cannot finish
   upkeep(a, 1.375, 0.125)
   assert.equal(a.cd.secondary, 15)
   upkeep(a, 1.5, 0.125)
+  assert.equal(a.soulstorm, null)
   assert.equal(a.cd.secondary, 1.5)
   assert.equal(b.x, a.x)
   close(b.max - b.hp, 175 + 340 + b.max * 0.08)
@@ -178,6 +179,43 @@ test('Soulstorm pulls and strikes after 1.5s, resets Severance and cannot finish
   upkeep(interrupted, 1.5, 0.125)
   close(interrupted.damage, 175 / 4)
   assert.equal(interrupted.cd.secondary, undefined)
+})
+
+test('lethal Razorback reflection cancels Soulstorm during a tick, even on the last tick', () => {
+  for (const time of [0.375, 1.5]) {
+    const a = fighter(0, { items: ['rebirth'] })
+    const b = fighter(400)
+    const other = fighter(200)
+    b.buff.reflect = 0.15
+    a.cd.secondary = 15
+    fire(a, b, 'ultimate', 0, [b, other])
+    a.hp = 1
+    const damage = hitValue(a.spells.find((s) => s.slot === 'ultimate').rows[0], a, b)
+    upkeep(a, time, 0.125)
+    assert.equal(a.reviveAt, time + 3)
+    assert.equal(a.soulstorm, null)
+    assert.equal(a.cd.secondary, 15)
+    assert.equal(b.x, 400)
+    close(b.max - b.hp, (damage * time) / 1.5)
+    assert.equal(other.hp, other.max)
+  }
+})
+
+test('a revival during the Soulstorm finisher stops the pull on later targets', () => {
+  const a = fighter()
+  const b = fighter(400)
+  const other = fighter(200)
+  b.buff.reflect = 0.15
+  a.revival = { until: 4, health: 600, mana: 300, source: other }
+  fire(a, b, 'ultimate', 0, [b, other])
+  // Survive reflection from the channel, but not the final strike.
+  a.hp = 40
+  upkeep(a, 1.5, 0.125)
+  assert.equal(a.revivalAt, 4)
+  assert.equal(a.soulstorm, null)
+  assert.equal(b.x, a.x)
+  assert.equal(other.x, 200)
+  close(other.max - other.hp, 175)
 })
 
 test('Hallowed Strikes boosts exactly two basics, with bounded bounces and no duplicate on-hits', () => {

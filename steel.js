@@ -60,7 +60,6 @@ const missiles = {
   mourn: 'a',
   muriel: 'a',
   narbash: 'a',
-  rampage: 'p',
   riktor: 'a',
   skylar: 'p',
   'the-fey': 's',

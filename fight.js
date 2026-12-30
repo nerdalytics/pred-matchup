@@ -6,11 +6,14 @@ import { wolfRange } from './line-tempo.js'
 import { attackPace, keepDistance, startAttackMovement } from './combat-movement.js'
 import { arcaneMoveSpeed, argusReady } from './argus.js'
 import { steelReady, steelEngageDistance } from './steel.js'
+import { gruxEngageDistance, gruxReady } from './grux.js'
+import { boulderReach, pounceReach, rumbleRadius } from './rampage.js'
+import { rushRange } from './sevarog.js'
 import { watchTraps } from './static-trap.js'
 import { addAid } from './aid.js'
 import { combatMatch, scoreboardMatch } from './lanes.js'
 import { blackHoleRadius, canExecute, eventideReach, tornSpaceReach, vineRadius } from './hero-spells.js'
-import { purgeInRange } from './hero-combos.js'
+import { ascendRange, purgeInRange } from './hero-combos.js'
 import { assassinMovement, canStart } from './hero-events.js'
 import { snipeRange, wraithReady } from './hero-rotations.js'
 import { supportFence, supportMove, supportReturn } from './hero-support.js'
@@ -173,6 +176,14 @@ function engageDistance(a, t) {
     if (ready(dash) && a.spells.find((s) => s.slot === dash)?.cost <= a.mana) return 900
   }
   if (a.p.hero === 'steel') return steelEngageDistance(a, t)
+  if (a.p.hero === 'grux') return gruxEngageDistance(a, t)
+  if (a.p.hero === 'serath' || a.p.hero === 'rampage' || a.p.hero === 'sevarog') {
+    const slot = a.p.hero === 'serath' ? 'secondary' : 'alternative'
+    if (ready(slot) && a.spells.some((s) => s.slot === slot && s.cost <= a.mana)) {
+      if (a.p.hero === 'serath') return ascendRange
+      return a.p.hero === 'rampage' ? pounceReach(a, t) : rushRange
+    }
+  }
   if (a.p.hero === 'khaimera' && ready('alternative')) return a.p.augment === 'feral-ambush' ? 1265 : 1150
   if (
     a.p.hero === 'yurei' &&
@@ -286,7 +297,9 @@ function move(a, b, t, terrain) {
 function canCast(a, spell, b, t, distance, team) {
   const shatter = a.p.hero === 'feng-mao' && spell.slot === 'ultimate' && a.shatterUntil > t
   const spareTrap = spell.slot === 'primary' && a.trapCharges > 0
-  const leap = a.p.hero === 'countess' && spell.slot === 'ultimate'
+  const leap =
+    (a.p.hero === 'countess' && spell.slot === 'ultimate') ||
+    (a.p.hero === 'serath' && spell.slot === 'primary')
   if (
     ((a.cd[spell.slot] ?? 0) > t &&
       !(spell.slot === 'ultimate' && a.reloadUntil > t) &&
@@ -316,6 +329,8 @@ function canCast(a, spell, b, t, distance, team) {
   if (a.p.hero === 'wraith') return wraithReady(a, spell, b, t, distance)
   if (a.p.hero === 'countess' && spell.slot === 'secondary') return distance <= eventideReach
   if (a.p.hero === 'feng-mao' && spell.slot === 'primary') return distance <= 900
+  if (a.p.hero === 'serath' && spell.slot === 'secondary') return distance <= ascendRange && b.hp > 0
+  if (a.p.hero === 'sevarog' && spell.slot === 'alternative') return distance <= rushRange && b.hp > 0
   if (outOfReach(a, b, t) && !spell.healOnly && spell.type !== 'RANGED') {
     const ranged = spell.slot === 'alternative' && (a.p.hero === 'narbash' || a.p.hero === 'khaimera')
     if (!ranged) return false
@@ -338,6 +353,12 @@ function canCast(a, spell, b, t, distance, team) {
   if (a.p.hero === 'argus') return argusReady(a, spell, b, t, distance)
   if (a.p.hero === 'wukong') return wukongReady(a, spell, b, t, distance)
   if (a.p.hero === 'steel') return steelReady(a, spell, b, t, distance)
+  if (a.p.hero === 'grux') return gruxReady(a, spell, b, t, distance)
+  if (a.p.hero === 'rampage') {
+    if (spell.slot === 'alternative') return distance <= pounceReach(a, t)
+    if (spell.slot === 'primary') return distance <= boulderReach
+    if (spell.slot === 'secondary') return distance <= rumbleRadius
+  }
   if (a.p.hero === 'gadget' && spell.slot === 'secondary' && distance > a.range)
     return (
       distance <= 1750 &&
@@ -387,7 +408,6 @@ function canCast(a, spell, b, t, distance, team) {
     !preferredRecipient(a, team, spell)
   )
     return false
-  if (a.p.hero === 'grux' && spell.slot === 'alternative' && a.hp === a.max && t < 1) return false
   if (a.p.hero === 'kira' && spell.slot === 'primary') return b.hp > 0 && vengeance(a, b, t) > 0
   if (a.p.hero === 'kira' && spell.slot === 'ultimate') return purgeInRange(a, t)
   if (a.p.hero === 'yurei' && spell.slot === 'alternative') return distance <= 1580 && b.hp > 0

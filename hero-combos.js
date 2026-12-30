@@ -4,31 +4,15 @@ import { lineTempo } from './line-tempo.js'
 import { creditAid } from './aid.js'
 import { cleanse } from './cc.js'
 import { hitsPerCast } from './fight-profile.js'
+import { grux } from './grux.js'
 import { rally, transfer } from './hero-events.js'
-import { active, control, field, log, refund, schedule, slow, speed, value } from './hero-timing.js'
-import { rumbleReduction } from './loadout.js'
-import { canDisplace, gap, travel } from './position.js'
+import { active, control, field, log, schedule, slow, speed, value } from './hero-timing.js'
+import { rampage } from './rampage.js'
+import { canDisplace, facing, gap, projection, travel } from './position.js'
+import { sevarog } from './sevarog.js'
 import { steel } from './steel.js'
 
 const point = (x) => ({ x: x.x, y: x.y })
-
-function grux({ a, t, slot, r, area, roll, strike, effects, lock }) {
-  if (slot === 'ultimate') {
-    a.haste = value(a, a, 'Attack speed (%)')
-    a.hasteUntil = t + 6 + 2 * r
-    for (const x of area(a, 550)) lock(x, t)
-    return true
-  }
-  if (slot !== 'alternative') return false
-  for (const x of area(a, 450))
-    if (roll() && strike(x, t)) {
-      effects.heal(a, value(a, x, 'Heal per target'), t, a)
-      effects.onHit(a, x, t)
-      effects.onHit(a, x, t)
-      log(a, 'Double Pain applied two on-hits')
-    }
-  return true
-}
 
 function ikra({ a, b, t, slot, r, roll, strike, area, effects, allies, repeat, lock }) {
   const tree = a.p.eternal
@@ -382,52 +366,6 @@ function neon({ a, b, t, r, rows, slot, roll, repeat, strike, area, effects }) {
   return true
 }
 
-function rampage({ a, b, t, slot, r, repeat, area, effects, roll, strike, lock, rows }) {
-  if (slot === 'primary' && a.p.augment === 'rock-awe') {
-    if (roll()) {
-      strike(b, t, rows[0], 1 + Math.min(1, gap(a, b) / 4000))
-      lock(b, t)
-      log(a, 'Rock & Awe · distance bonus')
-    }
-    return true
-  }
-  if (slot === 'secondary' && a.behemothUntil > t && !a.p.conditions.behemoth)
-    refund(a, slot, t, rumbleReduction)
-  if (slot === 'secondary' && a.p.augment === 'the-rumbling') {
-    slow(a, t, 0.6, 0.8)
-    repeat(2, 0.25, (time) => {
-      for (const x of area(a, 500, time))
-        if (strike(x, time, rows[0], 0.5)) {
-          slow(x, time, 0.4, 1.5)
-          a.cd.secondary = time
-          log(a, 'The Rumbling · cooldown refunded')
-        }
-    })
-    return true
-  }
-  if (slot !== 'ultimate') return false
-  a.behemothUntil = t + 10
-  if (a.p.augment === 'tiny-titan') {
-    a.tinyTitanUntil = t + 10
-    a.tinyTitanSpeed = value(a, a, 'Total attack speed bonus (%)') / 100
-    log(a, 'Tiny Titan · speed and vulnerability')
-  }
-  const health = value(a, a, 'Temporary maximum health')
-  a.max += health
-  a.hp += health
-  speed(a, t, value(a, a, 'Movement speed (%)') / 100, 10)
-  log(a, 'Behemoth increased maximum health')
-  repeat(10, 1, (time, i) => {
-    const nearby = area(a, 1000, time).length
-    effects.heal(a, a.max * (0.015 * r + 0.03 * nearby), time, a)
-    if (i === 10) {
-      a.max -= health
-      a.hp = Math.min(a.max, a.hp)
-    }
-  })
-  return true
-}
-
 function renna({ a, b, t, slot, r, repeat, roll, strike, area, rows, effects, lock }) {
   const center = point(b)
   const essence = a.p.conditions?.essence ?? 0
@@ -582,23 +520,66 @@ function scarlett({ a, b, t, r, s, slot, rows, roll, strike, area, repeat, criti
   return true
 }
 
-function serath({ a, b, t, slot, r, rows, area, strike, roll, repeat, effects }) {
+// Ascend can be confirmed early anywhere within 1,350 units (data/mobility.json).
+// Estimate three ticks for a prompt dive, and a 450-unit landing radius.
+export const ascendRange = 1350
+
+function serath({ a, b, t, slot, r, rows, area, strike, roll, repeat, effects, lock }) {
   if (slot === 'primary') {
-    a.hidden = t + 1
+    // Heaven's Fury protects against incoming damage and control as well
+    // as new targeting. Preserve any longer immunity from another source.
+    const until = t + 1
+    const immunity = a.immuneUntil ?? 0
+    a.hidden = a.stoneUntil = until
+    a.immuneUntil = Math.max(immunity, until)
+    const fury = {
+      target: b,
+      finish(time) {
+        Object.assign(a, point(b))
+        a.hidden = a.stoneUntil = time
+        if (a.immuneUntil === until) a.immuneUntil = Math.max(time, immunity)
+        a.fury = null
+      },
+    }
+    a.fury = fury
     const struck = new Set()
     repeat(5, 0.2, (time, i) => {
-      const targets = area(b, 450, time)
-      const target = targets.find((x) => !struck.has(x)) ?? targets[0]
-      if (target && strike(target, time, rows[0], struck.has(target) ? 0.3 : 1)) {
-        struck.add(target)
-        effects.onHit(a, target, time, 0.35)
+      if (a.fury !== fury) return false
+      if (!b.hp) {
+        fury.finish(time)
+        return false
       }
-      if (i === 5) Object.assign(a, point(b))
+      const targets = area(b, 450, time)
+      const marked = targets.includes(b) ? b : null
+      const target = i === 1 && marked ? b : (targets.find((x) => !struck.has(x)) ?? marked ?? targets[0])
+      if (target) {
+        const damage = strike(target, time, rows[0], struck.has(target) ? 0.3 : 1)
+        struck.add(target)
+        if (damage) effects.onHit(a, target, time, 0.35)
+      }
+      if (i === 5 || !b.hp) fury.finish(time)
+    })
+  } else if (slot === 'secondary') {
+    const landing = point(a)
+    travel(landing, b, ascendRange)
+    const landed = roll()
+    a.airborne = t + 0.375
+    repeat(1, 0.375, (time) => {
+      if (a.buff.stasis) return
+      Object.assign(a, landing)
+      if (!landed) return
+      for (const x of area(landing, 450, time)) if (strike(x, time)) lock(x, time)
     })
   } else if (slot === 'alternative') {
-    if (roll() && strike(b, t)) {
-      slow(b, t, 0.45, 1.5)
-      effects.onHit(a, b, t)
+    // Chastise resets the basic timer on use. Approximate the wing clap
+    // with the forward half of the usual melee ability reach.
+    a.next = t
+    if (!roll()) return true
+    const dir = facing(a, b)
+    for (const x of area(a, 550)) {
+      if (projection(a, dir, x) < 0 || !strike(x, t)) continue
+      slow(x, t, 0.45, 1.5)
+      effects.onHit(a, x, t)
     }
   } else if (slot === 'ultimate') {
     a.hasteUntil = a.wingsUntil = t + 7
@@ -607,69 +588,6 @@ function serath({ a, b, t, slot, r, rows, area, strike, roll, repeat, effects })
     for (const x of area(a, 550))
       if (strike(x, t)) effects.burn(x, a, 'wings', value(a, x, 'Burn'), t, 2, 'true')
     log(a, 'Infernal Strikes ignited nearby enemies')
-  } else return false
-  return true
-}
-
-function sevarog({ a, b, t, r, slot, roll, area, repeat, rows, strike, effects }) {
-  // Obelisk's actor.souls counter is unrelated to Sevarog's Reaper of Souls.
-  const tier = Math.min(4, Math.floor(((a.p.conditions.souls ?? 0) + (a.pursuitSouls ?? 0)) / 40))
-  if (slot === 'ultimate') {
-    if (!roll()) return true
-    // 1.17.2 specifies a 425-unit reach and a 120-degree cone. No base
-    // knockback distance is published, so estimate displacement at one reach.
-    const reach = 425
-    const grave = a.p.augment === 'gravebreaker'
-    const displacement = reach * (grave ? 1.15 + 0.35 * tier : 1)
-    const length = gap(a, b)
-    const dx = length ? (b.x - a.x) / length : a.side ? -1 : 1
-    const dy = length ? ((b.y ?? 0) - (a.y ?? 0)) / length : 0
-    for (const x of area(a, reach)) {
-      const projection = dx * (x.x - a.x) + dy * ((x.y ?? 0) - (a.y ?? 0))
-      if (projection < gap(a, x) * 0.5 || effects.blocked(x, t)) continue
-      strike(x, t)
-      if (!x.hp || !canDisplace(x, t)) continue
-      x.x += dx * displacement
-      x.y = (x.y ?? 0) + dy * displacement
-      log(a, grave ? 'Gravebreaker · Soul tier knockback' : 'Colossal Blow · knockback')
-    }
-    return true
-  }
-  if (slot === 'primary') {
-    for (const x of area(a, 550))
-      if (roll() && strike(x, t) && x.hp) {
-        if (a.p.augment === 'grim-harvest' && x.hp < x.max * 0.06) {
-          effects.effect(a, x, x.hp, 'true', t)
-          if (!x.hp) {
-            log(a, 'Grim Harvest · Siphon execute')
-            continue
-          }
-        }
-        const amount = x.max * (0.016 + 0.002 * r)
-        x.max -= amount
-        x.hp = Math.min(x.hp, x.max)
-        const gain = tier >= 3 ? 2 * amount : amount
-        a.max += gain
-        a.hp += gain
-        log(a, 'Siphon stole maximum health')
-        // Restore each side independently, including when the opponent dies.
-        for (const actor of [a, x]) {
-          actor.maxChanges ??= []
-          actor.maxChanges.push({ until: t + 15, amount: actor === a ? -gain : amount })
-        }
-      }
-  } else if (slot === 'secondary') {
-    const center = point(b)
-    for (const x of area(center, 400))
-      if (roll() && strike(x, t)) {
-        slow(x, t, 0.3, 2)
-        repeat(16, 0.125, (time) => {
-          if (gap(center, x) <= 400) return
-          if (strike(x, time, rows[0], 0, 60 + 15 * r + 0.6 * (a.stats.magicalPower ?? 0)))
-            control(a, x, time, 'stun', 1.4, effects.immobilize)
-          return false
-        })
-      }
   } else return false
   return true
 }

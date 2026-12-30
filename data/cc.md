@@ -18,7 +18,7 @@ A stun can leave a low-health hero unable to escape while other attackers keep h
 - Murdock's trap uses [0.6 seconds to arm](https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes) plus travel at [10,000 units per second](https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes). The Fey's [Fly Trap](https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes) waits 0.9 seconds. An armed [Static Trap](combat.md#yurei-and-murdock) waits for a hero to enter its radius. Fly Trap checks for its pull after the delay.
 - [Zinx](https://predecessor.wiki.gg/wiki/Zinx) can bounce to the closest new enemy within 650 units up to five times. Each bounce deals full damage and half the initial stun duration. The [Disc of Demise augment](augments.json) extends the range by 25% and refunds 12% of the remaining cooldown per hero hit. All bounces resolve together. Minions and travel between targets are omitted.
 
-The [1.19.1 timer checks](../test/hotfix-heroes.test.js) cover 14 direct control effects. Five more changes depend on combat state. The model uses the minimum duration for Boris's roar and Maco's Sparkle! It omits Muriel's charged Serenity stun, Revenant's mark-triggered root and Sevarog's zone-exit stun.
+The [1.19.1 timer checks](../test/hotfix-heroes.test.js) cover 14 direct control effects. Five more changes depend on combat state. The model uses the minimum duration for Boris's roar and Maco's Sparkle! It omits Muriel's charged Serenity stun and Revenant's mark-triggered root. [Subjugate](../sevarog.js) checks for an exit from the chain area for two seconds and applies a 1.4-second stun on damage.
 
 ## Mesmerize and counters
 

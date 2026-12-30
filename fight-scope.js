@@ -179,7 +179,7 @@ const timedNotes = {
   'final-flash':
     'Energy Lance checks one target within 1,610 units ten times. Other heroes cannot intercept the beam.',
   'rock-awe':
-    'The bonus uses distance at cast time. Rampage normally casts within 550 units, far short of the 4,000 needed for double damage.',
+    'A thrown boulder scales with distance to the first hero it hits, up to double damage at 4,000 units. Shattering it on a Pounce landing grants no distance bonus.',
   'the-rumbling':
     'Each cast costs 5 extra mana and slows Rampage by 60% for 0.8s. Either pulse can reset Rumble on HP damage within an estimated 500 units.',
   'tiny-titan':
@@ -197,13 +197,13 @@ const timedNotes = {
   'scarlet-dawn':
     'Qualifying hits refund part of the remaining cooldown. Each Minueta stab can trigger a refund. Camp leaders are absent.',
   'crushing-descent':
-    'Ascend checks the stun on a landed cast against one target, before checking HP damage. Landing height and splash are omitted.',
+    'Ascend assumes a 0.375s dive and 450-unit impact radius. Only enemies losing HP can be stunned for 0.2s before tenacity.',
   'vital-resonance':
-    'The model assumes immediate Fallen Grace pickup on a credited takedown. It heals for 170% of physical power and omits the free Heresy cast.',
+    'Collect a visage within 10s to heal for 170% of physical power and refund 65% of remaining basic ability cooldowns. Pickup uses melee reach and activates learned Heresy for free.',
   'wrath-unleashed':
     'Each damaging basic, Heaven’s Fury strike or Chastise grants 0.75% attack speed for 3s. Multiple on-hit effects count as one contact. Entered stacks stay fixed.',
   'unholy-pursuit':
-    'Phantom Rush adds one Soul and 2 HP on hero damage. Colossal Blow refreshes the dash on damage. New Souls affect tiers but do not rebuild all stats.',
+    'Phantom Rush grants one extra Soul per hero damaged. New Souls grant health and can unlock tiers during combat. Colossal Blow refreshes the dash on hero contact.',
   gravebreaker:
     'Knockback uses 425 units of reach as the estimated base distance, then applies the Soul tier bonus. The fight omits damage to structures.',
   'grim-harvest':

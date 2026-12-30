@@ -212,7 +212,7 @@ export function profileFor(db, player, objectives, seat, minute = 0) {
   const profile = {
     p,
     fixedDuel,
-    fixedSpeed: ['sniper-shells', 'combo-crunch'].includes(p.augment)
+    fixedSpeed: ['sniper-shells', 'combo-crunch', 'red-mist'].includes(p.augment)
       ? build.effects.find((r) => r.stat === 'attackSpeed' && r.multiplierPerStack)?.multiplier
       : undefined,
     formulas: rows,
@@ -239,6 +239,10 @@ export function profileFor(db, player, objectives, seat, minute = 0) {
     attackMovement: attackMovement(db, p, melee),
     detonation: rows.find((r) => r.label === 'Mark detonation'),
     range: melee ? Math.min(range, 375) : range,
+  }
+  if (p.hero === 'rampage' && p.ranks.secondary) {
+    profile.rumblePower = rows.find((row) => row.label === 'Power from health')
+    profile.heroPower = profile.rumblePower.value
   }
   if (p.hero === 'eden' && p.ranks.secondary && p.conditions.melee == null)
     profile.edenOther = profileFor(

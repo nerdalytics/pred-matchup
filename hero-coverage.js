@@ -46,7 +46,9 @@ export const heroCoverage = {
   'grim-exe': partial(
     'Pulsefire makes both modes magical. Assault adds range, cleave and bonus damage that can crit. Below 30 mana, Sentry restores mana and builds attack speed. A charged Lightning Hawk hit can slow. GTFO interception is omitted.',
   ),
-  grux: partial('Double Pain applies on-hit effects twice. Pulls and charges omit wall collisions.'),
+  grux: partial(
+    'Smash charges and pulls along a line. Stampede drags and slows heroes. Path width and timing are estimates, and walls are omitted.',
+  ),
   howitzer: partial(
     'Grenades and missile volleys check nearby targets. Flight and bomb placement are approximate.',
   ),
@@ -95,7 +97,9 @@ export const heroCoverage = {
   phase: partial(
     'Link shares support effects. Lance slows build toward a root. Pull paths ignore obstacles.',
   ),
-  rampage: partial('Behemoth boosts recovery and shortens Rumble. Jungle geography is omitted.'),
+  rampage: partial(
+    'Pounce launches nearby heroes and can shatter a carried boulder. Rumble checks both hits. Jump range and launch distance are estimates.',
+  ),
   renna: partial('Stupor can mesmerize and Soulfire uses wave damage. Hover height is omitted.'),
   revenant: partial(
     'Landing the fourth round clears the attack movement penalty and grants speed. Scar directs missiles and can root its target. Realm isolation is omitted.',
@@ -105,10 +109,10 @@ export const heroCoverage = {
     'Dash shielding and Swan Song restraint use ability values. Edge hits depend on estimated position.',
   ),
   serath: partial(
-    'Fallen Grace assumes an immediate pickup for the refund. Free Heresy and Ascend’s vertical collision are omitted.',
+    'Ascend dives onto a chosen spot. Chastise resets basic attacks. Fallen Grace activates learned Heresy. Hover timing and pickup reach are estimates.',
   ),
   sevarog: partial(
-    'Siphon steals max health. Colossal Blow uses an estimated knockback distance and recorded Souls.',
+    'Phantom Rush fears enemies along its path. Ability kills grant Souls and unlock tiers during combat. Dash length and armor aura radius are estimates.',
   ),
   shinbi: uncertain(
     'Circle Rhythm shields twice. All-Kill tracks marked heroes. Line Tempo travels 1,650 units in a straight line. The fight estimates Kiba’s melee reach at 300 units.',

@@ -1364,12 +1364,12 @@
     "secondary": {
       "name": "Subjugate",
       "image": "https://statz.gg/images/predecessor/hero-image-data/Sevarog_secondary.webp",
-      "hint": "Root targets in an area of dark energy."
+      "hint": "Slow and chain enemies to an area. Leaving it triggers damage and a stun."
     },
     "alternative": {
       "name": "Phantom Rush",
       "image": "https://statz.gg/images/predecessor/hero-image-data/Sevarog_alternate.webp",
-      "hint": "Dash through enemies and slow them."
+      "hint": "Dash through enemies and fear them."
     },
     "ultimate": {
       "name": "Colossal Blow",

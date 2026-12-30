@@ -12,7 +12,7 @@ export const value = (a, b, label) => {
   return row ? hitValue(row, a, b) : 0
 }
 export function slow(b, t, amount, duration) {
-  if (b.immuneUntil > t || b.buff.slowImmune) return
+  if (b.immuneUntil > t || b.buff.slowImmune || (b.reprisal?.amount > 0 && b.reprisal.until > t)) return
   b.slow = amount
   b.slowDuration = 0
   b.slowUntil = t + duration
@@ -123,6 +123,9 @@ export function cancelCasts(a, t) {
   a.mine = a.pop = a.drone = a.drumstick = null
   a.setup = a.gadgetFocus = a.rushFocus = a.forceWall = null
   a.rushUntil = 0
+  a.boulder = null
+  a.fury = null
+  a.freeHeresies = 0
   a.blooms = a.growth = a.pulled = a.waveHits = null
   a.infusionUntil = 0
   a.libellus = a.arcaneEngine = null

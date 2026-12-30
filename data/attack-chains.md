@@ -55,7 +55,7 @@ The [combat tests](../test/magic-on-hit.test.js) check that magical armor mitiga
 
 [Chastise](https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes) deals magical damage and scales with both types of power. The model keeps The Nephilim’s innate bonus on basic attacks only. Whether Chastise and Heaven’s Fury also trigger this specific bonus remains unverified.
 
-[Fallen Grace](https://www.predecessorgame.com/en-US/news/patch-notes/v1-6-2-patch-notes) reduces the remaining cooldown of each basic ability by 65%. The simulation assumes immediate collection on takedown. In game, [Serath must touch the visage within ten seconds](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L17715-L17719). Travel to the visage and its free Heresy activation remain outside the model.
+[Fallen Grace](https://www.predecessorgame.com/en-US/news/patch-notes/v1-6-2-patch-notes) reduces the remaining cooldown of each basic ability by 65%. [Serath must touch the visage within ten seconds](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L17715-L17719). The [simulation](../test/serath.test.js) places it where the enemy fell and estimates pickup distance using Serath’s melee reach. Pickup also triggers Vital Resonance if equipped. Once learned, Heresy activates for free during upkeep, leaving its mana and cooldown untouched. A kill from this pulse can trigger a new activation on the next tick.
 
 ## Shared triggers
 

@@ -11,6 +11,7 @@ import { wukong } from './wukong.js'
 import { shiftEden, edenContact, edenHeat, edenOnHit } from './eden.js'
 import { releaseTome, storeTome } from './faith.js'
 import { shieldBlocks } from './steel.js'
+import { gainSoul, reflectSouls, soulAura } from './sevarog.js'
 import { checkTraps, placeTrap, spendTrap } from './static-trap.js'
 import { creditAid } from './aid.js'
 import {
@@ -133,6 +134,7 @@ export function towerHit(a, raw, t) {
   const armor = targetArmor(towerSource, a, 'physical', 'tower', t)
   const terror = minor(a, 'terror') ? 0.75 : 1
   const lost = healthLoss(a, (raw * terror * 100) / (100 + 0.55 * armor))
+  if (lost && a.p.hero === 'sevarog') reflectSouls(a, null, lost, t, reflect)
   if (!a.hp) contribution(towerSource, a, t, heal)
   return lost
 }
@@ -200,6 +202,7 @@ function targetArmor(a, b, kind, slot, t, critical) {
   } else if (b.magnifyUntil > t && !a.p.conditions.magnify) armor *= 1 - 0.06 * b.magnify
   if (kind === 'magical' && b.shredUntil > t && !a.p.conditions['augment-morigesh-spirit-shred'])
     armor *= 1 - 0.035 * b.shredStacks
+  if (kind === 'magical' && soulAura(a, b)) armor *= 0.85
   armor = support.supportArmor(b, t, armor, kind)
   if (kind === 'physical') {
     if (b.whirlUntil > t) armor *= 1 - b.whirlShred
@@ -218,6 +221,15 @@ function mitigation(a, b, kind, slot, t, critical) {
   const armor = targetArmor(a, b, kind, slot, t, critical)
   const net = effectiveArmor(a.p, a.build, kind, slot, { [`${kind}Armor`]: armor })
   return 100 / (100 + Math.max(0, net - blessings.blessingPenetration(a, kind)))
+}
+
+function reflect(source, target, amount, t) {
+  if (target.stoneUntil > t || target.buff.stasis) return
+  const reflected = healthLoss(target, amount)
+  if (!reflected) return
+  source.damage += reflected
+  contribution(source, target, t, heal)
+  crestHit(source, target, t, 'true', 'effect', reflected, hit, heal)
 }
 
 function hit(a, b, raw, kind, t, slot = 'effect', critical = false, hide) {
@@ -250,6 +262,8 @@ function hit(a, b, raw, kind, t, slot = 'effect', critical = false, hide) {
   if (incoming > 0 && a.tower) towerAggro(a, b, t)
   if (incoming > 0 && b.p.hero === 'steel') b.steelAt = t + 10 - Math.floor((b.p.level - 1) / 5)
   const lost = healthLoss(b, blessings.blessingDelay(a, b, incoming, t, slot))
+  // Capture the lethal hit before attached item damage or executes run.
+  const soulKill = !b.hp && a.p.hero === 'sevarog' && slot !== 'basic' && slot !== 'effect'
   if (lost) {
     if (a.p.hero === 'akeron') pactHit(a, t, slot, !b.hp)
     if (b.p.hero === 'akeron') pactHit(b, t, 'received')
@@ -266,14 +280,7 @@ function hit(a, b, raw, kind, t, slot = 'effect', critical = false, hide) {
     b.blazeUntil = t + 4
   }
   thresholdCleanse(b, t)
-  if (b.buff.reflect && a.hp > 0) {
-    const reflected = healthLoss(a, power * b.buff.reflect)
-    if (reflected) {
-      b.damage += reflected
-      contribution(b, a, t, heal)
-      crestHit(b, a, t, 'true', 'effect', reflected, hit, heal)
-    }
-  }
+  if (b.buff.reflect && a.hp > 0) reflect(b, a, power * b.buff.reflect, t)
   if (b.hp > 0 && item(a, 'vanquisher') && fraction(b) < 0.05) {
     a.damage += b.hp
     b.hp = 0
@@ -286,8 +293,10 @@ function hit(a, b, raw, kind, t, slot = 'effect', critical = false, hide) {
     if (!b.revivalAt) gear.itemDamage(a, b, t, kind, slot, lost, itemEffects)
   }
   if ((lost || !b.hp) && !b.revivalAt) contribution(a, b, t, heal)
+  if (soulKill && b.takedownAt === t) gainSoul(a)
   if (lost || slot === 'basic') crestHit(a, b, t, kind, slot, lost, hit, heal, hide)
   heal(a, lost * drainRatio(a, kind, slot, t), t)
+  if (lost && b.p.hero === 'sevarog') reflectSouls(b, a, lost, t, reflect)
   if (a.p.hero === 'eden' && slot === 'basic') edenHeat(a, t, slot, lost)
   return lost
 }
@@ -343,7 +352,10 @@ function onBasic(a, b, t, damage, crit, onHit) {
     a.blight = t + 3
     burn(a, b, 'thorns', 30 + 0.3 * b.stats.physicalArmor, t, 3, 'physical')
   }
-  if (a.p.hero === 'grux') burn(b, a, 'bleed', hitValue(a.passive, a, b), t, 5, 'physical', 6)
+  if (a.p.hero === 'grux') {
+    burn(b, a, 'bleed', hitValue(a.passive, a, b), t, 5, 'physical', 6)
+    if (a.hasteUntil > t) hero.warlord(a, b, t)
+  }
   if (a.p.hero === 'sparrow') relentless(a, b, t, hit)
   a.last = b
   proc(a, b, t)
@@ -554,6 +566,18 @@ export function upkeep(a, t, dt, enemies = []) {
   }
   tickTimeline(a, t)
   hero.heroTick(a, t, dt, heroEffects)
+  if (a.freeHeresies && a.hp && !a.buff.stasis) {
+    // Resolve only the pickups already earned. A kill from this pulse
+    // may grant another activation on the next tick, never recursively.
+    const count = a.freeHeresies
+    a.freeHeresies = 0
+    const spell = a.spells.find((s) => s.slot === 'ultimate')
+    for (let i = 0; i < count && spell && a.hp; i++) {
+      const effects = castEffects(a.minute ?? 0)
+      combos.serath(context(a, a, spell, t, a.rng, 1, a.allies ?? [a], enemies, effects))
+      log(a, 'Fallen Grace activated Heresy')
+    }
+  }
   if (a.trapOwners?.size) checkTraps(a, t)
   if (a.pendingHits?.length) {
     a.pendingHits = a.pendingHits.filter(({ at, impact }) => {
@@ -923,8 +947,7 @@ export function attackInterval(a, t) {
   if (unleashing(a, t)) return 1 / (item(a, 'cursed-ring') ? 4 : 3)
   // Undo the preview multiplier locally so live bonuses enter the same
   // calculation as earned stacks. The shared loadout stays untouched.
-  if (a.fixedSpeed > 1)
-    a = { ...a, stats: { ...a.stats, attackSpeed: a.stats.attackSpeed / a.fixedSpeed } }
+  if (a.fixedSpeed > 1) a = { ...a, stats: { ...a.stats, attackSpeed: a.stats.attackSpeed / a.fixedSpeed } }
   let speed =
     (a.cycloneSpeed ?? 0) +
     (a.buff.speed ?? 0) +
@@ -944,7 +967,8 @@ export function attackInterval(a, t) {
   if (['eden', 'revenant', 'legion'].includes(a.p.hero))
     return 1 / (a.stats.attackRate ?? 1) / (a.rallySelf && a.rallyUntil > t ? 1 + a.rallySpeed / 100 : 1)
   speed = gear.itemSpeed(a, t, speed) + hero.heroSpeed(a, t)
-  const stacks = a.crossUntil > t ? 0.075 * a.crossStacks : a.shellsUntil > t ? 0.04 * a.shells : 0
+  let stacks = a.crossUntil > t ? 0.075 * a.crossStacks : a.shellsUntil > t ? 0.04 * a.shells : 0
+  if (a.p.augment === 'red-mist' && !(a.fixedSpeed > 1)) stacks = hero.redMist(a, t)
   const total = (a.stats.attackSpeed + speed) * (a.fixedSpeed > 1 ? a.fixedSpeed : 1 + stacks)
   const chill = a.chilledUntil > t ? 0.8 : 1
   return (

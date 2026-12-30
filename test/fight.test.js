@@ -695,8 +695,10 @@ test('Wukong uses Body stance, stuns follow ability rank and multi-hit basic est
   assert.ok(a.damage > 0)
   assert.equal(spell(build('rampage', { ranks: { primary: 1 } }), 'primary').stun, 1.35)
   assert.equal(spell(build('rampage'), 'primary').stun, 1.55)
-  fire(actor('grux'), b, 'primary')
-  assert.equal(b.ccUntil, 1)
+  const grux = actor('grux')
+  fire(grux, b, 'primary')
+  upkeep(grux, 0.375, 0.125)
+  assert.equal(b.ccUntil, 1.375)
   for (const hero of ['twinblast', 'steel']) {
     assert.ok(basicHit(actor(hero), b) > basicHit(actor(hero, { level: 1 }), b))
   }

@@ -17,6 +17,26 @@ export function gap(a, b) {
   return Math.sqrt(dx * dx + dy * dy)
 }
 
+// A cast keeps its original bearing, even when the target moves. If two
+// fighters overlap, aim away from the caster’s own side of the map.
+export function facing(a, b) {
+  const length = gap(a, b)
+  return length
+    ? { x: ((b.x ?? 0) - (a.x ?? 0)) / length, y: ((b.y ?? 0) - (a.y ?? 0)) / length }
+    : { x: a.side ? -1 : 1, y: 0 }
+}
+
+export function projection(origin, dir, target) {
+  return ((target.x ?? 0) - (origin.x ?? 0)) * dir.x + ((target.y ?? 0) - (origin.y ?? 0)) * dir.y
+}
+
+export function inPath(origin, dir, target, from, to, halfWidth) {
+  const dx = (target.x ?? 0) - (origin.x ?? 0)
+  const dy = (target.y ?? 0) - (origin.y ?? 0)
+  const along = projection(origin, dir, target)
+  return along >= from - 1e-8 && along <= to + 1e-8 && Math.abs(dx * dir.y - dy * dir.x) <= halfWidth
+}
+
 // Negative travel retreats along the same bearing. A dash may put two
 // fighters on the same spot, in which case retreat toward the home side.
 export function travel(a, b, amount) {

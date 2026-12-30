@@ -16,6 +16,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { gunzipSync, gzipSync } from 'node:zlib'
+import { publish, restore as restorePages, snapshotKey } from '../scripts/tournament-pages.mjs'
 import { packSnapshot, restoreSnapshot, snapshotVersion } from '../scripts/tournament-snapshot.mjs'
 
 const sha = (bytes) => hash('sha256', bytes)
@@ -76,7 +77,7 @@ function fixture(t, through = 60) {
   write(history, JSON.stringify({ version: 1, balance, rounds: through, seconds: 20, generations: 3 }))
   const pack = () => packSnapshot(site, archive)
   const restore = () => restoreSnapshot(archive, target)
-  return { path, target, archive, root, index, shared, write, pack, restore }
+  return { site, path, target, archive, root, index, shared, write, pack, restore }
 }
 
 test('snapshot copies only the referenced static data and preserves every byte at 40 and 60', (t) => {
@@ -223,4 +224,56 @@ test('checkpoint inflation and snapshot file sizes are bounded', (t) => {
   writeFileSync(archive, '')
   truncateSync(archive, 64 * 1024 * 1024 + 1)
   assert.throws(restore, /Invalid/)
+})
+
+test('restore retained scores without release listing and fall back after a broken extension', (t) => {
+  const { site, target, archive } = fixture(t, 40)
+  const key = snapshotKey(balance)
+  const tag = `${key}-40`
+  let stored
+  let uploads = 0
+  let broken = false
+  let history = false
+  const release = (tag_name, digest) => ({
+    tag_name,
+    draft: false,
+    assets: [
+      {
+        name: 'tournament-pages.json.gz',
+        size: stored.length,
+        state: 'uploaded',
+        digest: `sha256:${digest}`,
+      },
+    ],
+  })
+  const exec = (cmd, args) => {
+    assert.equal(cmd, 'gh')
+    if (args[1] === '--include') {
+      const id = args.at(-1).split('/').at(-1)
+      if (stored && (id === tag || (broken && id === `${key}-50`)))
+        return `HTTP/2 200 OK\n\n${JSON.stringify(release(id, id === tag ? sha(stored) : balance))}`
+      throw Object.assign(new Error('Not found'), { status: 1, stdout: 'HTTP/2 404 Not Found\n' })
+    }
+    if (args[1] === 'create') {
+      uploads++
+      stored = readFileSync(args[3])
+    } else if (args[1] === 'download') {
+      writeFileSync(args.at(-1), stored)
+    } else {
+      assert.ok(history)
+      return JSON.stringify([release(tag, sha(stored))])
+    }
+  }
+  assert.equal(publish(site, archive, balance, '1'.repeat(40), exec), tag)
+  assert.equal(publish(site, `${archive}.retry`, balance, '2'.repeat(40), exec), tag)
+  assert.equal(uploads, 1)
+  assert.deepEqual(restorePages(target, `${archive}.download`, balance, exec), { status: 'extend', tag })
+  broken = true
+  assert.deepEqual(restorePages(target, `${archive}.download`, balance, exec), { status: 'fallback', tag })
+  history = true
+  assert.deepEqual(restorePages(target, `${archive}.download`, '2'.repeat(64), exec), {
+    status: 'previous',
+    tag,
+  })
+  assert.deepEqual(readFileSync(join(target, 'data', rounds)), readFileSync(join(site, 'data', rounds)))
 })

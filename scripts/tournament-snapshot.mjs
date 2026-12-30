@@ -175,7 +175,7 @@ export function packSnapshot(site, path) {
   return info
 }
 
-export function restoreSnapshot(path, site) {
+export function restoreSnapshot(path, site, expected = {}) {
   const data = JSON.parse(gunzipSync(read(path, limit), { maxOutputLength: 96 * MiB }))
   check(
     data.version === snapshotVersion &&
@@ -194,6 +194,8 @@ export function restoreSnapshot(path, site) {
   // Reject duplicate and unreferenced members. Preflight every destination
   // before replacing either of the site's placeholder indexes.
   check(files.size === data.files.length)
+  if (expected.balance !== undefined) check(info.balance === expected.balance)
+  if (expected.through !== undefined) check(info.through === expected.through)
   const targets = Array.from(files, ([name, bytes]) => [asset(site, name), bytes])
   for (const [target, bytes] of targets) {
     mkdirSync(dirname(target), { recursive: true })

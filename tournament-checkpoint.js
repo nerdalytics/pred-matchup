@@ -1,9 +1,10 @@
+import { evolvedThrough, previousDepth, sharedRounds } from './tournament-depths.js'
 import { fightSettings } from './match-rules.js'
 import { createRun } from './tournament-run.js'
 import { maxBuilds, maxPairs, PackedPairs } from './tournament-results.js'
 import { checkScores, decodeScores } from './tournament-ranges.js'
 
-export const sharedRounds = 40
+export { sharedRounds, previousDepth, extensionDepths } from './tournament-depths.js'
 export const sharedSeconds = 20
 
 // Locally started runs can have legacy rows before the first packed chunk.
@@ -82,6 +83,7 @@ export function appendRounds(db, prior, file, parent) {
   const { ready, state, pairs } = prior
   const depth = Number(state.depth)
   const { groups, rows, improvements, rounds } = file
+  const frozen = Math.min(evolvedThrough, rounds) - depth
   if (
     ready.mode !== 'all' ||
     !ready.shared ||
@@ -89,7 +91,7 @@ export function appendRounds(db, prior, file, parent) {
     file.parent !== parent ||
     file.balance !== ready.balance ||
     file.seconds !== ready.fight.seconds ||
-    rounds !== depth + 10 ||
+    previousDepth(rounds) !== depth ||
     !Array.isArray(groups) ||
     groups.length !== ready.groups.length ||
     !Array.isArray(improvements) ||
@@ -97,7 +99,7 @@ export function appendRounds(db, prior, file, parent) {
     groups.some(
       (group, h) =>
         !Array.isArray(group) ||
-        group.length !== rounds - depth ||
+        group.length !== frozen ||
         group.some(
           ({ player, name }) =>
             player.hero !== ready.groups[h][0].player.hero || player.level !== 18 || typeof name !== 'string',
@@ -105,7 +107,9 @@ export function appendRounds(db, prior, file, parent) {
     )
   )
     invalid()
-  const merged = ready.groups.map((group, h) => group.concat(groups[h]))
+  // Freezing an additional build would change fullSpace's stride and
+  // therefore the identity of every subsequent local candidate.
+  const merged = frozen ? ready.groups.map((group, h) => group.concat(groups[h])) : ready.groups
   const engine = createRun(db, { ...ready, groups: merged })
   const done = engine.through(BigInt(rounds))
   if (done > maxPairs || merged.length * rounds > maxBuilds || pairs.length !== Number(state.done)) invalid()
@@ -122,7 +126,7 @@ export function appendRounds(db, prior, file, parent) {
   combined.set(pairs)
   combined.set(scores, pairs.length)
   return {
-    ready: { ...ready, groups: merged },
+    ready: { ...ready, groups: merged, sharedDepth: rounds },
     state: next,
     pairs: combined,
     reused: combined.length,

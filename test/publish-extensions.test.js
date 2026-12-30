@@ -109,3 +109,25 @@ test('staging stops before the next ten rounds would exceed the phone budget', (
   assert.equal(nextGeneration(base, dir.path, exec, 70, 60).files.length, 0)
   assert.deepEqual(downloads, [first])
 })
+
+test('round 61 follows only the matching 60-round parent and fits at 57 heroes', (t) => {
+  const { dir, base, tag, first, second, releases, exec } = fixture(t)
+  writeFileSync(base, 'base')
+  releases.set(first, 'extension')
+  releases.set(second, 'sixty')
+  const after = (heroes) => nextGeneration(base, dir.path, exec, heroes)
+  assert.equal(after(57).through, 61)
+  assert.equal(after(58).through, undefined)
+  assert.equal(after(58).files.at(-1).through, 60)
+  releases.set(tag('sixty', 61), 'sixty-one')
+  const loaded = after(57)
+  assert.deepEqual(
+    loaded.files.map((f) => f.through),
+    [50, 60, 61],
+  )
+  assert.equal(loaded.files[2].prior, loaded.files[1].path)
+  assert.equal(loaded.through, undefined)
+  releases.set(second, 'other')
+  assert.equal(after(57).through, 61)
+  assert.throws(() => tag('sixty-one', 62))
+})

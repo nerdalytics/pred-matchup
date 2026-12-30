@@ -6,6 +6,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { db } from '../qa/fight-fixture.js'
+import { sharedRounds, extensionDepths } from '../tournament-depths.js'
 import { balanceKey } from '../tournament-store.js'
 import { supportsExtension } from './extend-rounds.mjs'
 import { targetRounds } from './publish-extensions.mjs'
@@ -58,9 +59,11 @@ export function publish(site, path, balance, commit, exec = execFileSync) {
 }
 
 function depths() {
-  const values = [40]
-  while (values.at(-1) < targetRounds && supportsExtension(db.heroes.size, values.at(-1) + 10))
-    values.push(values.at(-1) + 10)
+  const values = [sharedRounds]
+  for (const depth of extensionDepths) {
+    if (depth > targetRounds || !supportsExtension(db.heroes.size, depth)) break
+    values.push(depth)
+  }
   return values.reverse()
 }
 
@@ -81,7 +84,7 @@ function* candidates(key, exec) {
       draft === false &&
       tag.startsWith(prefix) &&
       !tag.startsWith(`${key}-`) &&
-      /^[a-f0-9]{64}-(40|50|60)$/.test(tag.slice(prefix.length))
+      /^[a-f0-9]{64}-(40|50|60|61)$/.test(tag.slice(prefix.length))
     )
       yield { tag, assets }
   }

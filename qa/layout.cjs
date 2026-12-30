@@ -3364,8 +3364,13 @@ test('shared rounds show new leaders, continue from round 41 and survive a reloa
   t.after(()=>rmSync(dir,{recursive:true,force:true}))
   const index=stageRounds(makeResults(config,engine,state,pairs),dir,db,balance)
   const context=page.context()
-  await context.route('**/data/tournament-results.json*',r=>r.fulfill({path:join(dir,'data','tournament-results.json')}))
-  let downloads=0
+  let published=index, hold, checks=0, downloads=0
+  await context.route('**/data/tournament-results.json*',async r=>{
+    checks++
+    if(hold) await hold.promise
+    if(!published) return r.abort()
+    return r.fulfill({json:published})
+  })
   await context.route('**/data/rounds/**',r=>{
     downloads++
     const path=new URL(r.request().url()).pathname.split('/data/rounds/')[1]
@@ -3405,6 +3410,7 @@ test('shared rounds show new leaders, continue from round 41 and survive a reloa
   await open()
   await status('Paused')
   assert.equal(await done(),'4802')
+  assert.equal(checks,1,'skip even the index after local play')
   await tap('[data-next-round]')
   await dialog.locator('[data-trial-done="5043"]').waitFor({timeout:120000})
   await status('Paused')
@@ -3417,52 +3423,115 @@ test('shared rounds show new leaders, continue from round 41 and survive a reloa
   assert.match(await history.innerText(),/Round 41 · Remaining builds/)
   await tap('.round-history > summary')
   assert.deepEqual((await download()).pairs.slice(0,count+legacy.length),pairs.concat(legacy))
-  await tap('[data-discard]')
-  await tap('[data-confirm-discard]')
-  await tap('[data-prepare]')
-  await status('Paused')
-  assert.equal(await done(),'4800')
-  assert.equal(downloads,1,'reuse the cached rounds after discarding local progress')
-
-  // A newly published generation must never change an active cursor.
+  // The same published extension must leave local play alone, but advance
+  // a fresh shared checkpoint without discarding its earlier score chunks.
   const {writeFileSync,readFileSync}=require('node:fs')
   const {gunzipSync}=require('node:zlib')
   const {evolve}=await import('../tournament-candidates.js')
   const {restoreRounds}=await import('../tournament-checkpoint.js')
   const {stageBlock}=await import('../scripts/publish-extensions.mjs')
   const folder=join(dir,'data','rounds')
-  const parent=index.files.all
+  let parent=index.files.all
   const raw=JSON.parse(gunzipSync(readFileSync(join(folder,`${parent}.bin`))))
-  const prior=restoreRounds(db,raw,balance,'all')
-  const next={...config,groups:evolve(db,raw.groups,raw.rows)}
-  const extended=createRun(db,next)
-  const total=Number(extended.through(50n))
-  const bytes=new Uint8Array(total)
-  bytes.set(prior.pairs)
-  const updated=structuredClone(prior.state)
-  extended.batch(updated,total-count,(_i,_j,{wins,draws})=>{
-    bytes[Number(updated.done)]=8*wins+draws
-  },scores.slice(0,total-count))
-  const {digest,compressed}=stageBlock(db,prior,parent,{
-    config:next,state:updated,pairs:bytes,extensionVotes:[raw.rows.map(([w,d])=>[w,d])]
-  })
-  writeFileSync(join(folder,`${digest}.bin`),compressed)
-  writeFileSync(join(dir,'data','tournament-results.json'),JSON.stringify({...index,through:50,extensions:[digest]}))
-  await page.reload()
-  await open()
-  await status('Paused')
-  assert.equal(await done(),'4800')
+  let prior=restoreRounds(db,raw,balance,'all')
+  const extensions=[]
+  function publish(round) {
+    const {ready,state}=prior
+    const next={...config,groups:round===61?ready.groups:evolve(db,ready.groups,state.rows)}
+    const extended=createRun(db,next)
+    const total=Number(extended.through(BigInt(round)))
+    const bytes=new Uint8Array(total)
+    bytes.set(prior.pairs)
+    const updated=structuredClone(state)
+    const extra=total-prior.pairs.length
+    extended.batch(updated,extra,(_i,_j,{wins,draws})=>{
+      bytes[Number(updated.done)]=8*wins+draws
+    },scores.slice(0,extra))
+    const block=stageBlock(db,prior,parent,{
+      config:next,state:updated,pairs:bytes,extensionVotes:[state.rows.map(([w,d])=>[w,d])]
+    })
+    prior=block.next
+    parent=block.digest
+    writeFileSync(join(folder,`${parent}.bin`),block.compressed)
+    if(round===61) return {...published,continuation:{through:61,digest:parent}}
+    extensions.push(parent)
+    return {...index,through:round,extensions:[...extensions]}
+  }
+  const reopen=async n=>{
+    await page.reload()
+    await open()
+    await status('Paused')
+    assert.equal(await done(),String(n))
+  }
+  const newer=publish(50)
+  published=newer
+  await reopen(5043)
+  assert.equal(checks,1,'a local round is never replaced')
+  published=index
   await tap('[data-discard]')
   await tap('[data-confirm-discard]')
   await tap('[data-prepare]')
   await status('Paused')
-  assert.equal(await done(),'7500')
+  assert.equal(await done(),'4800')
+  assert.equal(downloads,1,'reuse the cached rounds after discarding local progress')
+  published=null
+  await reopen(4800)
+
+  published=newer
+  hold=Promise.withResolvers()
+  await page.reload()
+  await open()
+  await dialog.locator('[data-cancel-prepare]').waitFor()
+  assert.equal(await dialog.locator('[data-resume],[data-discard]').count(),0)
+  await tap('[data-cancel-prepare]')
+  await status('Paused')
+  hold.resolve()
+  hold=null
+  assert.equal(await done(),'4800')
+
+  // An independent writer commits while the browser is checking for updates.
+  hold=Promise.withResolvers()
+  await page.reload()
+  await open()
+  await dialog.locator('[data-cancel-prepare]').waitFor()
+  await page.evaluate(async()=>{
+    const {tournamentStore}=await import(new URL('tournament-store.js',document.baseURI))
+    const {progress}=await tournamentStore()
+    await tournamentStore({expected:progress.revision,progress})
+  })
+  hold.resolve()
+  hold=null
+  await dialog.locator('[role=alert]').filter({hasText:'Another tab'}).waitFor({timeout:30000})
+  await status('Paused')
+  assert.equal(await done(),'4800')
+
+  await reopen(7500)
   assert.equal(downloads,2,'keep the base and only download the extension')
   assert.match(await dialog.innerText(),/First 50 rounds from GitHub/)
+  assert.match(await dialog.locator('[data-cache-note]').innerText(),/Updated from round 40 to 50/)
   await tap('.round-history > summary')
   assert.match(await history.innerText(),/Round 50 · Generation 3/)
   await tap('.round-history > summary')
   assert.deepEqual((await download()).pairs.slice(0,count),pairs)
+
+  published=publish(60)
+  await reopen(10800)
+  published=publish(61)
+  await reopen(11163)
+  assert.match(await dialog.innerText(),/First 61 rounds from GitHub/)
+  assert.match(await dialog.locator('[data-reused]').innerText(),/11,163 pairings reused/)
+  await tap('.round-history > summary')
+  assert.match(await history.innerText(),/Round 61 · Remaining builds/)
+  const lengths=await page.evaluate(async()=>{
+    const {tournamentStore}=await import(new URL('tournament-store.js',document.baseURI))
+    const {progress}=await tournamentStore()
+    return (await tournamentStore(undefined,progress.revision)).map(chunk=>chunk.length)
+  })
+  assert.deepEqual(lengths,[4800,2700,3300,363])
+  const exported=await download()
+  assert.deepEqual(exported.pairs.slice(0,count),pairs)
+  assert.deepEqual(Uint8Array.from(exported.pairs,([,,w,d])=>8*w+d),prior.pairs)
+  assert.equal(downloads,4)
   await tap('[data-discard]')
   await tap('[data-confirm-discard]')
   await tap('[data-pool=fit]')
@@ -3470,7 +3539,7 @@ test('shared rounds show new leaders, continue from round 41 and survive a reloa
   await status('Complete')
   assert.equal(await done(),'3')
   assert.match(await dialog.locator('[data-reused]').innerText(),/3 pairings reused/)
-  assert.equal(downloads,3,'only fetch the selected pools')
+  assert.equal(downloads,5,'only fetch the selected pools')
   assert.deepEqual(errors,[])
 })
 

@@ -7,6 +7,8 @@ import { dirname, join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { gunzipSync, gzipSync } from 'node:zlib'
 
+import { extensionDepths, sharedBlocks, evolvedThrough } from '../tournament-depths.js'
+
 export const snapshotVersion = 1
 const MiB = 1024 * 1024
 const limit = 64 * MiB
@@ -121,7 +123,8 @@ function collect(load) {
   take(`${root}rankings.zip`, limit)
 
   const rounds = JSON.parse(take('tournament-results.json', 4096))
-  const { extensions = [], through = rounds.rounds } = rounds
+  const { extensions = [], through: evolved = rounds.rounds } = rounds
+  const through = rounds.continuation?.through ?? evolved
   const modes = ['all', 'profiles', 'fit']
   check(
     rounds.version === 3 &&
@@ -130,7 +133,8 @@ function collect(load) {
       Number.isInteger(rounds.seconds) &&
       Object.keys(rounds.files).length === modes.length &&
       Array.isArray(extensions) &&
-      through === rounds.rounds + 10 * extensions.length,
+      evolved <= evolvedThrough &&
+      evolved === rounds.rounds + 10 * extensions.length,
   )
   function block(digest, depth, mode, parent) {
     check(hex(digest))
@@ -147,8 +151,10 @@ function collect(load) {
   }
   for (const mode of modes) block(rounds.files[mode], rounds.rounds, mode)
   let parent = rounds.files.all
-  for (const [index, digest] of extensions.entries()) {
-    block(digest, rounds.rounds + 10 * (index + 1), undefined, parent)
+  const blocks = sharedBlocks(rounds)
+  check(blocks)
+  for (const [index, digest] of blocks.entries()) {
+    block(digest, extensionDepths[index], undefined, parent)
     parent = digest
   }
   const history = JSON.parse(take('tournament-history.json', 2 * MiB))

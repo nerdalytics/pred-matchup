@@ -35,7 +35,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/publish-extensions.mjs plan "$RUNNER_TEMP" >> "$GITHUB_OUTPUT"
-      - name: Validate the complete prefix and freeze the next ten rounds
+      - name: Validate the complete prefix and prepare the next shared rounds
         if: steps.plan.outputs.through
         env:
           PRIOR: ${{ steps.plan.outputs.prior }}

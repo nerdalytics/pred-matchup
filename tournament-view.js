@@ -8,6 +8,8 @@ import { showRanking } from './tournament-ranking.js'
 import { fightsPerPair } from './tournament-engine.js'
 import { makeResults, maxBytes, publishedResults, readResults, resultsBlob } from './tournament-results.js'
 import { sharedRounds, sharedSeconds, unpackPairs } from './tournament-checkpoint.js'
+import { evolvedThrough } from './tournament-depths.js'
+import { sharedUpdate, updateDepth } from './tournament-update.js'
 import { startHelpers } from './tournament-helpers.js'
 import { createRun } from './tournament-run.js'
 import { balanceKey, pairLimit, tournamentStore } from './tournament-store.js'
@@ -34,6 +36,7 @@ const warning =
 function phase(round, evolved) {
   if (round <= 9) return 'Profiles'
   if (round <= 20) return 'Exploration'
+  if (round > evolvedThrough) return 'Remaining builds'
   if (evolved === null && round > sharedRounds) return 'Additional builds'
   if (round <= (evolved ?? sharedRounds)) return `Generation ${Math.ceil(round / 10) - 2}`
   return 'Remaining builds'
@@ -330,7 +333,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
         choose()
         body.querySelector('[aria-pressed=true]').focus({ preventScroll: true })
       }
-    body.querySelector('[data-prepare]').onclick = preparePool
+    body.querySelector('[data-prepare]').onclick = () => preparePool()
   }
 
   function discard() {
@@ -342,6 +345,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       try {
         await tournamentStore({ expected: progress.revision, discard: true })
         progress = manifest = engine = null
+        if (!imported) note.textContent = ''
         error.textContent = ''
         choose()
       } catch (reason) {
@@ -455,7 +459,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       ${rounds ? '<p data-round-left></p>' : ''}
       <p>${fightsPerPair} fights per pairing · Three farming rates · Both initiative orders</p>
       ${totals}
-      ${manifest.shared && current ? `<p class="save-meta">Shared results · ${full ? `First ${manifest.groups[0].length} rounds from GitHub` : 'All duels from GitHub'}</p>` : ''}
+      ${manifest.shared && current ? `<p class="save-meta">Shared results · ${full ? `First ${esc(manifest.sharedDepth ?? manifest.groups[0].length)} rounds from GitHub` : 'All duels from GitHub'}</p>` : ''}
       <p data-reused class="save-meta">${num(progress.reused ?? 0)} pairings reused</p>
       <div class="save-tools">${actions}</div>
       ${done && current && !worker ? (done <= recorded ? '<div class="save-tools"><button class="secondary" data-local-ranks>Rank builds</button><button class="secondary" data-export-results>Export results</button></div>' : `<p>This run saved the first ${num(recorded)} pairing scores. You can still view local standings.</p>`) : ''}
@@ -515,8 +519,8 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
   }
 
   // A shared checkpoint needs no simulation worker or local planning.
-  async function preparePool() {
-    if (seconds !== sharedSeconds) return launch(true)
+  async function preparePool(afterDepth = 0) {
+    if (!afterDepth && seconds !== sharedSeconds) return launch(true)
     const controller = new AbortController()
     loading = controller
     request?.abort()
@@ -527,10 +531,23 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       '<div class="save-current"><strong data-trial-status>Checking shared results…</strong><button class="secondary" data-cancel-prepare>Cancel</button></div>'
     body.querySelector('button').onclick = pause
     let previous
-    const saved = await openRounds(db, balance, mode, seconds, controller.signal, undefined, (key) => {
-      previous = key
-    }).catch(() => undefined)
+    let saved = await openRounds(
+      db,
+      balance,
+      mode,
+      sharedSeconds,
+      controller.signal,
+      undefined,
+      (key) => {
+        previous = key
+      },
+      afterDepth,
+    ).catch(() => undefined)
     if (controller.signal.aborted || !alive()) return
+    if (afterDepth && !saved) {
+      loading = null
+      return summary()
+    }
     if (previous) {
       loading = null
       request = controller
@@ -546,16 +563,27 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       loading = null
       return launch(true)
     }
+    let write
     try {
+      if (afterDepth) {
+        saved = await sharedUpdate(manifest, progress, saved)
+        if (controller.signal.aborted || !alive()) return
+        if (!saved) return summary()
+        body.querySelector('button').disabled = true
+      }
       baseReused = 0
-      pending = commit(saved)
-      await pending
-      if (!controller.signal.aborted && alive()) summary()
+      pending = write = commit(saved)
+      await write
+      if (!controller.signal.aborted && alive()) {
+        if (afterDepth)
+          note.textContent = `Updated from round ${afterDepth} to ${saved.state.depth} with shared results. Your earlier scores are unchanged.`
+        summary()
+      }
     } catch (reason) {
       if (!controller.signal.aborted) fail(reason)
     } finally {
       if (loading === controller) loading = null
-      pending = null
+      if (pending === write) pending = null
     }
   }
 
@@ -638,6 +666,8 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     if (manifest.balance === balance) {
       engine = createRun(db, manifest)
       engine.validate(progress.state)
+      const depth = updateDepth(manifest, progress, engine)
+      if (depth && !document.hidden) return preparePool(depth)
     }
     summary()
   }

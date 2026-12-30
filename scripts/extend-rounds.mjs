@@ -1,5 +1,5 @@
-// Extend the published schedule without changing the engine's behavior for
-// local runs after 40. Only the coordinator selects the next ten challengers.
+// Only the coordinator selects evolutionary challengers. Round 61 follows
+// the same open-ended schedule as a local run continued from round 60.
 import { hash } from 'node:crypto'
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
@@ -8,7 +8,8 @@ import { isDeepStrictEqual } from 'node:util'
 import { fightSettings } from '../match-rules.js'
 import { db as roster } from '../qa/fight-fixture.js'
 import { evolve } from '../tournament-candidates.js'
-import { sharedRounds, sharedSeconds } from '../tournament-checkpoint.js'
+import { sharedSeconds } from '../tournament-checkpoint.js'
+import { evolvedThrough, extensionDepths, previousDepth, sharedRounds } from '../tournament-depths.js'
 import { fightsPerPair } from '../tournament-engine.js'
 import { decodeScores, roundOffset, roundRange, scoreByte } from '../tournament-ranges.js'
 import {
@@ -47,7 +48,8 @@ const pairCount = (heroes, depth) => ((heroes * (heroes - 1)) / 2) * depth ** 2
 
 export function supportsExtension(heroes, through) {
   return (
-    [50, 60].includes(through) &&
+    extensionDepths.includes(through) &&
+    Number.isSafeInteger(heroes) &&
     heroes >= 2 &&
     through * heroes <= maxBuilds &&
     pairCount(heroes, through) <= maxPairs
@@ -59,10 +61,12 @@ async function settings(db, through) {
   if (!supportsExtension(heroes, through)) throw new Error('Unsupported tournament extension.')
   const balance = await balanceKey(db, rulesVersion(root))
   const fight = fightSettings({ seconds: sharedSeconds, minute: 30, peak: true })
+  const depth = previousDepth(through)
   return {
     heroes,
+    depth,
     through,
-    start: pairCount(heroes, through - 10),
+    start: pairCount(heroes, depth),
     end: pairCount(heroes, through),
     config: { balance, fight, mode: 'all' },
   }
@@ -72,6 +76,7 @@ async function settings(db, through) {
 // directed pair order independently of the direct schedule used by shards.
 function replay(engine, state, pairs, depth, heroes, training) {
   const stop = Number(engine.through(BigInt(depth)))
+  const earlier = state.rows.length
   if (stop > pairs.length) throw new Error('Missing tournament scores.')
   for (let from = Number(state.done); from < stop; from += 16384) {
     const bytes = pairs.subarray(from, Math.min(from + 16384, stop))
@@ -81,7 +86,7 @@ function replay(engine, state, pairs, depth, heroes, training) {
       bytes.length,
       (i, j, { wins, draws }) => {
         if (roundOffset(heroes, i, j) !== Number(state.done)) throw new Error('Unexpected tournament order.')
-        if (training && j < (depth - 10) * heroes) training[i] += 2 * wins + draws
+        if (training && j < earlier) training[i] += 2 * wins + draws
       },
       scores,
     )
@@ -90,10 +95,12 @@ function replay(engine, state, pairs, depth, heroes, training) {
   if (state.depth !== BigInt(depth) || state.done !== BigInt(stop)) throw new Error('Incomplete tournament.')
 }
 
-function challengers(db, groups, state, extensionVotes) {
+function challengers(db, groups, state, extensionVotes, through) {
   const votes = state.rows.map(([wins, draws]) => [wins, draws])
   extensionVotes.push(votes)
-  return evolve(db, groups, votes)
+  // Reserving an ordinary entrant in fullSpace changes the stride and every
+  // later build. Keep the existing field and let engine.entrant resolve it.
+  return through <= evolvedThrough ? evolve(db, groups, votes) : groups
 }
 
 function portable(config, engine, state, pairs) {
@@ -106,8 +113,7 @@ function portable(config, engine, state, pairs) {
 
 async function prepare(db, through, prior, workers) {
   const stage = await settings(db, through)
-  const { config, start, heroes } = stage
-  const depth = through - 10
+  const { config, start, heroes, depth } = stage
   const legacy = depth === sharedRounds
   const { key: parent, data: file } = read(prior, !legacy)
   if (
@@ -142,16 +148,17 @@ async function prepare(db, through, prior, workers) {
   const extensionVotes = []
   replay(engine, state, pairs, sharedRounds, heroes)
   config.groups = engine.frozen()
-  if (!legacy) {
-    config.groups = challengers(db, config.groups, state, extensionVotes)
+  for (const boundary of extensionDepths) {
+    if (boundary > depth) break
+    config.groups = challengers(db, config.groups, state, extensionVotes, boundary)
     engine = createRun(db, config)
-    replay(engine, state, pairs, depth, heroes)
+    replay(engine, state, pairs, boundary, heroes)
   }
   const expected = legacy
     ? makeResults(config, engine, state, file.pairs)
     : { ...portable(config, engine, state, pairs), parent: file.parent }
   if (!isDeepStrictEqual(expected, file)) throw new Error('Unexpected preceding tournament builds.')
-  config.groups = challengers(db, config.groups, state, extensionVotes)
+  config.groups = challengers(db, config.groups, state, extensionVotes, through)
   return { ...stage, state, extensionVotes, pairs, parent }
 }
 
@@ -193,7 +200,7 @@ async function manifest(db, through, prepared, count) {
     groups.some(
       (group, h) =>
         !Array.isArray(group) ||
-        group.length !== through ||
+        group.length !== Math.min(through, evolvedThrough) ||
         group.some((entry) => entry?.player?.hero !== ids[h]),
     )
   )
@@ -233,6 +240,9 @@ export async function runExtension(index, count, dir, through, prepared, db = ro
 // Pick each hero's best old and expanded candidate on old opponents only.
 // The new opponents form a retrospective comparison, not live win rates.
 export function heldOut(rows, training, heroes) {
+  const through = rows.length / heroes
+  const depth = previousDepth(through)
+  if (!depth) throw new Error('Unsupported held-out comparison.')
   const points = (i) => 2 * rows[i][0] + rows[i][1] - training[i]
   let better = 0,
     worse = 0,
@@ -241,7 +251,7 @@ export function heldOut(rows, training, heroes) {
     let best = h
     let previous
     for (let i = h; i < rows.length; i += heroes) {
-      if (i === rows.length - 10 * heroes + h) previous = best
+      if (i === depth * heroes + h) previous = best
       if (training[i] > training[best]) best = i
     }
     const change = points(best) - points(previous)
@@ -249,17 +259,17 @@ export function heldOut(rows, training, heroes) {
     if (change < 0) worse++
     gain += change
   }
-  const mean = (100 * gain) / (heroes * 2 * fightsPerPair * 10 * (heroes - 1))
+  const mean = (100 * gain) / (heroes * 2 * fightsPerPair * (through - depth) * (heroes - 1))
   return { better, equal: heroes - better - worse, worse, mean }
 }
 
 function finish(db, stage, pairs) {
-  const { config, state, through, start, end, heroes, parent } = stage
+  const { config, state, depth, through, start, end, heroes, parent } = stage
   const engine = createRun(db, config)
   engine.validate(state)
   if (
     state.done !== BigInt(start) ||
-    state.depth !== BigInt(through - 10) ||
+    state.depth !== BigInt(depth) ||
     engine.through(BigInt(through)) !== BigInt(end)
   )
     throw new Error('Invalid tournament extension cursor.')
@@ -275,11 +285,12 @@ function finish(db, stage, pairs) {
   )
     throw new Error('Inconsistent extension standings or improvements.')
   const { better, equal, worse, mean } = heldOut(state.rows, training, heroes)
+  const opponents = through === depth + 1 ? through : `${depth + 1}–${through}`
   console.log(
     `Through ${through} · ${start} reused · ${end - start} new pairings · ${(end - start) * fightsPerPair} new fights`,
   )
   console.log(
-    `Held-out opponents ${through - 9}–${through}, selected on 1–${through - 10} · ${better} better · ${equal} tied · ${worse} worse · mean ${mean.toFixed(3)} percentage points`,
+    `Held-out opponents ${opponents}, selected on 1–${depth} · ${better} better · ${equal} tied · ${worse} worse · mean ${mean.toFixed(3)} percentage points`,
   )
   return file
 }
@@ -292,7 +303,7 @@ export async function mergeExtension(dir, out, through, prepared, db = roster) {
   const stage = await manifest(db, through, prepared, files.length)
   const { start, end, data, range } = stage
   const { rows, parents, improvements, parent } = data
-  const state = { rows, parents, improvements, depth: BigInt(through - 10), done: BigInt(start) }
+  const state = { rows, parents, improvements, depth: BigInt(stage.depth), done: BigInt(start) }
   const pairs = new Uint8Array(end)
   pairs.set(decodeScores(data.scores, start))
   for (let i = 0; i < files.length; i++) {

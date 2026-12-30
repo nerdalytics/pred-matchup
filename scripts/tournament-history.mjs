@@ -9,6 +9,7 @@ import { sources } from '../loadout.js'
 import { db as roster } from '../qa/fight-fixture.js'
 import { buildLabel } from '../ranking-labels.js'
 import { appendRounds, restoreRounds } from '../tournament-checkpoint.js'
+import { sharedBlocks } from '../tournament-depths.js'
 import { checkHistory, historyLimit } from '../tournament-history.js'
 import { createRun } from '../tournament-run.js'
 import { balanceKey } from '../tournament-store.js'
@@ -60,7 +61,7 @@ export async function stageHistory(
     let parent = rounds.files[mode]
     let saved = restoreRounds(db, block(parent), balance, mode)
     if (mode === 'all') {
-      for (const digest of rounds.extensions ?? []) {
+      for (const digest of sharedBlocks(rounds)) {
         saved = appendRounds(db, saved, block(digest), parent)
         parent = digest
       }

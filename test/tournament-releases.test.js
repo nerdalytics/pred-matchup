@@ -102,6 +102,14 @@ test('PRs compare only the affected generator when matching published bytes exis
   assert.equal(result.rankings_mode, 'compare')
   assert.equal(result.rankings_tag, tags.rankings.tag)
   assert.equal(result.rounds_mode, 'skip')
+  const cache = 'scripts/tournament-reuse.mjs'
+  const proof = lookup(tags, true, github(combined, [cache]))
+  assert.equal(proof.prove_reuse, 'true')
+  assert.equal(proof.rounds_mode, 'compare')
+  assert.equal(proof.rankings_mode, 'skip')
+  const fresh = lookup(tags, true, github(combined, [cache, 'scripts/shared-rounds.mjs']))
+  assert.equal(fresh.prove_reuse, undefined)
+  assert.equal(fresh.rounds_mode, 'compare')
   const ui = lookup(tags, true, (program, args) => {
     assert.equal(program, 'git')
     return github({}, ['tournament-view.js'])(program, args)

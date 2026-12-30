@@ -278,6 +278,14 @@ The workflow summary compares two selections per hero. Pick the best earlier bui
 
 To retry missing work, rerun failed jobs in **Extend shared tournament**. To repeat publication for an existing release, run **Verify Pred Matchup**. Changing `targetRounds` to 60 enables another ten-round generation after reviewing the comparison and runner times for round 50.
 
+### Reusing scores after a balance change
+
+When the current 40-round release is missing, [the lookup job](../scripts/previous-tournament.mjs) can check the immediately preceding main commit. It reads only the earlier catalogue JSON. The rules, schedule, worker implementation and pinned Node version must be unchanged. It verifies the old release against GitHub’s asset digest and reconstructs its original tournament before making a temporary score cache.
+
+[Score reuse](../scripts/tournament-reuse.mjs) compares each entrant at the same index and in the same seats. The roster, runtime, fight settings, scenario order and rules must match. Both builds and all their projected combat profiles must be identical across all three farming rates. Each shard sends only misses to the worker pool. The coordinator recalculates standings and parent votes from the combined scores and freezes the next generation using the new data. No ranking or extension scores enter this cache. If the source cannot be verified or an input cannot be represented, the simulator runs the affected fights.
+
+Run `node scripts/experiment-reuse.mjs` to compare clean and cached simulations of three heroes through round 40. It changes a hero stat, an item stat and a seed in a disposable copy. The test compares the files at rounds 20, 30 and 40. An edit to the duel adapter or combat entry point requires a fresh input review before updating the two audited digests. A change to the cache alone gets a separate PR check against the published roster. It must restore every score without simulating and reproduce the original JSON byte for byte. Scheduler changes retain the fresh comparison.
+
 ### Verifying compatibility
 
 The [rules fingerprint](../scripts/tournament-version.mjs) hashes every local module reachable from [build generation](../tournament-pool.js) or [combat and search](../tournament-run.js). Keep the dependency one-way. Views can import rules. Rules must be usable without the views. For example, edit [purchase explanations](../item-reasons.js) to change wording and [purchase priorities](../item-priority.js) to change scores. Even a comment in a rules file changes its hash.

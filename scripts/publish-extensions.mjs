@@ -15,7 +15,7 @@ import { lookup, published, releaseTags, requireAsset, retain } from './tourname
 import { rulesVersion } from './tournament-version.mjs'
 
 const asset = 'shared-rounds.json'
-export const targetRounds = 50
+export const targetRounds = 60
 const sha = (bytes) => hash('sha256', bytes)
 const limit = 4 * 1024 * 1024
 

@@ -1,3 +1,4 @@
+import { sharedBlocks } from './tournament-depths.js'
 import { appendRounds, restoreRounds, sharedRounds, sharedSeconds } from './tournament-checkpoint.js'
 
 const index = new URL('./data/tournament-results.json', import.meta.url)
@@ -63,7 +64,16 @@ async function inflate(bytes) {
   return JSON.parse(await blob.text())
 }
 
-export async function openRounds(db, balance, mode, seconds, signal, cache = roundCache, onMismatch) {
+export async function openRounds(
+  db,
+  balance,
+  mode,
+  seconds,
+  signal,
+  cache = roundCache,
+  onMismatch,
+  afterDepth = 0,
+) {
   if (seconds !== sharedSeconds || !['all', 'fit', 'profiles'].includes(mode)) return
   const download = (url) => {
     const timeout = AbortSignal.timeout(8000)
@@ -78,9 +88,9 @@ export async function openRounds(db, balance, mode, seconds, signal, cache = rou
   }
   // Pages may briefly serve a 404 or the JSON null placeholder while the
   // tournament is being built. Other responses must stand on their own.
-  const [response, saved] = await Promise.all([
+  const [response, initial] = await Promise.all([
     download(index.href).catch(() => undefined),
-    cache(mode).catch(() => undefined),
+    afterDepth ? undefined : cache(mode).catch(() => undefined),
   ])
   signal?.throwIfAborted()
   let file = null
@@ -90,7 +100,7 @@ export async function openRounds(db, balance, mode, seconds, signal, cache = rou
     file = JSON.parse(await blob.text())
   }
   const cached = file === null
-  if (cached) file = saved?.index
+  if (cached) file = initial?.index
   signal?.throwIfAborted()
   const hash = file?.files?.[mode]
   if (
@@ -107,17 +117,20 @@ export async function openRounds(db, balance, mode, seconds, signal, cache = rou
     onMismatch?.(file.balance)
     return
   }
+  const offered = mode === 'all' ? sharedBlocks(file) : []
+  if (!offered || (file.continuation?.through ?? file.through ?? sharedRounds) <= afterDepth) return
+  const saved = afterDepth ? await cache(mode).catch(() => undefined) : initial
   const hit = await verified(saved?.bytes, hash)
   if (cached && !hit) return
   const bytes = hit ? saved.bytes : await downloadBlock(hash)
   signal?.throwIfAborted()
   let checkpoint = restoreRounds(db, await inflate(bytes), balance, mode)
   const extensions = []
+  let prior
   let parent = hash
   let changed = !hit
   // The original index and base checkpoint stay readable by older clients.
   // Stop at the last verified generation if an optional block is unavailable.
-  const offered = mode === 'all' ? (file.extensions ?? []) : []
   for (const digest of offered) {
     if (!hex(digest)) break
     try {
@@ -128,6 +141,7 @@ export async function openRounds(db, balance, mode, seconds, signal, cache = rou
         changed = true
       }
       signal?.throwIfAborted()
+      if (afterDepth && Number(checkpoint.state.depth) === afterDepth) prior = checkpoint
       checkpoint = appendRounds(db, checkpoint, await inflate(block), parent)
       parent = digest
       extensions.push(block)
@@ -148,8 +162,14 @@ export async function openRounds(db, balance, mode, seconds, signal, cache = rou
   ) {
     const index = complete
       ? file
-      : { ...file, extensions: offered.slice(0, extensions.length), through: Number(checkpoint.state.depth) }
+      : {
+          ...file,
+          continuation: undefined,
+          extensions: offered.slice(0, extensions.length),
+          through: Number(checkpoint.state.depth),
+        }
     await cache(mode, { index, bytes, extensions }).catch(() => undefined)
   }
-  return checkpoint
+  if (!afterDepth) return checkpoint
+  if (prior && Number(checkpoint.state.depth) > afterDepth) return { ...checkpoint, prior }
 }

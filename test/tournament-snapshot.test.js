@@ -68,10 +68,12 @@ function fixture(t, through = 60) {
   }
   const files = { all: block(40, 'all'), profiles: block(40, 'profiles'), fit: block(40, 'fit') }
   const shared = { version: 3, seconds: 20, rounds: 40, balance, files }
-  if (through === 60) {
+  if (through >= 60) {
     const first = block(50, undefined, files.all)
-    shared.through = through
+    shared.through = 60
     shared.extensions = [first, block(60, undefined, first)]
+    if (through === 61)
+      shared.continuation = { through: 61, digest: block(61, undefined, shared.extensions[1]) }
   }
   write(rounds, JSON.stringify(shared))
   write(history, JSON.stringify({ version: 1, balance, rounds: through, seconds: 20, generations: 3 }))
@@ -80,8 +82,8 @@ function fixture(t, through = 60) {
   return { site, path, target, archive, root, index, shared, write, pack, restore }
 }
 
-test('snapshot copies only the referenced static data and preserves every byte at 40 and 60', (t) => {
-  for (const through of [40, 60]) {
+test('snapshot copies only the referenced static data and preserves every byte at 40, 60 and 61', (t) => {
+  for (const through of [40, 60, 61]) {
     const { path, target, archive, write, pack, restore } = fixture(t, through)
     write('ranked-form.json', 'unrelated deployment data')
     write('rounds/unreferenced.bin', 'unused checkpoint')
@@ -91,7 +93,7 @@ test('snapshot copies only the referenced static data and preserves every byte a
     assert.deepEqual(restore(), { balance, through })
     const snapshot = JSON.parse(gunzipSync(readFileSync(archive)))
     assert.equal(snapshot.version, snapshotVersion)
-    assert.equal(snapshot.files.length, through === 40 ? 9 : 11)
+    assert.equal(snapshot.files.length, through === 40 ? 9 : through === 60 ? 11 : 12)
     for (const [name] of snapshot.files)
       assert.deepEqual(readFileSync(join(target, 'data', name)), readFileSync(path(name)))
     assert.equal(existsSync(join(target, 'data/ranked-form.json')), false)

@@ -11,6 +11,7 @@ import {
   mergeExtension,
   prepareExtension,
   runExtension,
+  supportsExtension,
   validateExtension,
 } from '../scripts/extend-rounds.mjs'
 import { fightPool } from '../scripts/fight-pool.mjs'
@@ -19,7 +20,8 @@ import { adaptiveRun } from '../tournament-adaptive.js'
 import { evolve } from '../tournament-candidates.js'
 import { buildPool } from '../tournament-pool.js'
 import { roundOffset, scoreByte } from '../tournament-ranges.js'
-import { makeResults, maxBytes, readResults } from '../tournament-results.js'
+import { makeResults, maxBytes, PackedPairs, readResults } from '../tournament-results.js'
+import { createRun } from '../tournament-run.js'
 import { balanceKey } from '../tournament-store.js'
 
 const ids = ['steel', 'kira']
@@ -38,10 +40,10 @@ const profiles = () => ({
 const json = (file) => JSON.parse(readFileSync(file))
 const write = (file, data) => writeFileSync(file, JSON.stringify(data))
 
-// Run a real six-fight matchup between the two new entrants in every
-// extension round. Other scores are deterministic and seat-dependent.
+// Simulate the two new entrants against each other in each evolved round
+// and every matchup in the ordinary round. Other scores depend on the seats.
 function fixture(i, j) {
-  if (i >= 80 && Math.floor(i / 2) === Math.floor(j / 2)) return undefined
+  if (i >= 120 || (i >= 80 && Math.floor(i / 2) === Math.floor(j / 2))) return undefined
   return { wins: (5 * i + j) % 6, draws: j % 2 }
 }
 
@@ -58,7 +60,7 @@ function setup(t) {
   return { path, base, state, pairs, groups: original.frozen() }
 }
 
-test('two incremental generations match serial scoring and keep all earlier votes and builds', async (t) => {
+test('evolved rounds and ordinary 61 match a serial continuation without changing later entrants', async (t) => {
   const { path, base, state, pairs, groups } = setup(t)
   const legacy = readFileSync(base)
   const expected = pairs.map(([, , wins, draws]) => scoreByte(wins, draws))
@@ -66,15 +68,16 @@ test('two incremental generations match serial scoring and keep all earlier vote
   const votes = []
   let field = groups
   let prior = base
-  for (const through of [50, 60]) {
+  for (const through of [50, 60, 61]) {
     const prepared = path(`prepare-${through}.json`)
     const parts = path(`parts-${through}`)
     const out = path(`result-${through}.json`)
     const start = expected.length
+    const depth = Number(state.depth)
     const seen = new Set()
     let real = 0
     votes.push(state.rows.map(([wins, draws]) => [wins, draws]))
-    field = evolve(db, field, state.rows)
+    if (through !== 61) field = evolve(db, field, state.rows)
     await prepareExtension(prior, prepared, through, db, profiles)
     const manifest = json(prepared)
     assert.deepEqual(manifest.groups, JSON.parse(JSON.stringify(field)))
@@ -82,6 +85,26 @@ test('two incremental generations match serial scoring and keep all earlier vote
     assert.deepEqual(manifest.extensionVotes, votes)
     assert.deepEqual(manifest.rows, state.rows)
     assert.deepEqual(manifest.improvements, state.improvements)
+    const serial =
+      through === 61 ? createRun(db, { ...config, groups: field }) : adaptiveRun(db, field, fight, fixture)
+    if (through === 61) {
+      assert.deepEqual(manifest.groups, json(path('prepare-60.json')).groups)
+      assert.deepEqual(
+        votes.map((set) => set.length),
+        [80, 100, 120],
+      )
+      // Even freezing the right 61st build would shift later ordinary builds.
+      const changed = path('changed.json')
+      alter(changed, manifest, { groups: field.map((group, h) => group.concat(serial.entrant(120 + h))) })
+      await assert.rejects(runExtension(0, 3, parts, through, changed, db, synthetic), /manifest/)
+      const earlier = json(prior)
+      earlier.builds[100][7] = 'wrong round 51'
+      alter(changed, earlier)
+      await assert.rejects(
+        prepareExtension(changed, path('invalid.json'), through, db, profiles),
+        /preceding tournament builds/,
+      )
+    }
 
     const sampled = (db, count) => {
       const pool = fightPool(db, count)
@@ -103,10 +126,9 @@ test('two incremental generations match serial scoring and keep all earlier vote
     }
     // Uneven parts arrive out of order.
     for (const index of [2, 0, 1]) await runExtension(index, 3, parts, through, prepared, db, sampled)
-    assert.equal(real, 10)
+    assert.equal(real, through === 61 ? 121 : 10)
     assert.equal(seen.size, through ** 2 - start)
     await mergeExtension(parts, out, through, prepared, db)
-    const serial = adaptiveRun(db, field, fight, fixture)
     serial.batch(state, seen.size, (i, j, { wins, draws }) => {
       assert.equal(roundOffset(ids.length, i, j), expected.length)
       expected.push(scoreByte(wins, draws))
@@ -114,7 +136,7 @@ test('two incremental generations match serial scoring and keep all earlier vote
     const file = json(out)
     assert.equal(file.version, 3)
     assert.equal(file.parent, hash('sha256', readFileSync(prior)))
-    assert.deepEqual(file.builds.slice(0, (through - 10) * 2), json(prior).builds)
+    assert.deepEqual(file.builds.slice(0, depth * 2), json(prior).builds)
     assert.deepEqual(readResults(db, file, balance).improvements, state.improvements)
     const verified = await validateExtension(prior, out, through, db, profiles)
     assert.deepEqual(verified.config.groups, manifest.groups)
@@ -122,6 +144,13 @@ test('two incremental generations match serial scoring and keep all earlier vote
     assert.deepEqual(verified.state.parents, parents)
     assert.deepEqual(verified.extensionVotes, votes)
     assert.deepEqual(verified.pairs, Uint8Array.from(expected))
+    if (through === 61) {
+      const resumed = createRun(db, verified.config)
+      for (let i = 120; i < 128; i++) assert.deepEqual(resumed.entrant(i), serial.entrant(i))
+      assert.deepEqual(resumed.tasks(verified.state, 123), serial.tasks(state, 123))
+      const packed = new PackedPairs(serial, [Uint8Array.from(expected)])
+      assert.deepEqual(file.builds, makeResults({ ...config, groups: field }, serial, state, packed).builds)
+    }
     prior = out
   }
   assert.deepEqual(readFileSync(base), legacy)
@@ -220,4 +249,16 @@ test('held-out comparison selects on earlier opponents only and retains the earl
   rows[121] = [10, 0]
   rows[122] = [100, 0]
   assert.deepEqual(heldOut(rows, training, 3), { better: 1, worse: 1, equal: 1, mean: 100 / 12 })
+})
+
+test('round 61 holds out exactly one opponent round and respects the packed score limit', () => {
+  assert.equal(supportsExtension(57, 61), true)
+  assert.equal(supportsExtension(58, 61), false)
+  assert.equal(supportsExtension(57, 62), false)
+  const rows = Array.from({ length: 122 }, () => [0, 0])
+  const training = new Uint32Array(122)
+  training[120] = 20
+  rows[120] = [16, 0]
+  assert.deepEqual(heldOut(rows, training, 2), { better: 1, worse: 0, equal: 1, mean: 50 })
+  assert.throws(() => heldOut(rows.slice(2, 120), training, 2), /Unsupported/)
 })

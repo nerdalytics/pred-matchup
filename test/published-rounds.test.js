@@ -46,8 +46,8 @@ function setup(t) {
     if (entry) cache.set(mode, entry)
     return cache.get(mode)
   }
-  const load = (mode = 'all', seconds = 20, version = balance, signal, onMismatch) =>
-    openRounds(db, version, mode, seconds, signal, storage, onMismatch)
+  const load = (mode = 'all', seconds = 20, version = balance, signal, onMismatch, afterDepth) =>
+    openRounds(db, version, mode, seconds, signal, storage, onMismatch, afterDepth)
   const requests = []
   const server = { index, cache, requests, read, dir, load }
   t.mock.method(globalThis, 'fetch', async (url, options) => {
@@ -287,9 +287,9 @@ test('shared extensions append only verified scores, resume offline and fall bac
   let parent = server.index.files.all
   const digests = []
   const votes = []
-  for (const rounds of [50, 60]) {
+  for (const rounds of [50, 60, 61]) {
     const { state, ready } = previous
-    const config = { ...ready, groups: evolve(db, ready.groups, state.rows) }
+    const config = { ...ready, groups: rounds === 61 ? ready.groups : evolve(db, ready.groups, state.rows) }
     const engine = createRun(db, config)
     const total = Number(engine.through(BigInt(rounds)))
     const pairs = new Uint8Array(total)
@@ -324,9 +324,20 @@ test('shared extensions append only verified scores, resume offline and fall bac
       { groups: ready.groups },
     ])
       assert.throws(() => appendRounds(db, previous, { ...block, ...edit }, parent), /Invalid/)
-    digests.push(digest)
-    server.index = { ...server.index, through: rounds, extensions: [...digests] }
+    if (rounds === 61) {
+      assert.deepEqual(
+        block.groups,
+        ready.groups.map(() => []),
+      )
+      server.index.continuation = { through: 61, digest }
+    } else {
+      digests.push(digest)
+      server.index = { ...server.index, through: rounds, extensions: [...digests] }
+    }
+    const update = await server.load('all', 20, balance, undefined, undefined, Number(state.depth))
+    assert.deepEqual(update.prior, previous)
     previous = await server.load()
+    assert.equal(previous.ready.sharedDepth, rounds)
     assert.deepEqual(previous.pairs, pairs)
     assert.deepEqual(previous.state, next)
     assert.deepEqual(previous.ready.groups, JSON.parse(JSON.stringify(config.groups)))
@@ -335,7 +346,17 @@ test('shared extensions append only verified scores, resume offline and fall bac
     assert.deepEqual(resumed.tasks(previous.state, 1), engine.tasks(next, 1))
     parent = digest
   }
-  assert.equal(server.requests.filter((path) => path.endsWith('.bin')).length, 3)
+  assert.equal(server.requests.filter((path) => path.endsWith('.bin')).length, 4)
+  const noCache = t.mock.fn(async () => {
+    throw new Error('needless cache lookup')
+  })
+  assert.equal(await openRounds(db, balance, 'all', 20, undefined, noCache, undefined, 61), undefined)
+  assert.equal(noCache.mock.callCount(), 0)
+  assert.equal((await server.load('all', 20, balance, undefined, undefined, 40)).prior.state.depth, 40n)
+  const tail = server.index.continuation
+  server.index.continuation = { through: 61, digest: 'a'.repeat(64) }
+  assert.equal((await server.load()).state.depth, 60n)
+  server.index.continuation = tail
   assert.equal(original.state.depth, 40n)
   assert.deepEqual(original.pairs, previous.pairs.slice(0, original.pairs.length))
   server.offline = true

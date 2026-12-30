@@ -8,19 +8,20 @@ import { join, resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { db } from '../qa/fight-fixture.js'
-import { appendRounds, restoreRounds, sharedRounds, sharedSeconds } from '../tournament-checkpoint.js'
+import { appendRounds, restoreRounds, sharedSeconds } from '../tournament-checkpoint.js'
+import { evolvedThrough, extensionDepths } from '../tournament-depths.js'
 import { balanceKey } from '../tournament-store.js'
 import { supportsExtension, validateExtension } from './extend-rounds.mjs'
 import { lookup, published, releaseTags, requireAsset, retain } from './tournament-releases.mjs'
 import { rulesVersion } from './tournament-version.mjs'
 
 const asset = 'shared-rounds.json'
-export const targetRounds = 60
+export const targetRounds = 61
 const sha = (bytes) => hash('sha256', bytes)
 const limit = 4 * 1024 * 1024
 
 export function extensionTag(parent, through) {
-  if (!/^[0-9a-f]{64}$/.test(parent) || ![50, 60].includes(through))
+  if (!/^[0-9a-f]{64}$/.test(parent) || !extensionDepths.includes(through))
     throw new Error('Invalid tournament extension key.')
   return `tournament-extension-v1-${through}-${parent}`
 }
@@ -55,8 +56,8 @@ function releaseFile(tag, path, exec) {
 }
 
 function* generations(parent, dir, exec, heroes, target) {
-  for (let through = sharedRounds + 10; through <= target; through += 10) {
-    if (!supportsExtension(heroes, through)) break
+  for (const through of extensionDepths) {
+    if (through > target || !supportsExtension(heroes, through)) break
     const tag = extensionTag(parent.digest(), through)
     const release = releaseFile(tag, join(dir, `rounds-${through}.json`), exec)
     yield { parent, through, release }
@@ -147,15 +148,18 @@ export async function stageExtensions(site, files, roster = db) {
   if (sha(original) !== parent) throw new Error('Invalid tournament base.')
   let previous = restoreRounds(roster, JSON.parse(gunzipSync(original)), manifest.balance, 'all')
   const extensions = []
+  let continuation
   for (const { prior, path, through } of files) {
     const verified = await validateExtension(prior, path, through, roster)
     const { next, compressed, digest } = stageBlock(roster, previous, parent, verified)
     writeFileSync(join(data, 'rounds', `${digest}.bin`), compressed)
-    extensions.push(digest)
+    if (through > evolvedThrough) continuation = { through, digest }
+    else extensions.push(digest)
     previous = next
     parent = digest
   }
-  const result = { ...manifest, through: Number(previous.state.depth), extensions }
+  const result = { ...manifest, through: Math.min(evolvedThrough, Number(previous.state.depth)), extensions }
+  if (continuation) result.continuation = continuation
   writeFileSync(index, `${JSON.stringify(result)}\n`)
   return result
 }
@@ -166,7 +170,7 @@ async function plan(dir) {
   if (release.rounds_mode !== 'reuse') throw new Error('Missing tournament base.')
   const { prior, through } = planGeneration(release.rounds_tag, dir)
   if (!through) return
-  const count = through === 50 ? 24 : 32
+  const count = through === 61 ? 8 : through === 50 ? 24 : 32
   console.log(`through=${through}`)
   console.log(`shards=${JSON.stringify(Array.from({ length: count }, (_, i) => i))}`)
   console.log(`prior=${prior}`)
@@ -180,7 +184,9 @@ if (import.meta.main) {
     try {
       const { files } = nextGeneration(args[0], dir)
       const index = await stageExtensions(args[1], files)
-      console.log(`Publishing through round ${index.through ?? index.rounds} at ${sharedSeconds}s`)
+      console.log(
+        `Publishing through round ${index.continuation?.through ?? index.through ?? index.rounds} at ${sharedSeconds}s`,
+      )
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

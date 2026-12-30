@@ -325,7 +325,7 @@ jobs:
               echo "revision=$(jq -er .revision rankings.json)"
               echo "overall=$(jq -er '.files["rankings/overall.json"]' rankings.json)"
               echo "checkpoint=$(jq -er '.files.all' tournament-results.json)"
-              echo "extensions=$(jq -r '(.extensions // []) | join(" ")' tournament-results.json)"
+              echo "extensions=$(jq -r '(.extensions // []) + [.continuation.digest // empty] | join(" ")' tournament-results.json)"
             fi
             echo "ready=true"
           } >> "$GITHUB_OUTPUT"

@@ -6,16 +6,22 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      refresh_snapshot:
+        type: boolean
+        description: Reuse the verified site on current main for a new tournament snapshot
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: verify-${{ github.ref }}
+  group: ${{ inputs.refresh_snapshot && 'attach-snapshot' || 'verify' }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   stage:
+    if: inputs.refresh_snapshot != true
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     permissions:
@@ -23,7 +29,6 @@ jobs:
       actions: read
     outputs:
       scope: ${{ steps.scope.outputs.scope }}
-      ranked: ${{ steps.ranked.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -75,14 +80,13 @@ jobs:
         run: |
           out="$RUNNER_TEMP/site"
           mkdir "$out" "$out/data" "$out/scripts"
-          cp index.html patches.html *.css *.js "$out/"
+          cp index.html patches.html ./*.css ./*.js "$out/"
           cp -R assets "$out/"
           cp data/*.json "$out/data/"
           cp scripts/{patch-index,continuity}.mjs "$out/scripts/"
           node scripts/tournament-version.mjs "$out"
           echo "PRED_SITE_ROOT=$out" >> "$GITHUB_ENV"
-      - name: Refresh and fingerprint Ranked recommendations
-        id: ranked
+      - name: Refresh Ranked recommendations
         run: |
           file="$PRED_SITE_ROOT/data/ranked-form.json"
           if ! npm run refresh:ranked -- "$file"; then
@@ -93,7 +97,6 @@ jobs:
             echo "::warning::Ranked refresh failed. Using the ordinary draft."
             printf '{}\n' > "$file"
           fi
-          echo "digest=$(sha256sum "$file" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - name: Stamp the staged Pages revision
         working-directory: ${{ runner.temp }}/site
         run: &stamp_build |
@@ -146,8 +149,7 @@ jobs:
     steps:
       - *checkout
       - *setup_node
-      - &download_site
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: staged-site
           path: ${{ runner.temp }}/site
@@ -178,36 +180,59 @@ jobs:
           if-no-files-found: ignore
 
   # Keep a single required status. A failed or skipped suite must block Pages.
+  comparison:
+    if: >-
+      github.event_name == 'pull_request' && github.repository == 'nerdalytics/pred-matchup' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    uses: ./.github/workflows/score.yml
+
   verify:
-    needs: [stage, tests, browser, lookup, assemble_rounds, assemble_rankings]
+    needs: [stage, tests, browser, comparison]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
       pages: read
+      actions: read
     outputs:
       publication: ${{ steps.pages.outputs.mode }}
-      ranked: ${{ needs.stage.outputs.ranked }}
+      source: ${{ steps.source.outputs.id || github.run_id }}
     steps:
       - name: Require staging, Node and both browser engines
+        if: inputs.refresh_snapshot != true
         env:
           STAGE: ${{ needs.stage.result }}
           TESTS: ${{ needs.tests.result }}
           BROWSER: ${{ needs.browser.result }}
         run: '[[ "$STAGE" == success && "$TESTS" == success && "$BROWSER" == success ]]'
-      - name: Require each requested comparison with the published tournament
+      - name: Require the comparison gate on same-repository pull requests
         if: github.event_name == 'pull_request' && github.repository == 'nerdalytics/pred-matchup' && github.event.pull_request.head.repo.full_name == github.repository
         env:
-          LOOKUP: ${{ needs.lookup.result }}
-          ROUNDS: ${{ needs.lookup.outputs.rounds_mode }}
-          RANKINGS: ${{ needs.lookup.outputs.rankings_mode }}
-          ROUNDS_RESULT: ${{ needs.assemble_rounds.result }}
-          RANKINGS_RESULT: ${{ needs.assemble_rankings.result }}
+          RESULT: ${{ needs.comparison.result }}
+        run: '[[ "$RESULT" == success ]]'
+      - name: Select a verified build of this exact main commit
+        if: inputs.refresh_snapshot == true && github.ref == 'refs/heads/main' && github.repository == 'nerdalytics/pred-matchup'
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          [[ "$LOOKUP" == success ]]
-          [[ "$ROUNDS" == skip || ( "$ROUNDS" == compare && "$ROUNDS_RESULT" == success ) ]]
-          [[ "$RANKINGS" == skip || ( "$RANKINGS" == compare && "$RANKINGS_RESULT" == success ) ]]
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/check.yml/runs"
+          # A scheduled refresh can contain newer Ranked data than the last push.
+          # Never take an artifact from a pull request or a different commit.
+          ids=$(gh api "$runs?branch=main&status=success&head_sha=$GITHUB_SHA&per_page=30" \
+            --jq '.workflow_runs[] | select(.event == "push" or .event == "schedule" or .event == "workflow_dispatch") | .id')
+          for id in $ids; do
+            [[ "$id" =~ ^[0-9]+$ ]]
+            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts?name=staged-site" \
+              --jq '[.artifacts[] | select(.name == "staged-site" and .expired == false)] | length')
+            if [[ "$count" == 1 ]]; then
+              echo "id=$id" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "::error::No verified site remains for this commit. Run Verify Pred Matchup with the default inputs."
+          exit 1
       - name: Check the Pages publishing source
         id: pages
         if: github.repository == 'nerdalytics/pred-matchup' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
@@ -229,283 +254,20 @@ jobs:
           esac
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
 
-  # Start CPU work alongside browser verification. Only the publication
-  # job below can write a release, and only after both paths succeed.
-  lookup:
+  site:
+    needs: verify
     if: >-
-      github.repository == 'nerdalytics/pred-matchup' &&
-      (github.ref == 'refs/heads/main' || github.event.pull_request.head.repo.full_name == github.repository)
+      !cancelled() && needs.verify.result == 'success' && needs.verify.outputs.publication == 'workflow'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    outputs:
-      rankings_mode: ${{ steps.version.outputs.rankings_mode }}
-      rounds_mode: ${{ steps.version.outputs.rounds_mode }}
-      rankings_tag: ${{ steps.version.outputs.rankings_tag }}
-      rounds_tag: ${{ steps.version.outputs.rounds_tag }}
-      reuse: ${{ steps.reuse.outputs.digest }}
-      prove_reuse: ${{ steps.version.outputs.prove_reuse }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2
-          persist-credentials: false
-      - &tournament_node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
-      - name: Check ranking and shared round releases independently
-        id: version
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node scripts/tournament-releases.mjs lookup >> "$GITHUB_OUTPUT"
-      - name: Validate reusable scores against their source catalogue
-        id: reuse
-        if: steps.version.outputs.prove_reuse == 'true' || steps.version.outputs.rounds_mode == 'generate'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          MODE: ${{ steps.version.outputs.rounds_mode }}
-        run: node --max-old-space-size=6144 scripts/previous-tournament.mjs "$RUNNER_TEMP/reuse.json" "$MODE" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: steps.reuse.outputs.digest
-        with:
-          name: reusable-scores
-          path: ${{ runner.temp }}/reuse.json
-          retention-days: 3
-          if-no-files-found: error
-          overwrite: true
-      - name: Prepare the shared opening once
-        if: steps.version.outputs.rounds_mode == 'generate' || steps.version.outputs.rounds_mode == 'compare'
-        run: node scripts/shared-rounds.mjs prepare "$RUNNER_TEMP/rounds0.json"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: steps.version.outputs.rounds_mode == 'generate' || steps.version.outputs.rounds_mode == 'compare'
-        with:
-          name: checkpoint-0
-          path: ${{ runner.temp }}/rounds0.json
-          retention-days: 3
-          if-no-files-found: error
-          overwrite: true
-
-  opponents:
-    needs: lookup
-    if: needs.lookup.outputs.rankings_mode == 'generate' || needs.lookup.outputs.rankings_mode == 'compare'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [0, 1, 2, 3, 4, 5, 6, 7]
-    steps:
-      - *checkout
-      - *tournament_node
-      - name: Find each assigned hero’s winners and all counters against them
-        env:
-          PART: ${{ matrix.part }}
-          COUNT: ${{ strategy.job-total }}
-        run: node scripts/partition-tournament.mjs run "$PART" "$COUNT" "$RUNNER_TEMP/parts"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: opponents-${{ matrix.part }}
-          path: ${{ runner.temp }}/parts
-          retention-days: 3
-          if-no-files-found: error
-          overwrite: true
-
-  # Freeze one generation at a time. Shards start at the last verified
-  # checkpoint and only simulate the new portion of the schedule.
-  rounds20:
-    needs: lookup
-    if: needs.lookup.outputs.rounds_mode == 'generate' || needs.lookup.outputs.rounds_mode == 'compare'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
-    env: &explore
-      THROUGH: '20'
-      PREVIOUS: '0'
-      MERGED: rounds20.json
-    steps: &score_rounds
-      - *checkout
-      - *tournament_node
-      - &previous_rounds
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: checkpoint-${{ env.PREVIOUS }}
-          path: ${{ runner.temp }}
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: needs.lookup.outputs.reuse
-        with:
-          name: reusable-scores
-          path: ${{ runner.temp }}
-      - name: Score new pairings through round ${{ env.THROUGH }}
-        env:
-          PART: ${{ matrix.part }}
-          COUNT: ${{ strategy.job-total }}
-          DIGEST: ${{ needs.lookup.outputs.reuse }}
-          PROVE: ${{ needs.lookup.outputs.prove_reuse }}
-        run: |
-          args=("$PART" "$COUNT" "$RUNNER_TEMP/rounds" "$THROUGH" "$RUNNER_TEMP/rounds$PREVIOUS.json")
-          if [[ -n "$DIGEST" ]]; then
-            args+=("$RUNNER_TEMP/reuse.json" "$DIGEST")
-            if [[ "$PROVE" == true ]]; then args+=(--require-all); fi
-            node scripts/tournament-reuse.mjs run "${args[@]}"
-          else
-            [[ "$PROVE" != true ]]
-            node scripts/shared-rounds.mjs run "${args[@]}"
-          fi
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: rounds-${{ env.THROUGH }}-${{ matrix.part }}
-          path: ${{ runner.temp }}/rounds
-          retention-days: 3
-          if-no-files-found: error
-          overwrite: true
-
-  merge20:
-    needs: rounds20
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    env: *explore
-    steps: &merge_rounds
-      - *checkout
-      - *tournament_node
-      - *previous_rounds
-      - &download_parts
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: rounds-${{ env.THROUGH }}-*
-          path: ${{ runner.temp }}/groups
-      - &merge_parts
-        name: Validate every pairing through round ${{ env.THROUGH }}
-        run: |
-          mkdir "$RUNNER_TEMP/rounds"
-          for file in "$RUNNER_TEMP"/groups/rounds-"$THROUGH"-*/*.json; do
-            ln "$file" "$RUNNER_TEMP/rounds/"
-          done
-          node --max-old-space-size=6144 scripts/shared-rounds.mjs merge "$RUNNER_TEMP/rounds" "$RUNNER_TEMP/$MERGED" "$THROUGH" "$RUNNER_TEMP/rounds$PREVIOUS.json"
-          sha256sum "$RUNNER_TEMP/$MERGED" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: checkpoint-${{ env.THROUGH }}
-          path: ${{ runner.temp }}/${{ env.MERGED }}
-          retention-days: 3
-          if-no-files-found: error
-          overwrite: true
-
-  rounds30:
-    needs: [lookup, merge20]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    strategy: &evolution_shards
-      fail-fast: false
-      matrix:
-        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
-    env: &first_generation
-      THROUGH: '30'
-      PREVIOUS: '20'
-      MERGED: rounds30.json
-    steps: *score_rounds
-
-  merge30:
-    needs: rounds30
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    env: *first_generation
-    steps: *merge_rounds
-
-  rounds40:
-    needs: [lookup, merge30]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    strategy: *evolution_shards
-    env: &second_generation
-      THROUGH: '40'
-      PREVIOUS: '30'
-      MERGED: shared-rounds.json
-    steps: *score_rounds
-
-  assemble_rounds:
-    needs: [lookup, rounds40]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    env: *second_generation
-    steps:
-      - *checkout
-      - *tournament_node
-      - *previous_rounds
-      - *download_parts
-      - *merge_parts
-      - name: Compare rounds byte for byte with the published result
-        if: needs.lookup.outputs.rounds_mode == 'compare'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.lookup.outputs.rounds_tag }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/expected"
-          gh release download "$TAG" --pattern shared-rounds.json --dir "$RUNNER_TEMP/expected"
-          cmp "$RUNNER_TEMP/expected/shared-rounds.json" "$RUNNER_TEMP/shared-rounds.json"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: needs.lookup.outputs.rounds_mode == 'generate'
-        with:
-          name: generated-rounds
-          path: ${{ runner.temp }}/shared-rounds.json
-          retention-days: 3
-          if-no-files-found: error
-          overwrite: true
-
-  assemble_rankings:
-    needs: [lookup, opponents]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - *checkout
-      - *tournament_node
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: opponents-*
-          path: ${{ runner.temp }}/groups
-      - name: Reject duplicate opponents and reconstruct the complete export in roster order
-        run: |
-          mkdir "$RUNNER_TEMP/parts"
-          for file in "$RUNNER_TEMP"/groups/opponents-*/*.json; do
-            ln "$file" "$RUNNER_TEMP/parts/"
-          done
-          node scripts/partition-tournament.mjs merge "$RUNNER_TEMP/parts" "$RUNNER_TEMP/tournament-results.json"
-          sha256sum "$RUNNER_TEMP/tournament-results.json" >> "$GITHUB_STEP_SUMMARY"
-      - name: Compare rankings byte for byte with the published result
-        if: needs.lookup.outputs.rankings_mode == 'compare'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.lookup.outputs.rankings_tag }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/expected"
-          gh release download "$TAG" --pattern tournament-results.json --dir "$RUNNER_TEMP/expected"
-          cmp "$RUNNER_TEMP/expected/tournament-results.json" "$RUNNER_TEMP/tournament-results.json"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: needs.lookup.outputs.rankings_mode == 'generate'
-        with:
-          name: generated-rankings
-          path: ${{ runner.temp }}/tournament-results.json
-          retention-days: 3
-          if-no-files-found: error
-          overwrite: true
-
-  tournament:
-    needs: [verify, lookup, assemble_rounds, assemble_rankings]
-    if: >-
-      !cancelled() && github.repository == 'nerdalytics/pred-matchup' && github.ref == 'refs/heads/main' &&
-      github.event_name != 'pull_request' && needs.verify.result == 'success' &&
-      needs.verify.outputs.publication == 'workflow' && needs.lookup.result == 'success' &&
-      (needs.lookup.outputs.rounds_mode == 'reuse' || (needs.lookup.outputs.rounds_mode == 'generate' && needs.assemble_rounds.result == 'success')) &&
-      (needs.lookup.outputs.rankings_mode == 'reuse' || (needs.lookup.outputs.rankings_mode == 'generate' && needs.assemble_rankings.result == 'success'))
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 6
     permissions:
-      contents: write
+      contents: read
+      actions: read
     outputs:
       ready: ${{ steps.stage.outputs.ready }}
+      ranked: ${{ steps.stage.outputs.ranked }}
+      status: ${{ steps.restore.outputs.status }}
+      history: ${{ steps.stage.outputs.history }}
       manifest: ${{ steps.stage.outputs.manifest }}
       revision: ${{ steps.stage.outputs.revision }}
       overall: ${{ steps.stage.outputs.overall }}
@@ -514,80 +276,59 @@ jobs:
       extensions: ${{ steps.stage.outputs.extensions }}
     steps:
       - *checkout
-      - *tournament_node
-      - *download_site
+      - *setup_node
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: needs.lookup.outputs.rounds_mode == 'generate'
         with:
-          name: generated-rounds
-          path: ${{ runner.temp }}
-      - name: Reuse the published rounds
-        if: needs.lookup.outputs.rounds_mode == 'reuse'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.lookup.outputs.rounds_tag }}
-        run: |
-          gh release download "$TAG" --pattern shared-rounds.json --dir "$RUNNER_TEMP"
-          echo "Reusing rounds from $TAG." >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: needs.lookup.outputs.rankings_mode == 'generate'
-        with:
-          name: generated-rankings
-          path: ${{ runner.temp }}
-      - name: Reuse the published rankings
-        if: needs.lookup.outputs.rankings_mode == 'reuse'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.lookup.outputs.rankings_tag }}
-        run: |
-          gh release download "$TAG" --pattern tournament-results.json --dir "$RUNNER_TEMP"
-          echo "Reusing rankings from $TAG." >> "$GITHUB_STEP_SUMMARY"
-      - name: Validate the export and rebuild every ranking for Pages
-        run: |
-          node scripts/publish-rankings.mjs stage "$RUNNER_TEMP/tournament-results.json" "$RUNNER_TEMP/site"
-          node --max-old-space-size=6144 scripts/publish-rounds.mjs "$RUNNER_TEMP/shared-rounds.json" "$RUNNER_TEMP/site"
-          jq -e '.rounds == 40' "$RUNNER_TEMP/site/data/tournament-results.json"
-      - name: Stage verified extensions when the matching parent exists
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node --max-old-space-size=6144 scripts/publish-extensions.mjs stage "$RUNNER_TEMP/shared-rounds.json" "$RUNNER_TEMP/site"
-      - name: Retain the validated rounds
-        if: needs.lookup.outputs.rounds_mode == 'generate'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.lookup.outputs.rounds_tag }}
-        run: node scripts/tournament-releases.mjs retain "$TAG" "$RUNNER_TEMP/shared-rounds.json"
-      - name: Retain the validated rankings
-        if: needs.lookup.outputs.rankings_mode == 'generate'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.lookup.outputs.rankings_tag }}
-        run: node scripts/tournament-releases.mjs retain "$TAG" "$RUNNER_TEMP/tournament-results.json"
-      - name: Preserve the verified website files for independent page updates
+          name: staged-site
+          path: ${{ runner.temp }}/site
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.verify.outputs.source }}
+      - name: Restore a verified tournament snapshot without simulating
+        id: restore
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          node scripts/tournament-history.mjs "$RUNNER_TEMP/site"
-          node scripts/tournament-pages.mjs publish "$RUNNER_TEMP/site"
-      - name: Check main again after simulation and fingerprint the published rankings
+          mkdir -p "$RUNNER_TEMP/snapshot"
+          if timeout 60s node scripts/tournament-pages.mjs restore "$RUNNER_TEMP/snapshot" > "$RUNNER_TEMP/status"; then
+            if [[ "${{ inputs.refresh_snapshot }}" == true ]] &&
+                ! grep -Eq '^status=(current|extend)$' "$RUNNER_TEMP/status"; then
+              echo "::error::The requested snapshot is not ready. Keeping the last deployment."
+              exit 1
+            fi
+            if [[ -d "$RUNNER_TEMP/snapshot/data" ]]; then
+              cp -R "$RUNNER_TEMP/snapshot/data/." "$RUNNER_TEMP/site/data/"
+            fi
+            cat "$RUNNER_TEMP/status" >> "$GITHUB_OUTPUT"
+            cat "$RUNNER_TEMP/status" >> "$GITHUB_STEP_SUMMARY"
+          else
+            if [[ "${{ inputs.refresh_snapshot }}" == true ]]; then exit 1; fi
+            echo "::warning::Snapshot unavailable. Existing clients can use verified cached results."
+            echo 'status=unavailable' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Recheck main and fingerprint the verified website
         id: stage
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
           if [[ "$head" != "$GITHUB_SHA" ]]; then
-            echo "Main advanced. Keeping the versioned results for reuse and skipping this deployment." >> "$GITHUB_STEP_SUMMARY"
+            echo "Main advanced. Skipping this deployment." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           cd "$RUNNER_TEMP/site/data"
-          revision=$(jq -er .revision rankings.json)
-          echo "manifest=$(sha256sum rankings.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-          echo "revision=$revision" >> "$GITHUB_OUTPUT"
-          echo "overall=$(jq -er '.files["rankings/overall.json"]' rankings.json)" >> "$GITHUB_OUTPUT"
-          echo "rounds=$(sha256sum tournament-results.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-          echo "checkpoint=$(jq -er '.files.all' tournament-results.json)" >> "$GITHUB_OUTPUT"
-          echo "extensions=$(jq -r '(.extensions // []) | join(" ")' tournament-results.json)" >> "$GITHUB_OUTPUT"
-          echo "ready=true" >> "$GITHUB_OUTPUT"
+          {
+            echo "ranked=$(sha256sum ranked-form.json | cut -d' ' -f1)"
+            echo "history=$(sha256sum tournament-history.json | cut -d' ' -f1)"
+            echo "manifest=$(sha256sum rankings.json | cut -d' ' -f1)"
+            echo "rounds=$(sha256sum tournament-results.json | cut -d' ' -f1)"
+            if jq -e 'type == "object"' rankings.json >/dev/null; then
+              echo "revision=$(jq -er .revision rankings.json)"
+              echo "overall=$(jq -er '.files["rankings/overall.json"]' rankings.json)"
+              echo "checkpoint=$(jq -er '.files.all' tournament-results.json)"
+              echo "extensions=$(jq -r '(.extensions // []) | join(" ")' tournament-results.json)"
+            fi
+            echo "ready=true"
+          } >> "$GITHUB_OUTPUT"
       - name: Upload the tested site and validated rankings
         if: steps.stage.outputs.ready == 'true'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
@@ -595,23 +336,35 @@ jobs:
           path: ${{ runner.temp }}/site
 
   deploy:
-    needs: tournament
-    if: "!cancelled() && needs.tournament.result == 'success' && needs.tournament.outputs.ready == 'true'"
+    concurrency:
+      group: publish-pred-matchup
+      cancel-in-progress: false
+    needs: site
+    if: "!cancelled() && needs.site.result == 'success' && needs.site.outputs.ready == 'true'"
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Check that the selected site is still current
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$head" == "$GITHUB_SHA" ]]; then echo "ready=true" >> "$GITHUB_OUTPUT"; fi
       - name: Publish the tested site
+        if: steps.current.outputs.ready == 'true'
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   smoke:
-    needs: [verify, tournament, deploy]
+    needs: [verify, site, deploy]
     if: >-
       !cancelled() && needs.verify.result == 'success' &&
       (needs.verify.outputs.publication == 'legacy' || needs.deploy.result == 'success')
@@ -628,20 +381,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PUBLICATION: ${{ needs.verify.outputs.publication }}
-          RANKED_DIGEST: ${{ needs.verify.outputs.ranked }}
-          MANIFEST: ${{ needs.tournament.outputs.manifest }}
-          REVISION: ${{ needs.tournament.outputs.revision }}
-          OVERALL: ${{ needs.tournament.outputs.overall }}
-          ROUNDS: ${{ needs.tournament.outputs.rounds }}
-          CHECKPOINT: ${{ needs.tournament.outputs.checkpoint }}
-          EXTENSIONS: ${{ needs.tournament.outputs.extensions }}
+          RANKED_DIGEST: ${{ needs.site.outputs.ranked }}
+          HISTORY: ${{ needs.site.outputs.history }}
+          MANIFEST: ${{ needs.site.outputs.manifest }}
+          REVISION: ${{ needs.site.outputs.revision }}
+          OVERALL: ${{ needs.site.outputs.overall }}
+          ROUNDS: ${{ needs.site.outputs.rounds }}
+          CHECKPOINT: ${{ needs.site.outputs.checkpoint }}
+          EXTENSIONS: ${{ needs.site.outputs.extensions }}
         run: |
           base=https://nerdalytics.github.io/pred-matchup/
           files=(index.html patches.html data/audit.json)
           checkpoint="data/rounds/$CHECKPOINT.bin"
           ranking="data/tournaments/$REVISION/rankings/overall.json"
           if [[ "$PUBLICATION" == workflow ]]; then
-            files+=(version.json data/ranked-form.json data/rankings.json "$ranking" data/tournament-results.json "$checkpoint")
+            files+=(version.json data/ranked-form.json data/rankings.json data/tournament-results.json data/tournament-history.json)
+            if [[ -n "$REVISION" ]]; then files+=("$ranking" "$checkpoint"); fi
             for digest in $EXTENSIONS; do
               [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
               files+=("data/rounds/$digest.bin")
@@ -661,6 +416,7 @@ jobs:
                 data/tournament-results.json) expected="$ROUNDS" ;;
                 "$checkpoint") expected="$CHECKPOINT" ;;
                 data/rounds/*.bin) expected=${file##*/}; expected=${expected%.bin} ;;
+                data/tournament-history.json) expected="$HISTORY" ;;
                 data/rankings.json) expected="$MANIFEST" ;;
                 "$ranking") expected="$OVERALL" ;;
                 *) expected=$(sha256sum "$file" | cut -d' ' -f1) ;;
@@ -680,3 +436,28 @@ jobs:
           done
           echo "::error::Pages did not serve the expected commit in time."
           exit 1
+
+  request:
+    needs: [site, smoke]
+    if: >-
+      !cancelled() && needs.smoke.result == 'success' && needs.site.result == 'success' &&
+      (needs.site.outputs.status == 'extend' ||
+      (inputs.refresh_snapshot != true && (needs.site.outputs.status == 'missing' || needs.site.outputs.status == 'previous')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Request only missing background work after Pages is live
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATUS: ${{ needs.site.outputs.status }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$head" != "$GITHUB_SHA" ]]; then exit 0; fi
+          if [[ "$STATUS" == extend ]]; then
+            gh workflow run extend.yml --ref main --repo "$GITHUB_REPOSITORY"
+          else
+            gh workflow run tournament.yml --ref main --repo "$GITHUB_REPOSITORY"
+          fi

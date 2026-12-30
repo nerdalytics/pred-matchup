@@ -57,37 +57,60 @@ export function publish(site, path, balance, commit, exec = execFileSync) {
   return tag
 }
 
-export function selectSnapshot(releases, key) {
-  // GitHub lists recent releases first. Prefer the deepest current export
-  // even when an older release was rebuilt or another patch just finished.
-  const available = releases.filter(
-    (r) =>
-      !r.draft &&
-      r.tag_name.startsWith(prefix) &&
-      /^[a-f0-9]{64}-(40|50|60)$/.test(r.tag_name.slice(prefix.length)),
-  )
-  const current = available.filter((r) => r.tag_name.startsWith(`${key}-`))
-  current.sort((a, b) => Number(b.tag_name.slice(-2)) - Number(a.tag_name.slice(-2)))
-  return current[0] ?? available[0]
+function depths() {
+  const values = [40]
+  while (values.at(-1) < targetRounds && supportsExtension(db.heroes.size, values.at(-1) + 10))
+    values.push(values.at(-1) + 10)
+  return values.reverse()
 }
 
-export function restore(site, path, balance, exec = execFileSync) {
-  const key = snapshotKey(balance)
+// Look up exact tags first. A valid snapshot must remain discoverable even
+// after hundreds of other releases. Only search recent tags for history.
+function* candidates(key, exec) {
+  for (const through of depths()) {
+    const tag = `${key}-${through}`
+    const assets = published(tag, exec)
+    if (assets) yield { tag, assets }
+  }
   const list = exec('gh', ['api', 'repos/{owner}/{repo}/releases?per_page=100'], {
     encoding: 'utf8',
     maxBuffer: 8 * 1024 * 1024,
   })
-  const release = selectSnapshot(JSON.parse(list), key)
-  if (!release) return { status: 'missing' }
-  const expected = fingerprint(release.assets)
-  const tag = release.tag_name
-  exec('gh', ['release', 'download', tag, '--pattern', asset, '--output', path])
-  if (sha(readFileSync(path)) !== expected) throw new Error('Tournament snapshot digest mismatch.')
-  const info = restoreSnapshot(path, site)
-  if (!tag.endsWith(`-${info.through}`)) throw new Error('Unexpected published tournament depth.')
-  if (info.balance !== balance || !tag.startsWith(`${key}-`)) return { status: 'previous', tag }
-  const more = info.through < targetRounds && supportsExtension(db.heroes.size, info.through + 10)
-  return { status: more ? 'extend' : 'current', tag }
+  for (const { draft, tag_name: tag, assets } of JSON.parse(list)) {
+    if (
+      draft === false &&
+      tag.startsWith(prefix) &&
+      !tag.startsWith(`${key}-`) &&
+      /^[a-f0-9]{64}-(40|50|60)$/.test(tag.slice(prefix.length))
+    )
+      yield { tag, assets }
+  }
+}
+
+export function restore(site, path, balance, exec = execFileSync) {
+  const key = snapshotKey(balance)
+  let failure
+  for (const { tag, assets } of candidates(key, exec)) {
+    try {
+      const expected = fingerprint(assets)
+      rmSync(path, { force: true })
+      exec('gh', ['release', 'download', tag, '--pattern', asset, '--output', path])
+      if (sha(readFileSync(path)) !== expected) throw new Error('Tournament snapshot digest mismatch.')
+      const info = restoreSnapshot(path, site, {
+        through: Number(tag.slice(-2)),
+        balance: tag.startsWith(`${key}-`) ? balance : undefined,
+      })
+      if (failure) return { status: 'fallback', tag }
+      if (!tag.startsWith(`${key}-`)) return { status: 'previous', tag }
+      return { status: info.through < depths()[0] ? 'extend' : 'current', tag }
+    } catch (error) {
+      // Retry an earlier complete snapshot, never a mixture of two releases.
+      failure = error
+      console.warn(`Cannot use ${tag}: ${error.message}`)
+    }
+  }
+  if (failure) throw failure
+  return { status: 'missing' }
 }
 
 if (import.meta.main) {
@@ -97,11 +120,16 @@ if (import.meta.main) {
   const path = join(dir, asset)
   try {
     if (command === 'publish') console.log(publish(site, path, balance, process.env.GITHUB_SHA))
-    else if (command === 'restore') {
+    else if (command === 'ready') {
+      const tag = `${snapshotKey(balance)}-${depths()[0]}`
+      const assets = published(tag)
+      if (assets) fingerprint(assets)
+      console.log(`ready=${Boolean(assets)}`)
+    } else if (command === 'restore') {
       const result = restore(site, path, balance)
       console.log(`status=${result.status}`)
       console.log(`snapshot=${result.tag ?? ''}`)
-    } else throw new Error('Expected publish or restore and a site directory.')
+    } else throw new Error('Expected ready, publish or restore.')
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

@@ -1,10 +1,6 @@
 name: Extend shared tournament
 
 on:
-  workflow_run:
-    workflows: [Verify Pred Matchup]
-    branches: [main]
-    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -18,13 +14,7 @@ concurrency:
 
 jobs:
   plan:
-    if: >-
-      github.repository == 'nerdalytics/pred-matchup' && github.ref == 'refs/heads/main' &&
-      (github.event_name == 'workflow_dispatch' ||
-        ((github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') &&
-         github.event.workflow_run.conclusion == 'success' &&
-         github.event.workflow_run.head_repository.full_name == github.repository &&
-         github.event.workflow_run.head_sha == github.sha))
+    if: github.repository == 'nerdalytics/pred-matchup' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     outputs:
@@ -109,7 +99,6 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: write
-      actions: write
     env:
       THROUGH: ${{ needs.plan.outputs.through }}
     steps:
@@ -136,7 +125,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node --max-old-space-size=6144 scripts/publish-extensions.mjs retain "$RUNNER_TEMP/prior.json" "$RUNNER_TEMP/shared-rounds.json" "$THROUGH"
-      - name: Revalidate and publish from current main
+
+  # A retry may find a retained extension whose snapshot never published.
+  # In that case there are no scoring jobs, but packaging still needs to run.
+  package:
+    needs: [plan, publish]
+    if: >-
+      !cancelled() && needs.plan.result == 'success' &&
+      (needs.publish.result == 'success' || !needs.plan.outputs.through)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    steps:
+      - name: Request verified snapshot packaging
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run check.yml --ref main
+        run: gh workflow run tournament.yml --repo "$GITHUB_REPOSITORY" --ref main

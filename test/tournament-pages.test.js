@@ -3,27 +3,35 @@ import { mkdtempDisposableSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { restore, selectSnapshot, snapshotKey } from '../scripts/tournament-pages.mjs'
+import { restore, snapshotKey } from '../scripts/tournament-pages.mjs'
 
 const balance = '9'.repeat(64)
 const key = snapshotKey(balance)
-const prior = snapshotKey('1'.repeat(64))
-const earlier = { tag_name: `${prior}-60`, draft: false }
 const base = { tag_name: `${key}-40`, draft: false }
-const extended = { tag_name: `${key}-50`, draft: false }
-const draft = { tag_name: `${key}-60`, draft: true }
-const incompatible = { tag_name: `${key.replace('v1-', 'v2-')}-60`, draft: false }
 
-test('Pages selects the deepest verified current snapshot, then a readable previous balance', () => {
+function missing() {
+  throw Object.assign(new Error('Not found'), { status: 1, stdout: 'HTTP/2 404 Not Found\n' })
+}
+
+test('look up current releases by exact key and ignore incompatible archive versions and drafts', () => {
+  const prior = snapshotKey('1'.repeat(64))
   assert.notEqual(prior, key)
-  assert.equal(selectSnapshot([draft, incompatible, earlier, base, extended], key), extended)
-  assert.equal(selectSnapshot([earlier, base], key), base)
-  assert.equal(selectSnapshot([draft, incompatible, earlier], key), earlier)
-  assert.equal(selectSnapshot([draft, incompatible], key), undefined)
-  assert.deepEqual(
-    restore('', '', balance, () => '[]'),
-    { status: 'missing' },
-  )
+  const tags = []
+  const exec = (cmd, args) => {
+    assert.equal(cmd, 'gh')
+    if (args[1] === '--include') {
+      tags.push(args.at(-1).split('/').at(-1))
+      missing()
+    }
+    return JSON.stringify([
+      { tag_name: `${prior}-50`, draft: true },
+      { tag_name: `${prior.replace('v1-', 'v2-')}-50`, draft: false },
+      { tag_name: `${prior}-40/unexpected`, draft: false },
+    ])
+  }
+  assert.deepEqual(restore('', '', balance, exec), { status: 'missing' })
+  assert.equal(tags.at(-1), base.tag_name)
+  assert.ok(tags.includes(`${key}-50`))
 })
 
 test('a tampered or incomplete snapshot never replaces the page indexes', (t) => {
@@ -33,7 +41,11 @@ test('a tampered or incomplete snapshot never replaces the page indexes', (t) =>
   const assets = [{ name: 'tournament-pages.json.gz', size: 4, state: 'uploaded' }]
   function exec(cmd, args) {
     assert.equal(cmd, 'gh')
-    if (args[0] === 'api') return JSON.stringify([{ ...base, assets }])
+    if (args[1] === '--include') {
+      if (!args.at(-1).endsWith(base.tag_name)) missing()
+      return `HTTP/2 200 OK\n\n${JSON.stringify({ ...base, assets })}`
+    }
+    if (args[0] === 'api') return '[]'
     assert.equal(args[2], base.tag_name)
     writeFileSync(path, 'oops')
   }

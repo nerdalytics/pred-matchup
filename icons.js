@@ -1,4 +1,5 @@
 const paths = {
+  clock: '<circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/>',
   bookmark: '<path d="M6 3h12a1 1 0 0 1 1 1v17l-7-5-7 5V4a1 1 0 0 1 1-1z"/>',
   stacks: '<path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/>',
   growth: '<path d="M3 19V9m5 10v-6m5 6V9m5 10V5M3 8l5 3 10-8m-5 0h5v5"/>',

@@ -1,4 +1,5 @@
-import { buildLabel, goalLabels } from './ranking-labels.js'
+import { goalLabels } from './ranking-labels.js'
+import { buildTitle, isTiming, purchaseOrder, timingBadge } from './tournament-labels.js'
 import { evolutionResults, readEvolutionResults } from './evolution.js'
 import { chooseEvolution, showEvolution } from './evolution-view.js'
 import { openRounds } from './published-rounds.js'
@@ -51,45 +52,75 @@ function phase(round, evolved) {
 
 function results(db, root, engine, progress, preview, trial) {
   const groups = new Map()
+  const experiments = new Set()
   for (const row of engine.standings(progress.state)) {
     if (!row.played) continue
-    const { player } = engine.entrant(row.index)
+    const { player, name } = engine.entrant(row.index)
+    if (isTiming(name)) experiments.add(row.index)
     if (!groups.has(player.hero)) groups.set(player.hero, [])
     groups.get(player.hero).push(row)
   }
   if (!groups.size) return
-  const sorted = [...groups]
-    .map(([hero, rows]) => ({
-      hero: db.heroes.get(hero),
-      rows: rows.sort((a, b) => b.points - a.points || b.opponents - a.opponents || a.index - b.index),
-    }))
-    .sort((a, b) => b.rows[0].points - a.rows[0].points)
+  for (const rows of groups.values())
+    rows.sort((a, b) => b.points - a.points || b.opponents - a.opponents || a.index - b.index)
   root.innerHTML = `<label class="search"><input type="search" aria-label="Find a hero" placeholder="Find a hero"></label>
-    <p class="save-meta">Wins score one point, draws half. Each opposing hero carries equal weight. Open a hero to review its builds.</p>
-    ${sorted.map(({ hero, rows }) => `<details><summary>${art(hero, 'hero')}${esc(hero.name)} <b>${score(rows[0].points)}</b></summary><div></div></details>`).join('')}`
-  const cards = [...root.querySelectorAll('details')]
-  cards.forEach((card, i) => {
-    card.ontoggle = () => {
-      if (!card.open || card.querySelector('button')) return
-      card.querySelector('div').innerHTML = sorted[i].rows
-        .map((row) => {
-          const { player, name } = engine.entrant(row.index)
-          return `<div class="save-card">
-          <span class="save-title">${score(row.points)} · ${esc(buildLabel(name))}</span>
-          <span>${num(row.wins)} wins · ${num(row.draws)} draws · ${num(row.played)} fights · ${row.opponents} opponents</span>
-          ${preview(player)}
-          <button class="primary" data-trial-build="${row.index}">Try in Heroes</button>
-        </div>`
-        })
-        .join('')
+    ${
+      experiments.size
+        ? `<div class="save-tabs" role="group" aria-label="Build type">
+      <button data-build-type="all">All builds</button>
+      <button data-build-type="standard">Standard</button>
+      <button data-build-type="timing">Timing experiments</button>
+    </div>`
+        : ''
     }
-  })
-  root.querySelector('input').oninput = (e) => {
-    const term = e.target.value.trim().toLowerCase()
-    cards.forEach((card, i) => {
-      card.hidden = !sorted[i].hero.name.toLowerCase().includes(term)
-    })
+    <p class="save-meta">Best 1v1 score per hero among the builds shown. Wins score one point, draws half. Each opposing hero carries equal weight.${experiments.size ? ' Timing experiments change when a stacking item is bought.' : ''}</p>
+    <div data-hero-scores></div>`
+  const list = root.querySelector('[data-hero-scores]')
+  const search = root.querySelector('input')
+  const buttons = root.querySelectorAll('[data-build-type]')
+  function filter() {
+    const term = search.value.trim().toLowerCase()
+    for (const card of list.children) card.hidden = !card.dataset.hero.includes(term)
   }
+  function show(type) {
+    for (const button of buttons)
+      button.setAttribute('aria-pressed', String(button.dataset.buildType === type))
+    const sorted = [...groups]
+      .map(([id, rows]) => ({
+        hero: db.heroes.get(id),
+        rows:
+          type === 'all' ? rows : rows.filter((row) => experiments.has(row.index) === (type === 'timing')),
+      }))
+      .filter(({ rows }) => rows.length)
+      .sort((a, b) => b.rows[0].points - a.rows[0].points)
+    list.replaceChildren()
+    for (const { hero, rows } of sorted) {
+      const card = document.createElement('details')
+      card.dataset.hero = hero.name.toLowerCase()
+      const badge = experiments.has(rows[0].index) ? timingBadge : ''
+      card.innerHTML = `<summary>${art(hero, 'hero')}<span>${esc(hero.name)} ${badge}</span> <b>${score(rows[0].points)}</b></summary><div></div>`
+      card.ontoggle = () => {
+        if (!card.open || card.querySelector('button')) return
+        card.lastElementChild.innerHTML = rows
+          .map((row) => {
+            const entry = engine.entrant(row.index)
+            return `<div class="save-card">
+              <span class="save-title">${score(row.points)} · ${buildTitle(entry.name)}</span>
+              <span>${num(row.wins)} wins · ${num(row.draws)} draws · ${num(row.played)} fights · ${row.opponents} opponents</span>
+              ${purchaseOrder(db, entry)}
+              ${preview(entry.player)}
+              <button class="primary" data-trial-build="${row.index}">Try in Heroes</button>
+            </div>`
+          })
+          .join('')
+      }
+      list.append(card)
+    }
+    filter()
+  }
+  for (const button of buttons) button.onclick = () => show(button.dataset.buildType)
+  search.oninput = filter
+  show('all')
   root.onclick = (e) => {
     const button = e.target.closest('[data-trial-build]')
     if (button) trial(engine.entrant(Number(button.dataset.trialBuild)).player)
@@ -158,12 +189,12 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
             const gain = ((100 * extra) / total).toLocaleString('en', { maximumSignificantDigits: 3 })
             const winner = document.createElement('details')
             winner.innerHTML = `<summary>${art(hero, 'hero')} ${esc(hero.name)} <b>+${gain}</b></summary>
-            <p class="save-meta">Round ${esc(previous)} · ${esc(buildLabel(prior.name))} → Round ${esc(round)} · ${esc(buildLabel(current.name))}</p>`
+            <p class="save-meta">Round ${esc(previous)} · ${buildTitle(prior.name)} → Round ${esc(round)} · ${buildTitle(current.name)}</p>`
             winner.ontoggle = () => {
               if (!winner.open || winner.querySelector('button')) return
               winner.insertAdjacentHTML(
                 'beforeend',
-                `<div class="save-card">${preview(current.player)}
+                `<div class="save-card">${purchaseOrder(db, current)}${preview(current.player)}
               <button class="primary" data-try-gain>Try in Heroes</button></div>`,
               )
               winner.querySelector('[data-try-gain]').onclick = () => trial(current.player)

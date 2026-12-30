@@ -3,6 +3,7 @@ import { evolutionResults, readEvolutionResults } from './evolution.js'
 import { chooseEvolution, showEvolution } from './evolution-view.js'
 import { openRounds } from './published-rounds.js'
 import { openRankings } from './published-rankings.js'
+import { offerHistory } from './tournament-history.js'
 import { showRanking } from './tournament-ranking.js'
 import { fightsPerPair } from './tournament-engine.js'
 import { makeResults, maxBytes, publishedResults, readResults, resultsBlob } from './tournament-results.js'
@@ -198,8 +199,12 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       if (source === 'published') {
         view = showResults()
         view.innerHTML = '<p role="status">Checking published rankings…</p>'
-        const catalog = await openRankings(db, balance, signal)
+        let previous
+        const catalog = await openRankings(db, balance, signal, (key) => {
+          previous = key
+        })
         if (signal.aborted || !alive()) return
+        if (previous) return offerHistory(view, previous, 'overall', signal)
         if (catalog) return showEvolution(db, view, catalog, preview, trial, signal)
         file = await publishedResults()
       } else if (source === 'local') file = await localFile()
@@ -521,8 +526,22 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     body.innerHTML =
       '<div class="save-current"><strong data-trial-status>Checking shared results…</strong><button class="secondary" data-cancel-prepare>Cancel</button></div>'
     body.querySelector('button').onclick = pause
-    const saved = await openRounds(db, balance, mode, seconds, controller.signal).catch(() => undefined)
+    let previous
+    const saved = await openRounds(db, balance, mode, seconds, controller.signal, undefined, (key) => {
+      previous = key
+    }).catch(() => undefined)
     if (controller.signal.aborted || !alive()) return
+    if (previous) {
+      loading = null
+      request = controller
+      offerHistory(showResults(), previous, mode, controller.signal)
+      body.innerHTML = '<button class="primary" data-prepare-current>Prepare current builds</button>'
+      body.querySelector('button').onclick = () => {
+        leaveRanking()
+        launch(true)
+      }
+      return
+    }
     if (!saved) {
       loading = null
       return launch(true)

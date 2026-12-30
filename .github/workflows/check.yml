@@ -563,6 +563,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.lookup.outputs.rankings_tag }}
         run: node scripts/tournament-releases.mjs retain "$TAG" "$RUNNER_TEMP/tournament-results.json"
+      - name: Preserve the verified website files for independent page updates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/tournament-history.mjs "$RUNNER_TEMP/site"
+          node scripts/tournament-pages.mjs publish "$RUNNER_TEMP/site"
       - name: Check main again after simulation and fingerprint the published rankings
         id: stage
         env:

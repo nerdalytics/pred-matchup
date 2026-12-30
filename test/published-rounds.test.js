@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
+import { hash } from 'node:crypto'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { gunzipSync } from 'node:zlib'
+import { gunzipSync, gzipSync } from 'node:zlib'
 import { fightSettings } from '../match.js'
 import { openRounds } from '../published-rounds.js'
 import { db as source } from '../qa/fight-fixture.js'
@@ -45,14 +46,16 @@ function setup(t) {
     if (entry) cache.set(mode, entry)
     return cache.get(mode)
   }
-  const load = (mode = 'all', seconds = 20, version = balance, signal) =>
-    openRounds(db, version, mode, seconds, signal, storage)
+  const load = (mode = 'all', seconds = 20, version = balance, signal, onMismatch) =>
+    openRounds(db, version, mode, seconds, signal, storage, onMismatch)
   const requests = []
   const server = { index, cache, requests, read, dir, load }
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     requests.push(url)
     assert.equal(options.cache, 'no-cache')
     if (server.offline) throw new Error('offline')
+    const response = server.respond?.(url)
+    if (response) return response
     if (url.endsWith('.json')) return Response.json(server.index)
     return new Response(server.broken ? 'broken' : read(url.split('/').pop().split('.')[0]))
   })
@@ -88,6 +91,59 @@ test('published standings resume at the next pair and export the original result
   assert.equal(unpackPairs(engine, pairs), pairs)
 })
 
+test('cancel oversized index and checkpoint streams while retaining the last verified round', async (t) => {
+  const server = setup(t)
+  const limit = 4 * 1024 * 1024
+  const cancel = t.mock.fn()
+  function oversized(maxBytes, headers) {
+    const chunks = [new Uint8Array(maxBytes), Uint8Array.of(1)]
+    const body = new ReadableStream(
+      {
+        pull(controller) {
+          if (chunks.length) controller.enqueue(chunks.shift())
+          else controller.close()
+        },
+        cancel,
+      },
+      { highWaterMark: 0 },
+    )
+    return new Response(body, { headers })
+  }
+  server.respond = () => oversized(4096)
+  assert.equal(await server.load(), undefined)
+  assert.equal(cancel.mock.callCount(), 1)
+  server.respond = (url) =>
+    url.endsWith('.json')
+      ? new Response(JSON.stringify(server.index).padEnd(4096))
+      : oversized(limit, { 'content-length': '1' })
+  await assert.rejects(server.load(), /Could not load/)
+  assert.equal(cancel.mock.callCount(), 2)
+  assert.equal(server.cache.size, 0)
+  const digest = '0'.repeat(64)
+  server.index.extensions = [digest]
+  server.respond = (url) => url.endsWith(`${digest}.bin`) && oversized(limit)
+  const original = await server.load()
+  assert.equal(original.state.depth, 40n)
+  assert.equal(cancel.mock.callCount(), 3)
+  assert.deepEqual(server.cache.get('all').extensions, [])
+  server.offline = true
+  assert.deepEqual(await server.load(), original)
+})
+
+test('the decompressed checkpoint limit accepts exactly 8 MiB and rejects one more byte', async (t) => {
+  const server = setup(t)
+  const maxBytes = 8 * 1024 * 1024
+  const json = Buffer.alloc(maxBytes + 1, ' ')
+  gunzipSync(server.read(server.index.files.all)).copy(json)
+  for (const size of [maxBytes, maxBytes + 1]) {
+    const bytes = gzipSync(json.subarray(0, size))
+    server.index.files.all = hash('sha256', bytes)
+    server.respond = (url) => url.endsWith('.bin') && new Response(bytes)
+    if (size === maxBytes) assert.deepEqual((await server.load()).state, state)
+    else await assert.rejects(server.load(), /too large/)
+  }
+})
+
 test('only revalidate the index, support offline reuse, repair damage and reject incompatible settings', async (t) => {
   const server = setup(t)
   const { load } = server
@@ -113,6 +169,54 @@ test('only revalidate the index, support offline reuse, repair damage and reject
   await assert.rejects(load('all', 20, balance, AbortSignal.abort()), { name: 'AbortError' })
   server.index = null
   assert.equal(await load(), undefined)
+})
+
+test('Pages placeholders only restore a compatible verified round checkpoint', async (t) => {
+  const server = setup(t)
+  const { load, index } = server
+  const missing = () => new Response('Not found', { status: 404 })
+  server.respond = missing
+  assert.equal(await load(), undefined)
+  server.respond = undefined
+  const original = await load()
+  const saved = server.cache.get('all')
+  const mismatch = t.mock.fn()
+  for (const respond of [missing, () => Response.json(null)]) {
+    server.respond = respond
+    assert.deepEqual(await load(), original)
+    assert.equal(await load('fit'), undefined)
+    assert.equal(await load('all', 20, 'new rules', undefined, mismatch), undefined)
+    assert.equal(mismatch.mock.calls.at(-1).arguments[0], balance)
+    assert.equal(server.cache.get('all'), saved)
+  }
+  server.respond = () => new Response('{')
+  await assert.rejects(load(), SyntaxError)
+  server.respond = () => new Response('', { status: 503 })
+  assert.equal(await load(), undefined)
+  server.respond = undefined
+  for (const edit of [
+    { version: 4 },
+    { seconds: 5 },
+    { rounds: 0 },
+    { files: {} },
+    { balance: 'bad' },
+    { extensions: 'bad' },
+    { through: 60 },
+  ]) {
+    server.index = { ...index, ...edit }
+    assert.equal(await load('all', 20, balance, undefined, mismatch), undefined)
+  }
+  assert.equal(mismatch.mock.callCount(), 2)
+  server.index = { ...index, balance: 'f'.repeat(64) }
+  assert.equal(await load('all', 20, balance, undefined, mismatch), undefined)
+  assert.equal(mismatch.mock.calls.at(-1).arguments[0], server.index.balance)
+  assert.equal(server.cache.get('all'), saved)
+  server.index = null
+  server.cache.set('all', { ...saved, bytes: new ArrayBuffer(4) })
+  assert.equal(await load(), undefined)
+  server.cache.set('all', { ...saved, index: { ...index, seconds: 10 } })
+  assert.equal(await load(), undefined)
+  assert.equal(server.requests.filter((url) => url.endsWith('.bin')).length, 1)
 })
 
 test('reject incomplete or reordered data before publication and invalid checkpoints before restore', (t) => {
@@ -243,6 +347,9 @@ test('shared extensions append only verified scores, resume offline and fall bac
   assert.equal((await server.load()).state.depth, 50n)
   server.index.extensions = [digests[0], digests[0]]
   assert.equal((await server.load()).state.depth, 50n)
+  server.respond = () => Response.json(null)
+  assert.deepEqual(await server.load(), previous)
+  server.respond = undefined
   server.index.extensions = digests
   assert.deepEqual(await server.load(), previous)
   assert.equal((await server.load('fit')).ready.mode, 'fit')

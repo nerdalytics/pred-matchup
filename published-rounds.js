@@ -3,6 +3,7 @@ import { appendRounds, restoreRounds, sharedRounds, sharedSeconds } from './tour
 const index = new URL('./data/tournament-results.json', import.meta.url)
 const folder = new URL('rounds/', index).href
 const limit = 4 * 1024 * 1024
+const hex = (value) => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)
 
 // One record per pool, separate from the user's discardable active run.
 // WebKit can evict Cache Storage across navigation in private windows.
@@ -29,61 +30,86 @@ async function verified(bytes, hash) {
   return Array.from(digest, (n) => n.toString(16).padStart(2, '0')).join('') === hash
 }
 
-async function inflate(bytes) {
-  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+// Count chunks as they arrive. Content-Length may be absent or describe
+// a smaller transfer before HTTP content decoding.
+async function bounded(stream, maxBytes) {
   const reader = stream.getReader()
   const chunks = []
   let size = 0
   for (;;) {
     const { done, value } = await reader.read()
-    if (done) return JSON.parse(await new Blob(chunks).text())
-    size += value.length
-    if (size > 2 * limit) {
+    if (done) return new Blob(chunks)
+    size += value.byteLength
+    if (size > maxBytes) {
       await reader.cancel()
-      throw new Error('Tournament checkpoint too large.')
+      return
     }
     chunks.push(value)
   }
 }
 
-export async function openRounds(db, balance, mode, seconds, signal, cache = roundCache) {
+export async function readBody(response, maxBytes) {
+  if (!response.ok || Number(response.headers.get('content-length')) > maxBytes) {
+    await response.body?.cancel()
+    return
+  }
+  if (response.body) return bounded(response.body, maxBytes)
+}
+
+async function inflate(bytes) {
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+  const blob = await bounded(stream, 2 * limit)
+  if (!blob) throw new Error('Tournament checkpoint too large.')
+  return JSON.parse(await blob.text())
+}
+
+export async function openRounds(db, balance, mode, seconds, signal, cache = roundCache, onMismatch) {
   if (seconds !== sharedSeconds || !['all', 'fit', 'profiles'].includes(mode)) return
   const download = (url) => {
     const timeout = AbortSignal.timeout(8000)
     return fetch(url, { cache: 'no-cache', signal: signal ? AbortSignal.any([signal, timeout]) : timeout })
   }
-  // Revalidate the small index with the browser's ETag. If offline, use
-  // only the index stored atomically with the selected pool's checkpoint.
+  async function downloadBlock(digest) {
+    const blob = await readBody(await download(`${folder}${digest}.bin`), limit)
+    if (!blob) throw new Error('Could not load shared results.')
+    const bytes = await blob.arrayBuffer()
+    if (!(await verified(bytes, digest))) throw new Error('Shared results failed verification.')
+    return bytes
+  }
+  // Pages may briefly serve a 404 or the JSON null placeholder while the
+  // tournament is being built. Other responses must stand on their own.
   const [response, saved] = await Promise.all([
     download(index.href).catch(() => undefined),
     cache(mode).catch(() => undefined),
   ])
   signal?.throwIfAborted()
-  let file = saved?.index
-  if (response) {
-    if (!response.ok) return
-    const blob = await response.blob()
-    if (blob.size > 4096) return
+  let file = null
+  if (response && response.status !== 404) {
+    const blob = await readBody(response, 4096)
+    if (!blob) return
     file = JSON.parse(await blob.text())
   }
+  const cached = file === null
+  if (cached) file = saved?.index
+  signal?.throwIfAborted()
   const hash = file?.files?.[mode]
   if (
     file?.version !== 3 ||
-    file.balance !== balance ||
+    !hex(file.balance) ||
     file.seconds !== seconds ||
     file.rounds !== sharedRounds ||
-    typeof hash !== 'string' ||
-    !/^[a-f0-9]{64}$/.test(hash)
+    !hex(hash) ||
+    (file.extensions !== undefined && !Array.isArray(file.extensions)) ||
+    (file.through !== undefined && file.through !== sharedRounds + 10 * (file.extensions?.length ?? 0))
   )
     return
-  let bytes = saved?.bytes
-  const hit = await verified(bytes, hash)
-  if (!hit) {
-    const result = await download(`${folder}${hash}.bin`)
-    if (!result.ok) throw new Error('Could not load shared results.')
-    bytes = await result.arrayBuffer()
-    if (!(await verified(bytes, hash))) throw new Error('Shared results failed verification.')
+  if (file.balance !== balance) {
+    onMismatch?.(file.balance)
+    return
   }
+  const hit = await verified(saved?.bytes, hash)
+  if (cached && !hit) return
+  const bytes = hit ? saved.bytes : await downloadBlock(hash)
   signal?.throwIfAborted()
   let checkpoint = restoreRounds(db, await inflate(bytes), balance, mode)
   const extensions = []
@@ -91,30 +117,39 @@ export async function openRounds(db, balance, mode, seconds, signal, cache = rou
   let changed = !hit
   // The original index and base checkpoint stay readable by older clients.
   // Stop at the last verified generation if an optional block is unavailable.
-  if (mode === 'all' && Array.isArray(file.extensions)) {
-    for (const digest of file.extensions) {
-      if (typeof digest !== 'string' || !/^[a-f0-9]{64}$/.test(digest)) break
-      try {
-        let block = saved?.extensions?.[extensions.length]
-        if (!(await verified(block, digest))) {
-          const result = await download(`${folder}${digest}.bin`)
-          if (!result.ok || Number(result.headers.get('content-length')) > limit) break
-          block = await result.arrayBuffer()
-          if (!(await verified(block, digest))) break
-          changed = true
-        }
-        signal?.throwIfAborted()
-        checkpoint = appendRounds(db, checkpoint, await inflate(block), parent)
-        parent = digest
-        extensions.push(block)
-      } catch {
-        signal?.throwIfAborted()
-        break
+  const offered = mode === 'all' ? (file.extensions ?? []) : []
+  for (const digest of offered) {
+    if (!hex(digest)) break
+    try {
+      let block = saved?.extensions?.[extensions.length]
+      if (!(await verified(block, digest))) {
+        if (cached) break
+        block = await downloadBlock(digest)
+        changed = true
       }
+      signal?.throwIfAborted()
+      checkpoint = appendRounds(db, checkpoint, await inflate(block), parent)
+      parent = digest
+      extensions.push(block)
+    } catch {
+      signal?.throwIfAborted()
+      break
     }
   }
   signal?.throwIfAborted()
-  if (changed || extensions.length !== (saved?.extensions?.length ?? 0))
-    await cache(mode, { index: file, bytes, extensions }).catch(() => undefined)
+  const previous = saved?.extensions?.length ?? 0
+  // A damaged optional download may shorten this view. Keep the last
+  // verified chain intact for the next offline visit.
+  const complete = extensions.length === offered.length
+  if (
+    !cached &&
+    (changed || extensions.length !== previous) &&
+    (complete || !hit || extensions.length > previous)
+  ) {
+    const index = complete
+      ? file
+      : { ...file, extensions: offered.slice(0, extensions.length), through: Number(checkpoint.state.depth) }
+    await cache(mode, { index, bytes, extensions }).catch(() => undefined)
+  }
   return checkpoint
 }

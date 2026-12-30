@@ -10,7 +10,7 @@ import { gunzipSync, gzipSync } from 'node:zlib'
 import { db } from '../qa/fight-fixture.js'
 import { appendRounds, restoreRounds, sharedRounds, sharedSeconds } from '../tournament-checkpoint.js'
 import { balanceKey } from '../tournament-store.js'
-import { validateExtension } from './extend-rounds.mjs'
+import { supportsExtension, validateExtension } from './extend-rounds.mjs'
 import { lookup, published, releaseTags, requireAsset, retain } from './tournament-releases.mjs'
 import { rulesVersion } from './tournament-version.mjs'
 
@@ -25,24 +25,78 @@ export function extensionTag(parent, through) {
   return `tournament-extension-v1-${through}-${parent}`
 }
 
-function download(tag, path, exec) {
-  exec('gh', ['release', 'download', tag, '--pattern', asset, '--output', path])
+// A completed deployment normally has nothing left to score. Follow
+// GitHub's asset digests without downloading the exports again. Older
+// releases without digests can still be resolved using the actual bytes.
+function releaseFile(tag, path, exec) {
+  const assets = published(tag, exec)
+  if (!assets) return
+  requireAsset(assets, asset)
+  const { digest } = assets.find((entry) => entry.name === asset)
+  let downloaded = false
+  let key = /^sha256:[0-9a-f]{64}$/.test(digest) ? digest.slice(7) : undefined
+  function download() {
+    if (!downloaded) {
+      exec('gh', ['release', 'download', tag, '--pattern', asset, '--output', path])
+      const actual = sha(readFileSync(path))
+      if (key && key !== actual) throw new Error('Tournament release digest mismatch.')
+      key = actual
+      downloaded = true
+    }
+    return path
+  }
+  return {
+    download,
+    digest() {
+      if (!key) download()
+      return key
+    },
+  }
 }
 
-export function nextGeneration(base, dir, exec = execFileSync, target = targetRounds) {
+function* generations(parent, dir, exec, heroes, target) {
+  for (let through = sharedRounds + 10; through <= target; through += 10) {
+    if (!supportsExtension(heroes, through)) break
+    const tag = extensionTag(parent.digest(), through)
+    const release = releaseFile(tag, join(dir, `rounds-${through}.json`), exec)
+    yield { parent, through, release }
+    if (!release) break
+    parent = release
+  }
+}
+
+export function nextGeneration(
+  base,
+  dir,
+  exec = execFileSync,
+  heroes = db.heroes.size,
+  target = targetRounds,
+) {
+  const local = { digest: () => sha(readFileSync(base)) }
   let prior = base
   const files = []
-  for (let through = sharedRounds + 10; through <= target; through += 10) {
-    const tag = extensionTag(sha(readFileSync(prior)), through)
-    const assets = published(tag, exec)
-    if (!assets) return { prior, through, files }
-    requireAsset(assets, asset)
-    const path = join(dir, `rounds-${through}.json`)
-    download(tag, path, exec)
+  for (const { through, release } of generations(local, dir, exec, heroes, target)) {
+    if (!release) return { prior, through, files }
+    const path = release.download()
     files.push({ prior, path, through })
     prior = path
   }
   return { prior, files }
+}
+
+export function planGeneration(
+  baseTag,
+  dir,
+  exec = execFileSync,
+  heroes = db.heroes.size,
+  target = targetRounds,
+) {
+  const base = releaseFile(baseTag, join(dir, 'base.json'), exec)
+  if (!base) throw new Error('Missing tournament base.')
+  for (const { parent, through, release } of generations(base, dir, exec, heroes, target)) {
+    if (!release) return { prior: parent.download(), through }
+  }
+  return {}
 }
 
 // Send only the new builds and duel bytes. Replacing the standings is
@@ -110,9 +164,7 @@ async function plan(dir) {
   const balance = await balanceKey(db, rulesVersion(resolve(import.meta.dirname, '..')))
   const release = lookup(releaseTags(balance), false)
   if (release.rounds_mode !== 'reuse') throw new Error('Missing tournament base.')
-  const base = join(dir, 'base.json')
-  download(release.rounds_tag, base, execFileSync)
-  const { prior, through } = nextGeneration(base, dir)
+  const { prior, through } = planGeneration(release.rounds_tag, dir)
   if (!through) return
   const count = through === 50 ? 24 : 32
   console.log(`through=${through}`)

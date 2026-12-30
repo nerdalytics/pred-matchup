@@ -43,18 +43,27 @@ function write(path, data) {
   writeFileSync(path, json, { flag: 'wx' })
 }
 
+const pairCount = (heroes, depth) => ((heroes * (heroes - 1)) / 2) * depth ** 2
+
+export function supportsExtension(heroes, through) {
+  return (
+    [50, 60].includes(through) &&
+    heroes >= 2 &&
+    through * heroes <= maxBuilds &&
+    pairCount(heroes, through) <= maxPairs
+  )
+}
+
 async function settings(db, through) {
   const heroes = db.heroes.size
-  const pairs = (depth) => ((heroes * (heroes - 1)) / 2) * depth ** 2
-  if (![50, 60].includes(through) || heroes < 2 || through * heroes > maxBuilds || pairs(through) > maxPairs)
-    throw new Error('Unsupported tournament extension.')
+  if (!supportsExtension(heroes, through)) throw new Error('Unsupported tournament extension.')
   const balance = await balanceKey(db, rulesVersion(root))
   const fight = fightSettings({ seconds: sharedSeconds, minute: 30, peak: true })
   return {
     heroes,
     through,
-    start: pairs(through - 10),
-    end: pairs(through),
+    start: pairCount(heroes, through - 10),
+    end: pairCount(heroes, through),
     config: { balance, fight, mode: 'all' },
   }
 }

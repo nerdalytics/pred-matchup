@@ -3386,10 +3386,32 @@ test('shared rounds show new leaders, continue from round 41 and survive a reloa
 })
 
 test('build trials pause and resume at a saved checkpoint and reject a changed balance',async t=>{
-  const {page,dialog,tap,open,status,done,fits,prepare,errors}=await trialPage(t)
+  const {page,dialog,tap,open,status,done,fits,prepare,errors,heroes}=await trialPage(t)
   // Hold the worker at each committed checkpoint. Only one real batch
   // can run per Start or Resume, even if a test assertion fails.
   await page.addInitScript(()=>{
+    Object.defineProperty(navigator,'hardwareConcurrency',{value:8})
+    Object.defineProperty(navigator,'maxTouchPoints',{value:1})
+    Object.defineProperty(navigator,'deviceMemory',{value:8})
+    window.helpers={started:0,active:0,blocked:0}
+    window.Worker=new Proxy(Worker,{
+      construct(Target,args){
+        if(!String(args[0]).endsWith('/tournament-helper.js')) return new Target(...args)
+        if(window.blockHelper){
+          window.helpers.blocked++
+          throw new DOMException('Worker unavailable','SecurityError')
+        }
+        const worker=new Target(...args)
+        window.helpers.started++
+        window.helpers.active++
+        const stop=worker.terminate.bind(worker)
+        worker.terminate=()=>{
+          window.helpers.active--
+          stop()
+        }
+        return worker
+      }
+    })
     const send=Worker.prototype.postMessage
     Worker.prototype.postMessage=function(message,...args) {
       if(message?.next===true) {
@@ -3410,15 +3432,20 @@ test('build trials pause and resume at a saved checkpoint and reject a changed b
   await page.goto(base)
   await open()
   await prepare('all')
+  const prepared=await page.evaluate(()=>window.helpers.started)
   const first=await batch('[data-start]')
+  assert.equal(await page.evaluate(()=>window.helpers.started),prepared+1,'one extra worker on touch devices')
   await tap('[data-pause]')
   await status('Paused')
   assert.equal(await done(),String(first))
+  assert.equal(await page.evaluate(()=>window.helpers.active),0,'pause stops sibling workers')
   await page.reload()
   await open()
   await status('Paused')
   assert.equal(await done(),String(first))
+  await page.evaluate(()=>{window.blockHelper=true})
   const second=await batch('[data-resume]')
+  assert.equal(await page.evaluate(()=>window.helpers.blocked),1,'coordinator can finish alone')
   assert.ok(second>first)
   // Reload mid-run. Only the last durable checkpoint can be restored.
   await page.reload()
@@ -3426,6 +3453,28 @@ test('build trials pause and resume at a saved checkpoint and reject a changed b
   await status('Paused')
   assert.equal(await done(),String(second))
   await fits()
+  // A second tab takes the next round. The first tab's stale revision must
+  // never replace that newer checkpoint, even when its workers finish later.
+  const other=await page.context().newPage()
+  await other.route('**/data/heroes.json',r=>r.fulfill({json:heroes}))
+  await other.goto(base)
+  await other.locator('#builds').tap()
+  await other.locator('#dialog [data-tournament]').tap()
+  await other.locator('#dialog [data-next-round]').tap()
+  const updated=other.locator('#dialog [data-trial-done]')
+  await other.waitForFunction(old=>Number(document.querySelector('[data-trial-done]')?.dataset.trialDone)>old,
+    Number(second),{timeout:30000})
+  await other.locator('[data-trial-status]').filter({hasText:'Paused'}).waitFor({timeout:30000})
+  const durable=await updated.getAttribute('data-trial-done')
+  await other.close()
+  await page.bringToFront()
+  await tap('[data-resume]')
+  await dialog.locator('[role=alert]').filter({hasText:'Another tab'}).waitFor({timeout:30000})
+  assert.equal(await page.evaluate(()=>window.helpers.active),0,'a rejected save stops the pool')
+  await page.reload()
+  await open()
+  await status('Paused')
+  assert.equal(await done(),durable)
   const stats=structuredClone(require(join(root,'data','hero-stats.json')))
   stats.murdock.base.health++
   await page.route('**/data/hero-stats.json',r=>r.fulfill({json:stats}))

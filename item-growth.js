@@ -41,6 +41,11 @@ export function isGrowthItem(id) {
   return Object.hasOwn(growth, id) || Object.hasOwn(upgrades, id)
 }
 
+// Keep the relative order of stacking purchases chosen by the planner.
+export function growthFirst(items) {
+  return items.toSorted((a, b) => Number(isGrowthItem(b)) - Number(isGrowthItem(a)))
+}
+
 function events(db, p, id) {
   const parent = upgrades[id] ?? id
   if (!growth[parent]) return 0

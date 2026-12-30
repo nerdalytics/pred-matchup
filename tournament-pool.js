@@ -1,4 +1,5 @@
 import { selectBuild } from './build-selection.js'
+import { growthFirst } from './item-growth.js'
 import { inventories } from './tournament-space.js'
 import { itemGoals } from './goal-score.js'
 import { player, simulationMatch } from './match-rules.js'
@@ -17,7 +18,7 @@ export function* buildPool(db, mode, heroIds = [...db.heroes.keys()], role) {
     for (const goal of goals) {
       const { player: p, futureCrest } = selectBuild(neutral, match, 0, goal)
       // Use the same representative order as the exhaustive schedule.
-      const items = gear.at(gear.indexOf(p.items))
+      const items = gear.at(gear.indexOf(growthFirst(p.items)))
       if (!items) throw new Error('A tournament build needs six different legal Tier 3 purchases.')
       p.items = items
       const key = JSON.stringify([p.items, p.crest, futureCrest?.id, p.eternal, p.minors, p.augment])

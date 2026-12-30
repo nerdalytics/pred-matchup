@@ -3,14 +3,14 @@ import { synergyPairs } from './synergy-rules.js'
 import { breed, shuffle } from './evolution-breed.js'
 import { sequence } from './fight.js'
 import { itemFit } from './item-fit.js'
-import { deferManta, earlyPurchases } from './item-growth.js'
+import { deferManta, earlyPurchases, growthFirst } from './item-growth.js'
 import { loadouts } from './tournament-loadouts.js'
 import { heroSeed, inventories } from './tournament-space.js'
 
 // Combine the strongest interactions for this kit with different supporting
 // purchases. Retain the drafts of the opening profiles. Only the six items
 // vary here, so try a different set before spending a round on timing alone.
-export function explore(db, groups) {
+export function explore(db, groups, stackingFirst = true) {
   return groups.map((group) => {
     const next = group.slice()
     const base = { ...group[0].player, items: [] }
@@ -42,7 +42,7 @@ export function explore(db, groups) {
       if (items.length !== 6 || seen.has(combination)) continue
       seen.add(combination)
       items.sort((a, b) => early(db.items.get(b)) - early(db.items.get(a)))
-      p.items = gear.at(gear.indexOf(items))
+      p.items = gear.at(gear.indexOf(stackingFirst ? growthFirst(items) : items))
       next.push({ name: `Round ${next.length + 1} · ${pair ? 'Synergy' : 'Hero fit'}`, player: p })
     }
     if (next.length !== 20) throw new Error('Insufficient distinct hero builds for exploration.')
@@ -61,25 +61,34 @@ function usable(db, player) {
 // At a completed round every entrant has faced the same number of builds
 // per rival. Integer half-points therefore give the exact ranking, including
 // ties. A stable sort gives earlier builds priority when scores are equal.
-export function evolve(db, groups, rows) {
+export function evolve(db, groups, rows, stackingFirst = true, generation = groups[0].length / 10 - 1) {
+  if (
+    !Number.isSafeInteger(generation) ||
+    generation < 1 ||
+    groups.some((group) => group.length * groups.length !== rows.length)
+  )
+    throw new Error('Evolution needs a complete round and a positive generation number.')
   return groups.map((group, heroIndex) => {
+    // Older runs can include off-role and untriggerable builds after the
+    // original generations. Score by the original slot, then filter parents.
+    // Every tested build still occupies its slot and counts as a duplicate.
+    const { hero, role } = group[0].player
     const ranked = group
       .map((entry, round) => {
         const [wins, draws] = rows[round * groups.length + heroIndex]
         return { ...entry, points: 2 * wins + draws }
       })
+      .filter(({ player }) => player.role === role && (!stackingFirst || usable(db, player)))
       .sort((a, b) => b.points - a.points)
-    const hero = ranked[0].player.hero
     const gear = inventories(db, hero)
     const draft = loadouts(db, hero)
     const key = ({ player }) => `${gear.indexOf(player.items)}/${draft.indexOf(player)}`
     const seen = new Set(group.map(key))
-    const generation = group.length / 10 - 1
     const children = []
     // breed retains two elites. They and any previously tested mutations
     // are already in the field. Draw again for missing challengers only.
     for (let attempt = 0; children.length < 10 && attempt < 8; attempt++) {
-      const candidates = breed(db, ranked, generation, heroSeed(hero) + attempt)
+      const candidates = breed(db, ranked, generation, heroSeed(hero) + attempt, stackingFirst)
       for (const child of candidates) {
         const id = key(child)
         if (seen.has(id) || !usable(db, child.player)) continue

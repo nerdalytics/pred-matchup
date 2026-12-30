@@ -52,7 +52,9 @@ export async function balanceKey(db, version = simulationVersion) {
 // Older clients kept standings after they stopped recording scores. Only
 // extend a log that was still complete when the client upgraded.
 export function pairLimit(progress) {
+  if (progress?.standingsOnly) return 0
   if (!progress || progress.state.done <= maxLegacyPairs) return maxPairs
+  if (progress.savedPairs === 6_000_000 && progress.state.done > 6_000_000n) return 6_000_000
   return progress.savedPairs === Math.min(Number(progress.state.done), maxPairs) ? maxPairs : maxLegacyPairs
 }
 
@@ -80,8 +82,25 @@ export function checkpoint(previous, change) {
     throw new Error('Another tab changed this tournament. Reopen it to see the latest results.')
   if (change.discard) return null
   const result = { ...change.progress, revision: crypto.randomUUID() }
+  if (change.rewind) {
+    if (
+      change.manifest?.mode !== 'all' ||
+      !previous ||
+      previous.standingsOnly ||
+      !(change.pairs instanceof Uint8Array) ||
+      !change.pairs.length ||
+      change.pairs.length > pairLimit(previous) ||
+      result.state.done !== BigInt(change.pairs.length) ||
+      result.state.done >= previous.state.done
+    )
+      throw new Error('Invalid tournament rewind.')
+    return checkpoint(null, { ...change, rewind: false, expected: null })
+  }
   if (result.state.depth !== undefined) {
-    const limit = pairLimit(previous)
+    // Imported standings have no contiguous score log. A later batch
+    // cannot fill the gap, even if the run is below the recording limit.
+    if (previous?.standingsOnly || (!previous && change.manifest?.standingsOnly)) result.standingsOnly = true
+    const limit = result.standingsOnly ? 0 : pairLimit(previous)
     const start = Math.min(Number(previous?.state.done ?? 0), limit)
     const end = Math.min(Number(result.state.done), limit)
     if (end - start !== (change.pairs?.length ?? 0))
@@ -114,7 +133,11 @@ export function tournamentStore(change, exportRevision) {
           return resolve(change ? result : result && { progress: result, manifest: manifest.result })
         try {
           resolve(
-            pairingChunks(offsets.result, chunks.result, result.state.discoveries ? 0 : result.state.done),
+            pairingChunks(
+              offsets.result,
+              chunks.result,
+              result.state.discoveries ? 0 : Math.min(Number(result.state.done), pairLimit(result)),
+            ),
           )
         } catch (error) {
           reject(error)
@@ -142,8 +165,10 @@ export function tournamentStore(change, exportRevision) {
           }
           if (!result) store.clear()
           else {
+            if (change.rewind) store.clear()
             if (change.manifest) store.put(change.manifest, 'manifest')
-            if (change.pairs?.length) store.put(change.pairs, Number(progress.result?.state.done ?? 0))
+            if (change.pairs?.length)
+              store.put(change.pairs, change.rewind ? 0 : Number(progress.result?.state.done ?? 0))
             // Evolutionary rankings only grow. Append new finalists and save
             // the cursor atomically without cloning the history on every tick.
             if (result.state.discoveries) {

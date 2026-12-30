@@ -48,6 +48,8 @@ test('Profiles represents each goal once and does not repeat identical builds', 
   assert.deepEqual(names.sort(), ['Hero fit', ...Object.values(goalLabels)].sort())
   assert.deepEqual(rows[0].player, fit.player)
   assert.equal(new Set(rows.map(({ player }) => JSON.stringify(player))).size, rows.length)
+  const sustain = rows.find((row) => row.name === profileNames.sustain)
+  assert.equal(sustain.player.items[0], 'manta-scythe')
   for (const row of rows) complete(row.player)
 })
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { breed, populationSize } from '../evolution-breed.js'
-import { isGrowthItem } from '../item-growth.js'
+import { growthFirst, isGrowthItem } from '../item-growth.js'
 import { player } from '../match.js'
 import { db } from '../qa/fight-fixture.js'
 import { loadouts } from '../tournament-loadouts.js'
@@ -105,6 +105,42 @@ test('item swaps, purchase timing, parent crossover and whole-shop exploration r
   assert.deepEqual(cross.minors, b.minors)
   assert.equal(cross.augment, a.augment)
   assert.ok(get('Exploration').items.some((id) => !a.items.includes(id) && !b.items.includes(id)))
+})
+
+test('new mutations move growth purchases forward while preserving elites and deliberate timing', () => {
+  const ranked = parents('grim-exe', 'Carry')
+  const items = ['scattershot', 'ruination', 'tainted-rounds', 'equinox', 'imperator', 'manta-scythe']
+  ranked[0].player.items = items
+  const original = structuredClone(ranked)
+  const old = breed(db, ranked, 4, 42, false)
+  const children = breed(db, ranked, 4, 42)
+  check(children, 'grim-exe', 'Carry')
+  assert.deepEqual(ranked, original)
+  assert.deepEqual(children.slice(0, 2), original)
+  const timing = children.find((row) => row.name === 'G4 · Purchase timing')
+  assert.equal(timing.player.items[2], 'manta-scythe')
+  for (const [i, child] of children.entries()) {
+    if (i < 2 || child === timing) continue
+    assert.deepEqual(child.player.items, growthFirst(old[i].player.items), child.name)
+  }
+  // A previous challenger already tried this placement. Find another slot.
+  const retry = breed(db, [...ranked, timing], 4, 42)
+  check(retry, 'grim-exe', 'Carry')
+  const alternative = retry.find((row) => row.name === timing.name)
+  assert.notDeepEqual(alternative.player.items, timing.player.items)
+  assert.deepEqual(alternative.player.items.toSorted(), items.toSorted())
+})
+
+test('stacking and evolving purchases retain their relative order, including mana components', () => {
+  const items = Object.freeze(['imperator', 'alternator', 'equinox', 'soul-chalice', 'manta-scythe', 'orion'])
+  assert.deepEqual(growthFirst(items), [
+    'alternator',
+    'soul-chalice',
+    'manta-scythe',
+    'imperator',
+    'equinox',
+    'orion',
+  ])
 })
 
 test('a single non-stacking parent can evolve and every generation respects special item and role rules', () => {

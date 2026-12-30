@@ -68,10 +68,12 @@ function fixture(t, through = 60) {
   }
   const files = { all: block(40, 'all'), profiles: block(40, 'profiles'), fit: block(40, 'fit') }
   const shared = { version: 3, seconds: 20, rounds: 40, balance, files }
-  if (through >= 60) {
-    const first = block(50, undefined, files.all)
-    shared.through = 60
-    shared.extensions = [first, block(60, undefined, first)]
+  if (through > 40) {
+    shared.extensions = []
+    for (let depth = 50; depth <= through; depth += 10) {
+      shared.through = depth
+      shared.extensions.push(block(depth, undefined, shared.extensions.at(-1) ?? files.all))
+    }
     if (through === 61)
       shared.continuation = { through: 61, digest: block(61, undefined, shared.extensions[1]) }
   }
@@ -82,8 +84,8 @@ function fixture(t, through = 60) {
   return { site, path, target, archive, root, index, shared, write, pack, restore }
 }
 
-test('snapshot copies only the referenced static data and preserves every byte at 40, 60 and 61', (t) => {
-  for (const through of [40, 60, 61]) {
+test('snapshot copies only referenced static data and preserves every byte through round 80', (t) => {
+  for (const through of [40, 50, 60, 61, 70, 80]) {
     const { path, target, archive, write, pack, restore } = fixture(t, through)
     write('ranked-form.json', 'unrelated deployment data')
     write('rounds/unreferenced.bin', 'unused checkpoint')
@@ -93,12 +95,41 @@ test('snapshot copies only the referenced static data and preserves every byte a
     assert.deepEqual(restore(), { balance, through })
     const snapshot = JSON.parse(gunzipSync(readFileSync(archive)))
     assert.equal(snapshot.version, snapshotVersion)
-    assert.equal(snapshot.files.length, through === 40 ? 9 : through === 60 ? 11 : 12)
+    assert.equal(snapshot.files.length, 9 + Math.ceil((through - 40) / 10))
     for (const [name] of snapshot.files)
       assert.deepEqual(readFileSync(join(target, 'data', name)), readFileSync(path(name)))
     assert.equal(existsSync(join(target, 'data/ranked-form.json')), false)
     assert.equal(existsSync(join(target, 'data/rounds/unreferenced.bin')), false)
   }
+})
+
+test('a legacy shuffled round 61 remains available as read-only history', (t) => {
+  const { site, target, archive, pack } = fixture(t, 61)
+  pack()
+  const snapshot = readFileSync(archive)
+  const tag = `${snapshotKey(balance)}-61`
+  const asset = {
+    name: 'tournament-pages.json.gz',
+    size: snapshot.length,
+    state: 'uploaded',
+    digest: `sha256:${sha(snapshot)}`,
+  }
+  const exec = (cmd, args) => {
+    assert.equal(cmd, 'gh')
+    if (args[1] === '--include')
+      throw Object.assign(new Error('Not found'), { status: 1, stdout: 'HTTP/2 404 Not Found\n' })
+    if (args[1] === 'download') {
+      assert.equal(args[2], tag)
+      return writeFileSync(args.at(-1), snapshot)
+    }
+    assert.equal(args[0], 'api')
+    return JSON.stringify([{ tag_name: tag, draft: false, assets: [asset] }])
+  }
+  assert.deepEqual(restorePages(target, `${archive}.history`, '2'.repeat(64), exec), {
+    status: 'previous',
+    tag,
+  })
+  assert.throws(() => publish(site, `${archive}.new`, balance, '1'.repeat(40), exec), /publication depth/)
 })
 
 test('packing rejects unsafe manifest paths, missing assets, bad digests and oversized history', (t) => {

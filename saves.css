@@ -95,7 +95,7 @@
 .tournament .save-title { flex-wrap:wrap }
 .tournament [data-trial-body] { display:grid; gap:.65rem; min-width:0 }
 .tournament [data-trial-results]:empty, .tournament [role=alert]:empty { display:none }
-.tournament .trial-totals summary, .tournament .round-history > summary { display:list-item; color:var(--gold); min-height:0; line-height:var(--tap) }
+.tournament .round-history > summary { display:list-item; color:var(--gold); min-height:0; line-height:var(--tap) }
 .round-history > .save-meta { padding-block:.45rem; line-height:1.4 }
 .round-history > div { border-top:1px solid var(--line) }
 .round-history > details > summary::before, .round-history > details > details > summary::before { content:'+'; color:var(--gold) }

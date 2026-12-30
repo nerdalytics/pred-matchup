@@ -1,20 +1,18 @@
-// The first two blocks add evolved builds. The last block continues the
-// existing local schedule. Its builds must not change the frozen prefix.
+// Each extension freezes ten challengers per hero from the preceding scores.
 export const sharedRounds = 40
-export const evolvedThrough = 60
-export const extensionDepths = [50, evolvedThrough, 61]
+export const evolvedThrough = 80
+export const extensionDepths = [50, 60, 70, evolvedThrough]
 
 export function previousDepth(through) {
   const index = extensionDepths.indexOf(through)
   if (index >= 0) return index ? extensionDepths[index - 1] : sharedRounds
 }
 
-// Version 3 readers expect ten rounds per entry in extensions. Keep that
-// list intact so older clients can still load all the evolved rounds.
+// Older snapshots can include a shuffled round 61 after two generations.
+// It belongs to the archive only. Resume at the last evolved round.
 export function sharedBlocks(index) {
   const digests = index.extensions ?? []
   const tail = index.continuation
-  if (tail === undefined) return digests
-  if (index.through !== evolvedThrough || tail?.through !== 61) return
-  return [...digests, tail.digest]
+  if (tail !== undefined && (index.through !== 60 || tail?.through !== 61)) return
+  return digests
 }

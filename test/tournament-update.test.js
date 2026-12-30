@@ -1,14 +1,53 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { growthFirst } from '../item-growth.js'
+import { fightSettings } from '../match-rules.js'
+import { db } from '../qa/fight-fixture.js'
+import { adaptiveRun } from '../tournament-adaptive.js'
+import { buildPool } from '../tournament-pool.js'
+import { createRun } from '../tournament-run.js'
 import { checkpoint } from '../tournament-store.js'
-import { sharedUpdate, updateDepth } from '../tournament-update.js'
+import { sharedUpdate, updateDepth, upgradePurchases } from '../tournament-update.js'
+
+test('the purchase update keeps started rounds intact and reserves their exact orders on resume', () => {
+  const balance = 'b11dff693be23b134a29363b17e7db970e25017e65cc9febe22bf6bb2549705f'
+  const current = '82cffaffefa443eb3174cd6b921c848e2e0c4297eccc45a50ed240e21ccb1a50'
+  const groups = [...buildPool(db, 'profiles', ['grim-exe', 'twinblast'])]
+  const fight = fightSettings({ seconds: 20, minute: 30, peak: true })
+  const manifest = { balance, groups, fight, mode: 'all' }
+  const old = adaptiveRun(db, groups, fight, undefined, false)
+  const state = old.start()
+  const advance = (n) => old.batch(state, n, undefined, Array(n).fill({ wins: 3, draws: 0 }))
+  for (const depth of [20, 33, 72]) {
+    advance(depth ** 2 + 1 - Number(state.done))
+    const before = structuredClone(state)
+    const ready = upgradePurchases(db, manifest, state, current)
+    assert.equal(ready.balance, current)
+    const resumed = createRun(db, structuredClone(ready))
+    resumed.validate(state)
+    assert.deepEqual(state, before)
+    for (let i = 0; i < (depth + 1) * groups.length; i++) assert.deepEqual(resumed.entrant(i), old.entrant(i))
+    if (depth === 72) {
+      assert.equal(ready.groups[0].length, 73)
+      const seen = new Set()
+      for (let i = 0; i < 100 * groups.length; i++) {
+        const { player } = resumed.entrant(i)
+        if (i >= 73 * groups.length) assert.deepEqual(player.items, growthFirst(player.items))
+        seen.add(JSON.stringify(player))
+      }
+      assert.equal(seen.size, 100 * groups.length)
+    }
+    assert.equal(upgradePurchases(db, ready, state, current), ready)
+    assert.equal(upgradePurchases(db, manifest, state, 'unrelated'), manifest)
+  }
+})
 
 const engine = { through: (depth) => 3n * depth * depth }
 function shared(rounds) {
   const depth = BigInt(rounds)
   const done = engine.through(depth)
   const groups = ['kira', 'steel', 'grux'].map((hero) =>
-    Array.from({ length: Math.min(60, rounds) }, (_, i) => ({ player: { hero, items: [String(i)] } })),
+    Array.from({ length: rounds }, (_, i) => ({ player: { hero, items: [String(i)] } })),
   )
   return {
     ready: {
@@ -33,14 +72,14 @@ function saved(prior) {
   return { manifest, progress: { state, reused, revision: 'original' } }
 }
 
-test('every untouched shared prefix appends only the new bytes, including legacy saves and round 61', async () => {
-  for (const start of [40, 50, 60]) {
+test('every untouched shared prefix appends only the new bytes through round 80', async () => {
+  for (const start of [40, 50, 60, 70]) {
     const prior = shared(start)
     const { manifest, progress } = saved(prior)
     delete manifest.sharedDepth
     assert.equal(updateDepth(manifest, progress, engine), start)
     const chunks = [prior.pairs.slice(0, 4800), prior.pairs.slice(4800)].filter((chunk) => chunk.length)
-    for (const end of [50, 60, 61].filter((depth) => depth > start)) {
+    for (const end of [50, 60, 70, 80].filter((depth) => depth > start)) {
       const next = { ...shared(end), prior }
       const change = await sharedUpdate(manifest, progress, next, async (write, revision) => {
         assert.equal(write, undefined)
@@ -48,7 +87,7 @@ test('every untouched shared prefix appends only the new bytes, including legacy
         return chunks
       })
       assert.equal(change.ready.sharedDepth, end)
-      assert.equal(change.ready.groups[0].length, Math.min(end, 60))
+      assert.equal(change.ready.groups[0].length, end)
       assert.equal(change.reused, next.pairs.length)
       assert.deepEqual(change.pairs, next.pairs.slice(prior.pairs.length))
       const save = {
@@ -79,13 +118,15 @@ test('skip locally played, incompatible and already current runs before checking
     { state: shared(50).state, reused: 7500 },
   ])
     assert.equal(updateDepth(manifest, { ...progress, ...edit }, engine), undefined)
-  const current = saved(shared(61))
-  assert.equal(updateDepth(current.manifest, current.progress, engine), undefined)
+  for (const depth of [61, 80]) {
+    const current = saved(shared(depth))
+    assert.equal(updateDepth(current.manifest, current.progress, engine), undefined)
+  }
 })
 
 test('conflicting build identities, standings or score bytes cannot replace a save', async () => {
   const prior = shared(50)
-  const next = { ...shared(61), prior }
+  const next = { ...shared(80), prior }
   for (const edit of [
     ({ manifest: m }) => {
       m.groups[0][0].player.items[0] = 'other'

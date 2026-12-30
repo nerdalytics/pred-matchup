@@ -1,4 +1,4 @@
-import { evolvedThrough, previousDepth, sharedRounds } from './tournament-depths.js'
+import { previousDepth, sharedRounds } from './tournament-depths.js'
 import { fightSettings } from './match-rules.js'
 import { createRun } from './tournament-run.js'
 import { maxBuilds, maxPairs, PackedPairs } from './tournament-results.js'
@@ -83,7 +83,7 @@ export function appendRounds(db, prior, file, parent) {
   const { ready, state, pairs } = prior
   const depth = Number(state.depth)
   const { groups, rows, improvements, rounds } = file
-  const frozen = Math.min(evolvedThrough, rounds) - depth
+  const added = rounds - depth
   if (
     ready.mode !== 'all' ||
     !ready.shared ||
@@ -95,11 +95,11 @@ export function appendRounds(db, prior, file, parent) {
     !Array.isArray(groups) ||
     groups.length !== ready.groups.length ||
     !Array.isArray(improvements) ||
-    improvements.length !== rounds - depth ||
+    improvements.length !== added ||
     groups.some(
       (group, h) =>
         !Array.isArray(group) ||
-        group.length !== frozen ||
+        group.length !== added ||
         group.some(
           ({ player, name }) =>
             player.hero !== ready.groups[h][0].player.hero || player.level !== 18 || typeof name !== 'string',
@@ -107,9 +107,7 @@ export function appendRounds(db, prior, file, parent) {
     )
   )
     invalid()
-  // Freezing an additional build would change fullSpace's stride and
-  // therefore the identity of every subsequent local candidate.
-  const merged = frozen ? ready.groups.map((group, h) => group.concat(groups[h])) : ready.groups
+  const merged = ready.groups.map((group, h) => group.concat(groups[h]))
   const engine = createRun(db, { ...ready, groups: merged })
   const done = engine.through(BigInt(rounds))
   if (done > maxPairs || merged.length * rounds > maxBuilds || pairs.length !== Number(state.done)) invalid()

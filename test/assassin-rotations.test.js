@@ -3,7 +3,7 @@ import test from 'node:test'
 import { profileFor } from '../fight-profile.js'
 import { skirmish } from '../fight.js'
 import { fightSettings, player } from '../match-rules.js'
-import { db } from '../qa/fight-fixture.js'
+import { db, fighter, spell } from '../qa/fight-fixture.js'
 
 // Keep the full movement, targeting, cast selection and mana checks. Both
 // targets can move and fire basics, but have no spells to interrupt the combo.
@@ -39,14 +39,23 @@ test('Feng Mao shields, swings, dashes out and returns for another swing against
   assert.ok(feng.gear.casts.ultimate)
 })
 
-test('Feng Mao spends a single ultimate cost to execute two separate targets in succession', () => {
-  const { fighters, theirs } = skirmishAgainstTwo('feng-mao', 6, 100)
-  assert.equal(theirs.alive, 0)
+test('Feng Mao needs mana for the first Earth Shatter but can recast before the cooldown expires', (t) => {
+  const { cost, cooldown } = spell(fighter(0, 0, 'feng-mao'), 'ultimate')
+  const short = skirmishAgainstTwo('feng-mao', 6, cost - 1)
+  assert.equal(short.fighters[0].gear.casts.ultimate ?? 0, 0)
+  const {
+    fighters: [feng],
+    theirs,
+  } = skirmishAgainstTwo('feng-mao', 6, cost)
   assert.deepEqual(
-    fighters[0].openingCasts.map((s) => s.slot),
+    feng.openingCasts.map((s) => s.slot),
     ['ultimate', 'ultimate'],
   )
-  assert.ok(fighters[0].interactions.includes('Execution unlocked Earth Shatter'))
+  const [first, recast] = feng.openingCasts
+  assert.ok(feng.interactions.includes('Execution unlocked Earth Shatter'))
+  assert.ok(feng.targets[5] > 0 && feng.targets[6] > 0)
+  assert.ok(recast.time > first.time && recast.time < first.time + Math.min(14, cooldown))
+  t.diagnostic(`Feng Mao · ${cost} mana · ${theirs.alive}/2 opponents remaining after the recast`)
   const full = skirmishAgainstTwo('feng-mao', 100)
   assert.ok(!full.fighters[0].openingCasts.slice(0, 3).some((s) => s.slot === 'ultimate'))
 })

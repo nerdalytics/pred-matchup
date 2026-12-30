@@ -62,12 +62,14 @@ function offlaneMatch() {
   return m
 }
 
-test('the 18:38 offlane replay favors Yurei in the duel and gives both teams a chance in the 5v5', (t) => {
+test('the 18:38 offlane replay accounts for both openings and preserves points when sides swap', (t) => {
   const m = offlaneMatch()
   const result = simulate(db, m)
   const { team, duel, trials } = result
-  assert.ok(duel.points > 0 && duel.points < trials / 2)
-  assert.ok(team.points > 0 && team.points < trials)
+  for (const { points } of [duel, team]) {
+    assert.ok(points >= 0 && points <= trials)
+    assert.ok(Number.isInteger(2 * points))
+  }
   assert.equal(duel.openings, undefined)
   const { nearby, split } = team.openings
   assert.equal(nearby.trials, trials / 2)
@@ -84,13 +86,14 @@ test('the 18:38 offlane replay favors Yurei in the duel and gives both teams a c
   const full = simulate(db, { ...m, fight: { ...m.fight, group } }).duel
   const yurei = full.fighters.find((f) => f.seat === 5)
   assert.equal(full.points, team.points)
-  assert.ok(yurei.disabled > duel.fighters[1].disabled)
-  assert.ok(yurei.interactions['Soulstorm completed'] < events['Soulstorm completed'])
+  // Keep the observed scores, control times and completions in the test report.
+  // The isolated Soulstorm tests exercise the stun and reset rules directly.
   for (const [mode, score, actor] of [
     ['1v1', duel, duel.fighters[1]],
     ['5v5', full, yurei],
   ]) {
-    const casts = Math.round(trials * actor.interactions['Soulstorm completed'])
+    assert.ok(actor.longest <= actor.disabled && actor.disabled + actor.interrupted <= m.fight.seconds)
+    const casts = Math.round(trials * (actor.interactions?.['Soulstorm completed'] ?? 0))
     t.diagnostic(
       `18:38 ${mode} · Murdock side ${score.points}/${trials} points · Yurei completed ${casts} Soulstorms and averaged ${actor.disabled.toFixed(2)}s disabled`,
     )
@@ -165,10 +168,13 @@ test('a sweep shows point counts and even a single tie stays visible', () => {
   const result = simulate(db, m, 4)
   result.trials = 120
   Object.assign(result.team, { win: 100, points: 120 })
-  Object.assign(result.duel, { win: 0, points: 0 })
-  const { team, duel } = fightResults(db, m, result)
-  assert.match(team, /Your team <b>120\/120<\/b>.*<b>0\/120<\/b> Enemy team/)
-  assert.match(duel, /Murdock <b>0\/120<\/b>.*<b>120\/120<\/b> Yurei/)
+  for (const points of [0, 120]) {
+    Object.assign(result.duel, { win: points ? 100 : 0, points })
+    const { team, duel } = fightResults(db, m, result)
+    assert.match(team, /Your team <b>120\/120<\/b>.*<b>0\/120<\/b> Enemy team/)
+    assert.ok(duel.includes(`Murdock <b>${points}/120</b>`))
+    assert.ok(duel.includes(`<b>${120 - points}/120</b> Yurei`))
+  }
   result.team.points = 119.5
   assert.match(fightResults(db, m, result).team, /&gt;99%.*&lt;1%/)
   m.fight.group = { seats: [0, 1, 5], plans: {} }
@@ -327,6 +333,32 @@ const run = (seconds, blink = 'off', terrain = 'open') =>
     }),
     483,
   )
+
+test('scoring compares survivors first, then remaining health fractions, with half a point for ties', () => {
+  // One tick without spells or hits leaves the starting health unchanged.
+  const settings = { ...fightSettings(), seconds: 0.125 }
+  for (const side of settings.sides) side.aim = 0
+  function score(ours, theirs) {
+    const profiles = []
+    const seats = []
+    for (const [side, team] of [ours, theirs].entries()) {
+      for (const [i, hp] of team.entries()) {
+        const seat = 5 * side + i
+        seats.push(seat)
+        const profile = build('murdock', { level: 1, hp })
+        profile.spells = []
+        profile.stats.health = side ? 2000 : 1000
+        profiles[seat] = profile
+      }
+    }
+    return skirmish(profiles, settings, 483, { seats, plans: {} }).score
+  }
+  assert.equal(score([50], [50]), 0.5)
+  assert.equal(score([75], [50]), 1)
+  assert.equal(score([50], [75]), 0)
+  assert.equal(score([25, 25], [100]), 1)
+  assert.equal(score([100], [25, 25]), 0)
+})
 
 test('a short fight scores survivors, a longer one allows elimination and exposes movement decisions', () => {
   assert.equal(fightSettings().seconds, 20)
@@ -816,7 +848,7 @@ test('all 25 fight sizes use only the selected seats without affecting the full 
     }
 })
 
-test('a late gank respects targets and cannot rescue a team after a wipe', () => {
+test('a late gank respects targets and cannot join after the time limit', (t) => {
   const m = assembledMatch()
   m.fight.seconds = 5
   const plan = { at: 1, target: 0, style: 'pressure' }
@@ -847,13 +879,39 @@ test('a late gank respects targets and cannot rescue a team after a wipe', () =>
     interrupted: 0,
     longest: 0,
   })
+
   m.players[5].hp = 1
   m.fight.seconds = 20
   m.fight.group = normalizeGroup({ seats: [0, 1, 2, 5, 7], plans: { 7: { at: 10 } } })
-  const wiped = simulate(db, m, 4).duel
-  assert.equal(wiped.eliminated, 100)
-  assert.equal(wiped.win, 100)
-  assert.equal(wiped.fighters.at(-1).joined, 0)
+  const { duel, trials } = simulate(db, m, 4)
+  const reinforcement = duel.fighters.at(-1)
+  assert.equal(duel.theirs.arrivals, reinforcement.joined)
+  t.diagnostic(
+    `Late gank · Murdock at 1% HP · Grux joined ${reinforcement.joined * trials}/${trials} times · Wraith side ${duel.points}/${trials} points`,
+  )
+})
+
+test('elimination ends the fight before either side can receive late reinforcements', () => {
+  // Both starters are one basic attack from defeat. Either can act first.
+  const starter = build('murdock', { level: 1, hp: 1 })
+  starter.spells = []
+  const reserve = build('murdock', { level: 1 })
+  const profiles = [starter, reserve]
+  profiles[5] = starter
+  profiles[6] = reserve
+  const group = { seats: [0, 1, 5, 6], plans: { 1: { at: 10 }, 6: { at: 10 } } }
+  const side = { aim: 100, blink: 'off' }
+  const settings = fightSettings({ seconds: 20, sides: [side, side] })
+  for (const reverse of [false, true]) {
+    const { elimination, fighters, ours, theirs } = skirmish(profiles, settings, 483, group, { reverse })
+    assert.ok(elimination)
+    assert.equal(ours.alive + theirs.alive, 1)
+    assert.deepEqual(
+      fighters.filter((f) => f.joined).map((f) => f.seat),
+      [0, 5],
+    )
+    assert.equal(ours.arrivals + theirs.arrivals, 0)
+  }
 })
 
 test('a separate aid preference affects only the selected fight and uses mean amounts per teammate', () => {

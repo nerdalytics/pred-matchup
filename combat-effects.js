@@ -565,10 +565,7 @@ export function upkeep(a, t, dt, enemies = []) {
   a.grenade?.(t)
   if (a.soulstorm) {
     if (!a.hp || a.buff.stasis || a.ccUntil > t || a.silenceUntil > t) a.soulstorm = null
-    else {
-      a.soulstorm.tick(t)
-      if (t >= a.soulstorm.until) a.soulstorm = null
-    }
+    else a.soulstorm.tick(t)
   }
 }
 

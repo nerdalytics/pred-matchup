@@ -6,17 +6,25 @@ import { wolfRange } from './line-tempo.js'
 import { attackPace, keepDistance, startAttackMovement } from './combat-movement.js'
 import { arcaneMoveSpeed, argusReady } from './argus.js'
 import { steelReady, steelEngageDistance } from './steel.js'
-import { gruxEngageDistance, gruxReady } from './grux.js'
+import { grabDelay, gruxEngageDistance, gruxReady } from './grux.js'
 import { boulderReach, pounceReach, rumbleRadius } from './rampage.js'
 import { rushRange } from './sevarog.js'
 import { watchTraps } from './static-trap.js'
 import { addAid } from './aid.js'
 import { combatMatch, scoreboardMatch } from './lanes.js'
-import { blackHoleRadius, canExecute, eventideReach, tornSpaceReach, vineRadius } from './hero-spells.js'
-import { ascendRange, purgeInRange } from './hero-combos.js'
+import {
+  blackHoleRadius,
+  canExecute,
+  eventideReach,
+  grabReach,
+  lashRange,
+  tornSpaceReach,
+  vineRadius,
+} from './hero-spells.js'
+import { ascendRange, guillotineRange, purgeInRange } from './hero-combos.js'
 import { assassinMovement, canStart } from './hero-events.js'
 import { snipeRange, wraithReady } from './hero-rotations.js'
-import { supportFence, supportMove, supportReturn } from './hero-support.js'
+import { abductDelay, abductRange, supportFence, supportMove, supportReturn } from './hero-support.js'
 import { itemJump, itemMovement, itemRebirth } from './fight-items.js'
 import { blessingMove, blessingDash } from './fight-blessings.js'
 import { gunRange } from './attack-chains.js'
@@ -36,10 +44,11 @@ import {
 } from './combat-effects.js'
 import { duelSeats, profileFor, sampleTeams } from './fight-profile.js'
 import { unleashing } from './khaimera.js'
-import { approachMark, curseDuration, curseTarget, markRange, moveSwarm } from './morigesh.js'
+import { approachMark, curseTarget, markRange, moveSwarm } from './morigesh.js'
 import { narbashAura } from './narbash.js'
-import { fluxMovement, phaseBlink, phaseReady } from './phase.js'
-import { buckshotRange, formation, gap, openingTargets, travel } from './position.js'
+import { fluxMovement, phaseBlink, phaseReady, tryPhasePull } from './phase.js'
+import { hookSpeed, riktorReady, riplashRange, riplashReady } from './riktor.js'
+import { buckshotRange, canDisplace, formation, gap, openingTargets, travel } from './position.js'
 
 // Eighth-second ticks allow a separate chance to hit for every Eden round.
 // The seed makes sharing and comparing small changes reproducible.
@@ -127,11 +136,34 @@ function closest(a, targets, t, team) {
   }
   let best
   let comboTarget
+  let casting
   let score = Infinity
   for (const other of targets) {
-    if (!other.hp || other.hidden > t || other.buff.stasis || (a.melee && !a.hallowed && other.airborne > t))
+    if (!other.hp || other.hidden > t || other.buff.stasis) continue
+    if (
+      a.melee &&
+      !a.hallowed &&
+      other.airborne > t &&
+      !(a.p.hero === 'riktor' && riplashReady(a, t) && gap(a, other) <= riplashRange) &&
+      a.p.hero !== 'mourn' &&
+      a.p.hero !== 'adele'
+    )
       continue
     if (a.focus === other.index || (t < 3 && a.opening === other.index)) return other
+    // A real interrupt can take precedence over a closer target. Finish
+    // scanning for explicit orders before switching targets.
+    if (
+      !casting &&
+      other.channel &&
+      targets.length > 1 &&
+      a.style === 'auto' &&
+      t >= a.castReady &&
+      t >= a.silenceUntil &&
+      t >= a.ccUntil &&
+      !(a.channelUntil > t) &&
+      counterSpell(a, other, t, gap(a, other), team)
+    )
+      casting = other
     // Keep a reachable combo target unless the player gave an explicit order.
     if (a.shredder?.target === other) comboTarget = other
     if (a.setup?.target === other && a.setup.until > t && gap(a, other) <= a.setup.reach) comboTarget = other
@@ -151,17 +183,38 @@ function closest(a, targets, t, team) {
       best = other
     }
   }
-  return comboTarget ?? best
+  return casting ?? comboTarget ?? best
 }
 
 function outOfReach(a, b, t) {
-  return a.melee && !a.hallowed && b.hoverUntil > t
+  return a.melee && !a.hallowed && (b.hoverUntil > t || b.airborne > t)
 }
 
 function engageDistance(a, t) {
   // Automatic Blink should not spend a second gap closer while an
   // available leap or dash already covers the distance.
   const ready = (slot) => a.p.ranks[slot] && !(a.cd[slot] > t)
+  if (
+    a.p.hero === 'kallari' &&
+    a.spells.some(
+      (s) => (s.slot === 'secondary' || s.slot === 'ultimate') && ready(s.slot) && s.cost <= a.mana,
+    )
+  )
+    return guillotineRange
+  if (
+    (a.p.hero === 'boris' || a.p.hero === 'bayle') &&
+    ready('ultimate') &&
+    a.spells.some((s) => s.slot === 'ultimate' && s.cost <= a.mana)
+  )
+    return grabReach(a.p.hero)
+  if (a.p.hero === 'riktor' && (a.riplashUntil > t || riplashReady(a, t))) return riplashRange
+  if (a.p.hero === 'mourn' && a.abductUntil > t) return abductRange
+  if (
+    (a.p.hero === 'mourn' || a.p.hero === 'adele') &&
+    ready('alternative') &&
+    a.spells.some((s) => s.slot === 'alternative' && s.cost <= a.mana)
+  )
+    return a.p.hero === 'mourn' ? abductRange : lashRange
   if (a.p.hero === 'shinbi' && ready('primary') && a.spells.find((s) => s.slot === 'primary')?.cost <= a.mana)
     return wolfRange
   if (a.p.hero === 'akeron' && ready('secondary')) return webRange
@@ -225,7 +278,7 @@ function approachBlackHole(a, b, t, pace) {
 function move(a, b, t, terrain) {
   if (a.rootUntil > t || a.airborne > t || a.curse || a.rushUntil > t) return
   if (a.dashExitUntil > t && !canExecute(a, b)) return
-  if (a.p.hero === 'gideon' && a.channelUntil > t) return
+  if ((a.p.hero === 'gideon' || a.p.hero === 'murdock' || a.p.hero === 'muriel') && a.channelUntil > t) return
   if (a.obliteratorUntil > t && a.channelUntil > t) return
   const engage = a.settings.blink === 'engage' || (a.settings.blink === 'auto' && a.melee)
   const phase = a.p.hero === 'phase'
@@ -233,6 +286,7 @@ function move(a, b, t, terrain) {
   if (
     !(a.diveExitUntil > t) &&
     canBlink &&
+    !(a.channelUntil > t) &&
     a.settings.blink !== 'off' &&
     !a.debuff.ground &&
     a.silenceUntil <= t
@@ -295,10 +349,12 @@ function move(a, b, t, terrain) {
 }
 
 function canCast(a, spell, b, t, distance, team) {
+  const reversal = a.p.hero === 'muriel' && spell.slot === 'ultimate'
   const shatter = a.p.hero === 'feng-mao' && spell.slot === 'ultimate' && a.shatterUntil > t
   const spareTrap = spell.slot === 'primary' && a.trapCharges > 0
   const leap =
-    (a.p.hero === 'countess' && spell.slot === 'ultimate') ||
+    ((a.p.hero === 'countess' || a.p.hero === 'boris' || a.p.hero === 'bayle' || a.p.hero === 'kallari') &&
+      spell.slot === 'ultimate') ||
     (a.p.hero === 'serath' && spell.slot === 'primary')
   if (
     ((a.cd[spell.slot] ?? 0) > t &&
@@ -306,13 +362,15 @@ function canCast(a, spell, b, t, distance, team) {
       !shatter &&
       !spareTrap) ||
     ((a.debuff.ground || a.rootUntil > t) && (spell.type === 'MOBILITY' || leap)) ||
-    !canChain(spell, b, t)
+    (!reversal && !canChain(spell, b, t))
   )
     return false
   if (!canStart(a, spell, t)) return false
   if (a.diveExitUntil > t && spell.slot === 'alternative') return false
   if (a.p.hero === 'greystone' && spell.slot === 'ultimate' && a.hp > a.max * 0.35) return false
-  if (a.p.hero === 'muriel' && spell.slot === 'ultimate' && !team.some((x) => x !== a && x.hp)) return false
+  // The chosen ally determines the landing. The current enemy's range
+  // and existing control cannot prevent a global rescue.
+  if (reversal) return a.mana >= spell.cost && team.some((x) => x !== a && x.hp)
   if (a.p.hero === 'zinx' && spell.slot === 'ultimate')
     return a.mana >= spell.cost && team.some((x) => x.hp > 0 && x.hp < x.max * 0.4)
   const usesHeat = a.p.hero === 'eden' && spell.slot === 'ultimate'
@@ -325,6 +383,18 @@ function canCast(a, spell, b, t, distance, team) {
     gap(a, a.tower) <= 1650
   )
     return true
+  if (spell.slot === 'ultimate') {
+    if (a.p.hero === 'boris' || a.p.hero === 'bayle') return distance <= grabReach(a.p.hero)
+    if (a.p.hero === 'kallari') return distance <= guillotineRange
+    if (a.p.hero === 'scarlett') return distance <= 960
+    if (a.p.hero === 'drongo') return distance <= 1550
+    if (a.p.hero === 'murdock') return b.hp > 0
+  }
+  if (a.p.hero === 'scarlett' && spell.slot === 'primary') return distance <= 560
+  if (a.p.hero === 'riktor') return riktorReady(a, spell, b, t, distance, team)
+  if (a.p.hero === 'mourn' && spell.slot === 'alternative') return distance <= abductRange
+  if (a.p.hero === 'adele' && spell.slot === 'alternative') return distance <= lashRange
+  if (a.p.hero === 'adele' && spell.slot === 'ultimate') return distance <= 550
   if (a.p.hero === 'phase') return phaseReady(a, spell, b, t, team)
   if (a.p.hero === 'wraith') return wraithReady(a, spell, b, t, distance)
   if (a.p.hero === 'countess' && spell.slot === 'secondary') return distance <= eventideReach
@@ -420,17 +490,62 @@ function canCast(a, spell, b, t, distance, team) {
   return distance <= (spell.type === 'MOBILITY' ? 900 : a.melee ? 550 : Math.max(a.range, 1200)) && b.hp > 0
 }
 
-function channelDuration(a, spell) {
-  if (a.p.hero === 'howitzer' && spell.slot === 'primary') return 0.6
-  if (a.p.hero === 'phase' && spell.slot === 'secondary') return 2.5
-  if (spell.slot !== 'ultimate') return 0
-  if (a.p.hero === 'eden') return a.melee ? 2.4 : 1
-  if (a.p.hero === 'riktor') return 1.3
-  if (a.p.hero === 'yurei' || a.p.hero === 'khaimera') return 1.5
-  if (a.p.hero === 'morigesh') return curseDuration
-  if (a.p.hero === 'howitzer') return 4
-  if (a.p.hero === 'narbash') return 3
-  return 0
+// Estimate contact with the current target. A hook can still be dodged
+// or intercepted after the decision. Passive and conditional procs do
+// not justify changing the rotation.
+function interruptDelay(a, spell, b, t, distance) {
+  const hero = a.p.hero
+  const { slot, control, stun } = spell
+  if (hero === 'adele' && slot === 'ultimate') return 0
+  if (hero === 'drongo' && slot === 'ultimate' && canDisplace(b, t)) return 0
+  if (hero === 'crunch' && slot === 'alternative') return 0.25
+  if (slot === 'alternative' && (hero === 'riktor' || hero === 'mourn')) {
+    if (!canDisplace(b, t) || (hero === 'riktor' && a.p.augment === 'wardens-leash' && a.aidFocus != null))
+      return Infinity
+    return hero === 'riktor' ? distance / hookSpeed : abductDelay(distance)
+  }
+  if (hero === 'muriel') return slot === 'alternative' && distance > 500 ? 1.1 : Infinity
+  if (
+    !(
+      stun ||
+      ['stun', 'silence', 'suppress', 'suspend', 'restrain', 'mesmerize', 'fear'].includes(control?.kind)
+    )
+  )
+    return Infinity
+  if (hero === 'mourn') return distance <= 250 ? 0 : 1.5
+  if (hero === 'grux' && slot === 'primary') return grabDelay(distance)
+  if (hero === 'lt-belica' && slot === 'primary') return spell.windup + (distance * 0.3) / 1300
+  if (hero === 'narbash') return slot === 'alternative' ? distance / 3500 : 1.5
+  if (hero === 'renna' || hero === 'zarus') return 1.5
+  if (hero === 'howitzer') return Math.max(0.17, distance / 2400)
+  if (hero === 'maco' && slot === 'ultimate') return 1
+  if (hero === 'terra') return 1.25
+  if (hero === 'boris') return 2.5
+  if (hero === 'aurora' || hero === 'faith' || hero === 'kaelen') return Infinity
+  return spell.windup
+}
+
+function counterSpell(a, b, t, distance, team) {
+  if (
+    !b.channel ||
+    b.immuneUntil > t ||
+    (b.reprisal?.amount > 0 && b.reprisal.until > t) ||
+    b.fengWard > t ||
+    b.energyShield?.until > t ||
+    a.p.hero === 'wukong'
+  )
+    return
+  let best
+  let fastest = Math.min(b.channel.until, b.channelUntil) - t
+  for (const s of a.spells) {
+    const delay = Math.ceil(interruptDelay(a, s, b, t, distance) / step) * step
+    if (delay < fastest && canCast(a, s, b, t, distance, team)) {
+      best = s
+      fastest = delay
+      if (!delay) break
+    }
+  }
+  return best
 }
 
 function act(a, team, enemies, t, rng, fight) {
@@ -458,6 +573,11 @@ function act(a, team, enemies, t, rng, fight) {
   pulses(a, b, t, distance)
   const accuracy = a.settings.aim / 100
   if (t >= a.castReady && t >= a.silenceUntil) {
+    if (a.p.hero === 'phase' && tryPhasePull(a, b, t, enemies)) {
+      a.castReady = t + 0.75
+      a.next = Math.max(a.next, t + 0.25)
+      return
+    }
     const hurt = a.support && team.some((ally) => ally.hp > 0 && ally.hp < 0.82 * ally.max)
     // Take the execute or enhanced Feast before another cast can lose the
     // window. Save Earth Shatter while healthy unless time is running out.
@@ -476,6 +596,7 @@ function act(a, team, enemies, t, rng, fight) {
       a.p.hero === 'wukong'
         ? chooseWukong(a, b, t, distance, ready)
         : (finish && a.spells.find((s) => s.slot === 'ultimate' && ready(s))) ||
+          (b.channel && counterSpell(a, b, t, distance, team)) ||
           (trade && a.spells.find((s) => (s.slot === 'primary' || s.slot === 'secondary') && ready(s))) ||
           (a.tower &&
             a.side !== a.tower.side &&
@@ -495,7 +616,6 @@ function act(a, team, enemies, t, rng, fight) {
         if (!a.hp || !b.hp) return
       }
       cast(a, b, spell, t, rng, accuracy, team, fight.minute, enemies)
-      const channel = channelDuration(a, spell)
       // Start placing Void Bomb as Seismic Assault begins to erupt.
       const spacing =
         a.p.hero === 'lt-belica' &&
@@ -503,8 +623,8 @@ function act(a, team, enemies, t, rng, fight) {
         a.spells.some((s) => s.slot === 'alternative' && !(a.cd.alternative > t) && a.mana >= s.cost)
           ? 0.375
           : 0.75
-      a.castReady = t + Math.max(channel, spacing)
-      a.next = Math.max(a.next, t + Math.max(channel, 0.25))
+      a.castReady = t + spacing
+      a.next = Math.max(a.next, t + 0.25)
       return
     }
   }

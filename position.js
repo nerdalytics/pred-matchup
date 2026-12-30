@@ -1,12 +1,14 @@
 export const buckshotRange = 1550
 
 // Synaptic Obliterator protects only against pushes and pulls. The channel
-// can end before its last scheduled beam, for example after a silence.
+// can end before its last scheduled beam. Resolve combined stun + push
+// against the immunity on contact, even when the stun ends the channel
+// in the same tick. The natural deadline is exclusive.
 export function canDisplace(target, t) {
   return !(
     target.immuneUntil > t ||
     (target.reprisal?.amount > 0 && target.reprisal.until > t) ||
-    (target.obliteratorUntil > t && target.channelUntil > t)
+    (target.obliteratorUntil > t && target.channelUntil >= t)
   )
 }
 

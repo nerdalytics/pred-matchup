@@ -8,7 +8,7 @@ const timedNotes = {
   'court-of-roses':
     'Iron Rose automatically protects the nearest eligible ally for 5s. It cuts physical and magical damage by 20% and adds vines at 75% damage. The current ally range is unclear, so the model sets no distance limit between allies.',
   'seeds-of-dominion':
-    'A landed Imperial Lash refunds 10% of its cooldown. The fight omits the thornbush slow and movement damage.',
+    'A landed Imperial Lash refunds 10% of its cooldown and plants a 4s thornbush. It slows enemies by 10% and deals 2 true damage per 35 units traveled.',
   'roar-of-torment': 'Consume pushes without biting. Roar adds 275% to each tick for 3.75× normal damage.',
   'mana-catalyst':
     'Mana returns from hero HP lost, capped at maximum mana. Damage absorbed by shields gives no refund.',
@@ -191,7 +191,7 @@ const timedNotes = {
   'hellfire-blast':
     'Every fourth round gets the bonus if it lands. Misses spend a round. Reload timing is simplified.',
   'wardens-leash':
-    'Riplash moves your chosen teammate within 1,500 units to Riktor and refunds 60% of the cost and cooldown. No obstacles block the rescue.',
+    'Riplash can rescue your chosen teammate within 1,925 units. An enemy can intercept the hook. A successful rescue refunds 60% of its cost and cooldown.',
   'wanton-warden':
     'Each hit that leaves Riktor alive starts a separate 5s recovery based on HP lost. Damage absorbed by shields adds nothing.',
   'scarlet-dawn':
@@ -211,7 +211,7 @@ const timedNotes = {
   encore:
     'A lethal wolf hit resets All-Kill unless a revival is pending. A teammate’s killing blow does not trigger the reset.',
   'atomised-artillery':
-    'The three reduced blasts roll aim separately in the same instant. Later blasts stop if the original target dies.',
+    'After a 0.6s windup, three orbs fire 0.65s apart. Each can hit a different hero. The simulation treats the whole volley as buffered.',
   'assault-mk-ii':
     'Hover lasts 4.25s and missiles fire in pairs. During Hypercharge the model estimates their interval from bonus attack speed.',
   'plasma-barrage':

@@ -291,7 +291,7 @@ Each generation has a separate prerelease keyed by the SHA-256 digest of its par
 
 Older snapshots may include a shuffled round 61. The reader stops at the last complete generation in those snapshots. The [original release checks](../scripts/original-rounds.mjs) allow the purchase-order update to reuse the existing 40, 50 and 60-round files only for the matching rules transition and exact GitHub digests. On those rules, generation 5 keeps the original 3,420 builds and 5,745,600 scores through round 60. Its first 57 challengers replace the old round 61.
 
-The later changes to Morigesh, Wukong, Countess and Feng Mao affect duel outcomes. They require a new set of scores. You can still view and export earlier **Every build** standings from the [known compatible schedules](../tournament-update.js). They open read-only, including timing filters and round history. Export a copy before discarding the local run. A new search selects parents using scores from the new combat rules.
+The [pulls, interrupts and CC buffering changes](../data/cc.md) affect duel outcomes. Earlier standings files cannot be imported under these rules. An incompatible saved run stays in the browser until you discard it. GitHub generates fresh scores for the new simulation key. A previous published snapshot can remain visible during generation.
 
 On reopen, [shared updates](../tournament-update.js) can append scores to an untouched 40-, 50-, 60- or 70-round save. The browser checks the exact settings, builds, standings, parent votes, improvements, score bytes and saved revision before writing. A local fight, a partial round, another tab’s edit or a different schedule keeps the existing progress. Appending a verified block starts no worker and replays no duels.
 

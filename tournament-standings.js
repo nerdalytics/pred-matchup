@@ -4,7 +4,7 @@ import { evolvedRounds } from './tournament-generations.js'
 import { loadouts } from './tournament-loadouts.js'
 import { createRun } from './tournament-run.js'
 import { inventories } from './tournament-space.js'
-import { upgradePurchases } from './tournament-update.js'
+import { canUpgradePurchases, upgradePurchases } from './tournament-update.js'
 
 // A standings file can continue the search but cannot answer individual
 // matchup queries. Keep it separate from every version of the score log.
@@ -70,6 +70,9 @@ function entrants(db, hero, group) {
 
 export function readStandings(db, file, balance) {
   if (file?.format !== standingsFormat || !file.state || !balance) invalid()
+  // Avoid rebuilding every entrant for a save from different combat rules.
+  if (file.balance !== balance && !canUpgradePurchases(file.balance, balance))
+    throw new Error('These standings use a different tournament version.')
   const { seconds, evolved, groups } = file
   const { done, depth, parents, rows, improvements } = file.state
   const heroes = [...db.heroes.keys()]
@@ -107,7 +110,6 @@ export function readStandings(db, file, balance) {
     evolved,
   }
   const manifest = upgradePurchases(db, config, state, balance)
-  if (manifest.balance !== balance) throw new Error('These standings use a different tournament version.')
   const engine = createRun(db, manifest)
   engine.validate(state)
   const { total, builds, fightsPerPair } = engine

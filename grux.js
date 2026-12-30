@@ -25,15 +25,20 @@ export function gruxReady(a, s, b, t, distance) {
   return distance <= 550
 }
 
+export function grabDelay(distance) {
+  const reach = Math.min(grabMax, Math.max(grabMin, distance))
+  const duration = 0.3 + (0.9 * (reach - grabMin)) / (grabMax - grabMin)
+  return Math.ceil(duration / tick - 1e-8) * tick
+}
+
 function grab({ a, b, enemies, roll, repeat, strike, lock, effects }) {
   const dir = facing(a, b)
   const reach = Math.min(grabMax, Math.max(grabMin, gap(a, b)))
   // Aim along the original bearing. Assume linear charge growth and release
   // as soon as the chosen distance is available on a combat tick.
-  const duration = 0.3 + (0.9 * (reach - grabMin)) / (grabMax - grabMin)
   repeat(
     1,
-    Math.ceil(duration / tick - 1e-8) * tick,
+    grabDelay(reach),
     (time) => {
       if (!roll()) return
       for (const x of enemies) {
@@ -56,21 +61,11 @@ function stampede({ a, b, t, enemies, roll, strike, effects }) {
   // Estimate one windup tick followed by three movement steps. A missed
   // charge still moves Grux. The drag itself grants no stun or immunity.
   const step = chargeReach / 3
-  a.channelUntil = a.rushUntil = t + 4 * tick
+  a.rushUntil = t + 4 * tick
   schedule(
     a,
     t + tick,
     (time, i) => {
-      if (
-        a.ccUntil > time ||
-        a.silenceUntil > time ||
-        a.rootUntil > time ||
-        a.debuff.ground ||
-        a.buff.stasis
-      ) {
-        a.channelUntil = a.rushUntil = time
-        return false
-      }
       if (i === 1) return
       const distance = (i - 1) * step
       a.x = start.x + dir.x * distance
@@ -106,6 +101,7 @@ function stampede({ a, b, t, enemies, roll, strike, effects }) {
     },
     4,
     tick,
+    { until: a.rushUntil, slot: 'secondary' },
   )
 }
 

@@ -1,3 +1,4 @@
+import { beginChannel } from './cc.js'
 import { hitValue } from './fight-profile.js'
 import { active, log, schedule, slow } from './hero-timing.js'
 import { canDisplace, gap, travel } from './position.js'
@@ -55,11 +56,11 @@ export function argusReady(a, spell, b, t, distance) {
 function shredder({ a, b, s, t, r, roll, strike, enemies }) {
   const end = r === 5 ? Infinity : t + 3.5
   a.obliteratorUntil = 0
-  a.channelUntil = end
+  beginChannel(a, end, (time) => stop(time, 'Particle Shredder interrupted'))
   a.shredder = { target: b, stop }
   log(a, 'Particle Shredder')
   function stop(time, reason) {
-    a.shredder = null
+    a.shredder = a.channel = null
     a.channelUntil = time
     // Unlike ordinary casts, the cooldown starts on release, even after CC.
     a.cd.alternative = time + s.cooldown
@@ -74,9 +75,7 @@ function shredder({ a, b, s, t, r, roll, strike, enemies }) {
     a,
     t + tick,
     (time) => {
-      if (a.ccUntil > time || a.silenceUntil > time || a.buff.stasis) {
-        return stop(time, 'Particle Shredder interrupted')
-      }
+      if (a.shredder?.stop !== stop) return false
       if (!active(b, time) || gap(a, b) > shredderRange) return stop(time)
       if (time < shotAt) return
       // cast() paid the initial cost. Misses and blocked shots still cost mana.

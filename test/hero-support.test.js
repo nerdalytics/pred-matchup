@@ -126,9 +126,13 @@ test('Mourn attaches seven Contagion ticks to nearby heroes, Eclipse refreshes a
   close(far.hp, far.max)
   close(ally.healing, 43.5)
   fire(a, foe, 'ultimate', 1, [a, ally], [foe, far])
-  advance(a, 1, 4)
-  close(ally.healing, 145)
-  close(supportArmor(ally, 4, 100, 'physical'), 100)
+  advance(a, 1, 2)
+  close(far.hp, far.max)
+  close(ally.healing, 5 * 14.5)
+  // Eclipse releases on the first tick after its 1.08s channel.
+  advance(a, 2, 5.125)
+  close(ally.healing, (5 + 7) * 14.5)
+  close(supportArmor(ally, 5.125, 100, 'physical'), 100)
   assert.ok(far.hp < far.max)
 })
 
@@ -177,8 +181,10 @@ test('Reversal of Fortune shields immediately, then Muriel lands on the moving a
   ally.x = 3200
   close(foe.ccUntil, 0)
   advance(a, 0, 1.5)
+  close(a.x, 0)
+  advance(a, 1.5, 1.625)
   close(a.x, 3200)
-  close(foe.ccUntil, 2.25)
+  close(foe.ccUntil, 2.375)
   close(foe.max - foe.hp, 220)
 })
 

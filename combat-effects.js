@@ -24,7 +24,7 @@ import {
 } from './hero-rotations.js'
 import { abilities } from './hero-spells.js'
 import { combos } from './hero-combos.js'
-import { context, tickTimeline, log, slow } from './hero-timing.js'
+import { active, context, schedule, tickTimeline, log, slow } from './hero-timing.js'
 import * as hero from './hero-events.js'
 import * as support from './hero-support.js'
 import { towerArmor, towerAggro, suppressTower } from './tower.js'
@@ -234,6 +234,8 @@ function reflect(source, target, amount, t) {
 
 function hit(a, b, raw, kind, t, slot = 'effect', critical = false, hide) {
   if (!raw || b.stoneUntil > t || b.hp <= 0 || b.buff.stasis) return 0
+  // Flight avoids incoming strikes. Existing burns still tick.
+  if (b.flightUntil > t && slot !== 'effect') return 0
   if (b.pact) updatePact(b, t)
   if (a.p.augment === 'critical-override' && slot !== 'basic' && slot !== 'effect') {
     const factor = rollAbilityCrit(a, slot, t, a.rng)
@@ -385,7 +387,7 @@ function fourthRound(a) {
 export function basic(a, b, t, random, enemies = []) {
   a.now = t
   a.rng ??= random
-  if (!b.hp || b.buff.stasis || b.stoneUntil > t) return
+  if (!b.hp || b.buff.stasis || b.stoneUntil > t || b.flightUntil > t) return
   if (!a.melee && (shieldBlocks(a, b, t, enemies, 'basic') || windBarrier(a, b, t, hit))) return
   if (hero.deflect(b, t)) return
   gear.itemBasicReceived(b, t)
@@ -692,6 +694,7 @@ function castEffects(minute) {
   // for marks, control, follow-up hits and delayed phases on the same target.
   let contacts
   const blocked = (target, time) => {
+    if (target.flightUntil > time) return true
     if (contacts?.has(target)) return contacts.get(target)
     if (target.p.hero !== 'grim-exe' && !gear.canWard(target) && !(target.fengWard > time)) return false
     contacts ??= new Map()
@@ -850,6 +853,24 @@ export function cast(a, b, spell, t, rng, accuracy, allies, minute, enemies) {
   const landed = rng() < accuracy && !healingGem
   const impact = (time, target = b) =>
     resolveSpell(a, target, spell, time, { landed, recipient, healingGem, waltz }, effects)
+  if (slot === 'ultimate' && (a.p.hero === 'murdock' || a.p.hero === 'grim-exe' || a.p.hero === 'eden')) {
+    // Murdock's time to fire comes from 1.4. GTFO and Limit Break
+    // describe a short channel without a duration, so estimate those.
+    const eden = a.p.hero === 'eden'
+    const until = t + (eden ? 0.25 : a.p.hero === 'murdock' ? 0.667 : 0.5)
+    schedule(
+      a,
+      until,
+      (time) => {
+        if (eden) a.channelUntil = time + (a.melee ? 2.4 : 1)
+        if (active(b, time)) impact(time)
+      },
+      1,
+      0,
+      { until, slot },
+    )
+    return
+  }
   if (trap) {
     if (landed) placeTrap(a, b, enemies ?? [b], spell, t, (target, time) => impact(time, target))
     return
@@ -887,7 +908,6 @@ function resolveSpell(a, b, spell, t, { landed, recipient, healingGem, waltz }, 
   }
   if (landed) {
     if (a.p.hero === 'eden') edenContact(a, b, slot, t)
-    if (a.p.hero === 'riktor' && slot === 'primary') b.shields = []
     if (applyControl(a, b, spell, t)) immobilize(a, b, t)
     if (slot === 'primary' && a.p.augment === 'disc-of-demise') a.cd.primary -= (a.cd.primary - t) * 0.12
     if (slot === 'primary' && a.p.augment === 'photon-efficiency') a.cd.primary -= cooldown * 0.15

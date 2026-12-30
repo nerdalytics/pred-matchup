@@ -1,3 +1,4 @@
+import { beginChannel } from './cc.js'
 import { contribution } from './attack-chains.js'
 import { hitValue } from './fight-profile.js'
 import { canDisplace, gap } from './position.js'
@@ -141,6 +142,9 @@ export function yureiCast(a, b, spell, t, rng, accuracy, enemies, effects) {
   }
   const duration = 1.5
   let last = t
+  beginChannel(a, t + duration, () => {
+    a.soulstorm = null
+  })
   a.soulstorm = {
     until: t + duration,
     reduction: a.p.augment === 'soul-weaver' ? 0.2 + 0.05 * nearby(t).length : 0,

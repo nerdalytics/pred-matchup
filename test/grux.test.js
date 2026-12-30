@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { applyControl } from '../cc.js'
 import { attackInterval, basic } from '../combat-effects.js'
 import { skirmish } from '../fight.js'
 import { gruxEngageDistance, gruxReady } from '../grux.js'
@@ -100,7 +101,7 @@ test('Stampede moves 1,350 units, drags multiple heroes and hits each exactly on
   close(behind.hp, behind.max)
 })
 
-test('A missed charge moves Grux alone, and control interrupts the unfinished portion of either skill', () => {
+test('Stampede buffers CC through its windup and dash while Smash remains interruptible', () => {
   for (const slot of ['primary', 'secondary']) {
     const a = grux()
     const b = target(300)
@@ -109,12 +110,13 @@ test('A missed charge moves Grux alone, and control interrupts the unfinished po
     close(a.x, slot === 'secondary' ? 1350 : 0)
     close(a.damage, 0)
     close(b.x, 300)
-    const stopped = grux()
-    fire(stopped, b, slot, 0)
-    stopped.ccUntil = 0.25
-    advance(stopped, 0, 1)
-    close(stopped.damage, 0)
-    close(stopped.x, 0)
+    const controlled = grux()
+    fire(controlled, b, slot, 0)
+    applyControl(b, controlled, { stun: 1 }, 0.125)
+    advance(controlled, 0, 1)
+    close(controlled.ccUntil, 1.125)
+    assert.equal(controlled.damage > 0, slot === 'secondary')
+    close(controlled.x, slot === 'secondary' ? 1350 : 0)
   }
   const a = grux()
   const b = target(250)
@@ -123,9 +125,10 @@ test('A missed charge moves Grux alone, and control interrupts the unfinished po
   advance(a, 0, 0.25)
   a.rootUntil = 1
   advance(a, 0.25, 0.5)
-  close(a.x, 450)
-  close(b.x, 450)
-  close(other.hp, other.max)
+  close(a.x, 1350)
+  close(b.x, 1350)
+  assert.ok(other.hp < other.max)
+  close(a.rootUntil, 1)
 })
 
 test('Wards stop only their own hit, CC immunity blocks displacement, and Obliterator still takes control', () => {

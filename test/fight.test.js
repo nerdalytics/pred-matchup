@@ -466,7 +466,10 @@ test('Vermis needs three timely basics on one target while Mechadrive refunds re
   assert.equal(a.procs, 1)
   assert.equal(a.refunds, 6)
   fire(a, b, 'ultimate', 9)
-  assert.equal(b.breach, 13)
+  upkeep(a, 9.625, 0.125)
+  assert.equal(b.breach, undefined)
+  upkeep(a, 9.75, 0.125)
+  assert.equal(b.breach, 13.75)
   const hp = b.hp
   strike(a, b, 10)
   const during = hp - b.hp

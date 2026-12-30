@@ -119,7 +119,7 @@ test('stun or silence between shots breaks Shredder, while a root allows it to c
     } else {
       close(a.stats.mana - a.mana, 17)
       close(a.damage, 37)
-      close(a.cd.alternative, 0.375 + 3.5)
+      close(a.cd.alternative, 0.25 + 3.5)
       assert.ok(a.interactions.has('Particle Shredder interrupted'))
     }
   }
@@ -248,8 +248,8 @@ test('Pushes and pulls leave channeling Argus in place while damage, stuns and s
   for (const [hero, slot, delay = 0, augment = ''] of [
     ['gideon', 'ultimate', 0.25],
     ['mourn', 'alternative', 1],
-    ['riktor', 'alternative'],
-    ['crunch', 'alternative'],
+    ['riktor', 'alternative', 0.125],
+    ['crunch', 'alternative', 0.25],
     ['legion', 'secondary'],
     ['sevarog', 'ultimate'],
     ['yin', 'alternative'],

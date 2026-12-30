@@ -600,14 +600,14 @@ const resolved = [
     70,
     'augment:seeds-of-dominion',
     'How strong is the thornbush slow?',
-    'The tooltip gives a 10% slow. The fight omits it.',
+    'The thornbush slows enemies inside it by 10%.',
     [['Augment text', data('36101-L36135')]],
   ],
   [
     71,
     'augment:seeds-of-dominion',
     'How does the thornbush punish movement?',
-    'It deals 2 true damage per 35 units traveled. The fight omits the movement damage.',
+    'It deals 2 true damage per 35 units traveled inside the thornbush.',
     [['Augment text', data('36101-L36135')]],
   ],
 ]

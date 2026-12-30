@@ -4,7 +4,7 @@ import { gunRange, sentrySpeed } from '../attack-chains.js'
 import { basic, attackInterval } from '../combat-effects.js'
 import { critChance } from '../critical.js'
 import { shoot } from '../fight.js'
-import { close, fighter, fire, spell } from '../qa/fight-fixture.js'
+import { advance, close, fighter, fire, spell } from '../qa/fight-fixture.js'
 
 const grim = (opts) => fighter(0, 0, 'grim-exe', opts)
 const target = (index = 5, items = []) => fighter(index, 500, 'riktor', { items })
@@ -142,10 +142,12 @@ test('Instant Reload checks health after GTFO, then consumes the recast', () => 
   const b = target()
   b.hp = spell(c, 'ultimate').rows[0].value + 0.04 * b.max
   fire(c, b, 'ultimate', 1)
+  advance(c, 1, 1.5)
   assert.equal(b.hp, 0)
-  assert.equal(c.reloadUntil, 9)
+  assert.equal(c.reloadUntil, 9.5)
   const other = target(6)
   fire(c, other, 'ultimate', 2)
+  advance(c, 2, 2.5)
   assert.equal(c.reloadUntil, 0)
   assert.ok(other.hp > 0)
 })
@@ -158,7 +160,8 @@ test('Instant Reload also rewards a killing Combustion proc when Pyro is ready',
     b.hp = spell(a, 'ultimate').rows[0].value + 0.052 * b.max
     if (!ready) a.pyroReady = 5
     fire(a, b, 'ultimate', 1)
+    advance(a, 1, 1.5)
     assert.equal(b.hp === 0, ready)
-    assert.equal(a.reloadUntil, ready ? 9 : undefined)
+    assert.equal(a.reloadUntil, ready ? 9.5 : undefined)
   }
 })

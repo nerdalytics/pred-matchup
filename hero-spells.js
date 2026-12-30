@@ -2,11 +2,12 @@ import { creditAid } from './aid.js'
 import { awaken, updatePact } from './akeron.js'
 import { hellfireCount, hellfireFactor } from './akeron-scaling.js'
 import { argus } from './argus.js'
+import { commitUnstoppable, interruptChannel } from './cc.js'
 import { hitValue } from './fight-profile.js'
 import { active, control, field, log, refund, schedule, slow, speed, value } from './hero-timing.js'
 import { bonusPower, magic } from './item-helpers.js'
 import { lineProjectile } from './line-tempo.js'
-import { canDisplace, gap, travel } from './position.js'
+import { canDisplace, facing, gap, inPath, projection, travel } from './position.js'
 
 // Entered conditional modifiers already affect the profile's rows.
 const dynamic = (a, id) => a.p.augment === id && !a.p.conditions[`augment-${a.p.hero}-${id}-active`]
@@ -14,6 +15,10 @@ const closest = (a, targets) =>
   targets.reduce((best, x) => (!best || gap(a, x) < gap(a, best) ? x : best), null)
 
 export const vineRadius = 800
+// Patch 1.13 gives the reach. Estimate the same half-width as Bull Rush.
+export const lashRange = 1300
+const lashHalfWidth = 150
+const thornbushRadius = 550
 // Eventide uses the estimated ranged ability reach. Its width and speed come from 1.19.
 export const eventideReach = 1200
 // Torn Space scales by rank (1.9). Black Hole's damage radius rose in
@@ -21,9 +26,58 @@ export const eventideReach = 1200
 export const tornSpaceReach = (rank) => 725 + 75 * rank
 export const blackHoleRadius = 950
 
+// Both bushes stay at the original impact location. Estimate the same
+// 550-unit radius for Seeds of Dominion and Queen's Garden.
+function thornbush({ t, r, slot, area, strike, repeat, rows, effects }, origin) {
+  const center = { x: origin.x, y: origin.y }
+  const seed = slot === 'alternative'
+  const damage = seed ? rows[1].value : 1 + 3 * r
+  const amount = seed ? 0.1 : 0.3 + 0.05 * r
+  const positions = new Map()
+  function observe(time) {
+    for (const x of positions.keys())
+      if (!active(x, time) || gap(center, x) > thornbushRadius) positions.delete(x)
+    for (const x of area(center, thornbushRadius, time)) {
+      if (effects.blocked(x, time)) continue
+      if (!(x.slowUntil > time && x.slow > amount)) slow(x, time, amount, seed ? 1 : 0.125)
+      const last = positions.get(x)
+      const distance = last ? last.remaining + gap(last, x) : 0
+      positions.set(x, { x: x.x, y: x.y, remaining: distance % 35 })
+      if (distance >= 35) strike(x, time, rows[0], 0, Math.floor(distance / 35) * damage, 'true')
+    }
+  }
+  observe(t)
+  // Patch 1.13 specifies a four-second bush for Seeds and eight for Garden.
+  repeat(seed ? 32 : 64, 0.125, observe)
+}
+
+function imperialLash(ctx) {
+  const { a, b, t, slot, area, roll, strike, lock, effects } = ctx
+  if (!roll()) return
+  const dir = facing(a, b)
+  const line = area(a, lashRange)
+    .filter((x) => inPath(a, dir, x, 0, lashRange, lashHalfWidth))
+    .sort((x, y) => projection(a, dir, x) - projection(a, dir, y))
+  let farthest
+  for (const x of line) {
+    if (effects.blocked(x, t)) continue
+    lock(x, t)
+    strike(x, t)
+    farthest = x
+  }
+  if (!farthest || !a.hp || a.rootUntil > t || a.debuff.ground) return
+  // The sword roots everyone it hits. Only Adele moves.
+  travel(a, farthest, gap(a, farthest))
+  if (a.p.augment === 'seeds-of-dominion') {
+    refund(a, slot, t, 0.1)
+    thornbush(ctx, farthest)
+  }
+}
+
 // Handlers replace the generic cast only for the slots they model. Shared
 // damage, per-target effects, armor, ward checks and healing stay in context.
-function adele({ a, b, t, slot, r, area, roll, strike, lock, repeat, rows, effects, allies }) {
+function adele(ctx) {
+  const { a, t, s, slot, r, area, roll, strike, lock, repeat, rows, effects, allies } = ctx
   if (slot === 'primary') {
     for (const x of area(a, 550))
       if (roll()) {
@@ -33,32 +87,17 @@ function adele({ a, b, t, slot, r, area, roll, strike, lock, repeat, rows, effec
         strike(x, t, rows[1])
       }
   } else if (slot === 'ultimate') {
-    const center = { x: a.x, y: a.y }
-    const positions = new Map()
-    const observe = (x, time) => {
-      if (effects.blocked(x, time)) return
-      slow(x, time, 0.3 + 0.05 * r, 0.125)
-      const last = positions.get(x)
-      const distance = last ? last.remaining + gap(last, x) : 0
-      positions.set(x, { x: x.x, y: x.y, remaining: distance % 35 })
-      if (distance >= 35) strike(x, time, rows[0], 0, Math.floor(distance / 35) * (1 + 3 * r), 'true')
-    }
-    for (const x of area(center, 550)) {
-      lock(x, t)
+    const slam = { ...s, interrupts: true }
+    for (const x of area(a, thornbushRadius)) {
+      if (effects.blocked(x, t)) continue
+      // The initial slam grounds flying enemies without a horizontal pull.
+      if (canDisplace(x, t)) x.airborne = x.hoverUntil = t
+      lock(x, t, slam)
       strike(x, t)
-      observe(x, t)
     }
-    repeat(64, 0.125, (time) => {
-      for (const x of positions.keys()) if (!active(x, time) || gap(center, x) > 550) positions.delete(x)
-      for (const x of area(center, 550, time)) observe(x, time)
-    })
+    thornbush(ctx, a)
   } else if (slot === 'alternative') {
-    if (roll() && !effects.blocked(b, t)) {
-      lock(b, t)
-      strike(b, t)
-      if (a.p.augment === 'seeds-of-dominion') refund(a, slot, t, 0.1)
-      travel(a, b, gap(a, b))
-    }
+    imperialLash(ctx)
   } else if (slot === 'secondary') {
     a.vineUntil = t + 4.5
     a.vineDefense = 0.175 + 0.025 * r
@@ -164,7 +203,59 @@ function akeron({ a, b, t, r, rows, slot, roll, area, repeat, strike, lock, effe
   return true
 }
 
-function bayle({ a, b, t, slot, r, roll, strike, repeat, rows, effects, area }) {
+// Ursine Burst has a published 1,500-unit reach. Kingslayer uses the
+// default dash estimate. Resolve the first contact along the aimed line.
+export const grabReach = (hero) => (hero === 'boris' ? 1500 : 900)
+
+function grabUltimate({ a, b, t, roll, enemies, effects, area, strike, rows, r, repeat }) {
+  const boris = a.p.hero === 'boris'
+  const reach = grabReach(a.p.hero)
+  const dir = facing(a, b)
+  const start = { x: a.x, y: a.y }
+  const aimed = roll()
+  // The cards give no windup or hang times. Treat the committed dash
+  // and slam as unstoppable, while still allowing damage to the caster.
+  // Cover the contact tick regardless of which fighter updates first.
+  commitUnstoppable(a, t + 0.375)
+  repeat(1, 0.25, (time) => {
+    let target
+    let distance = reach
+    if (aimed)
+      for (const x of enemies) {
+        if (!active(x, time) || !inPath(start, dir, x, 0, distance, 150)) continue
+        target = x
+        distance = projection(start, dir, x)
+      }
+    a.x = start.x + dir.x * distance
+    a.y = start.y + dir.y * distance
+    if (!target || effects.blocked(target, time)) return
+    const duration = boris ? 0.625 : 1
+    commitUnstoppable(a, time + duration)
+    if (canDisplace(target, time)) control(a, target, time, 'suspend', duration, effects.immobilize)
+    const center = { x: a.x, y: a.y }
+    const bonus = Math.max(0, target.max - target.base.health) * (0.15 + 0.15 * r)
+    if (boris) {
+      schedule(a, time + duration, (now) => {
+        for (const x of area(center, 350, now))
+          if (strike(x, now, rows[0], 1, bonus)) slow(x, now, 0.75, 1.25)
+      })
+    } else {
+      schedule(
+        a,
+        time + 0.125,
+        (now, i) => {
+          strike(target, now)
+          if (i === 8) for (const x of area(center, 350, now)) strike(x, now, rows[1])
+        },
+        8,
+        0.125,
+      )
+    }
+  })
+}
+
+function bayle(ctx) {
+  const { a, b, t, slot, r, roll, strike, repeat, rows, effects, area } = ctx
   if (slot === 'primary') {
     let landed = 0
     repeat(
@@ -184,22 +275,13 @@ function bayle({ a, b, t, slot, r, roll, strike, repeat, rows, effects, area }) 
   } else if (slot === 'secondary') {
     a.howl = { until: t + 5, loss: 0, ratio: 0.05 + 0.05 * r, power: rows[1].value, vamp: 6 + 2 * r }
     for (const x of area(a, 550)) if (roll() && strike(x, t)) slow(x, t, 0.4, 1.5)
-  } else if (slot === 'ultimate') {
-    if (roll())
-      repeat(
-        8,
-        0.125,
-        (time, i) => {
-          strike(b, time)
-          if (i === 8) for (const x of area(b, 350, time)) strike(x, time, rows[1])
-        },
-        true,
-      )
-  } else return false
+  } else if (slot === 'ultimate') grabUltimate(ctx)
+  else return false
   return true
 }
 
-function boris({ a, b, t, r, slot, roll, rows, area, strike, repeat, lock, effects }) {
+function boris(ctx) {
+  const { a, b, t, r, slot, roll, rows, area, strike, repeat, lock, effects } = ctx
   if (slot === 'primary') {
     a.scent = b
     a.scentUntil = t + 8
@@ -223,12 +305,7 @@ function boris({ a, b, t, r, slot, roll, rows, area, strike, repeat, lock, effec
           strike(x, time)
         }
     })
-  } else if (roll()) {
-    travel(a, b, gap(a, b))
-    for (const x of area(b, 350))
-      if (strike(x, t, rows[0], 1, Math.max(0, x.max - x.base.health) * (0.15 + 0.15 * r)))
-        slow(x, t, 0.75, 1.25)
-  }
+  } else grabUltimate(ctx)
   return true
 }
 
@@ -303,12 +380,29 @@ function crunch({ a, b, t, s, slot, roll, strike, lock, effects }) {
   a.turbo = enhanced ? 0 : (a.turboUntil > t ? a.turbo : 0) + 1
   a.turboUntil = t + 10
   a.punch = true
-  if (!roll() || effects.blocked(b, t)) return true
   if (skill.slot === 'alternative') {
-    travel(a, b, 900 * (a.p.augment === 'lunge-crunch' ? 1.15 : 1))
-    lock(b, t, skill)
-    if (enhanced && canDisplace(b, t)) travel(b, a, -300)
+    // 1.19 explicitly names Forward Crunch as a dash that completes
+    // through CC received in windup. Estimate two ticks of preparation.
+    const until = t + 0.25
+    a.rushUntil = until
+    schedule(
+      a,
+      until,
+      (time) => {
+        if (!roll() || !active(b, time) || effects.blocked(b, time)) return
+        travel(a, b, 900 * (a.p.augment === 'lunge-crunch' ? 1.15 : 1))
+        lock(b, time, skill)
+        if (enhanced && canDisplace(b, time)) travel(b, a, -300)
+        strike(b, time, skill.rows[0])
+        if (enhanced) log(a, 'Turbo empowered a cast')
+      },
+      1,
+      0,
+      { until, slot: skill.slot },
+    )
+    return true
   }
+  if (!roll() || effects.blocked(b, t)) return true
   if (skill.slot === 'secondary') {
     slow(b, t, 0.5, 1)
     if (enhanced) control(a, b, t, 'stun', 1, effects.immobilize)
@@ -354,6 +448,24 @@ function drongo({ a, b, t, r, slot, roll, strike, repeat, effects, area, lock, a
     repeat(1, 0.6, (time) => {
       if (pass(time)) log(a, 'Boomerang hit on return')
     })
+  } else if (slot === 'ultimate') {
+    // Patch 1.19 restores recoil on the ground and gives the 1,550 reach.
+    // Estimate a 60-degree cone, a 300-unit push and one tick of immunity.
+    const dir = facing(a, b)
+    a.immuneUntil = Math.max(a.immuneUntil ?? 0, t + 0.125)
+    for (const x of area(a, 1550)) {
+      if (projection(a, dir, x) < gap(a, x) * Math.cos(Math.PI / 6) || !roll() || effects.blocked(x, t))
+        continue
+      const movable = canDisplace(x, t)
+      strike(x, t)
+      if (!movable || !x.hp) continue
+      if (interruptChannel(x, t)) log(a, 'Interrupted an enemy channel')
+      travel(x, a, -300)
+      effects.immobilize(a, x, t)
+    }
+    // The last published self-knockback was 800 units (0.6).
+    a.x = (a.x ?? 0) - 800 * dir.x
+    a.y = (a.y ?? 0) - 800 * dir.y
   } else return false
   return true
 }
@@ -633,7 +745,6 @@ function gideon({ a, b, t, r, slot, area, roll, strike, rows, effects }) {
   if (slot === 'ultimate') {
     const center = { x: a.x, y: a.y }
     if (a.p.augment === 'abyssal-mantle') effects.protect(a, value(a, a, 'Cast shield'), t + 4, a, t)
-    a.channelUntil = t + 2.75
     schedule(
       a,
       t + 0.25,
@@ -646,7 +757,7 @@ function gideon({ a, b, t, r, slot, area, roll, strike, rows, effects }) {
       },
       14,
       0.25,
-      t + 2.75,
+      { until: t + 2.75, slot },
     )
   } else if (slot === 'secondary') {
     travel(a, b, tornSpaceReach(r))

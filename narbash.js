@@ -1,4 +1,4 @@
-import { applyControl } from './cc.js'
+import { applyControl, beginChannel } from './cc.js'
 import { hitValue } from './fight-profile.js'
 import { active, log, schedule } from './hero-timing.js'
 import { canDisplace, gap, travel } from './position.js'
@@ -121,13 +121,16 @@ export function narbashCast(a, b, spell, t, rng, accuracy, allies, enemies, effe
       }
     }
   }
+  function release(time) {
+    a.drums = null
+    // Preserve later control applied independently of this channel.
+    for (const [target, { previous, until }] of held)
+      if (target.ccUntil === until && until > time) target.ccUntil = Math.max(time, previous)
+    return false
+  }
+  beginChannel(a, t + 3, release)
   a.drums = (time) => {
-    if (a.ccUntil > time || a.silenceUntil > time || a.buff.stasis || !a.hp) {
-      // Preserve later control applied independently of this channel.
-      for (const [target, { previous, until }] of held)
-        if (target.ccUntil === until && until > time) target.ccUntil = Math.max(time, previous)
-      return false
-    }
+    if (!a.hp) return release(time)
     if (time < t + ((beat + 1) * 3) / 10) return true
     beat++
     for (const target of enemies) {

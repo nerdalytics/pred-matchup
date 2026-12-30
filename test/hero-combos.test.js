@@ -341,6 +341,7 @@ test('Scarlett rewards an outer hit, Serath refreshes one burn, and Steel refres
   const b = dummy(5, 400)
   const a = fighter(0, 0, 'scarlett')
   fire(a, b, 'primary', 0)
+  advance(a, 0, 0.25)
   swing(a, b, 1)
   assert.ok(a.interactions.has('Outer hit empowered Cindara'))
   const c = fighter(1, 0, 'serath')
@@ -351,11 +352,12 @@ test('Scarlett rewards an outer hit, Serath refreshes one burn, and Steel refres
   upkeep(steel, 0, 0.125)
   assert.equal(steel.shields.length, 1)
   fire(a, steel, 'ultimate', 1)
-  swing(a, steel, 1)
+  advance(a, 1, 2.5)
+  swing(a, steel, 2.5)
   assert.equal(steel.shields[0].amount, 0)
-  advance(steel, 1, 7.875)
+  advance(steel, 2.5, 9.375)
   assert.equal(steel.shields.length, 0)
-  advance(steel, 7.875, 8)
+  advance(steel, 9.375, 9.5)
   assert.equal(steel.shields.length, 1)
 })
 test('Shinbi must earn Track and spends it on all marked enemies only', () => {
@@ -522,6 +524,7 @@ test('Communion trades the execute for allied healing and Warden’s Leash can r
   r.aidFocus = 1
   const mana = r.mana
   fire(r, b, 'alternative', 0, [r, x])
+  advance(r, 0, 0.125)
   close(r.cd.alternative, 0.4 * spell(r, 'alternative').cooldown)
   close(r.mana, mana - 0.4 * spell(r, 'alternative').cost)
   close(x.x, 0)

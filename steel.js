@@ -57,10 +57,8 @@ const missiles = {
   kira: 'a',
   legion: 'a',
   morigesh: 'p',
-  mourn: 'a',
   muriel: 'a',
   narbash: 'a',
-  riktor: 'a',
   skylar: 'p',
   'the-fey': 's',
   zinx: 'p',
@@ -118,6 +116,7 @@ function slam({ a, b, t, s, allies, roll, area, lock, strike, effects }) {
   const landed = roll()
   a.airborne = t + s.windup
   schedule(a, a.airborne, (time) => {
+    if (a.airborne !== t + s.windup) return
     Object.assign(a, center)
     if (!landed) return
     for (const x of area(center, crash ? 770 : 700, time)) {
@@ -137,7 +136,7 @@ function rush({ a, b, s, t, roll, lock, strike, enemies, effects }) {
   const dir = direction(a, b)
   const length = Math.min(rushReach, gap(a, b) + 250)
   const aimed = roll()
-  const struck = new Set()
+  const struck = new Map()
   // Sweep in three steps. Victims stay in front of the charging shield,
   // with their lateral offset intact. Each can be hit and stunned once.
   a.rushUntil = a.channelUntil = t + s.windup
@@ -157,13 +156,20 @@ function rush({ a, b, s, t, roll, lock, strike, enemies, effects }) {
         if (Math.abs(dx * dir.y - dy * dir.x) > 150) continue
         if (!struck.has(x)) {
           if (along < progress - length / 3 - 1e-8 || along > progress + 1e-8) continue
-          struck.add(x)
+          struck.set(x, canDisplace(x, time))
           if (effects.blocked(x, time)) continue
           lock(x, time)
           strike(x, time)
           if (x === b) follow(a, b, time)
         }
-        if (!x.hp || !canDisplace(x, time) || effects.blocked(x, time) || along > progress + 125) continue
+        if (
+          !struck.get(x) ||
+          !x.hp ||
+          !canDisplace(x, time) ||
+          effects.blocked(x, time) ||
+          along > progress + 125
+        )
+          continue
         Object.assign(x, offset(x, dir, progress + 125 - along))
         log(a, 'Bull Rush · pushed along charge')
       }

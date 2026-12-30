@@ -18,7 +18,7 @@ import {
 import { readStandings, standingsFile, standingsFormat } from './tournament-standings.js'
 import { sharedRounds, sharedSeconds, unpackPairs } from './tournament-checkpoint.js'
 import { evolvedRounds, generationPlan } from './tournament-generations.js'
-import { sharedUpdate, standingsViewKey, updateDepth, upgradePurchases } from './tournament-update.js'
+import { sharedUpdate, updateDepth, upgradePurchases } from './tournament-update.js'
 import { startHelpers } from './tournament-helpers.js'
 import { createRun } from './tournament-run.js'
 import { balanceKey, pairLimit, tournamentStore } from './tournament-store.js'
@@ -37,7 +37,6 @@ const pools = {
 }
 const num = (n) => n.toLocaleString('en')
 const score = (n) => `${n.toFixed(1)}%`
-const archivedNote = 'Read-only standings from earlier combat rules. New fights require a fresh tournament.'
 const pauseButton = '<button class="secondary" data-pause>Pause</button>'
 const discardButton = '<button class="secondary" data-discard>Discard run</button>'
 const warning =
@@ -227,14 +226,13 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     return ranking.lastElementChild
   }
   function showStandings(file) {
-    const saved = readStandings(db, file, standingsViewKey(file.balance, balance))
+    const saved = readStandings(db, file, balance)
     const { state, ready } = saved
     const view = showResults()
     const partial = state.done > saved.engine.through(state.depth)
     const { rewind } = generationPlan(ready, saved.engine, state)
     let action = '<button class="primary" data-continue-standings>Continue from standings</button>'
-    if (ready.balance !== balance) action = `<p>${archivedNote}</p>`
-    else if (progress) action = '<p class="save-meta">Your saved run is unchanged.</p>'
+    if (progress) action = '<p class="save-meta">Your saved run is unchanged.</p>'
     else if (rewind)
       action = `<p>These standings include later experiments. Open the round ${rewind} standings to continue evolving.</p>`
     view.innerHTML = `<strong>Every build · ${num(state.depth)} full rounds</strong>
@@ -456,7 +454,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
           : `Counter · ${num(completed - rankingCount)} / ${num(counterCount)} matchups complete`
       body.querySelector('[data-counter-phase]').textContent = phase
     }
-    if (engine?.through && manifest.balance !== balance) {
+    if (manifest.mode === 'all' && manifest.balance !== balance) {
       bar.hidden = true
       row.textContent = `${num(done)} pairings tested · ${num(depth)} full rounds`
     } else if (engine?.through && done < manifest.total) {
@@ -487,7 +485,6 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     const full = pool === 'all'
     const complete = done === total
     const current = manifest.balance === balance
-    const archived = full && !current && manifest.balance === standingsViewKey(manifest.balance, balance)
     const status = !current
       ? 'Balance or simulation changed'
       : complete
@@ -556,8 +553,8 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
         )
     } else {
       const recorded = pairLimit(progress)
-      const showScores = (current || archived) && !worker && done
-      const standingsOnly = full && (archived || done > recorded || progress.state.rows.length > maxBuilds)
+      const showScores = current && !worker && done
+      const standingsOnly = full && (done > recorded || progress.state.rows.length > maxBuilds)
       const exports = standingsOnly
         ? `<p class="save-meta">${recorded ? `Individual scores saved for the first ${num(Math.min(recorded, Number(done)))} pairings.` : 'Continued from imported standings.'} Export standings to share builds, round history and progress without individual duels.</p>
           <button class="secondary" data-export-standings>Export standings</button>`
@@ -582,7 +579,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       <div class="save-tools">${actions}</div>
       ${showScores ? exports : ''}
       </div>
-      <p class="save-meta">${archived ? archivedNote : !current ? 'Discard these results and prepare a new run to use the current balance.' : complete ? 'Complete for this pool. These are simulated duels, not team win rates.' : full ? warning : 'Progress saves after each batch. Closing or hiding this window pauses the run.'}</p>
+      <p class="save-meta">${!current ? 'Discard these results and prepare a new run to use the current balance.' : complete ? 'Complete for this pool. These are simulated duels, not team win rates.' : full ? warning : 'Progress saves after each batch. Closing or hiding this window pauses the run.'}</p>
       ${done && !complete && current ? `<p>${worker ? 'Pause to see results.' : engine.through?.(progress.state.depth) === done ? 'Partial results · Every build tested has faced the full field so far.' : 'Partial results · Builds may have faced different opponents.'}</p>` : ''}`
       table.replaceChildren()
       if (showScores) {
@@ -800,9 +797,8 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     if (!saved) return choose()
     progress = saved.progress
     const source = saved.manifest
-    const viewKey = source.mode === 'all' ? standingsViewKey(source.balance, balance) : balance
-    manifest = upgradePurchases(db, source, progress.state, viewKey)
-    if (manifest !== source && viewKey === balance) {
+    manifest = upgradePurchases(db, source, progress.state, balance)
+    if (manifest !== source) {
       // Commit the new schedule with the first batch. Viewing a paused
       // tournament alone must not write to it or invalidate another tab.
       migrated = manifest
@@ -810,10 +806,10 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
         note.textContent =
           'Existing builds keep their scores and purchase orders. New builds buy stacking items first except in purchase timing trials.'
     }
-    if (manifest.balance === viewKey) {
+    if (manifest.balance === balance) {
       engine = createRun(db, manifest)
       engine.validate(progress.state)
-      const depth = viewKey === balance && updateDepth(manifest, progress, engine)
+      const depth = updateDepth(manifest, progress, engine)
       if (depth && !document.hidden) return preparePool(depth)
     }
     summary()

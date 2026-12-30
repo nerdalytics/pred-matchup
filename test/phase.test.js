@@ -1,8 +1,11 @@
 import { strict as assert } from 'node:assert'
 import test from 'node:test'
 import { attackInterval, canDirectAid, upkeep } from '../combat-effects.js'
+import { skirmish } from '../fight.js'
 import { basicHit, hitValue } from '../fight-profile.js'
-import { fluxMovement, phaseBlink, phaseReady } from '../phase.js'
+import { fightSettings } from '../match.js'
+import { fluxMovement, phaseBlink, phaseReady, tryPhasePull } from '../phase.js'
+import { gap } from '../position.js'
 import { advance, close, fighter, fire, spell } from '../qa/fight-fixture.js'
 
 test('link uses the requested seat even at full health, shares both powers and breaks after a range grace period', () => {
@@ -53,6 +56,169 @@ test('automatic Link prefers the carry and drops instantly on separation or deat
   a.hp = 0
   upkeep(ally, 16.125, 0.125)
   assert.equal(ally.linkPower, 0)
+})
+
+test('Protect brings a wounded partner away from the attacker over 0.7s and credits the landing once', () => {
+  const a = fighter(0, 0, 'phase')
+  const ally = fighter(1, 900, 'murdock')
+  const b = fighter(5, 900, 'steel')
+  ally.y = 1200
+  b.y = 1100
+  a.style = 'protect'
+  fire(a, b, 'alternative', 0, [a, ally])
+  ally.hp = ally.max * 0.45
+  const mana = a.mana
+  const before = gap(ally, b)
+  assert.ok(tryPhasePull(a, b, 1, [b]))
+  close(ally.airborne, 1.7)
+  close(gap(ally, b), before)
+  close(a.cd.alternative, 1 + spell(a, 'alternative').cooldown)
+  close(a.mana, mana)
+  assert.equal(a.casts, 1)
+  assert.equal(ally.catalyst.length, 1)
+  advance(ally, 1, 1.25)
+  close(gap(ally, a), 1500 * (1 - 0.25 / 0.7))
+  assert.ok(!a.given?.[ally.index]?.rescue)
+  a.x = -100
+  advance(ally, 1.25, 1.75)
+  close(ally.x, 0)
+  close(ally.y, 0)
+  assert.ok(gap(ally, b) > before + 1000)
+  assert.equal(a.given[ally.index].rescue, 1)
+  assert.equal(a.phaseLink.ally, ally)
+  ally.x = 900
+  ally.y = 1200
+  assert.equal(tryPhasePull(a, b, 2, [b]), false)
+  assert.ok(tryPhasePull(a, b, a.cd.alternative, [b]))
+})
+
+test('Phase refuses a rescue through immobilization, unsafe landings or an inactive link', () => {
+  const a = fighter(0, 0, 'phase')
+  const b = fighter(5, 950, 'steel')
+  const ally = fighter(1, 800, 'murdock')
+  const other = fighter(6, 100, 'khaimera')
+  fire(a, b, 'alternative', 0, [a, ally])
+  ally.hp = ally.max * 0.25
+  for (const change of [
+    { rootUntil: 2 },
+    { ccUntil: 2 },
+    { channelUntil: 2 },
+    { airborne: 2 },
+    { immuneUntil: 2 },
+    { buff: { stasis: true } },
+  ]) {
+    const saved = { ...ally }
+    Object.assign(ally, change)
+    assert.equal(tryPhasePull(a, b, 1, [b]), false)
+    for (const key of Object.keys(change)) ally[key] = saved[key]
+  }
+  a.silenceUntil = 2
+  assert.equal(tryPhasePull(a, b, 1, [b]), false)
+  a.silenceUntil = 0
+  assert.equal(tryPhasePull(a, b, 1, [b, other]), false)
+  a.side = 0
+  a.tower = { side: 1, x: -1200, y: 0 }
+  assert.equal(tryPhasePull(a, b, 1, [b]), false)
+  a.tower = null
+  b.x = 450
+  assert.equal(tryPhasePull(a, b, 1, [b]), false)
+  b.x = 2000
+  assert.equal(tryPhasePull(a, b, 1, [b]), false)
+  ally.x = 2100
+  assert.equal(tryPhasePull(a, b, 1, [b]), false)
+  assert.equal(a.phaseLink, null)
+  assert.ok(!a.given)
+})
+
+test('an interrupted flight leaves the partner in place and does not report a rescue', () => {
+  for (const cause of ['root', 'ground', 'death']) {
+    const a = fighter(0, 0, 'phase')
+    const ally = fighter(1, 1200, 'murdock')
+    const b = fighter(5, 1300, 'steel')
+    fire(a, b, 'alternative', 0, [a, ally])
+    ally.hp = ally.max * 0.25
+    assert.ok(tryPhasePull(a, b, 1, [b]))
+    advance(ally, 1, 1.25)
+    const at = ally.x
+    if (cause === 'root') ally.rootUntil = 2
+    else if (cause === 'ground') ally.debuff.ground = true
+    else a.hp = 0
+    advance(ally, 1.25, 2)
+    close(ally.x, at)
+    assert.ok(ally.airborne <= 1.375)
+    assert.ok(!a.given?.[ally.index]?.rescue)
+  }
+})
+
+test('Pressure closes a healthy priority teammate’s attack gap only for an isolated, compatible target', () => {
+  const a = fighter(0, 0, 'phase')
+  const ally = fighter(1, -900, 'steel')
+  const carry = fighter(2, 0, 'murdock', { role: 'Carry' })
+  const b = fighter(5, 200, 'murdock')
+  const other = fighter(6, 250, 'khaimera')
+  a.aidFocus = ally.index
+  fire(a, b, 'alternative', 0, [a, carry, ally])
+  assert.ok(gap(ally, b) > ally.range)
+  a.style = 'protect'
+  assert.equal(tryPhasePull(a, b, 1, [b]), false)
+  a.style = 'auto'
+  assert.equal(tryPhasePull(a, b, 1, [b]), false)
+  a.style = 'pressure'
+  assert.equal(tryPhasePull(a, b, 1, [b, other]), false)
+  ally.focus = other.index
+  assert.equal(tryPhasePull(a, b, 1, [b]), false)
+  ally.focus = b.index
+  ally.hp *= 0.6
+  assert.equal(tryPhasePull(a, b, 1, [b]), false)
+  ally.hp = ally.max
+  assert.ok(tryPhasePull(a, b, 1, [b]))
+  advance(ally, 1, 1.75)
+  assert.ok(gap(ally, b) <= ally.range)
+  assert.ok(a.interactions.has('Telekinetic Link · engage'))
+  assert.ok(!a.given?.[ally.index]?.rescue)
+  assert.ok(!carry.airborne)
+})
+
+test('a hostile hook during flight cannot be undone by the scheduled Link landing', () => {
+  const a = fighter(0, 0, 'phase')
+  const ally = fighter(1, 1200, 'murdock')
+  const b = fighter(5, 1300, 'riktor')
+  ally.hp *= 0.25
+  fire(a, b, 'alternative', 0, [a, ally])
+  advance(ally, 0, 0.125)
+  assert.ok(ally.x < 1200 && ally.airborne > 0.125)
+  fire(b, ally, 'alternative', 0.125, [b], [ally, a])
+  advance(b, 0.125, 0.25)
+  close(gap(b, ally), 0)
+  advance(ally, 0.125, 1)
+  close(gap(b, ally), 0)
+  assert.ok(!a.given?.[ally.index]?.rescue)
+})
+
+test('automatic Link reactivation follows the selected plan and teammate in a group fight', () => {
+  for (const [style, seed, event] of [
+    ['protect', 1, 'rescue'],
+    ['pressure', 62, 'engage'],
+  ]) {
+    const engage = style === 'pressure'
+    const side = { aim: 100, blink: 'off', kite: !engage }
+    const settings = fightSettings({ seconds: 5, sides: [side, side] })
+    const ally = fighter(1, 0, engage ? 'grux' : 'murdock', { hp: engage ? 100 : 50 })
+    const enemy = fighter(5, 0, engage ? 'murdock' : 'grux')
+    ally.spells = []
+    if (engage) enemy.spells = []
+    const profiles = [fighter(0, 0, 'phase'), ally]
+    profiles[5] = enemy
+    const group = { seats: [0, 1, 5], plans: { 0: { style, aid: 1, target: 5 } } }
+    // The enemy closes after linking, so the rescue requires a later reactivation.
+    if (!engage) group.plans[5] = { target: 1 }
+    const [phase] = skirmish(profiles, settings, seed, group).fighters
+    assert.ok(phase.interactions.includes(`Telekinetic Link · ${event}`))
+    assert.equal(
+      phase.aid.some((x) => x.seat === 1 && x.rescue),
+      !engage,
+    )
+  }
 })
 
 test('Essence Catalyst stacks even on a missed cast, with mana and actual healing credited to the link', () => {
@@ -148,4 +314,36 @@ test('Energy Lance must sustain eight hits to root, resets stacks on a miss stre
   assert.equal(d.rootUntil, undefined)
   close(c.damage, 240 * 0.7)
   assert.equal(c.lance, null)
+  close(c.channelUntil, 2.375)
+})
+
+test('Lance ends early on silence or stasis while a root alone permits all ten pulses', () => {
+  for (const condition of ['silence', 'stasis', 'root']) {
+    const a = fighter(0, 0, 'phase')
+    const b = fighter(5, 1200, 'steel')
+    fire(a, b, 'secondary', 0)
+    close(a.channelUntil, 2.5)
+    advance(a, 0, 0.5)
+    if (condition === 'silence') a.silenceUntil = 1
+    if (condition === 'stasis') a.buff.stasis = true
+    if (condition === 'root') a.rootUntil = 1
+    advance(a, 0.5, 2.5)
+    close(a.damage, condition === 'root' ? 240 : 48)
+    close(a.channelUntil, condition === 'root' ? 2.5 : 0.625)
+    assert.equal(a.lance, null)
+  }
+})
+
+test('Riplash interrupts Lance immediately, without needing a stun or silence', () => {
+  const a = fighter(0, 0, 'phase')
+  const b = fighter(5, 350, 'riktor')
+  fire(a, b, 'secondary', 0)
+  advance(a, 0, 0.5)
+  fire(b, a, 'alternative', 0.5)
+  advance(b, 0.5, 0.625)
+  close(gap(a, b), 0)
+  assert.equal(a.lance, null)
+  close(a.channelUntil, 0.625)
+  advance(a, 0.5, 2.5)
+  close(a.damage, 48)
 })

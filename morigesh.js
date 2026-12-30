@@ -1,3 +1,4 @@
+import { beginChannel } from './cc.js'
 import { hitValue } from './fight-profile.js'
 import { gap, travel } from './position.js'
 
@@ -91,6 +92,9 @@ export function morigeshCast(a, b, spell, t, rng, accuracy, enemies, effects) {
     // The target was resolved before spending mana. Losing the channel
     // consumes the Mark just as a successful cast does.
     a.doll = null
+    beginChannel(a, t + curseDuration, () => {
+      a.curse = null
+    })
     a.curse = {
       at: t + curseDuration,
       finish(time) {

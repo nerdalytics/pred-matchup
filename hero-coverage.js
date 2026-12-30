@@ -6,7 +6,7 @@ const uncertain = (note) => ({ ...partial(note), sourceGap: true })
 
 export const heroCoverage = {
   adele: uncertain(
-    'Iron Rose tracks tethers and pulses. Court of Roses requires a learned secondary and an ally. The fight uses 250 units for Acacia’s reach.',
+    'Imperial Lash roots enemies and moves Adele to the farthest hit. Queen’s Garden interrupts channels. Court of Roses requires a learned secondary and an ally. The fight uses 250 units for Acacia’s reach.',
   ),
   akeron: partial(
     'Hunger increases healing. Awakening reduces damage and improves Hellfire, Web Shot and Crushing Maw. The fight assumes Hunger resets after 10s of Awakening. Consume’s execute scaling is estimated. Web fields and terrain dives are omitted.',
@@ -17,8 +17,12 @@ export const heroCoverage = {
   aurora: partial(
     'Hoarfrost and Cryoseism check nearby enemies. The replica can draw tower fire. Ice bridges have no terrain collision.',
   ),
-  bayle: partial('Cursed Edge bleeds after three hits. Kingslayer uses one target and a nearby slam.'),
-  boris: partial('Chrono Swipe applies on-hit effects twice. Roar uses a timed area check.'),
+  bayle: partial(
+    'Cursed Edge bleeds after three hits. Kingslayer dashes with CC immunity to the first enemy hit and slams nearby enemies.',
+  ),
+  boris: partial(
+    'Chrono Swipe applies on-hit effects twice. Ursine Burst dashes with CC immunity and grabs the first hero in its path. Dash timing is estimated.',
+  ),
   countess: partial(
     'Eventide travels an estimated 1,200 units. Haemorrhage stacks have separate timers. Feast heals on bleeding targets. Its magical power unit is unverified.',
   ),
@@ -26,7 +30,9 @@ export const heroCoverage = {
   dekker: uncertain(
     'Stasis Bomb uses 120 base damage at rank 3 from the 1.19.1 export. Patch 1.12 lists 110. Stun duration depends on range. Rocket Boots and vertical travel are omitted.',
   ),
-  drongo: partial('Old Rusty can detonate Rad Rounds. Its return path uses the same target.'),
+  drongo: partial(
+    'Old Rusty can detonate Rad Rounds. Its return path uses the same target. Shrapnel Cannon pushes enemies away and propels Drongo backward.',
+  ),
   eden: partial(
     'Limit Break needs 300 Heat from level 1. Auto can switch stances. Ranged basic Heat, decay and switching decisions are estimates.',
   ),
@@ -47,7 +53,7 @@ export const heroCoverage = {
     'Pulsefire makes both modes magical. Assault adds range, cleave and bonus damage that can crit. Below 30 mana, Sentry restores mana and builds attack speed. A charged Lightning Hawk hit can slow. GTFO interception is omitted.',
   ),
   grux: partial(
-    'Smash charges and pulls along a line. Stampede drags and slows heroes. Path width and timing are estimates, and walls are omitted.',
+    'Smash charges and pulls along a line. Stampede can drag and slow heroes through incoming CC. Path width and timing are estimates, and walls are omitted.',
   ),
   howitzer: partial(
     'Grenades and missile volleys check nearby targets. Flight and bomb placement are approximate.',
@@ -62,7 +68,9 @@ export const heroCoverage = {
   kallari: partial(
     'Dagger, dash and slash use target damage formulas. Extra jumps and map vision are omitted.',
   ),
-  khaimera: partial('Rage, Unleash and Invigorate interact during combat. Leap paths ignore terrain.'),
+  khaimera: partial(
+    'Cull grants CC immunity during its six strikes. Rage, Unleash and Invigorate interact during combat. Leap paths ignore terrain.',
+  ),
   kira: uncertain(
     'Mercy applies Vengeance and on-hit effects on HP loss. The model assumes 65% of bonus crit damage and one roll shared with Solarblade. Purge uses an estimated 800-unit radius and Kira stays still during the channel.',
   ),
@@ -82,12 +90,14 @@ export const heroCoverage = {
     'Pestilence and Mark affect subsequent attacks and Curse. Swarm paths ignore map obstacles.',
   ),
   mourn: partial(
-    'Contagion applies seven ticks. Extract cleaves in an estimated arc. Fog of war is omitted.',
+    'Abduct charges by distance and pulls the first enemy hit. Eclipse can be interrupted during its 1.08s channel. Fog of war is omitted.',
   ),
   murdock: partial(
-    'Traps persist until triggered, expired or replaced. Trap radii are estimated. Buckshot knockback and collateral sniper hits are omitted.',
+    'Long Arm of the Law can be interrupted before it fires at 0.667s. Trap radii are estimated. Buckshot knockback and collateral sniper hits are omitted.',
   ),
-  muriel: partial('Alacrity and Reversal can shield allies. Flight and impact geometry are approximate.'),
+  muriel: partial(
+    'Reversal shields an ally immediately. The simulation allows interruption during the 0.6s charge, then treats Muriel as out of reach until she lands. Flight speed is estimated.',
+  ),
   neon: partial(
     'Orb, dash follow-up and bomb damage use ability formulas. Orb trajectories are approximate.',
   ),
@@ -95,7 +105,7 @@ export const heroCoverage = {
     'Songs and drums affect nearby heroes. Thunk travels before impact. Pickup range is estimated.',
   ),
   phase: partial(
-    'Link shares support effects. Lance slows build toward a root. Pull paths ignore obstacles.',
+    'Phase can pull a linked ally to safety or into a fight. Lance slows build toward a root. Pull paths ignore terrain.',
   ),
   rampage: partial(
     'Pounce launches nearby heroes and can shatter a carried boulder. Rumble checks both hits. Jump range and launch distance are estimates.',
@@ -104,9 +114,11 @@ export const heroCoverage = {
   revenant: partial(
     'Landing the fourth round clears the attack movement penalty and grants speed. Scar directs missiles and can root its target. Realm isolation is omitted.',
   ),
-  riktor: partial('Shock Therapy breaks shields and silences. Hook paths omit minion and terrain collision.'),
+  riktor: partial(
+    'Riplash can hook a jumping hero or be intercepted. Interrupting Skewer releases its victims. Hooks ignore minions and terrain.',
+  ),
   scarlett: partial(
-    'Dash shielding and Swan Song restraint use ability values. Edge hits depend on estimated position.',
+    'Swan Song restrains its first target and protects Scarlett from CC during her dive. Coup de Grâce heals near the marked hero on death. Zone radius is estimated.',
   ),
   serath: partial(
     'Ascend dives onto a chosen spot. Chastise resets basic attacks. Fallen Grace activates learned Heresy. Hover timing and pickup reach are estimates.',
@@ -118,7 +130,7 @@ export const heroCoverage = {
     'Circle Rhythm shields twice. All-Kill tracks marked heroes. Line Tempo travels 1,650 units in a straight line. The fight estimates Kiba’s melee reach at 300 units.',
   ),
   skylar: partial(
-    'Hypercharge tracks repeated hits and kills can explode. Air combat uses horizontal distance.',
+    'Atomiser finishes through CC and explodes on the first enemy in its path. Air combat uses horizontal distance.',
   ),
   sparrow: partial('Repeated shots build Relentless damage. Volley geometry is approximate.'),
   steel: partial(

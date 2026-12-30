@@ -724,6 +724,8 @@ test('Lunge Crunch extends Forward Crunch and Falcon Crunch increases the empowe
   const [a, b] = pair('crunch', { augment: 'lunge-crunch' })
   b.x = 1100
   fire(a, b, 'alternative', 0)
+  close(a.x, 0)
+  advance(a, 0, 0.25)
   close(a.x, 1035)
   for (const airborne of [0, 1]) {
     const [c, d] = pair('crunch', { augment: 'falcon-crunch' })

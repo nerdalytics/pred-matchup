@@ -1,14 +1,14 @@
 import { spendCharge } from './cooldowns.js'
 import { belica } from './belica.js'
 import { lineTempo } from './line-tempo.js'
-import { creditAid } from './aid.js'
-import { cleanse } from './cc.js'
+import { cleanse, commitUnstoppable } from './cc.js'
 import { hitsPerCast } from './fight-profile.js'
 import { grux } from './grux.js'
 import { rally, transfer } from './hero-events.js'
 import { active, control, field, log, schedule, slow, speed, value } from './hero-timing.js'
 import { rampage } from './rampage.js'
-import { canDisplace, facing, gap, projection, travel } from './position.js'
+import { riktor } from './riktor.js'
+import { canDisplace, facing, gap, inPath, projection, travel } from './position.js'
 import { sevarog } from './sevarog.js'
 import { steel } from './steel.js'
 
@@ -52,10 +52,12 @@ function ikra({ a, b, t, slot, r, roll, strike, area, effects, allies, repeat, l
     }
   } else if (slot === 'primary') {
     if (roll()) {
+      const movable = canDisplace(b, t)
       lock(b, t)
       const dealt = strike(b, t)
       if (dealt && a.p.augment === 'undertow') {
         a.cd.primary = Math.max(t, a.cd.primary - 1.5)
+        if (!movable) return true
         repeat(10, 0.125, (time) => {
           if (!(b.ccUntil > time) || !b.hp) return false
           if (canDisplace(b, time)) travel(b, a, 0.125 * b.stats.movementSpeed)
@@ -172,16 +174,48 @@ function kaelen({ a, b, t, s, slot, repeat, roll, area, strike, lock, effects, r
   return true
 }
 
-function kallari({ a, b, t, slot, roll, strike, rows }) {
+// Guillotine (73229) crosses all enemies in a straight line. Keep the
+// existing 900-unit dash estimate and assume a 150-unit half-width.
+export const guillotineRange = 900
+
+function kallari({ a, b, t, slot, roll, strike, rows, enemies, repeat }) {
   if (slot === 'alternative') {
     if (roll() && strike(b, t)) slow(b, t, 0.4, 1)
   } else if (slot === 'primary') {
     speed(a, t, 0.4, 6)
+  } else if (slot === 'ultimate') {
+    const origin = { x: a.x ?? 0, y: a.y ?? 0 }
+    const dir = facing(a, b)
+    const aimed = roll()
+    const hit = new Set()
+    // Patch 1.19 grants CC immunity during the cast. Estimate one tick
+    // of windup and two of travel. A miss still commits the dash.
+    commitUnstoppable(a, t + 0.375)
+    repeat(
+      2,
+      0.125,
+      (time, i) => {
+        const step = guillotineRange / 2
+        const end = step * i
+        a.x = origin.x + dir.x * end
+        a.y = origin.y + dir.y * end
+        if (!aimed) return
+        const contacts = enemies.filter(
+          (x) => !hit.has(x) && active(x, time) && inPath(origin, dir, x, end - step, end, 150),
+        )
+        contacts.sort((x, y) => projection(origin, dir, x) - projection(origin, dir, y))
+        for (const x of contacts) {
+          hit.add(x)
+          strike(x, time, rows[0], 1 + 1.5 * (1 - x.hp / x.max))
+        }
+      },
+      false,
+      0.25,
+    )
   } else if (roll()) {
     travel(a, b, 900)
     const marked = a.deaths?.get(b) > t + 6.5
-    const factor = slot === 'ultimate' ? 1 + 1.5 * (1 - b.hp / b.max) : marked ? 2 : 1
-    if (strike(b, t, rows[0], factor) && slot === 'secondary' && marked) log(a, 'Death Mark doubled the dash')
+    if (strike(b, t, rows[0], marked ? 2 : 1) && marked) log(a, 'Death Mark doubled the dash')
   }
   return true
 }
@@ -221,7 +255,7 @@ function kira({ a, b, t, slot, rows, roll, criticalHit, area, effects, repeat })
   return true
 }
 
-function kwang({ a, b, t, slot, r, area, roll, strike, effects, rows }) {
+function kwang({ a, b, t, slot, r, area, roll, strike, effects, rows, repeat }) {
   if (slot === 'primary') {
     a.blade = point(b)
     for (const x of area(a.blade, 300))
@@ -239,11 +273,19 @@ function kwang({ a, b, t, slot, r, area, roll, strike, effects, rows }) {
       if (roll() && strike(x, t) && retrieve) control(a, x, t, 'stun', 0.5, effects.immobilize)
     if (retrieve) a.blade = null
   } else {
-    if (a.blade) {
-      Object.assign(a, a.blade)
-      a.blade = null
-    }
-    for (const x of area(a, 550)) if (roll() && strike(x, t)) slow(x, t, 0.4 + 0.1 * r, 2)
+    // The kit specifies a channel before the teleport. Estimate half a second.
+    repeat(
+      1,
+      0.5,
+      (time) => {
+        if (a.blade) {
+          Object.assign(a, a.blade)
+          a.blade = null
+        }
+        for (const x of area(a, 550, time)) if (roll() && strike(x, time)) slow(x, time, 0.4 + 0.1 * r, 2)
+      },
+      true,
+    )
   }
   return true
 }
@@ -396,12 +438,17 @@ function renna({ a, b, t, slot, r, repeat, roll, strike, area, rows, effects, lo
       if (roll()) strike(b, time)
     })
   } else if (slot === 'secondary') {
-    repeat(1, 1.5, (time) => {
-      if (roll()) {
-        lock(b, time)
-        strike(b, time, rows[0], 1, healthRatio * b.hp)
-      }
-    })
+    repeat(
+      1,
+      1.5,
+      (time) => {
+        if (roll()) {
+          lock(b, time)
+          strike(b, time, rows[0], 1, healthRatio * b.hp)
+        }
+      },
+      true,
+    )
   } else {
     repeat(
       1,
@@ -453,70 +500,77 @@ function revenant({ a, b, t, slot, r, roll, strike, repeat, rows, area, rng, eff
   return true
 }
 
-function riktor({ a, b, t, slot, r, roll, strike, area, repeat, rows, effects, lock, allies, s }) {
-  if (slot === 'ultimate') {
-    const chained = []
-    for (const x of area(a, 550)) {
-      const facing =
-        ((b.x ?? 0) - (a.x ?? 0)) * ((x.x ?? 0) - (a.x ?? 0)) +
-        ((b.y ?? 0) - (a.y ?? 0)) * ((x.y ?? 0) - (a.y ?? 0))
-      if (facing < 0 || !roll() || effects.blocked(x, t)) continue
-      lock(x, t)
-      strike(x, t)
-      chained.push(x)
-    }
+function swanSong({ a, b, t, s, r, enemies, allies, effects, roll, lock, strike, area, repeat }) {
+  if (!roll()) return
+  // Patch 1.16.4 gives the lantern's reach. Estimate the same half-width
+  // as Imperial Lash and resolve the first contact on the cast tick.
+  const dir = facing(a, b)
+  let target
+  for (const x of enemies) {
+    if (!active(x, t) || !inPath(a, dir, x, 0, 960, 150)) continue
+    if (!target || projection(a, dir, x) < projection(a, dir, target)) target = x
+  }
+  if (!target || effects.blocked(target, t)) return
+  lock(target, t)
+  for (const x of area(target, 600)) {
+    if (x !== target && !effects.blocked(x, t)) slow(x, t, 0.65, 1)
+  }
+  // The throw commits Scarlett to the dive. She is still damageable.
+  const duration = s.control.duration[0]
+  a.airborne = t + duration
+  a.immuneUntil = Math.max(a.immuneUntil ?? 0, a.airborne)
+  repeat(1, duration, (time) => {
+    if (!active(target, time) || a.buff.stasis) return
+    Object.assign(a, point(target))
+    for (const x of area(target, 600, time)) strike(x, time)
+  })
+
+  // Coup de Grâce's healing row is per second after the marked hero dies.
+  // Reuse the strike radius as an estimate for the zone.
+  if (a.p.augment !== 'coup-de-grace') return
+  repeat((6 + 2 * r) * 8, 0.125, (time) => {
+    if (target.hp) return
+    const center = point(target)
+    schedule(
+      a,
+      time + 1,
+      (now) => {
+        for (const ally of allies)
+          if (ally.hp && gap(ally, center) <= 600)
+            effects.heal(ally, value(a, ally, 'Zone healing per second'), now, a)
+      },
+      5,
+      1,
+    )
+    return false
+  })
+}
+
+function scarlett(ctx) {
+  const { a, b, r, s, slot, rows, roll, strike, area, repeat, criticalHit } = ctx
+  if (slot === 'primary') {
+    // Estimate two ticks for the short channel. Check the edge on release.
     repeat(
       1,
-      1.3,
+      0.25,
       (time) => {
-        for (const x of chained) if (gap(a, x) <= 550) strike(x, time)
+        for (const x of area(a, 560, time)) {
+          if (!roll()) continue
+          const outer = gap(a, x) > 300
+          if (strike(x, time, rows[0], 1, outer ? value(a, x, 'Outer bonus') : 0) && outer) {
+            a.cindaraUntil = time + 4
+            slow(x, time, 0.375 + 0.025 * r, 1.5)
+          }
+        }
       },
       true,
     )
-    return true
-  }
-  if (slot === 'alternative') {
-    const ally =
-      a.p.augment === 'wardens-leash' &&
-      allies.find((x) => x !== a && x.index === a.aidFocus && x.hp && gap(a, x) <= 1500)
-    if (ally) {
-      travel(ally, a, gap(a, ally))
-      a.cd.alternative -= 0.6 * s.cooldown
-      a.mana = Math.min(a.stats.mana, a.mana + 0.6 * s.cost)
-      creditAid(a, ally, 'rescue')
-      log(a, 'Riplash rescued the chosen ally')
-      return true
-    }
-    if (roll() && strike(b, t) && canDisplace(b, t)) {
-      travel(b, a, gap(a, b))
-      log(a, 'Hook pulled target into range')
-    }
-  } else if (slot === 'secondary') {
-    a.fieldUntil = t + 4.5
-    effects.protect(a, rows[0].value, a.fieldUntil, a, t)
-    speed(a, t, 0.07 + 0.01 * r, 4.5)
-    repeat(9, 0.5, (time) => {
-      for (const x of area(a, 550, time)) strike(x, time, rows[1], 1 / 9)
-    })
-  } else return false
-  return true
-}
-
-function scarlett({ a, b, t, r, s, slot, rows, roll, strike, area, repeat, criticalHit }) {
-  if (slot === 'primary') {
-    for (const x of area(a, 550))
-      if (roll()) {
-        const outer = gap(a, x) > 300
-        if (strike(x, t, rows[0], 1, outer ? value(a, x, 'Outer bonus') : 0) && outer) {
-          a.cindaraUntil = t + 4
-          slow(x, t, 0.375 + 0.025 * r, 1.5)
-        }
-      }
   } else if (slot === 'alternative') {
     repeat(hitsPerCast(a, s), 0.25, (time) => {
       if (roll()) criticalHit(b, time)
     })
-  } else return false
+  } else if (slot === 'ultimate') swanSong(ctx)
+  else return false
   return true
 }
 
@@ -566,6 +620,7 @@ function serath({ a, b, t, slot, r, rows, area, strike, roll, repeat, effects, l
     a.airborne = t + 0.375
     repeat(1, 0.375, (time) => {
       if (a.buff.stasis) return
+      if (a.airborne !== t + 0.375) return
       Object.assign(a, landing)
       if (!landed) return
       for (const x of area(landing, 450, time)) if (strike(x, time)) lock(x, time)

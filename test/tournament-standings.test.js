@@ -8,7 +8,7 @@ import { readResults } from '../tournament-results.js'
 import { createRun } from '../tournament-run.js'
 import { readStandings, standingsFile } from '../tournament-standings.js'
 import { balanceKey, checkpoint, pairLimit } from '../tournament-store.js'
-import { previous, stacking, standingsViewKey } from '../tournament-update.js'
+import { previous, stacking } from '../tournament-update.js'
 
 const heroes = ['grim-exe', 'twinblast']
 const db = { ...source, heroes: new Map(heroes.map((id) => [id, source.heroes.get(id)])) }
@@ -59,40 +59,13 @@ test('a shared round 61 save exported at 73 keeps the original build in every sc
   for (let i = 0; i < original.rows.length; i++) assert.deepEqual(copy.engine.entrant(i), old.entrant(i))
 })
 
-test('pre-combat standings can be inspected without re-keying the scores for new fights', () => {
-  const combat = 'fc7b651bf16e7c2d3a30934e38389208ab20c9ad23c5306ea01dece27a3edbb7'
-  for (const key of [previous, stacking]) {
-    const file = standingsFile({ ...config, balance: key }, engine, state)
-    assert.throws(() => readStandings(db, file, combat), /different tournament version/)
-    const snapshot = readStandings(db, file, standingsViewKey(key, combat))
-    assert.equal(snapshot.ready.balance, stacking)
-    assert.deepEqual(snapshot.engine.standings(snapshot.state), engine.standings(state))
-    const exported = standingsFile(snapshot.ready, snapshot.engine, snapshot.state)
-    assert.throws(() => readStandings(db, exported, combat), /different tournament version/)
-    assert.equal(standingsViewKey(key, 'unrelated'), 'unrelated')
-  }
-  assert.equal(standingsViewKey('unrelated', combat), combat)
-  assert.equal(standingsViewKey(combat, combat), combat)
-})
-
-test('known combat revisions keep earlier standings read-only and refuse unknown rules', async () => {
-  const combat = 'fc7b651bf16e7c2d3a30934e38389208ab20c9ad23c5306ea01dece27a3edbb7'
-  const field = 'f3839d75101f212bac9d83aa1ca0ccbd69b05a6aa1d867a6d0f52ee5c411f7e2'
+test('the current combat rules reject standings from before the pull and interrupt changes', async () => {
+  const mobility = '6875291e4ec8ed4a1f0f7dbbe88aebabf8647313b565e6484c52ece3782c1bf7'
   const current = await balanceKey(source)
-  for (const revision of [field, current]) {
-    for (const key of [previous, stacking, combat, field]) {
-      if (key === revision) continue
-      const file = standingsFile({ ...config, balance: key }, engine, state)
-      assert.throws(() => readStandings(db, file, revision), /different tournament version/)
-      const view = readStandings(db, file, standingsViewKey(key, revision))
-      assert.equal(view.ready.balance, key === previous ? stacking : key)
-      assert.deepEqual(view.state, state)
-    }
-    assert.equal(standingsViewKey(revision, revision), revision)
-    assert.equal(standingsViewKey('unrelated', revision), revision)
-    assert.equal(standingsViewKey(revision, combat), combat)
+  for (const key of [previous, stacking, mobility]) {
+    const file = standingsFile({ ...config, balance: key }, engine, state)
+    assert.throws(() => readStandings(db, file, current), /different tournament version/)
   }
-  assert.equal(standingsViewKey(current, field), field)
 })
 
 test('only an empty browser can start from standings and later commits never record a discontinuous log', () => {

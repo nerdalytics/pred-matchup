@@ -1,3 +1,4 @@
+import { interruptChannel } from './cc.js'
 import { critPoints } from './critical.js'
 import { activeAbility, has, hasEnemy, inRange, missing, shielded, stacks, tracked } from './item-helpers.js'
 import { gap } from './position.js'
@@ -13,8 +14,14 @@ export function itemWard(a, t) {
 export function itemCrit(a, b, t, rolled) {
   if (a.envyUntil > t) {
     a.envyUntil = 0
-    if (!(a.hushReady > t) && !(b.immuneUntil > t)) {
+    if (
+      !(a.hushReady > t) &&
+      !(b.immuneUntil > t) &&
+      !(b.reprisal?.amount > 0 && b.reprisal.until > t) &&
+      !b.buff.stasis
+    ) {
       b.silenceUntil = Math.max(t + 0.8, b.silenceUntil ?? 0)
+      interruptChannel(b, t)
       a.hushReady = t + 60
     }
     rolled = true

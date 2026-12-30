@@ -317,3 +317,11 @@ A [lookup](../tournament-results.js) matches both heroes, roles, canonical items
 Every build exports support up to 6,000,000 pairings, 4,096 builds and 64 MiB. With 57 heroes, 61 full rounds fit the pairing and build limits. The 40-round base keeps its version 1 export. Expanded releases have a version 3 export that also identifies the parent file.
 
 The browser appends packed scores to existing Every build saves without rewriting previous chunks. An older save that already stopped recording scores at 3,000,000 pairings can still continue and show local standings. Only runs with a complete score history can export. Browser storage limits may be lower. Export before crossing the limit to transfer results to another device. Resuming a run requires its original checkpoint.
+
+### Website snapshots and older results
+
+The website keeps the [rounds index](../published-rounds.js) at version 3 and the [rankings index](../published-rankings.js) at version 1. The browser asks Pages to revalidate these small files. The HTTP ETag can change on a routine deployment. The digest of each checkpoint or ranking identifies its content across deployments. A temporary missing index can fall back to a verified cached copy with matching settings and balance.
+
+A [versioned website snapshot](../scripts/tournament-snapshot.mjs) contains both indexes, the ranking files and ZIP, checkpoint blocks and a read-only summary. The format version belongs to the archive and its release tag. The simulation key identifies which balance and rules produced the scores. Publishing a new format does not change the simulation key.
+
+When the catalogue or rules change, **View previous standings** shows the best build per hero for Every build, Hero fit, Nine profiles and Overall. Those labels and scores come from the original catalogue. Previous scores cannot seed the current recommendations or resume a current run. **Prepare current builds** starts a fresh local tournament.

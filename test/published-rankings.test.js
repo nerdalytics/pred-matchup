@@ -48,7 +48,7 @@ async function fixture(t) {
     if (server.offline) throw new TypeError('Connection failed')
     const name = url.endsWith('/rankings.json') ? 'index' : url.split('/').slice(-2).join('/')
     requests.push(name)
-    return name === 'index' ? Response.json(server.index) : server.shard(name)
+    return name === 'index' ? (server.respond?.() ?? Response.json(server.index)) : server.shard(name)
   })
   return server
 }
@@ -89,14 +89,75 @@ test('repair corrupt cache entries, refuse bad downloads and evict old versions'
   server.index = { ...manifest, revision: sha(JSON.stringify(manifest)) }
   assert.notEqual(server.index.revision, revision)
   const next = await openRankings(db, balance)
-  assert.equal(server.stored.has(url), false)
   await assert.rejects(next.load('overall'), /failed verification/)
+  assert.equal(server.stored.has(url), true)
+  server.offline = true
+  assert.deepEqual(await (await openRankings(db, balance)).load('overall'), first)
+  server.offline = false
   server.shard = () => new Response(replacement)
   assert.equal((await next.load('overall')).rows[0].training, 0.123)
+  assert.equal(server.stored.has(url), false)
+  server.index = null
+  assert.equal((await (await openRankings(db, balance)).load('overall')).rows[0].training, 0.123)
+  server.offline = true
+  assert.equal((await (await openRankings(db, balance)).load('overall')).rows[0].training, 0.123)
+})
+
+test('only unavailable indexes can reuse the last verified ranking, with the original settings', async (t) => {
+  const server = await fixture(t)
+  const original = server.index
+  const missing = () => new Response('Not found', { status: 404 })
   server.index = null
   assert.equal(await openRankings(db, balance), null)
-  server.offline = true
-  await assert.rejects(openRankings(db, balance), /Connection/)
+  server.respond = missing
+  assert.equal(await openRankings(db, balance), null)
+  server.index = original
+  server.respond = undefined
+  const first = await openRankings(db, balance)
+  const expected = await first.load('overall')
+  const index = [...server.stored.keys()].find((key) => key.endsWith('/rankings.json'))
+  const saved = server.stored.get(index)
+  const mismatch = t.mock.fn()
+  for (const respond of [missing, () => Response.json(null)]) {
+    server.respond = respond
+    const restored = await openRankings(db, balance)
+    assert.deepEqual(await restored.load('overall'), expected)
+    assert.equal(server.stored.get(index), saved)
+    assert.equal(await openRankings(db, 'new rules', undefined, mismatch), undefined)
+    assert.equal(mismatch.mock.calls.at(-1).arguments[0], balance)
+  }
+  assert.equal(server.requests.filter((key) => key !== 'index').length, 1)
+  server.respond = () => new Response('{')
+  await assert.rejects(openRankings(db, balance), SyntaxError)
+  server.respond = () => new Response('', { status: 503 })
+  await assert.rejects(openRankings(db, balance), /Could not load/)
+  server.respond = undefined
+  const { revision, ...manifest } = original
+  for (const change of [
+    { version: 2 },
+    { files: {} },
+    { files: { ...manifest.files, 'counter/steel.json': 'bad' } },
+    { settings: { ...manifest.settings, seconds: 61 } },
+    { settings: { ...manifest.settings, generations: 0 } },
+  ]) {
+    const invalid = { ...manifest, ...change }
+    server.index = { ...invalid, revision: sha(JSON.stringify(invalid)) }
+    await assert.rejects(openRankings(db, balance, undefined, mismatch), /Invalid published/)
+  }
+  assert.equal(mismatch.mock.callCount(), 2)
+  const changed = { ...manifest, settings: { ...manifest.settings, seconds: 10 } }
+  server.index = { ...changed, revision: sha(JSON.stringify(changed)) }
+  const replacement = await openRankings(db, balance)
+  await assert.rejects(replacement.load('overall'), /do not match/)
+  assert.equal(server.stored.get(index), saved)
+  const stale = { ...manifest, balance: sha('old') }
+  server.index = { ...stale, revision: sha(JSON.stringify(stale)) }
+  assert.equal(await openRankings(db, balance, undefined, mismatch), undefined)
+  assert.equal(mismatch.mock.calls.at(-1).arguments[0], stale.balance)
+  assert.equal(server.stored.get(index), saved)
+  server.index = null
+  server.stored.set(index, Response.json({ ...original, revision: sha(revision) }))
+  await assert.rejects(openRankings(db, balance), /Invalid published/)
 })
 
 test('cache restrictions do not block access and malformed indexes or mismatched results fail closed', async (t) => {

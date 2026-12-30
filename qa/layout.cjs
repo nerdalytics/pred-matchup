@@ -3240,6 +3240,55 @@ test('published rankings request only the chosen goal and opponent and retry fai
   assert.deepEqual(errors,[])
 })
 
+test('historical tournament standings keep old labels separate from the current save',async t=>{
+  const {page,dialog,tap,open,status,done,fits,errors}=await trialPage(t)
+  const balance='a'.repeat(64)
+  const index={version:1,balance,settings:{hero:'all',role:'auto',goal:'all',opponent:'',seconds:20,generations:3},
+    files:{'rankings/overall.json':balance}}
+  index.revision=require('node:crypto').hash('sha256',JSON.stringify(index))
+  const rows=['Former hero','Old <img>'].map(hero=>({hero,score:75,build:'First',items:'Former gear',draft:'Old picks'}))
+  const file={version:1,balance,rounds:60,seconds:20,generations:3,all:rows,fit:rows,profiles:rows,overall:rows}
+  await page.route('**/data/rankings.json*',r=>r.fulfill({json:index}))
+  await page.route('**/data/tournament-results.json*',r=>r.fulfill({json:{version:3,balance,rounds:40,seconds:20,files:{all:balance}}}))
+  let views=0
+  await page.route('**/data/tournament-history.json*',r=>r.fulfill({json:++views===1?{...file,balance:'b'.repeat(64)}:file}))
+  await page.goto(base)
+  await open()
+  await tap('[data-prepare]')
+  await dialog.locator('[data-open-history]').waitFor()
+  assert.equal(views,0)
+  await tap('[data-open-history]')
+  await dialog.getByText('Previous standings are unavailable.').waitFor()
+  await tap('[data-open-history]')
+  await dialog.locator('[data-history-status]').filter({hasText:'Read only'}).waitFor()
+  const view=dialog.locator('[data-ranking]')
+  assert.match(await view.innerText(),/60 rounds/)
+  await view.locator('summary').first().tap()
+  assert.match(await view.innerText(),/Former gear/)
+  assert.match(await view.innerText(),/Old <img>/)
+  assert.equal(await view.locator('img,[data-trial-build],[data-rank-open],[data-evo-open]').count(),0)
+  await fits()
+  await tap('[data-prepare-current]')
+  await status('Ready')
+  assert.equal(await done(),'0')
+  const revision=()=>page.evaluate(async()=>{
+    const {tournamentStore}=await import(new URL('tournament-store.js',document.baseURI))
+    return (await tournamentStore()).progress.revision
+  })
+  const before=await revision()
+  await tap('[data-published-results]')
+  await tap('[data-open-history]')
+  await view.locator('[data-history-mode=overall][aria-pressed=true]').waitFor()
+  await tap('[data-history-mode=fit]')
+  await fits()
+  assert.match(await view.innerText(),/Complete pool/)
+  await tap('[data-return-tournament]')
+  await status('Ready')
+  assert.equal(await revision(),before)
+  assert.equal(views,3)
+  assert.deepEqual(errors,[])
+})
+
 test('build trials finish exactly one round on request and load published results after discarding local progress',async t=>{
   const {page,dialog,tap,open,status,done,fits,prepare,download,errors}=await trialPage(t)
   await page.goto(base)

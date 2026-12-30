@@ -29,56 +29,67 @@ function parse(buffer) {
   return JSON.parse(new TextDecoder().decode(buffer))
 }
 
-async function catalog(cache, balance, signal) {
-  let response
+async function catalog(cache, balance, signal, onMismatch) {
+  let response, failure
   try {
     // Let the browser send the Pages ETag and reuse the body on a 304.
     response = await fetch(index.href, { cache: 'no-cache', signal })
   } catch (error) {
     signal?.throwIfAborted()
-    response = await optional(() => cache?.match(index.href))
-    if (!response) throw error
+    failure = error
   }
-  const body = response.status === 404 ? null : await bytes(response, 128 * 1024)
-  const manifest = body && parse(body)
+  const limit = 128 * 1024
+  let body = response && response.status !== 404 ? await bytes(response, limit) : null
+  let manifest = body && parse(body)
+  // Only network failures and the two Pages placeholders can use the
+  // previously verified index. An incompatible response must fail closed.
   if (manifest === null) {
-    await optional(() => cache?.delete(index.href))
-    return null
+    body = null
+    const saved = await optional(() => cache?.match(index.href))
+    signal?.throwIfAborted()
+    if (!saved) {
+      if (failure) throw failure
+      return null
+    }
+    manifest = parse(await bytes(saved, limit))
   }
-  const { revision, ...content } = manifest
+  const { revision, ...content } = manifest ?? {}
   const { version, settings, files } = content
-  if (manifest.balance !== balance) throw new Error('Balance or simulation changed. Reload Pred Matchup.')
   if (
     version !== 1 ||
+    !hex(content.balance) ||
     !hex(revision) ||
-    !files ||
+    !hex(files?.['rankings/overall.json']) ||
+    !Object.values(files).every(hex) ||
     settings?.hero !== 'all' ||
     settings.role !== 'auto' ||
     settings.goal !== 'all' ||
     settings.opponent !== '' ||
     !Number.isInteger(settings.generations) ||
+    settings.generations < 2 ||
+    settings.generations > 20 ||
     !Number.isInteger(settings.seconds) ||
+    settings.seconds < 5 ||
+    settings.seconds > 60 ||
     (await digest(new TextEncoder().encode(JSON.stringify(content)))) !== revision
   )
     throw new Error('Invalid published rankings index.')
   signal?.throwIfAborted()
-  if (cache)
-    await optional(async () => {
-      await cache.put(index.href, new Response(body))
-      for (const { url } of await cache.keys()) {
-        if (url.startsWith(folder) && !url.startsWith(`${folder}${revision}/`)) await cache.delete(url)
-      }
-    })
-  return manifest
+  if (manifest.balance !== balance) {
+    if (!onMismatch) throw new Error('Balance or simulation changed. Reload Pred Matchup.')
+    onMismatch(manifest.balance)
+    return
+  }
+  return { manifest, body }
 }
 
 // Only the index changes in place. Each ranking URL identifies immutable
 // content. Check cached and network bytes against the index before use.
-export async function openRankings(db, balance, signal) {
+export async function openRankings(db, balance, signal, onMismatch) {
   const cache = await optional(() => globalThis.caches?.open('pred-matchup-rankings-v1'))
-  const manifest = await catalog(cache, balance, signal)
-  if (!manifest) return null
-  const { settings, revision, files } = manifest
+  const current = await catalog(cache, balance, signal, onMismatch)
+  if (!current) return current
+  const { settings, revision, files } = current.manifest
   const base = `${folder}${revision}/`
   async function load(goal, opponent = '', signal) {
     signal?.throwIfAborted()
@@ -109,7 +120,18 @@ export async function openRankings(db, balance, signal) {
     const expected = { ...settings, goal, opponent }
     if (!report.complete || Object.keys(expected).some((key) => report.settings[key] !== expected[key]))
       throw new Error('These results do not match the requested ranking.')
-    if (!saved) await optional(() => cache?.put(url, new Response(body)))
+    // Keep the previous index and its files until at least one requested
+    // ranking verifies against the replacement, including its settings.
+    if (cache)
+      await optional(async () => {
+        if (!saved) await cache.put(url, new Response(body))
+        if (!current.body) return
+        await cache.put(index.href, new Response(current.body))
+        current.body = null
+        for (const { url } of await cache.keys()) {
+          if (url.startsWith(folder) && !url.startsWith(base)) await cache.delete(url)
+        }
+      })
     return report
   }
   return {

@@ -9,7 +9,7 @@ import { projectHeroes } from './project-heroes.js'
 export function projectBuild(
   db,
   input,
-  { saved, minute, role, futureCrest, reference, level = 18, duration },
+  { saved, minute, role, futureCrest = undefined, reference = undefined, level = 18, duration = undefined },
   factor = 1,
   record,
 ) {

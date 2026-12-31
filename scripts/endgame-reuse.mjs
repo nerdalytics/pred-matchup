@@ -85,6 +85,7 @@ export async function previousScores(db, field, load, exec = execFileSync) {
           'HEAD',
           '--',
           'scripts/endgame-tournament.mjs',
+          'scripts/endgame-partitions.mjs',
           'scripts/fight-pool.mjs',
           'tournament-scheduler.js',
         ],

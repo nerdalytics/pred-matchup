@@ -46,7 +46,7 @@ import { phaseCast, phaseReady, phaseUpkeep } from './phase.js'
 import { buckshotRange, gap } from './position.js'
 import { potionTick } from './potions.js'
 import { dissonance, missile, skylarCast, starfire } from './skylar.js'
-import { effectiveArmor } from './targets.js'
+import { penetratedArmor } from './targets.js'
 import { bounce, hallowedSpeed, yureiCast } from './yurei.js'
 
 const handlers = { ...abilities, ...combos, ...rotations, ...support.supportCasts, wukong }
@@ -183,7 +183,7 @@ function targetArmor(a, b, kind, slot, t, critical) {
   // after loading the build before scaling the total in either mode.
   const bolster = b.p.augment === 'bolster-bearicade'
   const fixed = bolster && b.p.conditions['augment-boris-bolster-bearicade-active']
-  const start = b.stats[`${kind}Armor`] / (fixed ? 1.15 : 1)
+  const start = (kind === 'physical' ? b.stats.physicalArmor : b.stats.magicalArmor) / (fixed ? 1.15 : 1)
   let armor = (start + blessings.blessingArmor(b, kind, t) + (b.mosh ?? 0)) * (1 + (b.buff.armor ?? 0))
   if (b.tower) armor *= towerArmor(b)
   if (fixed || (bolster && b.cells === 4 && b.cellsUntil > t)) armor *= 1.15
@@ -228,7 +228,7 @@ function wearerArmor(actor, t) {
 function mitigation(a, b, kind, slot, t, critical) {
   if (kind === 'true' || (a.p.hero === 'murdock' && slot === 'ultimate')) return 1
   const armor = targetArmor(a, b, kind, slot, t, critical)
-  const net = effectiveArmor(a.p, a.build, kind, slot, { [`${kind}Armor`]: armor })
+  const net = penetratedArmor(a.p, a.build, kind, armor, a.armorMods)
   return 100 / (100 + Math.max(0, net - blessings.blessingPenetration(a, kind)))
 }
 
@@ -537,6 +537,10 @@ function resetSkills(a, t) {
   a.resets++
 }
 
+function creditBlessingDamage(from, to, time) {
+  contribution(from, to, time, heal)
+}
+
 export function upkeep(a, t, dt, enemies = []) {
   rotationTick(a, t)
   a.now = t
@@ -583,9 +587,7 @@ export function upkeep(a, t, dt, enemies = []) {
     a.mana + ((a.stats.manaRegen ?? 0) + Math.max(0, a.aion.length - (a.p.conditions.aionCasts ?? 0))) * dt,
   )
   potionTick(a, t, dt, heal)
-  blessings.blessingTick(a, t, dt, heal, protect, healthLoss, (from, to, time) => {
-    contribution(from, to, time, heal)
-  })
+  blessings.blessingTick(a, t, dt, heal, protect, healthLoss, creditBlessingDamage)
   crestTick(a, t, dt, enemies, hit, heal)
   if (a.blooms?.length) {
     const plant = a.spells.find((s) => s.slot === 'alternative')
@@ -921,7 +923,14 @@ export function cast(a, b, spell, t, rng, accuracy, allies, minute, enemies) {
     ricochet(a, b, spell, t, enemies, effects)
 }
 
-function resolveSpell(a, b, spell, t, { landed, recipient, healingGem, waltz }, effects) {
+function resolveSpell(
+  a,
+  b,
+  spell,
+  t,
+  { landed, recipient = undefined, healingGem = undefined, waltz = undefined },
+  effects,
+) {
   const { slot, cooldown, rows } = spell
   const spin = a.p.hero === 'eden' && a.melee && slot === 'primary' && gap(a, b) <= 550
   if (

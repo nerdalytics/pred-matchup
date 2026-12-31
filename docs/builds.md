@@ -304,9 +304,13 @@ The [scoring jobs](../.github/workflows/score.yml) use the same [runner](../scri
 | Runner arguments | Work |
 | --- | --- |
 | `prepare DIR GENERATION` | Verify the previous generation’s checkpoint against its GitHub asset digest, or start generation 0. Write the field to `prepared.json` and the workers’ input to `scoring.json`. Report the field digest and partition indices. |
-| `score DIR INDEX` | Score one partition of the new pairings. Write `parts/part-INDEX.json`. With 57 heroes the initial field uses 11 partitions and each later generation uses eight. |
+| `score DIR INDEX` | Score one partition and write `parts/part-INDEX.json`. With 57 heroes a fresh field uses 11 partitions initially and eight per later generation. [Partitioning](../scripts/endgame-partitions.mjs) divides the uncached pairings evenly, with at most 60,000 per job. Cache hits can reduce the number of jobs. |
 | `merge DIR DIGEST` | Verify the prepared field and every partition. Combine the exact survivor scores with the new results. Rank the field, check new leaders in fresh duels and write `endgame.json`. |
 | `stage DIR GENERATION` | Validate that checkpoint and write the public index and compressed standings to `DIR/site/data`. |
+
+Open **Select survivors → Endgame performance** in the Actions summary to compare runners. The scoring window runs from the first scorer starting to the last one finishing. Runner-minutes sum the durations of scoring and selection, including leader verification. Setup, transfers and publication are excluded. CPU percentage uses process CPU time across all threads divided by elapsed time and the available vCPU count. Compare **CPU seconds per 1,000 fights** across generations to track computing cost independently of parallelism.
+
+The workflow adds `--metrics` to `score` and `merge`. Each three-day `block-INDEX` artifact contains a separate `metrics.json`. Worker CPU times include projection and group both seats of a hero matchup. The summary ranks matchups with at least 16 newly simulated pairings. Cached scores contribute no fights. Missing diagnostics leave the verified score files usable.
 
 The [publisher](../scripts/tournament-pages.mjs) creates a GitHub prerelease tagged `tournament-pages-v1-<key>-g<generation>`. The key depends on the balance, simulator and search settings. Both assets are public on GitHub.
 
@@ -332,6 +336,23 @@ The [balance fingerprint](../tournament-balance.js) includes this rules version 
 If only the catalogue changes, [the scoring cache](../scripts/endgame-reuse.mjs) can reuse a retained matchup from the same generation under the previous balance. Both builds, their three projected combat profiles, the scoring rules and the worker runtime must match. The search recomputes standings and selects the next field using the current balance. Matches involving an eliminated build have no stored score to reuse.
 
 After changing a simulator dependency, regenerate the local fingerprint with `node scripts/tournament-version.mjs .`. Run `node --test test/tournament-version.test.js` to compare the fingerprint with the modules Node loads and verify that a presentation edit preserves the browser and release keys.
+
+The optimized combat loop shares the rules identity of `15c139b` through one exact, replay-checked module graph digest. A different digest automatically gets its own identity. The catalogue still has a separate balance check. When reviewing optimizations, compare identical fields against a trusted baseline and check retained scores against a published checkpoint before sharing a rules identity.
+
+#### Replaying a compiler sample
+
+Node 26 runs the tournament. The optional [ScriptC](https://github.com/vercel-labs/scriptc) check compiles only the [duel scorer](../qa/score-endgame-sample.mjs). With ScriptC 0.6.1 and a native linker installed, run the following from the repository root.
+
+```sh
+dir=$(mktemp -d)
+node qa/endgame-sample.mjs > "$dir/sample.json"
+node qa/score-endgame-sample.mjs "$dir/sample.json" > "$dir/node.jsonl"
+scriptc build qa/score-endgame-sample.mjs --optimization=speed -o "$dir/scorer"
+"$dir/scorer" "$dir/sample.json" > "$dir/native.jsonl"
+cmp "$dir/node.jsonl" "$dir/native.jsonl"
+```
+
+The [sample generator](../qa/endgame-sample.mjs) selects 256 pairings across the opening field. Pass a compatible `endgame.json` as its first argument to sample new pairings from the following generation instead. Reuse the same input file for every comparison. Each line contains wins, draws and double knockouts across the six fights for one pairing.
 
 ### Website snapshots and older results
 

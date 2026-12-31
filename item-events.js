@@ -369,33 +369,62 @@ function trading(a, t) {
   }
 }
 
-function powers(a, t) {
-  if (dynamicStoneSkin(a) && (a.stoneSkin == null || a.combatEnd <= t)) a.stoneSkin = 5
+// Only cache ownership. Power, health, cooldowns and proximity can change every tick.
+export function tickItems(p) {
+  return {
+    golem: p.items.includes('golems-gift'),
+    lifebinder: p.items.includes('lifebinder'),
+    dynamo: p.items.includes('dynamo'),
+    amir: p.items.includes('spirit-of-amir'),
+    spellbreaker: p.items.includes('spellbreaker'),
+    conduit: p.items.includes('void-conduit'),
+    xenia: p.items.includes('xenia'),
+    lure: p.items.includes('frosted-lure'),
+    brimstone: p.items.includes('brimstone'),
+    frostguard: p.items.includes('frostguard'),
+    cloak: p.items.includes('echelon-cloak'),
+    timewarp: p.items.includes('timewarp'),
+    buckler: p.items.includes('mistmeadow-buckler'),
+    raiment: p.items.includes('raiment-of-renewal'),
+    scroll: p.items.includes('cursed-scroll'),
+    bracers: p.items.includes('hexbound-bracers'),
+    locket: p.items.includes('spirit-locket'),
+    transference: p.items.includes('transference'),
+  }
+}
+
+function powers(a, t, items) {
+  if (items.golem && a.p.conditions?.golem == null && (a.stoneSkin == null || a.combatEnd <= t))
+    a.stoneSkin = 5
   let ap = (a.farseerPower ?? 0) + 4 * (a.stoneSkin ?? 0) + (a.tearBuffUntil > t ? 30 : 0)
   let ad = a.lumos ?? 0
-  if (has(a, 'lifebinder')) ap += 2.5 * Math.floor(10 * (1 - a.hp / a.max))
-  if (has(a, 'dynamo')) {
+  if (items.lifebinder) ap += 2.5 * Math.floor(10 * (1 - a.hp / a.max))
+  if (items.dynamo) {
     if ((a.stats.magicalPower ?? 0) > (a.stats.physicalPower ?? 0) - (a.base.physicalPower ?? 0)) ap += 30
     else ad += 20
   }
-  if (a.terrain && a.terrain !== 'jungle' && has(a, 'spirit-of-amir'))
-    ap += 0.08 * ((a.stats.magicalPower ?? 0) + ap)
-  if (has(a, 'spellbreaker') && !(a.veilReady > t)) ap += 0.15 * ((a.stats.magicalPower ?? 0) + ap)
+  if (a.terrain && a.terrain !== 'jungle' && items.amir) ap += 0.08 * ((a.stats.magicalPower ?? 0) + ap)
+  if (items.spellbreaker && !(a.veilReady > t)) ap += 0.15 * ((a.stats.magicalPower ?? 0) + ap)
   if (a.foes && hasEnemy(a, 'wardens-faith')) ad -= 0.08 * ((a.stats.physicalPower ?? 0) + ad)
   a.itemPower = ad
   a.itemMagic = ap
 }
 
-function auras(a, t, enemies, { hit, protect }) {
-  a.marshalAura = hasAlly(a, 'marshal', 1100)
-  a.guardianAura = hasAlly(a, 'vanguardian', 850)
-  a.conduit =
-    hasAlly(a, 'void-conduit', 1100) ||
-    (has(a, 'void-conduit') && a.allies?.some((c) => c !== a && inRange(a, c, 1100)))
+function auras(a, t, enemies, { hit, protect }, items) {
+  // A solo team contains just the actor. Recheck on each tick for late arrivals.
+  if (a.allies?.length !== 1 || a.allies[0] !== a) {
+    a.marshalAura = hasAlly(a, 'marshal', 1100)
+    a.guardianAura = hasAlly(a, 'vanguardian', 850)
+    a.conduit =
+      hasAlly(a, 'void-conduit', 1100) ||
+      (items.conduit && a.allies?.some((c) => c !== a && inRange(a, c, 1100)))
+  } else {
+    a.marshalAura = a.guardianAura = a.conduit = false
+  }
   a.matrixAura = hasEnemy(a, 'flux-matrix')
   a.charmed = hasEnemy(a, 'tainted-charm', 750)
   if (a.charmed) a.blight = Math.max(a.blight ?? 0, t + 0.25)
-  if (has(a, 'xenia')) {
+  if (items.xenia) {
     a.xenia ??= new Map()
     for (const c of a.allies ?? []) {
       if (c === a || !inRange(a, c, 200) || a.xenia.get(c) > t) continue
@@ -405,7 +434,7 @@ function auras(a, t, enemies, { hit, protect }) {
       protect(c, shieldAmount, t + 4, a, t)
     }
   }
-  if (has(a, 'frosted-lure') && !(a.lureReady > t)) {
+  if (items.lure && !(a.lureReady > t)) {
     // Patch 1.15.3 gives the damage radius. Assume the charge checks the same area.
     const targets = near(a, enemies, 650)
     if (!targets.length) a.lureAt = undefined
@@ -421,11 +450,11 @@ function auras(a, t, enemies, { hit, protect }) {
       shield(a, 1.5 * dealt, t + 4)
     }
   }
-  if (has(a, 'brimstone') && !(a.blazeNext > t)) {
+  if (items.brimstone && !(a.blazeNext > t)) {
     a.blazeNext = t + 1
     for (const c of near(a, enemies)) hit(a, c, 10 * itemDamageScale(a), 'magical', t)
   }
-  if (has(a, 'frostguard') && !(a.stifleNext > t)) {
+  if (items.frostguard && !(a.stifleNext > t)) {
     a.stifleNext = t + 1
     for (const c of near(a, enemies, 850)) {
       stack(c, 'stifled', t, 5, 2.5)
@@ -461,9 +490,9 @@ function shadow(a, t, dt, heal) {
   }
 }
 
-function clocks(a, t, dt, heal) {
-  if (has(a, 'echelon-cloak')) shadow(a, t, dt, heal)
-  if (has(a, 'timewarp')) {
+function clocks(a, t, dt, heal, items) {
+  if (items.cloak) shadow(a, t, dt, heal)
+  if (items.timewarp) {
     a.chime ??= (a.arrival ?? 0) + timewarpPeriod
     if (t >= a.chime) {
       refund(a, t, 'Timewarp shortened cooldowns', 0, timewarpSeconds)
@@ -475,18 +504,17 @@ function clocks(a, t, dt, heal) {
     for (const f of a.fortitude) if (t <= f.until) heal(a, f.rate * dt, t)
     a.fortitude = a.fortitude.filter((f) => f.until > t)
   }
-  if (has(a, 'mistmeadow-buckler')) a.bark = Math.min(100, (a.bark ?? 100) + 5 * dt)
-  if (has(a, 'raiment-of-renewal')) {
+  if (items.buckler) a.bark = Math.min(100, (a.bark ?? 100) + 5 * dt)
+  if (items.raiment) {
     const regen = (a.base.healthRegen ?? 0) * 0.05 * a.p.level
     heal(a, (regen + (a.itemCombat ? 0 : 0.03 * (a.max - a.hp))) * dt, t)
   }
-  if (has(a, 'cursed-scroll'))
-    heal(a, (a.base.healthRegen ?? 0) * 0.2 * Math.floor((a.max - a.hp) / 100) * dt, t)
+  if (items.scroll) heal(a, (a.base.healthRegen ?? 0) * 0.2 * Math.floor((a.max - a.hp) / 100) * dt, t)
   if (a.stats.mana) {
     const missing = a.stats.mana - a.mana
     let regen = a.conduit ? 0.0125 * missing : 0
-    if (has(a, 'hexbound-bracers')) regen += 1 + (2 * missing) / a.stats.mana
-    if (has(a, 'spirit-locket')) regen += 0.5 + (2 * missing) / a.stats.mana
+    if (items.bracers) regen += 1 + (2 * missing) / a.stats.mana
+    if (items.locket) regen += 0.5 + (2 * missing) / a.stats.mana
     a.mana = Math.min(a.stats.mana, a.mana + regen * dt)
   }
   if (!(a.haltedUntil > t)) {
@@ -547,10 +575,11 @@ export function itemTick(a, t, dt, enemies, fx) {
       }
       if (t >= fire.until) a.hexfire.delete(owner)
     }
-  powers(a, t)
+  const items = a.tickItems ?? tickItems(a.p)
+  powers(a, t, items)
   trading(a, t)
-  clocks(a, t, dt, fx.heal)
-  auras(a, t, enemies, fx)
+  clocks(a, t, dt, fx.heal, items)
+  auras(a, t, enemies, fx, items)
   if (a.reprisal && (!a.reprisal.amount || a.reprisal.until <= t || !a.shields.includes(a.reprisal))) {
     const amount = a.reprisal.initial * 0.4
     a.reprisal = null
@@ -566,7 +595,7 @@ export function itemTick(a, t, dt, enemies, fx) {
     }
     if (until <= t) a.spiritBleed = null
   }
-  if (has(a, 'transference')) {
+  if (items.transference) {
     for (const s of a.shields)
       if (s.until <= t && s.amount > 0) {
         a.fortitude ??= []

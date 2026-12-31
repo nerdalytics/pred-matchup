@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { hash } from 'node:crypto'
 import { appendFileSync, copyFileSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -9,6 +10,7 @@ import { releaseKey } from '../scripts/publish-rankings.mjs'
 import { ruleModules, rulesVersion } from '../scripts/tournament-version.mjs'
 import { buildPool } from '../tournament-pool.js'
 import { balanceKey } from '../tournament-store.js'
+import { simulationVersion } from '../tournament-version.js'
 
 const root = resolve(import.meta.dirname, '..')
 
@@ -110,6 +112,7 @@ test('rendering edits preserve browser and release keys while new fight dependen
   const files = readdirSync(root).filter((name) => name.endsWith('.js'))
   for (const file of files) copyFileSync(join(root, file), join(dir, file))
   const original = rulesVersion(root)
+  assert.equal(original, simulationVersion, 'The browser and Actions must use the same rules identity.')
   for (const file of [
     ...files.filter((file) => file.endsWith('-view.js')),
     'app.js',
@@ -150,6 +153,9 @@ test('rendering edits preserve browser and release keys while new fight dependen
 
   for (const file of [
     'fight.js',
+    'fight-blessings.js',
+    'item-events.js',
+    'combat-effects.js',
     'endgame.js',
     'endgame-candidates.js',
     'endgame-scores.js',
@@ -170,7 +176,11 @@ test('rendering edits preserve browser and release keys while new fight dependen
     'kills.js',
   ]) {
     appendFileSync(join(dir, file), '\nexport const newRule = 1')
-    assert.notEqual(rulesVersion(dir), original)
+    // Compatibility is specific to the replayed graph. Edits to optimized
+    // modules, just like edits to any other rule, get the full new digest.
+    const current = rulesVersion(dir)
+    assert.notEqual(current, original)
+    assert.equal(current, hash('sha256', JSON.stringify([...ruleModules(dir)])))
     copyFileSync(join(root, file), join(dir, file))
   }
   appendFileSync(join(dir, 'fight.js'), `\nimport { bonus } from ${JSON.stringify('./ui.js')}`)

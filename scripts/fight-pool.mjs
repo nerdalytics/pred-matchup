@@ -1,10 +1,10 @@
 import { Worker } from 'node:worker_threads'
 import { fightChannel, fightQueue } from '../tournament-scheduler.js'
 
-function start(db) {
+function start(db, timePairs) {
   const worker = new Worker(new URL('./fight-worker.mjs', import.meta.url), { workerData: db })
   const channel = fightChannel(
-    (request) => worker.postMessage(request),
+    (request) => worker.postMessage(timePairs ? { ...request, timePairs } : request),
     () => worker.terminate(),
   )
   worker.on('error', channel.fail)
@@ -14,11 +14,11 @@ function start(db) {
   return channel
 }
 
-export function fightPool(db, count) {
+export function fightPool(db, count, timePairs = false) {
   if (!Number.isSafeInteger(count) || count < 1) throw new RangeError('Invalid fight worker count.')
   const workers = []
   try {
-    for (let i = 0; i < count; i++) workers.push(start(db))
+    for (let i = 0; i < count; i++) workers.push(start(db, timePairs))
     return fightQueue(workers)
   } catch (error) {
     for (const worker of workers) void worker.close()

@@ -98,6 +98,7 @@ test('absent, invalid or incompatible sources fall back to fresh scoring', async
   for (const changed of [
     '.node-version',
     'scripts/endgame-tournament.mjs',
+    'scripts/endgame-partitions.mjs',
     'scripts/fight-worker.mjs',
     'fight.js',
     'tournament-evaluator.js',

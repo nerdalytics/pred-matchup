@@ -1,11 +1,16 @@
 name: Endgame tournament
-run-name: Endgame · ${{ inputs.generation_label || 'Next generation' }}
+run-name: >-
+  Endgame · ${{ inputs.generation_label || 'Next generation' }}${{ inputs.after_run != '' && format(' · after #{0}', inputs.after_run) || '' }}
 
 on:
   workflow_dispatch:
     inputs:
       generation_label:
         description: Expected generation label from Pages. Leave empty to resume automatically.
+        type: string
+        default: ''
+      after_run:
+        description: Earlier run on a different commit, for the title only. Leave empty to resume.
         type: string
         default: ''
 
@@ -20,11 +25,14 @@ concurrency:
 
 jobs:
   plan:
+    permissions:
+      contents: read
+      actions: read
     if: github.repository == 'nerdalytics/pred-matchup' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     outputs:
-      ready: ${{ steps.snapshot.outputs.ready }}
+      action: ${{ steps.snapshot.outputs.action }}
       generation: ${{ steps.snapshot.outputs.generation }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -36,6 +44,7 @@ jobs:
           package-manager-cache: false
       - name: Check again after any earlier request has finished
         id: snapshot
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           REQUESTED: ${{ inputs.generation_label }}
@@ -43,15 +52,15 @@ jobs:
           head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
           if [[ "$head" != "$GITHUB_SHA" ]]; then
             echo "Main advanced while queued. The latest deployment will request any missing work." >> "$GITHUB_STEP_SUMMARY"
-            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "action=skip" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          node scripts/tournament-pages.mjs ready >> "$GITHUB_OUTPUT"
+          node scripts/tournament-request.mjs plan | tee -a "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY"
 
   lookup:
     name: Score endgame and verify goal rankings
     needs: plan
-    if: needs.plan.outputs.ready != 'true'
+    if: needs.plan.outputs.action == 'score'
     uses: ./.github/workflows/score.yml
     with:
       generation: ${{ needs.plan.outputs.generation }}
@@ -113,7 +122,7 @@ jobs:
     needs: [plan, snapshot]
     if: >-
       !cancelled() && needs.plan.result == 'success' &&
-      (needs.plan.outputs.ready == 'true' || needs.snapshot.result == 'success')
+      (needs.plan.outputs.action == 'refresh' || needs.snapshot.result == 'success')
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:
@@ -123,10 +132,12 @@ jobs:
       - name: Attach the snapshot only to verified main
         env:
           GH_TOKEN: ${{ github.token }}
+          GENERATION: ${{ needs.plan.outputs.generation }}
         run: |
           head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
           if [[ "$head" != "$GITHUB_SHA" ]]; then
             echo "Main changed. The new deployment checks for this snapshot independently." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          gh workflow run check.yml --ref main --repo "$GITHUB_REPOSITORY" -f refresh_snapshot=true
+          gh workflow run check.yml --ref main --repo "$GITHUB_REPOSITORY" \
+            -f refresh_snapshot=true -f snapshot_generation="$GENERATION"

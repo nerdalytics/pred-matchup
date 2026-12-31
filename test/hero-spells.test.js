@@ -420,16 +420,16 @@ test('two Earth Shatter executions refund the dash and heal from each remaining 
   close(a.shatterUntil, 15)
 })
 
-test('Hamstring checks isolation after each swing’s misses, blocks and kills', () => {
-  for (const mode of ['miss', 'block', 'kill']) {
+test('Hamstring checks isolation on each swing after blocks and kills', () => {
+  for (const mode of ['both', 'block', 'kill']) {
     const [a, b] = pair('feng-mao')
     const other = opponent(6)
-    const rolls = [0, mode === 'miss' ? 1 : 0, 0, 0]
     if (mode === 'block') other.fengWard = 1
     if (mode === 'kill') other.hp = 1
-    fire(a, b, 'secondary', 0, [a], [b, other], () => rolls.shift())
-    close(b.max - b.hp, 2 * 110 + (mode === 'block' ? 2 : 1) * 65)
-    close(other.hp, mode === 'kill' ? 0 : mode === 'miss' ? other.max - 110 : other.max)
+    fire(a, b, 'secondary', 0, [a], [b, other], noCrit)
+    const isolatedSwings = mode === 'block' ? 2 : mode === 'kill' ? 1 : 0
+    close(b.max - b.hp, 2 * 110 + isolatedSwings * 65)
+    close(other.hp, mode === 'kill' ? 0 : mode === 'both' ? other.max - 220 : other.max)
   }
 })
 
@@ -809,7 +809,7 @@ test('Turret Maniac permits four turrets, Hold This stacks on impact and Badland
 test('Shadow Slip waits for a low-health return and Shadow Echo damages only the departure area once', () => {
   for (const echo of [false, true]) {
     const [a, b] = pair('countess', echo ? { augment: 'shadow-echo' } : {})
-    const home = opponent(6, 0)
+    const home = opponent(6, -500)
     b.x = 800
     fire(a, b, 'primary', 0, [a], [b, home])
     const after = b.hp

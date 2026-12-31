@@ -3,7 +3,7 @@ import { mkdtempDisposableSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { lookup, releaseTags, retain } from '../scripts/tournament-releases.mjs'
+import { lookup, releaseTags, requireAsset, retain } from '../scripts/tournament-releases.mjs'
 import { maxBytes } from '../tournament-results.js'
 
 // Freeze both identities so changing the production defaults can't accidentally
@@ -16,6 +16,16 @@ const rankings = { name: 'tournament-results.json', state: 'uploaded', size: 2 }
 const rounds = { name: 'shared-rounds.json', state: 'uploaded', size: 2 }
 const combined = { [legacy]: [rankings, rounds] }
 const sha = '1'.repeat(40)
+
+test('full shared releases can carry 200 rounds without widening ranking file imports', () => {
+  const size = 4 * Math.ceil(63_840_000 / 3) + 4_000_000
+  requireAsset([{ ...rounds, size }], rounds.name)
+  assert.throws(() => requireAsset([{ ...rankings, size }], rankings.name), /invalid tournament asset/)
+  assert.throws(
+    () => requireAsset([{ ...rounds, size: 128 * 1024 * 1024 + 1 }], rounds.name),
+    /invalid tournament asset/,
+  )
+})
 
 function apiError(stdout) {
   return Object.assign(new Error('gh api failed'), { status: 1, stdout })

@@ -212,7 +212,8 @@ function kallari({ a, b, t, slot, roll, strike, rows, enemies, repeat }) {
       false,
       0.25,
     )
-  } else if (roll()) {
+  } else if (active(b, t)) {
+    // Shadow Dance locks on to the chosen enemy after the backflip.
     travel(a, b, 900)
     const marked = a.deaths?.get(b) > t + 6.5
     if (strike(b, t, rows[0], marked ? 2 : 1) && marked) log(a, 'Death Mark doubled the dash')
@@ -247,7 +248,7 @@ function kira({ a, b, t, slot, rows, roll, criticalHit, area, effects, repeat })
       10,
       0.25,
       (time) => {
-        for (const x of area(a, purgeRadius, time)) if (roll() && bullet(x, time, 0.1)) x.blight = time + 2
+        for (const x of area(a, purgeRadius, time)) if (bullet(x, time, 0.1)) x.blight = time + 2
       },
       true,
     )
@@ -258,8 +259,14 @@ function kira({ a, b, t, slot, rows, roll, criticalHit, area, effects, repeat })
 function kwang({ a, b, t, slot, r, area, roll, strike, effects, rows, repeat }) {
   if (slot === 'primary') {
     a.blade = point(b)
-    for (const x of area(a.blade, 300))
-      if (roll() && strike(x, t)) control(a, x, t, 'root', 1.45, effects.immobilize)
+    if (!roll()) {
+      // Estimate a missed throw just wide of the blade's 375-unit blast.
+      // Retrieval must use that location too, even if the target stays put.
+      const dir = facing(a, b)
+      a.blade.x -= 376 * dir.y
+      a.blade.y += 376 * dir.x
+    }
+    for (const x of area(a.blade, 300)) if (strike(x, t)) control(a, x, t, 'root', 1.45, effects.immobilize)
   } else if (slot === 'alternative') {
     const placed = !!a.blade
     if (!placed) effects.protect(a, value(a, a, 'Shield'), t + 2.5, a, t)
@@ -269,8 +276,10 @@ function kwang({ a, b, t, slot, r, area, roll, strike, effects, rows, repeat }) 
   } else if (slot === 'secondary') {
     travel(a, a.blade ?? b, 900)
     const retrieve = a.blade && gap(a, a.blade) <= 300
+    // The dash needs aim, but retrieving the blade strikes everyone around it.
+    if (!retrieve && !roll()) return true
     for (const x of area(a, 350))
-      if (roll() && strike(x, t) && retrieve) control(a, x, t, 'stun', 0.5, effects.immobilize)
+      if (strike(x, t) && retrieve) control(a, x, t, 'stun', 0.5, effects.immobilize)
     if (retrieve) a.blade = null
   } else {
     // The kit specifies a channel before the teleport. Estimate half a second.
@@ -282,7 +291,7 @@ function kwang({ a, b, t, slot, r, area, roll, strike, effects, rows, repeat }) 
           Object.assign(a, a.blade)
           a.blade = null
         }
-        for (const x of area(a, 550, time)) if (roll() && strike(x, time)) slow(x, time, 0.4 + 0.1 * r, 2)
+        for (const x of area(a, 550, time)) if (strike(x, time)) slow(x, time, 0.4 + 0.1 * r, 2)
       },
       true,
     )
@@ -292,6 +301,8 @@ function kwang({ a, b, t, slot, r, area, roll, strike, effects, rows, repeat }) 
 
 function legion({ a, b, t, slot, r, rows, area, allies, repeat, rng, roll, strike, effects }) {
   if (slot === 'primary') {
+    // Aim the payload once. Mine positions determine each later contact.
+    if (!roll()) return true
     const center = point(b)
     const hit = new Set()
     // Only the 220-unit spread is documented. Estimate ten positions
@@ -308,7 +319,7 @@ function legion({ a, b, t, slot, r, rows, area, allies, repeat, rng, roll, strik
         y: center.y + radius * Math.sin(angle),
       }
       for (const x of area(mine, 180, time))
-        if (roll() && strike(x, time, rows[0], hit.has(x) ? 0.25 : 1)) {
+        if (strike(x, time, rows[0], hit.has(x) ? 0.25 : 1)) {
           hit.add(x)
           slow(x, time, 0.4, 1.5)
         }
@@ -396,10 +407,11 @@ function neon({ a, b, t, r, rows, slot, roll, repeat, strike, area, effects }) {
       log(a, 'Ghost in the Machine · invisible dash')
     }
   } else {
+    if (!roll()) return true
     const center = point(b)
     repeat(1, 0.5, (time) => {
       for (const x of area(center, 475, time))
-        if (roll() && strike(x, time)) {
+        if (strike(x, time)) {
           slow(x, time, 0.35, 0.9 + 0.1 * r)
           if (boosted) control(a, x, time, 'stun', 0.9 + 0.1 * r, effects.immobilize)
         }
@@ -459,7 +471,7 @@ function renna({ a, b, t, slot, r, repeat, roll, strike, area, rows, effects, lo
           a,
           time + 0.5,
           (now) => {
-            for (const x of area(a, 900, now)) if (roll()) strike(x, now)
+            for (const x of area(a, 900, now)) strike(x, now)
           },
           10 + extraHits,
           0.5,
@@ -490,7 +502,7 @@ function revenant({ a, b, t, slot, r, roll, strike, repeat, rows, area, rng, eff
       true,
     )
   } else if (slot === 'ultimate') {
-    if (roll() && !effects.blocked(b, t)) {
+    if (active(b, t) && !effects.blocked(b, t)) {
       const share = 0.05 + 0.01 * r
       transfer(a, b, t, share * b.stats.physicalPower, share * (b.stats.magicalPower ?? 0), 4 + r)
       slow(b, t, 0.8, 0.7)
@@ -555,7 +567,6 @@ function scarlett(ctx) {
       0.25,
       (time) => {
         for (const x of area(a, 560, time)) {
-          if (!roll()) continue
           const outer = gap(a, x) > 300
           if (strike(x, time, rows[0], 1, outer ? value(a, x, 'Outer bonus') : 0) && outer) {
             a.cindaraUntil = time + 4

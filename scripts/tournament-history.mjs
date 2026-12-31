@@ -9,7 +9,7 @@ import { sources } from '../loadout.js'
 import { db as roster } from '../qa/fight-fixture.js'
 import { buildLabel } from '../ranking-labels.js'
 import { appendRounds, restoreRounds } from '../tournament-checkpoint.js'
-import { sharedBlocks } from '../tournament-depths.js'
+import { blockLimit, extensionDepths, sharedBlocks, sharedRounds } from '../tournament-depths.js'
 import { checkHistory, historyLimit } from '../tournament-history.js'
 import { createRun } from '../tournament-run.js'
 import { balanceKey } from '../tournament-store.js'
@@ -54,15 +54,17 @@ export async function stageHistory(
     if (hash('sha256', bytes) !== digest) throw new Error('Tournament file changed.')
     return bytes
   }
-  const block = (digest) =>
-    JSON.parse(gunzipSync(verified(digest, 'rounds', `${digest}.bin`), { maxOutputLength: 8 * 1024 * 1024 }))
+  const block = (digest, depth = sharedRounds) =>
+    JSON.parse(
+      gunzipSync(verified(digest, 'rounds', `${digest}.bin`), { maxOutputLength: 2 * blockLimit(depth) }),
+    )
   const history = { version: 1, balance, seconds: rounds.seconds }
   for (const mode of ['all', 'fit', 'profiles']) {
     let parent = rounds.files[mode]
     let saved = restoreRounds(db, block(parent), balance, mode)
     if (mode === 'all') {
-      for (const digest of sharedBlocks(rounds)) {
-        saved = appendRounds(db, saved, block(digest), parent)
+      for (const [i, digest] of sharedBlocks(rounds).entries()) {
+        saved = appendRounds(db, saved, block(digest, extensionDepths[i]), parent, 'preview')
         parent = digest
       }
       history.rounds = Number(saved.state.depth)

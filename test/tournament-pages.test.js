@@ -29,13 +29,13 @@ test('look up current releases by exact key and ignore incompatible archive vers
       { tag_name: `${prior}-40/unexpected`, draft: false },
       { tag_name: `${prior}-0100`, draft: false },
       { tag_name: `${prior}-100-extra`, draft: false },
-      { tag_name: `${prior}-110`, draft: false },
+      { tag_name: `${prior}-210`, draft: false },
     ])
   }
   assert.deepEqual(restore('', '', balance, exec), { status: 'missing' })
   assert.deepEqual(
     tags,
-    [100, 90, 80, 70, 60, 50, 40].map((depth) => `${key}-${depth}`),
+    Array.from({ length: 17 }, (_, i) => `${key}-${200 - i * 10}`),
   )
 })
 

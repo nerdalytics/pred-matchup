@@ -2,7 +2,7 @@
 
 Open **Ability combos, survival & crowd control** in the selected fight. Expand **Most common opening** under a hero to see up to four ability casts. The times average the seconds since that hero joined, for trials with that exact sequence. The percentage uses all trials, including deaths before the first cast. A stance switch counts as a cast. Basic attacks can occur between casts. Heroes drawn for empty seats have no named opening.
 
-A cast can miss. Look for an effect such as **Void Bomb hit during Seismic Assault** to see how often the follow-up connected at least once during the fight. That percentage covers the entire fight, including later attempts. The [control report](cc.md) counts the time a hero actually lost after resistance, cleanses and overlap.
+An aimed cast can miss. [Targeted casts and nearby effects](combat.md#how-aim-works) can still fail against defenses. Look for an effect such as **Void Bomb hit during Seismic Assault** to see how often the follow-up connected at least once during the fight. That percentage covers the entire fight, including later attempts. The [control report](cc.md) counts the time a hero actually lost after resistance, cleanses and overlap.
 
 [The fight loop](../fight.js) checks the hero's [learned abilities](skill-orders.md), mana, cooldowns, range and control state each eighth of a second. The [preferred order](../fight-profile.js) is a starting point. A setup can fail, an opponent can move and a player can run out of mana. The model cannot infer a unique optimal rotation from cooldowns.
 
@@ -33,7 +33,7 @@ With [Natural Infusion](https://github.com/kingoofoooo/predecessor-patch-data_1.
 
 The [minimum recast delay](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.15) is 0.32 seconds. The simulation chooses to recast after one second and waits out [roots](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16) and other control until Overdrive expires. It rolls aim once, centers the blast on the original target at impact and cancels if that target dies first. Jump height, flight time and terrain impacts are omitted. The model keeps Overdrive for the full eight seconds. Whether launching the bomb ends it early is unclear from the [detailed and simplified descriptions](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json#L36725-L36727).
 
-Data Burst uses a [475-unit radius](https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19). The model treats the original aim point as the landing point, then checks positions half a second later. [Tests](../test/final-thread.test.js) cover the two blast radii, delayed recast, misses and per-target damage.
+Data Burst uses a [475-unit radius](https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19). One aim roll covers the whole blast. The model treats the original aim point as the landing point, then checks positions half a second later. [Tests](../test/final-thread.test.js) cover the two blast radii, delayed recast, misses and per-target damage.
 
 ## Other interactions
 
@@ -44,5 +44,7 @@ Data Burst uses a [475-unit radius](https://www.predecessorgame.com/en-US/news/p
 - [Outer towers](tower.md) change how Terra, Aurora and Feng Mao can dive.
 
 ## Kwang
+
+Kwang aims Judgement of the Heavens once for the whole landing area. Surge of the Heavens normally requires aim. When the dash retrieves the blade, the burst checks nearby enemies without an aim roll. In the model, damaging hits stun them for 0.5 seconds. Fury of the Heavens checks who is within an estimated 550 units after its channel and any teleport.
 
 Light of the Heavens deals true damage within 375 units of the planted blade per [patch 1.4](https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes). The [held version](../hero-combos.js) keeps its estimated 550-unit radius around Kwang and grants a shield. [Tests](../test/hero-combos.test.js) check the planted boundary and the [mana cost discrepancy](scaling.md).

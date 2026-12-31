@@ -73,7 +73,7 @@ function saved(prior) {
   return { manifest, progress: { state, reused, revision: 'original' } }
 }
 
-test('every untouched shared prefix appends only the new bytes through round 100', async () => {
+test('every untouched shared prefix appends only the new bytes through round 200', async () => {
   for (const start of [sharedRounds, ...extensionDepths.slice(0, -1)]) {
     const prior = shared(start)
     const { manifest, progress } = saved(prior)
@@ -119,7 +119,7 @@ test('skip locally played, incompatible and already current runs before checking
     { state: shared(50).state, reused: 7500 },
   ])
     assert.equal(updateDepth(manifest, { ...progress, ...edit }, engine), undefined)
-  for (const depth of [61, 100, 110]) {
+  for (const depth of [61, 200, 210]) {
     const current = saved(shared(depth))
     assert.equal(updateDepth(current.manifest, current.progress, engine), undefined)
   }

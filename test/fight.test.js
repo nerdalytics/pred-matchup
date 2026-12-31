@@ -716,7 +716,10 @@ test('Kinetic Waltz trades 10% damage for faster cooldown even on a miss and Hea
   assert.equal(a.heat, heat)
   upkeep(a, 4, 0.125)
   assert.ok(a.heat < heat)
-  cast(a, actor('steel'), spell(a, 'primary'), 10, () => 1, 0, [a], 0)
+  // Outside spin range, only the aimed lightning could trigger Waltz.
+  const distant = actor('steel')
+  distant.x = (a.x ?? 0) + 600
+  cast(a, distant, spell(a, 'primary'), 10, () => 1, 0, [a], 0)
   assert.equal(a.cd.primary, 10 + 0.7 * normal.cd.primary)
   assert.equal(a.waltzUntil, 1.5)
 })

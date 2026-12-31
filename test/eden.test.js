@@ -55,8 +55,9 @@ test('Ability Heat counts damaging hits at the current rank, independent of armo
       close(a.heat, (20 + (melee ? 5 * 6 : 20)) * 1.65)
       const before = a.heat
       fire(a, b, 'primary', 10, [a], [b], () => 1)
-      close(a.heat, before)
-      close(a.decayAt, 4.5)
+      // Missing the lightning doesn't cancel the four nearby spins.
+      close(a.heat, before + (melee ? 4 * 6 * 1.65 : 0))
+      close(a.decayAt, melee ? 13.5 : 4.5)
     }
   }
 })

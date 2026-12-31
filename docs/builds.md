@@ -280,7 +280,7 @@ After a snapshot is ready, **Verify Pred Matchup** attaches it to the latest suc
 
 ### Adding shared rounds
 
-After a verified main deployment, [Extend shared tournament](../.github/workflows/extend.yml) looks for the next missing generation up to the [publication target](../scripts/publish-extensions.mjs) of 100 rounds. The [extension generator](../scripts/extend-rounds.mjs) verifies the exact parent export, reconstructs the original selection votes and freezes ten new builds per hero from the completed standings. Previously tested pairings keep their scores. With 57 heroes the work splits as follows.
+After a verified main deployment, [Extend shared tournament](../.github/workflows/extend.yml) looks for the next missing generation up to the [publication target](../scripts/publish-extensions.mjs) of 200 rounds. The [extension generator](../scripts/extend-rounds.mjs) verifies the exact parent export, reconstructs the original selection votes and freezes ten new builds per hero from the completed standings. Previously tested pairings keep their scores. With 57 heroes the work splits as follows.
 
 | Generation | Rounds | Jobs | New pairings |
 | --- | --- | ---: | ---: |
@@ -290,22 +290,34 @@ After a verified main deployment, [Extend shared tournament](../.github/workflow
 | 6 | 71–80 | 48 | 2,394,000 |
 | 7 | 81–90 | 56 | 2,713,200 |
 | 8 | 91–100 | 64 | 3,032,400 |
+| 9 | 101–110 | 72 | 3,351,600 |
+| 10 | 111–120 | 80 | 3,670,800 |
+| 11 | 121–130 | 88 | 3,990,000 |
+| 12 | 131–140 | 96 | 4,309,200 |
+| 13 | 141–150 | 104 | 4,628,400 |
+| 14 | 151–160 | 112 | 4,947,600 |
+| 15 | 161–170 | 120 | 5,266,800 |
+| 16 | 171–180 | 128 | 5,586,000 |
+| 17 | 181–190 | 136 | 5,905,200 |
+| 18 | 191–200 | 144 | 6,224,400 |
+
+Only the coordinator keeps the full history. Scoring jobs receive the frozen builds and parent digest for their generation. The snapshot builder checks every parent and score prefix in order, replaying only newly added scores at each step. It independently verifies the final standings and improvements against the full file.
 
 Each generation has a separate prerelease keyed by the SHA-256 digest of its parent. After validating the complete export, the workflow requests an updated website snapshot. Pages serves one additional compressed block per generation containing only the new builds, scores, improvement history and updated standings. Each block links to its parent by digest. The index keeps the original `rounds` and `files` for older clients and adds `through` and `extensions` once an extension is ready. A failed download leaves the last verified checkpoint usable.
 
 Older snapshots may include a shuffled round 61. The reader stops at the last complete generation in those snapshots. The [original release checks](../scripts/original-rounds.mjs) allow the purchase-order update to reuse the existing 40, 50 and 60-round files only for the matching rules transition and exact GitHub digests. On those rules, generation 5 keeps the original 3,420 builds and 5,745,600 scores through round 60. Its first 57 challengers replace the old round 61.
 
-The [pulls, interrupts and CC buffering changes](../data/cc.md) affect duel outcomes. The role-specific crest rule also changes the candidate schedule. Earlier standings files cannot be imported under these rules. An incompatible saved run stays in the browser until you discard it. GitHub generates fresh scores for the new simulation key. A previous published snapshot can remain visible during generation.
+The [pulls, interrupts and CC buffering changes](../data/cc.md) affect duel outcomes. The [aim corrections](../data/combat.md#how-aim-works) also affect duel outcomes. Role-specific crests and Mage lifesteal variants change the candidate schedule. Earlier standings files cannot be imported under these rules. An incompatible saved run stays in the browser until you discard it. GitHub generates fresh scores for the new simulation key. A previous published snapshot can remain visible during generation.
 
-On reopen, [shared updates](../tournament-update.js) can append scores to an untouched shared save at rounds 40, 50, 60, 70, 80 or 90. The browser checks the exact settings, builds, standings, parent votes, improvements, retained build indices, retained score bytes and saved revision before writing. A local fight, a partial round, another tab’s edit or a different schedule keeps the existing progress. Appending a verified block starts no worker and replays no duels.
+On reopen, [shared updates](../tournament-update.js) can append scores to an untouched shared save at any ten-round checkpoint from round 40 through 190. The browser checks the exact settings, builds, standings, parent votes, improvements, retained build indices, retained score bytes and saved revision before writing. A local fight, a partial round, another tab’s edit or a different schedule keeps the existing progress. Appending a verified block starts no worker and replays no duels.
 
 The workflow summary compares two selections per hero. Pick the best earlier build and the best build in the expanded field using only the earlier opponents. Then compare those picks against only the added opponent rounds. Both selections face the same opponents. This measures the new builds in the simulation. The opponents themselves evolved from the old field.
 
-To retry missing work, rerun failed jobs in **Extend shared tournament**. To package a completed extension, run **Build tournament snapshot**. To repeat publication for an existing snapshot, run **Verify Pred Matchup**. With 57 heroes, round 100 contains 5,700 builds and 15,960,000 pairings. GitHub keeps the full scores. The browser [retains details](../tournament-retention.js) for the strongest builds within its smaller limits. Each compressed block is limited to 4 MiB and expands to at most 8 MiB. The browser checks both limits during transfer and decompression.
+To retry missing work, rerun failed jobs in **Extend shared tournament**. To package a completed extension, run **Build tournament snapshot**. To repeat publication for an existing snapshot, run **Verify Pred Matchup**. With 57 heroes, round 200 contains 11,400 builds and 63,840,000 pairings. GitHub keeps the full scores. The browser [retains details](../tournament-retention.js) for the strongest builds within its smaller limits. Blocks through round 100 can use up to 4 MiB compressed and 8 MiB expanded. Later blocks allow 6 MiB compressed and 12 MiB expanded. The browser checks both limits during transfer and decompression.
 
 ### Reusing scores after a balance change
 
-For both the 40-round release and each ten-round extension through 100, [the lookup job](../scripts/previous-tournament.mjs) checks the previous main revision and up to eight recent catalogue changes within its checkout. It reads historical catalogue JSON without running earlier code. For extensions it follows the published parent digests and downloads the required block and its immediate parent. The rules, schedule, worker implementation and pinned Node version must be unchanged. It verifies the old release against GitHub’s asset digest and reconstructs its original tournament before making a temporary score cache.
+For both the 40-round release and each ten-round extension through 200, [the lookup job](../scripts/previous-tournament.mjs) checks the previous main revision and up to eight recent catalogue changes within its checkout. It reads historical catalogue JSON without running earlier code. For extensions it follows the published parent digests and downloads the required block and its immediate parent. The rules, schedule, worker implementation and pinned Node version must be unchanged. It verifies the old release against GitHub’s asset digest and reconstructs its original tournament before making a temporary score cache.
 
 [Score reuse](../scripts/tournament-reuse.mjs) compares each entrant at the same index and in the same seats. The roster, runtime, fight settings, scenario order and rules must match. Both builds and all their projected combat profiles must be identical across all three farming rates. Each shard sends only misses to the worker pool. The coordinator recalculates standings and parent votes from the combined scores and freezes the next generation using the new data. Each extension cache contains only the scores added by that block. The separate Evolutionary search rankings use their own release. If the source cannot be verified or an input cannot be represented, the simulator runs the affected fights.
 
@@ -343,7 +355,7 @@ The [tournament worker](../tournament-worker.js) accepts imported pairings for a
 
 A [lookup](../tournament-results.js) matches both heroes, roles, canonical items, growth positions, crests, Eternals, blessings and augments under the same rules and timer. It accepts both seat orders and reverses the wins when needed. A different enemy build, draft choice or stacking slot needs its own duel.
 
-The portable Every build file format supports up to 16,000,000 pairings, 6,000 builds and 64 MiB. With 57 heroes, all eight generations fit. The 40-round base keeps its version 1 export. Expanded releases have a version 3 export that also identifies the parent file.
+The portable Every build file format supports up to 16,000,000 pairings, 6,000 builds and 64 MiB. With 57 heroes, these limits cover the first 100 rounds. Larger shared releases support up to 64,000,000 pairings, 12,000 builds and 128 MiB on the coordinator. Choose **Load results** in the browser to get these releases in verified blocks. The 40-round base keeps its version 1 export. Expanded releases have a version 3 export that also identifies the parent file.
 
 The [active browser log](../tournament-retention.js) holds at most 5,000 detailed builds and 11,000,000 individual matchup scores. With 57 heroes it fits 83 builds per hero and 10,994,844 matchups. A shared block that crosses the limit keeps the strongest builds per hero among the survivors and new challengers. Ties favor earlier entrants. When another local round starts, each hero makes room for one new challenger using only completed rounds to choose which details to retire.
 

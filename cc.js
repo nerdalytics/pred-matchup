@@ -92,6 +92,9 @@ export function applyControl(a, b, spell, t) {
   if (kind === 'silence') b.silenceUntil = Math.max(b.silenceUntil, until)
   else if (kind === 'root') b.rootUntil = Math.max(b.rootUntil ?? 0, until)
   else {
+    // A shorter stun can outlast an interrupted suppression even if it
+    // didn't extend the original deadline.
+    if (b.feastHold?.until > t) b.feastHold.other = Math.max(b.feastHold.other, until)
     b.ccUntil = Math.max(b.ccUntil, until)
     if (kind === 'restrain') b.restrainUntil = until
   }
@@ -102,6 +105,7 @@ export function applyControl(a, b, spell, t) {
 }
 
 function clearControl(a, t) {
+  a.feastHold = null
   a.ccUntil = a.restrainUntil > t ? a.restrainUntil : 0
   a.silenceUntil = a.rootUntil = a.haltedUntil = a.slowUntil = 0
   a.lanceSlow = null

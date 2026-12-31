@@ -77,8 +77,8 @@ function chains({ a, b, s, t, slot, area, roll, effects, strike, lock, repeat })
   const chained = []
   // Approximate both forward swings with half of the usual melee area.
   const dir = facing(a, b)
-  for (const x of area(a, meleeReach)) {
-    if (airborne(x, t) || projection(a, dir, x) < 0 || !roll() || effects.blocked(x, t)) continue
+  for (const x of roll() ? area(a, meleeReach) : []) {
+    if (airborne(x, t) || projection(a, dir, x) < 0 || effects.blocked(x, t)) continue
     if (skewer) chained.push({ x, cc: x.ccUntil, halt: x.haltedUntil ?? 0 })
     else {
       // Reprisal must lose its immunity before Shock Therapy silences.

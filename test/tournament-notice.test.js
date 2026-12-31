@@ -91,6 +91,13 @@ test('preserve the last viewed or dismissed publication across reloads and other
   assert.deepEqual(third.notices.at(-1), [100, 0])
 })
 
+test('a returning player can see all ten new generations beyond the old limit', async () => {
+  const { page, notices, resume } = tab(publication(100))
+  page.reply = () => Response.json(publication(200))
+  await resume()
+  assert.deepEqual(notices.at(-1), [200, 100])
+})
+
 test('invalid, incompatible, incomplete and oversized publications cannot announce rounds', async () => {
   const { page, notices, resume } = tab()
   for (const edit of [
@@ -102,7 +109,7 @@ test('invalid, incompatible, incomplete and oversized publications cannot announ
     { extensions: [digest(0)], through: 50 },
     { continuation: { through: 101 } },
     { padding: 'x'.repeat(4096) },
-    publication(110),
+    publication(210),
   ]) {
     page.reply = () => Response.json({ ...publication(100), ...edit })
     await resume()

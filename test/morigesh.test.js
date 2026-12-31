@@ -117,13 +117,14 @@ test('Morigesh can reach a kiting Maco for Mark and Curse in duels and focused t
   assert.ok(fighters[0].interactions.includes('Curse hit a marked hero'))
 })
 
-test('a failed Mark cannot heal or unlock Curse, and a valid Curse follows its victim through target switches', () => {
+test('a warded Mark cannot heal or unlock Curse, and a valid Curse follows its victim through target switches', () => {
   const a = fighter(0, { augment: 'ritual-of-death' })
   const b = fighter(200)
-  const c = fighter(600)
+  const c = fighter(600, { items: ['mesmer'] })
   a.interactions = new Set()
   a.hp -= 1300
-  fire(a, b, 'alternative', 0, [b], () => 1)
+  fire(a, c, 'alternative', 0)
+  assert.equal(c.veilReady, 60)
   assert.equal(a.healing, 0)
   assert.equal(curseTarget(a), null)
   const mana = a.mana
@@ -261,15 +262,15 @@ test('Swarm deals no distant damage, heals from pre-armor contact once per targe
   close(reduced, 0.88 * (c.damage - reduced))
 })
 
-test('a missed Swarm collision cannot heal, refresh its duration or retry on the same enemy', () => {
+test('an absorbed Swarm collision cannot heal, refresh its duration or retry on the same enemy', () => {
   const a = fighter()
   const b = fighter(100)
   const c = fighter(500)
   a.hp -= 500
-  let rolls = 0
-  fire(a, b, 'secondary', 0, [b, c], () => (rolls++ ? 0 : 1))
+  b.shields.push({ amount: 270, until: 1 })
+  fire(a, b, 'secondary', 0, [b, c])
+  close(b.shields[0].amount, 0)
   upkeep(a, 0.125, 0.125)
-  assert.equal(rolls, 1)
   close(a.swarm.until, 3.5)
   assert.equal(a.healing, 0)
   assert.equal(a.damage, 0)

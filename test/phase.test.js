@@ -221,15 +221,15 @@ test('automatic Link reactivation follows the selected plan and teammate in a gr
   }
 })
 
-test('Essence Catalyst stacks even on a missed cast, with mana and actual healing credited to the link', () => {
+test('Essence Catalyst stacks even when Flare is out of range and credits mana and healing to the link', () => {
   const a = fighter(0, 0, 'phase', { augment: 'psychic-support' })
   const ally = fighter(1, 200, 'murdock')
-  const b = fighter(5, 100, 'steel')
+  const b = fighter(5, 601, 'steel')
   a.hp -= 200
   ally.hp -= 200
   ally.mana -= 200
   fire(a, b, 'alternative', 0, [a, ally])
-  fire(a, b, 'primary', 0, [a, ally], [b], () => 1)
+  fire(a, b, 'primary', 0, [a, ally])
   assert.equal(a.damage, 0)
   advance(ally, 0, 1.5)
   close(ally.healing, 61)

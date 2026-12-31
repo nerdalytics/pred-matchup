@@ -65,17 +65,16 @@ test('lower ranks stop after 3.5 seconds and only then start their cooldown', ()
   close(a.damage - before, 31)
 })
 
-test('each missed projectile still costs mana and the two-second mark expires on schedule', () => {
+test('each intercepted projectile still costs mana and the two-second mark expires on schedule', () => {
   const a = argus()
   const b = target()
-  let aim = 0
-  fire(a, b, 'alternative', 0, [a], [b], () => aim)
+  const steel = fighter(6, 250, 'steel')
+  fire(a, b, 'alternative', 0, [a], [b, steel])
   advance(a, 0, 0.25)
   close(a.damage, 37)
-  aim = 1
+  steel.forceWall = { x: 200, y: 0, dir: { x: 1, y: 0 }, until: 2.25, halfWidth: 100 }
   advance(a, 0.25, 2)
   close(a.damage, 37)
-  aim = 0
   advance(a, 2, 2.25)
   close(a.damage, 74)
   close(a.stats.mana - a.mana, 9 * 17)

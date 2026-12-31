@@ -82,8 +82,9 @@ export function sevarog({ a, b, t, r, slot, roll, enemies, area, repeat, rows, s
     return true
   }
   if (slot === 'primary') {
+    if (!roll()) return true
     for (const x of area(a, 550))
-      if (projection(a, dir, x) >= 0 && roll() && strike(x, t) && x.hp) {
+      if (projection(a, dir, x) >= 0 && strike(x, t) && x.hp) {
         if (a.p.augment === 'grim-harvest' && x.hp < x.max * 0.06) {
           effects.effect(a, x, x.hp, 'true', t)
           if (!x.hp) {
@@ -108,9 +109,10 @@ export function sevarog({ a, b, t, r, slot, roll, enemies, area, repeat, rows, s
         }
       }
   } else if (slot === 'secondary') {
+    if (!roll()) return true
     const center = { x: b.x, y: b.y }
     for (const x of area(center, 400))
-      if (roll() && strike(x, t)) {
+      if (strike(x, t)) {
         slow(x, t, 0.3, 2)
         repeat(16, 0.125, (time) => {
           if (gap(center, x) <= 400) return

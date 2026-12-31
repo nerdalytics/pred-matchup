@@ -1,7 +1,8 @@
 import { previousDepth, sharedRounds, sharedSeconds } from './tournament-depths.js'
 import { fightSettings } from './match-rules.js'
 import { createRun } from './tournament-run.js'
-import { maxBuilds, maxPairs, PackedPairs } from './tournament-results.js'
+import { releaseLimits } from './tournament-depths.js'
+import { maxPairs, PackedPairs } from './tournament-results.js'
 import { checkScores, decodeScores } from './tournament-ranges.js'
 import { detailDepth, retainBest, strongestSlots } from './tournament-retention.js'
 
@@ -111,8 +112,8 @@ export function appendRounds(db, prior, file, parent, purpose = 'release') {
   const engine = createRun(db, { ...ready, groups: merged })
   const done = engine.through(BigInt(rounds))
   if (
-    done > maxPairs ||
-    merged.length * rounds > maxBuilds ||
+    done > releaseLimits.maxPairs ||
+    merged.length * rounds > releaseLimits.maxBuilds ||
     (purpose !== 'preview' && !prior.retained && pairs?.length !== Number(state.done))
   )
     invalid()

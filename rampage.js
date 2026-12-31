@@ -76,7 +76,7 @@ function pounce({ a, b, t, area, roll, strike }) {
   }
 }
 
-function rumble({ a, t, area, effects, repeat, roll, strike, rows }) {
+function rumble({ a, t, area, effects, repeat, strike, rows }) {
   if (a.behemothUntil > t && !a.p.conditions.behemoth) refund(a, 'secondary', t, rumbleReduction)
   const rumbling = a.p.augment === 'the-rumbling'
   if (rumbling) slow(a, t, 0.6, 0.8)
@@ -85,7 +85,7 @@ function rumble({ a, t, area, effects, repeat, roll, strike, rows }) {
     // converting the 40% base slow to a fraction (1,000 bonus HP → 44%).
     const amount = Math.min(1, (40 + 0.004 * bonusHealth(a)) / 100)
     for (const x of area(a, rumbleRadius, time)) {
-      if (!roll() || effects.blocked(x, time)) continue
+      if (effects.blocked(x, time)) continue
       slow(x, time, amount, 1.5)
       if (strike(x, time, rows[0], 0.5) && rumbling) {
         a.cd.secondary = time

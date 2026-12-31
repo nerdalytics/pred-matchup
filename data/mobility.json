@@ -24,7 +24,7 @@
     {"slot":"ultimate","label":"Ascent with target","value":1350,"unit":"units","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes","note":"After grabbing a hero, Boris rises with them before slamming down."}
   ],
   "countess": [
-    {"slot":"primary","label":"Dash range","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes","note":"Recast within 4s to return to the starting point."},
+    {"slot":"primary","label":"Dash range","value":"Unverified","unit":"","source":"https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14","note":"Recast within 3.5s to return to the starting point."},
     {"slot":"ultimate","label":"Leap range","value":"Unverified","unit":"","source":"https://predecessor.wiki.gg/wiki/Countess","note":"Leaps to a nearby enemy hero."}
   ],
   "crunch": [

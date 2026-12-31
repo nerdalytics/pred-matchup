@@ -108,9 +108,8 @@ export function yureiCast(a, b, spell, t, rng, accuracy, enemies, effects) {
     }
     return
   }
-  const landed = rng() < accuracy
   if (slot === 'secondary') {
-    if (landed) {
+    if (rng() < accuracy) {
       for (const target of enemies) {
         if (!vulnerable(target, t) || !crossed(a, b, target) || effects.blocked(target, t)) continue
         strike(target, rows[0], t)
@@ -126,11 +125,9 @@ export function yureiCast(a, b, spell, t, rng, accuracy, enemies, effects) {
     return
   }
   const nearby = (time) =>
-    landed
-      ? enemies.filter(
-          (target) => vulnerable(target, time) && gap(a, target) <= 550 && !effects.blocked(target, time),
-        )
-      : []
+    enemies.filter(
+      (target) => vulnerable(target, time) && gap(a, target) <= 550 && !effects.blocked(target, time),
+    )
   if (slot === 'primary') {
     const targets = nearby(t)
     for (const target of targets) {

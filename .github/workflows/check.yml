@@ -1,4 +1,5 @@
 name: Verify Pred Matchup
+run-name: ${{ inputs.refresh_snapshot && inputs.snapshot_generation != '' && format('Attach Endgame generation {0}', inputs.snapshot_generation) || '' }}
 on:
   schedule:
     - cron: '37 5 * * *'
@@ -11,6 +12,10 @@ on:
         type: boolean
         description: Reuse the verified site on current main for a new tournament snapshot
         default: false
+      snapshot_generation:
+        description: Expected generation for the run title. Leave empty to restore the latest snapshot.
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -260,7 +265,13 @@ jobs:
               .workflow_run.head_branch == "main" and .workflow_run.head_sha == $sha) | .workflow_run.id')
           for id in $ids; do
             [[ "$id" =~ ^[0-9]+$ ]]
-            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id")
+            # A push can request a missed snapshot just before its own
+            # verification run finishes. Still require a successful conclusion.
+            for attempt in 1 2 3 4; do
+              run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id")
+              if [[ "$attempt" == 4 || $(jq -r .status <<< "$run") != in_progress ]]; then break; fi
+              sleep 3
+            done
             if jq -e --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" '
               .path == ".github/workflows/check.yml" and .head_repository.full_name == $repo and
               .head_branch == "main" and .head_sha == $sha and .conclusion == "success" and
@@ -478,6 +489,11 @@ jobs:
           exit 1
 
   request:
+    # A scheduled deployment and a snapshot refresh use separate workflow
+    # locks. Serialize only the short lookup and dispatch for the same field.
+    concurrency:
+      group: request-endgame-${{ github.sha }}-${{ needs.site.outputs.generation_label }}
+      cancel-in-progress: false
     needs: [site, smoke]
     if: >-
       !cancelled() && needs.smoke.result == 'success' && needs.site.result == 'success' &&
@@ -489,12 +505,31 @@ jobs:
       contents: read
       actions: write
     steps:
+      - *checkout
+      - *setup_node
+      - name: Check for active requests and newly published generations
+        id: plan
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED: ${{ needs.site.outputs.generation_label }}
+        run: |
+          [[ -n "$REQUESTED" ]]
+          node scripts/tournament-request.mjs dispatch | tee -a "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY"
       - name: Request only missing background work after Pages is live
+        if: steps.plan.outputs.action != 'skip'
         env:
           GH_TOKEN: ${{ github.token }}
           GENERATION_LABEL: ${{ needs.site.outputs.generation_label }}
+          ACTION: ${{ steps.plan.outputs.action }}
+          AFTER: ${{ steps.plan.outputs.after }}
+          GENERATION: ${{ steps.plan.outputs.generation }}
         run: |
           head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
           if [[ "$head" != "$GITHUB_SHA" ]]; then exit 0; fi
-          [[ -n "$GENERATION_LABEL" ]]
-          gh workflow run tournament.yml --ref main --repo "$GITHUB_REPOSITORY" -f generation_label="$GENERATION_LABEL"
+          case "$ACTION" in
+            score) gh workflow run tournament.yml --ref main --repo "$GITHUB_REPOSITORY" \
+              -f generation_label="$GENERATION_LABEL" -f after_run="$AFTER" ;;
+            refresh) gh workflow run check.yml --ref main --repo "$GITHUB_REPOSITORY" -f refresh_snapshot=true -f snapshot_generation="$GENERATION" ;;
+            *) exit 1 ;;
+          esac

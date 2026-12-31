@@ -401,7 +401,7 @@ test('one endgame release serves the website, resumes the next generation and ig
   }
   assert.deepEqual(nextGeneration(balance, '', exec), { ready: false, generation: 0 })
   assert.equal(publish(site, archive, balance, 'a'.repeat(40), checkpoint, exec), tag)
-  assert.deepEqual(nextGeneration(balance, generationLabel(0), exec), { ready: true })
+  assert.deepEqual(nextGeneration(balance, generationLabel(0), exec), { ready: true, published: 0 })
   assert.deepEqual(nextGeneration(balance, generationLabel(1), exec), { ready: false, generation: 1 })
   assert.throws(() => restoreSnapshot(archive, target, { generation: 1 }), /Invalid/)
   assert.deepEqual(restorePages(target, `${archive}.copy`, balance, exec), { status: 'extend', tag })
@@ -411,5 +411,5 @@ test('one endgame release serves the website, resumes the next generation and ig
   latest = 199
   assert.deepEqual(nextGeneration(balance, '', exec), { ready: false, generation: 200 })
   latest = 200
-  assert.deepEqual(nextGeneration(balance, '', exec), { ready: true })
+  assert.deepEqual(nextGeneration(balance, '', exec), { ready: true, published: 200 })
 })

@@ -98,8 +98,13 @@ export function nextGeneration(balance, requested, exec = execFileSync) {
     fingerprint(latest.assets, 'endgame.json')
   }
   const generation = (latest?.generation ?? -1) + 1
-  if (generation > generationLimit || (requested && requested !== generationLabel(generation)))
+  if (generation > generationLimit || (requested && requested !== generationLabel(generation))) {
+    // A queued request can outlive publication. Only the latest verified
+    // release needs a handoff, never an unknown or future label.
+    if (latest && (!requested || requested === generationLabel(latest.generation)))
+      return { ready: true, published: latest.generation }
     return { ready: true }
+  }
   return { ready: false, generation }
 }
 
@@ -163,10 +168,7 @@ if (import.meta.main) {
   const path = join(dir, asset)
   try {
     if (command === 'publish') console.log(publish(site, path, balance, process.env.GITHUB_SHA, checkpoint))
-    else if (command === 'ready') {
-      const plan = nextGeneration(balance, process.env.REQUESTED)
-      for (const [key, value] of Object.entries(plan)) console.log(`${key}=${value}`)
-    } else if (command === 'restore') {
+    else if (command === 'restore') {
       const result = restore(site, path, balance)
       console.log(`status=${result.status}`)
       console.log(`snapshot=${result.tag ?? ''}`)
@@ -174,7 +176,7 @@ if (import.meta.main) {
         const match = result.status === 'extend' && /-g(\d+)$/.exec(result.tag)
         console.log(`generation_label=${generationLabel(match ? Number(match[1]) + 1 : 0)}`)
       }
-    } else throw new Error('Expected ready, publish or restore.')
+    } else throw new Error('Expected publish or restore.')
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

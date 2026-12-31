@@ -78,7 +78,7 @@ export function restoreRounds(db, file, balance, mode) {
 
 // A published extension is a new frozen prefix, never a migration of a
 // running tournament. Every prior build and score comes from its parent.
-export function appendRounds(db, prior, file, parent) {
+export function appendRounds(db, prior, file, parent, retain) {
   const { ready, state, pairs } = prior
   const depth = Number(state.depth)
   const { groups, rows, improvements, rounds } = file
@@ -109,7 +109,12 @@ export function appendRounds(db, prior, file, parent) {
   const merged = ready.groups.map((group, h) => group.concat(groups[h]))
   const engine = createRun(db, { ...ready, groups: merged })
   const done = engine.through(BigInt(rounds))
-  if (done > maxPairs || merged.length * rounds > maxBuilds || pairs.length !== Number(state.done)) invalid()
+  if (
+    done > maxPairs ||
+    merged.length * rounds > maxBuilds ||
+    (!prior.retained && pairs.length !== Number(state.done))
+  )
+    invalid()
   const next = {
     rows,
     parents: state.parents,
@@ -118,14 +123,19 @@ export function appendRounds(db, prior, file, parent) {
     done,
   }
   engine.validate(next)
-  const scores = decodeScores(file.scores, Number(done) - pairs.length)
-  const combined = new Uint8Array(Number(done))
-  combined.set(pairs)
-  combined.set(scores, pairs.length)
+  const scores = decodeScores(file.scores, Number(done - state.done))
+  const details = retain?.(merged.length, next, prior, scores)
+  if (!details && prior.retained) invalid()
+  let combined
+  if (!details) {
+    combined = new Uint8Array(Number(done))
+    combined.set(pairs)
+    combined.set(scores, pairs.length)
+  }
   return {
     ready: { ...ready, groups: merged, sharedDepth: rounds },
     state: next,
-    pairs: combined,
-    reused: combined.length,
+    ...(details ?? { pairs: combined }),
+    reused: Number(done),
   }
 }

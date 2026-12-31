@@ -11,14 +11,15 @@ import { catalog, fightSettings, player } from '../match-rules.js'
 import { endMinute, scenarioFactors } from '../progress-timeline.js'
 import { projectBuild } from '../progression-rules.js'
 import { db as roster } from '../qa/fight-fixture.js'
-import { restoreRounds, sharedRounds, sharedSeconds } from '../tournament-checkpoint.js'
+import { previousDepth, restoreRounds, sharedRounds, sharedSeconds } from '../tournament-checkpoint.js'
 import { decodeScores, roundOffset } from '../tournament-ranges.js'
 import { maxBuilds, maxBytes, maxPairs } from '../tournament-results.js'
 import { createRun } from '../tournament-run.js'
 import { balanceKey } from '../tournament-store.js'
+import { runExtension, validateExtension } from './extend-rounds.mjs'
 import { fightPool } from './fight-pool.mjs'
-import { runRounds } from './shared-rounds.mjs'
 import { stageRounds } from './publish-rounds.mjs'
+import { runRounds } from './shared-rounds.mjs'
 import { rulesVersion } from './tournament-version.mjs'
 
 const root = resolve(import.meta.dirname, '..')
@@ -31,7 +32,8 @@ const audited = {
   'fight.js': '7ea81c7c70680c4bb5a87ebb091fed89ed8c622f5f65f6bb0f6092ddec8715a9',
 }
 
-function contract(db) {
+function contract(db, rounds) {
+  if (rounds !== sharedRounds && !previousDepth(rounds)) throw new Error('Unsupported cache depth.')
   for (const [file, expected] of Object.entries(audited))
     if (digest(readFileSync(join(root, file))) !== expected)
       throw new Error(`Review duel inputs after changing ${file}.`)
@@ -44,19 +46,19 @@ function contract(db) {
     schedule: digest(readFileSync(join(root, 'tournament-ranges.js'))),
     runtime: [process.version, process.versions.v8, process.platform, process.arch],
     heroes: [...db.heroes.keys()],
-    rounds: sharedRounds,
+    rounds,
     fight: fightSettings({ seconds: sharedSeconds, minute: 30, peak: true }),
     scenarios: scenarioFactors.map((factor, pace) => [factor, Math.imul(pace + 1, 2654435761) >>> 0]),
   }
 }
 
-function read(path, expected) {
+function verified(path, expected) {
   const info = statSync(path)
   if (!sha(expected) || !info.isFile() || !info.size || info.size > maxBytes)
     throw new Error('Missing or oversized tournament input.')
   const bytes = readFileSync(path)
   if (digest(bytes) !== expected) throw new Error('Unexpected tournament input digest.')
-  return JSON.parse(bytes)
+  return bytes
 }
 
 // Tag containers and references explicitly. Ordinary JSON would collapse
@@ -108,38 +110,56 @@ function identity(db, engine, index, fight) {
   return fingerprint([p, futureCrest, profiles])
 }
 
-// Validate a digest-pinned release on the source balance. The publication
-// path reconstructs every build, generation and pair without simulating.
-export async function createCache(input, expected, out, db = roster) {
-  const metadata = contract(db)
-  const balance = await balanceKey(db, metadata.rules)
+const pairCount = (heroes, rounds) => ((heroes * (heroes - 1)) / 2) * rounds ** 2
+const startOffset = ({ heroes, rounds }) => pairCount(heroes.length, previousDepth(rounds) ?? 0)
+
+function opening(input, expected, db, balance) {
   const site = mkdtempSync(join(tmpdir(), 'pred-reuse-source-'))
   try {
-    const { files } = stageRounds(read(input, expected), site, db, balance)
+    const { files } = stageRounds(verified(input, expected), site, db, balance)
     const raw = readFileSync(join(site, 'data', 'rounds', `${files.all}.bin`))
     const file = JSON.parse(gunzipSync(raw, { maxOutputLength: maxBytes }))
-    const { ready, state } = restoreRounds(db, file, balance, 'all')
-    const engine = createRun(db, ready)
-    engine.validate(state)
-    const builds = state.rows.map((_, i) => identity(db, engine, i, ready.fight))
-    const json = JSON.stringify({ ...metadata, source: expected, balance, builds, scores: file.scores })
-    if (Buffer.byteLength(json) > maxBytes) throw new Error('Tournament cache exceeds the size limit.')
-    writeFileSync(out, json, { flag: 'wx' })
-    return digest(json)
+    const { ready, state, pairs } = restoreRounds(db, file, balance, 'all')
+    return { config: ready, state, pairs }
   } finally {
     rmSync(site, { recursive: true, force: true })
   }
 }
 
+// Reconstruct the frozen builds using the source catalogue and verified
+// scores. Send each extension only its new scores, plus identities for both
+// old and new entrants since the new challengers face the entire field.
+export async function createCache(input, expected, out, db = roster, extension) {
+  const metadata = contract(db, extension?.through ?? sharedRounds)
+  const balance = await balanceKey(db, metadata.rules)
+  let source
+  if (extension) {
+    const { prior, parent, through } = extension
+    verified(prior, parent)
+    verified(input, expected)
+    // The historical comparison is not part of this job's publication summary.
+    source = await validateExtension(prior, input, through, db, fightPool, () => {})
+  } else source = opening(input, expected, db, balance)
+  const { config, state, pairs } = source
+  const engine = createRun(db, config)
+  engine.validate(state)
+  const builds = state.rows.map((_, i) => identity(db, engine, i, config.fight))
+  const scores = Buffer.from(pairs.subarray(startOffset(metadata))).toString('base64')
+  const json = JSON.stringify({ ...metadata, source: expected, balance, builds, scores })
+  if (Buffer.byteLength(json) > maxBytes) throw new Error('Tournament cache exceeds the size limit.')
+  writeFileSync(out, json, { flag: 'wx' })
+  return digest(json)
+}
+
 // This runs once per shard on the new generation, after the coordinator
 // freezes the next builds. Compare only the indices the shard visits.
-export function openCache(db, config, cache) {
+export function openCache(db, config, cache, rounds = sharedRounds) {
   if (!cache) return
   try {
-    const metadata = contract(db)
-    const { builds, scores, balance, source, ...actual } = read(cache.path, cache.sha256)
+    const metadata = contract(db, rounds)
+    const { builds, scores, balance, source, ...actual } = JSON.parse(verified(cache.path, cache.sha256))
     const n = metadata.heroes.length
-    const count = ((n * (n - 1)) / 2) * metadata.rounds ** 2
+    const count = pairCount(n, rounds)
     if (
       config.mode !== 'all' ||
       !isDeepStrictEqual(config.fight, metadata.fight) ||
@@ -153,7 +173,9 @@ export function openCache(db, config, cache) {
       builds.some((key) => key !== null && !sha(key))
     )
       throw new Error('Incompatible shared score cache.')
-    const bytes = decodeScores(scores, count)
+    const start = startOffset(metadata)
+    const first = n * (previousDepth(rounds) ?? 0)
+    const bytes = decodeScores(scores, count - start)
     const engine = createRun(db, config)
     const matches = []
     function unchanged(i) {
@@ -167,8 +189,8 @@ export function openCache(db, config, cache) {
       return matches[i]
     }
     return (i, j) => {
-      if (i <= j || i % n === j % n) return
-      if (unchanged(i) && unchanged(j)) return bytes[roundOffset(n, i, j)]
+      if (i < first || i >= builds.length || i <= j || i % n === j % n) return
+      if (unchanged(i) && unchanged(j)) return bytes[roundOffset(n, i, j) - start]
     }
   } catch (error) {
     console.warn(`Ignoring shared score cache. ${error.message}`)
@@ -178,14 +200,23 @@ export function openCache(db, config, cache) {
 // Leave generation, range ownership and ordered checkpoint commits to the
 // existing scheduler. Only send misses to workers, restoring their original
 // positions before the scheduler validates and stores the complete block.
-export async function runCached(index, count, dir, db = roster, workers = fightPool, through, prior, cache) {
+export async function runCached(
+  index,
+  count,
+  dir,
+  db = roster,
+  workers = fightPool,
+  through = 20,
+  prior,
+  cache,
+) {
   const stats = { reused: 0, simulated: 0 }
   function cachedPool(db, size) {
     let lookup, settings, pool
     return {
       configure(config) {
         settings = config
-        lookup = openCache(db, config, cache)
+        lookup = openCache(db, config, cache, Math.max(sharedRounds, through))
       },
       async score(tasks) {
         const results = new Array(tasks.length)
@@ -216,34 +247,36 @@ export async function runCached(index, count, dir, db = roster, workers = fightP
       close: () => pool?.close(),
     }
   }
-  await runRounds(index, count, dir, db, cachedPool, through, prior)
+  if (through > sharedRounds) await runExtension(index, count, dir, through, prior, db, cachedPool)
+  else await runRounds(index, count, dir, db, cachedPool, through, prior)
   console.log(`${stats.reused} prior pairings reused · ${stats.simulated} simulated`)
   return stats
 }
 
 // Load historical data only. Do not execute code from the earlier checkout.
+export const catalogInputs = [
+  'heroes',
+  'items',
+  'eternals',
+  'strategy',
+  'hero-stats',
+  'item-stats',
+  'abilities',
+  'scaling',
+  'modifiers',
+  'timings',
+  'blessings',
+  'augments',
+  'bat',
+  'movement',
+  'mobility',
+  'recipes',
+  'crest-paths',
+  'combat',
+].map((name) => `${name}.json`)
+
 export function priorCatalog(directory, read = readFileSync) {
-  const names = [
-    'heroes',
-    'items',
-    'eternals',
-    'strategy',
-    'hero-stats',
-    'item-stats',
-    'abilities',
-    'scaling',
-    'modifiers',
-    'timings',
-    'blessings',
-    'augments',
-    'bat',
-    'movement',
-    'mobility',
-    'recipes',
-    'crest-paths',
-    'combat',
-  ]
-  return catalog(...names.map((name) => JSON.parse(read(join(directory, `${name}.json`)))))
+  return catalog(...catalogInputs.map((name) => JSON.parse(read(join(directory, name)))))
 }
 
 if (import.meta.main) {

@@ -7,6 +7,7 @@ import { openRankings } from './published-rankings.js'
 import { offerHistory } from './tournament-history.js'
 import { bindRoundNotice } from './tournament-notice.js'
 import { showRanking } from './tournament-ranking.js'
+import { retainBatch, retainedRanking } from './tournament-retention.js'
 import { fightsPerPair } from './tournament-engine.js'
 import {
   makeResults,
@@ -51,11 +52,17 @@ function phase(round, evolved) {
   return 'Remaining builds'
 }
 
+function retentionNote(progress, manifest) {
+  const count = progress.retained.length / manifest.groups.length
+  return `<p class="save-meta">Duel details cover up to ${num(count)} builds per hero. The weakest builds drop out of this list. All processed builds still count toward standings and won’t run again.</p>`
+}
+
 function results(db, root, engine, progress, preview, trial) {
   const groups = new Map()
   const experiments = new Set()
+  const kept = progress.retained && new Set(progress.retained)
   for (const row of engine.standings(progress.state)) {
-    if (!row.played) continue
+    if (!row.played || (kept && !kept.has(row.index))) continue
     const { player, name } = engine.entrant(row.index)
     if (isTiming(name)) experiments.add(row.index)
     if (!groups.has(player.hero)) groups.set(player.hero, [])
@@ -265,6 +272,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     showScores(view, saved, saved.engine, ready.evolved)
   }
   function showScores(view, saved, run, evolved) {
+    if (saved.retained) view.insertAdjacentHTML('beforeend', retentionNote(saved, saved.ready))
     view.append(roundHistory(saved.state.improvements, run.entrant, saved.ready.groups.length, evolved))
     const table = document.createElement('div')
     view.append(table)
@@ -313,6 +321,13 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     error.textContent = ''
     try {
       let file, view
+      if (source === 'local' && progress.retained) {
+        const saved = progress
+        const chunks = await tournamentStore(undefined, saved.revision)
+        if (signal.aborted || !alive() || worker || saved !== progress) return
+        const report = retainedRanking(manifest, engine, saved, chunks)
+        return showRanking(db, showResults(), report, preview, trial)
+      }
       if (source === 'shared') return await viewShared(signal)
       if (source === 'published') {
         view = showResults()
@@ -591,10 +606,13 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       const recorded = pairLimit(progress)
       const showScores = current && !worker && done
       const standingsOnly = full && (done > recorded || progress.state.rows.length > maxBuilds)
-      const exports = standingsOnly
-        ? `<p class="save-meta">${recorded ? `Individual scores saved for the first ${num(Math.min(recorded, Number(done)))} pairings.` : 'Continued from imported standings.'} Export standings to share builds, round history and progress without individual duels.</p>
+      const exports = progress.retained
+        ? retentionNote(progress, manifest) +
+          '<div class="save-tools"><button class="secondary" data-local-ranks>Rank builds</button><button class="secondary" data-export-standings>Export standings</button></div>'
+        : standingsOnly
+          ? `<p class="save-meta">${recorded ? `Individual scores saved for the first ${num(Math.min(recorded, Number(done)))} pairings.` : 'Continued from imported standings.'} Export standings to share builds, round history and progress without individual duels.</p>
           <button class="secondary" data-export-standings>Export standings</button>`
-        : '<div class="save-tools"><button class="secondary" data-local-ranks>Rank builds</button><button class="secondary" data-export-results>Export results</button></div>'
+          : '<div class="save-tools"><button class="secondary" data-local-ranks>Rank builds</button><button class="secondary" data-export-results>Export results</button></div>'
       const totals = plan.rewind
         ? `<p>Evolution stopped at round ${plan.rewind}. Return there to select challengers without the later experiments.</p>`
         : rounds
@@ -658,12 +676,16 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
   }
 
   async function commit(data) {
+    if (manifest?.mode === 'all' && progress && !data.ready)
+      data = await retainBatch(manifest.groups.length, progress, data, tournamentStore)
     const value = await tournamentStore({
       expected: progress?.revision ?? null,
       manifest: data.ready ?? data.generation ?? migrated,
       rewind: data.rewind,
       progress: { state: data.state, reused: baseReused + (data.reused ?? 0) },
       pairs: data.pairs,
+      retained: data.retained,
+      replaceScores: data.replaceScores || Boolean(data.ready && data.retained),
     })
     migrated = undefined
     if (data.ready || data.generation) {
@@ -813,7 +835,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
             balance,
             oneRound,
             imported,
-            recordUntil: pairLimit(progress),
+            recordUntil: progress.retained || progress.state.done <= pairLimit(progress) ? Infinity : 0,
           }
       helpers = startHelpers(job, db, balance)
       try {

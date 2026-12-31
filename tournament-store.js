@@ -1,15 +1,17 @@
 import { maxLegacyPairs, maxPairs } from './tournament-results.js'
+import { browserPairs, retainedCount } from './tournament-retention.js'
 
 export { balanceKey } from './tournament-balance.js'
 
 // Older clients kept standings after they stopped recording scores. Only
 // extend a log that was still complete when the client upgraded.
 export function pairLimit(progress) {
-  if (progress?.standingsOnly) return 0
-  if (!progress || progress.state.done <= maxLegacyPairs) return maxPairs
+  if (progress?.standingsOnly || progress?.retained) return 0
+  if (!progress || progress.state.done <= maxLegacyPairs) return browserPairs
   const { savedPairs, state } = progress
-  if (savedPairs === Math.min(Number(state.done), maxPairs)) return maxPairs
-  if ((savedPairs === 6_000_000 || savedPairs === 11_000_000) && state.done > savedPairs) return savedPairs
+  if (savedPairs === Math.min(Number(state.done), browserPairs)) return browserPairs
+  if (savedPairs === 6_000_000 && state.done > savedPairs) return savedPairs
+  if (savedPairs > browserPairs && savedPairs <= maxPairs && state.done >= savedPairs) return savedPairs
   return maxLegacyPairs
 }
 
@@ -52,6 +54,21 @@ export function checkpoint(previous, change) {
     return checkpoint(null, { ...change, rewind: false, expected: null })
   }
   if (result.state.depth !== undefined) {
+    if (change.retained) {
+      const heroes = result.state.rows[0].length - 2
+      const saved = retainedCount(heroes, result.state, change.retained)
+      const start = change.replaceScores ? 0 : previous?.savedPairs
+      if (
+        previous?.standingsOnly ||
+        !(change.pairs instanceof Uint8Array) ||
+        (previous && result.state.done <= previous.state.done) ||
+        (!change.replaceScores && JSON.stringify(change.retained) !== JSON.stringify(previous?.retained)) ||
+        saved - start !== change.pairs.length
+      )
+        throw new Error('The saved matchups do not cover this checkpoint.')
+      return { ...result, retained: change.retained, savedPairs: saved }
+    }
+    if (previous?.retained || change.replaceScores) throw new Error('Missing tournament details.')
     // Imported standings have no contiguous score log. A later batch
     // cannot fill the gap, even if the run is below the recording limit.
     if (previous?.standingsOnly || (!previous && change.manifest?.standingsOnly)) result.standingsOnly = true
@@ -60,7 +77,7 @@ export function checkpoint(previous, change) {
     const end = Math.min(Number(result.state.done), limit)
     if (end - start !== (change.pairs?.length ?? 0))
       throw new Error('The saved matchups do not cover this checkpoint.')
-    if (end > maxLegacyPairs) result.savedPairs = end
+    if (end) result.savedPairs = end
   }
   return result
 }
@@ -91,7 +108,11 @@ export function tournamentStore(change, exportRevision) {
             pairingChunks(
               offsets.result,
               chunks.result,
-              result.state.discoveries ? 0 : Math.min(Number(result.state.done), pairLimit(result)),
+              result.state.discoveries
+                ? 0
+                : result.retained
+                  ? result.savedPairs
+                  : Math.min(Number(result.state.done), pairLimit(result)),
             ),
           )
         } catch (error) {
@@ -121,9 +142,15 @@ export function tournamentStore(change, exportRevision) {
           if (!result) store.clear()
           else {
             if (change.rewind) store.clear()
+            else if (change.replaceScores) store.delete(IDBKeyRange.upperBound(Infinity))
             if (change.manifest) store.put(change.manifest, 'manifest')
             if (change.pairs?.length)
-              store.put(change.pairs, change.rewind ? 0 : Number(progress.result?.state.done ?? 0))
+              store.put(
+                change.pairs,
+                change.rewind || change.replaceScores
+                  ? 0
+                  : (progress.result?.savedPairs ?? Number(progress.result?.state.done ?? 0)),
+              )
             // Evolutionary rankings only grow. Append new finalists and save
             // the cursor atomically without cloning the history on every tick.
             if (result.state.discoveries) {

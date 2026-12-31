@@ -6,10 +6,12 @@ import { join, resolve } from 'node:path'
 import test from 'node:test'
 import { fightSettings } from '../match-rules.js'
 import { db as source } from '../qa/fight-fixture.js'
+import { mergeExtension, prepareExtension, runExtension } from '../scripts/extend-rounds.mjs'
 import { prepareRounds } from '../scripts/shared-rounds.mjs'
-import { createCache, fingerprint, openCache, runCached, priorCatalog } from '../scripts/tournament-reuse.mjs'
+import { createCache, fingerprint, openCache, priorCatalog, runCached } from '../scripts/tournament-reuse.mjs'
 import { rulesVersion } from '../scripts/tournament-version.mjs'
 import { sharedRounds, sharedSeconds } from '../tournament-checkpoint.js'
+import { duels } from '../tournament-engine.js'
 import { buildPool } from '../tournament-pool.js'
 import { roundOffset, scoreByte } from '../tournament-ranges.js'
 import { makeResults, maxBytes } from '../tournament-results.js'
@@ -169,6 +171,95 @@ test('balance patches only reuse validated scores at unchanged directed seats', 
     )
     assert.deepEqual(all, { reused: 1200, simulated: 0 })
   })
+
+  await t.test(
+    'extensions reuse only unchanged matchups and reproduce a fresh release byte for byte',
+    async (t) => {
+      const path = (name) => join(dir, name)
+      const source = path('round50.json')
+      const prepared = path('prepared.json')
+      const cachePath = path('extension.json')
+      const changed = ([i, j]) => i % 3 === 0 || j % 3 === 0
+      // Run all three actual round-41 challengers against each other.
+      // Script the remaining outcomes, varying only matchups involving Kira.
+      function workers(roster) {
+        let duel
+        return {
+          prepare: () => groups,
+          configure(config) {
+            duel = duels(roster, config.fight, createRun(roster, config).entrant)
+          },
+          close() {},
+          score: (tasks) =>
+            tasks.map(([i, j]) => {
+              if (i < 123 && j >= 120) return duel(i, j)
+              return { wins: (i + j + Number(roster === hero && changed([i, j]))) % 6, draws: j % 2 }
+            }),
+        }
+      }
+      await prepareExtension(input, prepared, 50, db, workers)
+      await runExtension(0, 1, path('old'), 50, prepared, db, workers)
+      await mergeExtension(path('old'), source, 50, prepared, db)
+      const expected = digest(readFileSync(source))
+      const extension = { through: 50, prior: input, parent: digest(text) }
+      const save = (spec, sha = expected) => createCache(source, sha, cachePath, db, spec)
+      await assert.rejects(save({ ...extension, parent: digest('other') }), /input digest/)
+      await assert.rejects(save(extension, digest('other')), /input digest/)
+      const cache = { path: cachePath, sha256: await save(extension) }
+      const saved = JSON.parse(readFileSync(cachePath))
+      assert.equal(saved.builds.length, 150)
+      assert.equal(Buffer.from(saved.scores, 'base64').length, 2700)
+      const lookup = openCache(
+        db,
+        { ...config, groups: JSON.parse(readFileSync(prepared)).groups },
+        cache,
+        50,
+      )
+      assert.equal(lookup(119, 118), undefined)
+      assert.equal(lookup(150, 149), undefined)
+      assert.equal(lookup(120, 1), Buffer.from(saved.scores, 'base64')[0])
+      assert.deepEqual(
+        await runCached(0, 1, path('same-50'), db, () => assert.fail(), 50, prepared, {
+          ...cache,
+          requireAll: true,
+        }),
+        { reused: 2700, simulated: 0 },
+      )
+      const current = path('new-parent.json')
+      const next = path('new-prepared.json')
+      writeFileSync(
+        current,
+        JSON.stringify({
+          ...file,
+          balance: await balanceKey(hero, rulesVersion(resolve(import.meta.dirname, '..'))),
+        }),
+      )
+      await prepareExtension(current, next, 50, hero, workers)
+      function misses(roster) {
+        const pool = workers(roster)
+        return {
+          ...pool,
+          score(tasks) {
+            assert.ok(tasks.every(changed))
+            return pool.score(tasks)
+          },
+        }
+      }
+      const stats = await runCached(0, 1, path('partial'), hero, misses, 50, next, cache)
+      assert.deepEqual(stats, { reused: 900, simulated: 1800 })
+      await runExtension(0, 1, path('fresh'), 50, next, hero, workers)
+      for (const mode of ['partial', 'fresh'])
+        await mergeExtension(path(mode), path(`${mode}.json`), 50, next, hero)
+      assert.deepEqual(readFileSync(path('partial.json')), readFileSync(path('fresh.json')))
+      t.mock.method(console, 'warn', () => {})
+      assert.equal(openCache(hero, frozen, cache, 60), undefined)
+      truncateSync(cachePath, 0)
+      assert.deepEqual(await runCached(0, 1, path('missing'), hero, workers, 50, next, cache), {
+        reused: 0,
+        simulated: 2700,
+      })
+    },
+  )
 
   await t.test('missing, corrupt, stale and incomplete caches fall back to scoring', async (t) => {
     t.mock.method(console, 'warn', () => {})

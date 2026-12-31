@@ -1,4 +1,5 @@
 import { sharedBlocks } from './tournament-depths.js'
+import { detailDepth, retainBest } from './tournament-retention.js'
 import {
   bounded,
   hex,
@@ -87,7 +88,9 @@ export async function openRounds(
       }
       signal?.throwIfAborted()
       if (afterDepth && Number(checkpoint.state.depth) === afterDepth) prior = checkpoint
-      checkpoint = appendRounds(db, checkpoint, await inflate(block), parent)
+      const file = await inflate(block)
+      const retain = file.rounds > detailDepth(db.heroes.size) ? retainBest : undefined
+      checkpoint = appendRounds(db, checkpoint, file, parent, retain)
       parent = digest
       extensions.push(block)
     } catch {

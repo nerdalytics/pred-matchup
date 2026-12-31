@@ -222,6 +222,11 @@ test('Pages placeholders only restore a compatible verified round checkpoint', a
 
 test('reject incomplete or reordered data before publication and invalid checkpoints before restore', (t) => {
   const { read, index, dir } = setup(t)
+  for (const mode of ['fit', 'profiles', 'all']) {
+    const checkpoint = JSON.parse(gunzipSync(read(index.files[mode])))
+    checkpoint.groups[ids.indexOf('kira')][0].player.crest = 'pygmy-dust'
+    assert.throws(() => restoreRounds(db, checkpoint, balance, mode), /Invalid tournament crest/)
+  }
   const raw = JSON.parse(gunzipSync(read(index.files.all)))
   for (const change of [
     { mode: 'fit' },

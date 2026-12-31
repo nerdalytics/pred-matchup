@@ -85,12 +85,14 @@ async function resume(data, queue) {
     }
     const start = performance.now()
     const before = state.done
+    // The browser selects survivors between complete rounds, never mid-batch.
+    const stop = packed ? engine.through(state.depth + 1n) : limit
     const previousRows = state.rows.length
     const previousDiscoveries = state.discoveries?.length
     do {
-      const left = Math.min(Number(limit - state.done), 256 - Number(state.done - before), queue.size * 8)
+      const left = Math.min(Number(stop - state.done), 256 - Number(state.done - before), queue.size * 8)
       await advance(engine.batchSize?.(state, left) ?? left, collect)
-    } while (state.done < limit && performance.now() - start < 750 && state.done - before < 256)
+    } while (state.done < stop && performance.now() - start < 750 && state.done - before < 256)
     // A full roster produces thousands of ranked builds. Send each once.
     const delta = state.discoveries
       ? {

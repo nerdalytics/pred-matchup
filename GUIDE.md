@@ -88,6 +88,8 @@ Open **Improvements by round** to see which heroes gained a stronger build, by h
 
 If an older run shows **Remaining builds** after the last generation, choose **Return to round 60** (or the round shown). Confirm to remove the later experiments. The app recounts the recorded scores without simulating any fights. It pauses before selecting the next challengers. Export a copy first if you want to keep those experiments.
 
+Only the **Support** role can draw a crest from the Consort or Guardian quest in a tournament. This keeps support income assumptions out of farming builds. You can still equip those crests manually in **Heroes**.
+
 Your saved builds and current lineup stay separate. Each build has six different Tier 3 purchases. New tournament builds put stacking and evolving items first, then order the other items by [recipe affordability](docs/builds.md#planning-for-early-recalls). **Purchase timing** trials can deliberately delay a stacking item to measure the difference. Each order earns its own score. When you resume an older run, existing builds keep the purchase order they were scored with. Expand **Purchase costs** to check how much you need on an early recall.
 
 The number in the lower-right corner of a [stacking item](docs/early-items.md) shows its limit or evolution target. **999** means it can keep stacking, as Manta Scythe does. The number stays the same as you earn stacks.
@@ -107,7 +109,7 @@ While paused or finished, search for a hero and tap a build to try it in **Heroe
 
 Open **Builds → Build tournament → Published rankings** for the latest verified search. Overall opens first. Switch rankings to load one at a time. For **Counter**, choose the opposing hero, then search for your own hero. Reopening a ranking uses its cached copy when available. Choose **All rankings (ZIP)** to download every ranking. Unzip it and use **Open results file** with any individual JSON.
 
-When a local run is paused or complete, tap **Rank builds** to see it alongside the hero names or **Export results** to download a copy with individual matchup scores. Every build records up to eleven million pairings. Some older runs stopped recording at three or six million. Your saved builds, notes and current match stay separate.
+When a local run is paused or complete, tap **Rank builds** to see it alongside the hero names or **Export results** to download a copy with individual matchup scores. The browser saves duel details for up to 5,000 builds and 11 million pairings. With 57 heroes, that fits 83 builds per hero. As more rounds arrive, the weakest builds for each hero drop out of the comparison list. Earlier fights still count toward scores and never need to be replayed to resume. Some older runs stopped recording details at three or six million pairings. Your saved builds, notes and current match stay separate.
 
 Beyond the recording limit, choose **Export standings** to save your builds, scores by opposing hero, improvements and progress. To read the file on another device, choose **Open results file**. If the browser profile has no saved tournament, **Continue from standings** lets you pick up where you left off. Older files that include **Remaining builds** can be viewed. To evolve from those runs, open a file from the end of the last generation. With an existing run, you can view the file without replacing that run. Standings files cannot show individual matchups.
 

@@ -286,7 +286,7 @@ export function heldOut(rows, training, heroes) {
   return { better, equal: heroes - better - worse, worse, mean }
 }
 
-function finish(db, stage, pairs) {
+function finish(db, stage, pairs, log = console.log) {
   const { config, state, depth, through, start, end, heroes, parent } = stage
   const engine = createRun(db, config)
   engine.validate(state)
@@ -309,10 +309,10 @@ function finish(db, stage, pairs) {
     throw new Error('Inconsistent extension standings or improvements.')
   const { better, equal, worse, mean } = heldOut(state.rows, training, heroes)
   const opponents = `${depth + 1}–${through}`
-  console.log(
+  log(
     `Through ${through} · ${start} reused · ${end - start} new pairings · ${(end - start) * fightsPerPair} new fights`,
   )
-  console.log(
+  log(
     `Held-out opponents ${opponents}, selected on 1–${depth} · ${better} better · ${equal} tied · ${worse} worse · mean ${mean.toFixed(3)} percentage points`,
   )
   return file
@@ -337,7 +337,7 @@ export async function mergeExtension(dir, out, through, prepared, db = roster) {
   write(out, finish(db, { ...stage, state, parent }, pairs))
 }
 
-export async function validateExtension(prior, out, through, db = roster, workers = fightPool) {
+export async function validateExtension(prior, out, through, db = roster, workers = fightPool, log) {
   const { data: file, key } = read(out)
   const stage = await prepare(db, through, prior, workers)
   const original = originalRelease(file, key, through, stage.config.balance)
@@ -347,7 +347,7 @@ export async function validateExtension(prior, out, through, db = roster, worker
   const pairs = decodeScores(file.scores, stage.end)
   if (!isDeepStrictEqual(stage.pairs, pairs.subarray(0, stage.start)))
     throw new Error('The extension changed published scores.')
-  const expected = finish(db, stage, pairs)
+  const expected = finish(db, stage, pairs, log)
   if (original) expected.balance = previous
   if (!isDeepStrictEqual(expected, file)) throw new Error('Unexpected extension builds or settings.')
   const { config, state, extensionVotes } = stage

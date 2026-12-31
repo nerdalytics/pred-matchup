@@ -95,6 +95,7 @@ test('standings reject malformed tallies, invalid orders, duplicates, foreign sa
     (f) => f.groups[0].pop(),
     (f) => (f.groups[0][0] = f.groups[0][1]),
     (f) => (f.groups[0][0][2][0] = 'missing'),
+    (f) => (f.groups[0][0][3] = 'sanctification'),
     (f) => (f.groups[0][0][4] = 'missing'),
     (f) => (f.groups[0][0][7] = null),
     (f) => (f.balance = 'unrelated'),

@@ -79,6 +79,9 @@ test('stale or malformed imports cannot supply scores or replace a missing oppon
       f.builds[0][2][0] = 'obelisk'
     },
     (f) => {
+      f.builds[0][3] = 'pygmy-dust'
+    },
+    (f) => {
       f.builds[0][4] = 'unknown'
     },
     (f) => {

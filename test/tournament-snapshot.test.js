@@ -113,7 +113,7 @@ test('snapshot copies only referenced static data and preserves every byte throu
   assert.throws(fixture(t, 210).pack, /Invalid tournament snapshot/)
 })
 
-test('a legacy shuffled round 61 remains available as read-only history', (t) => {
+test('read-only history uses the newest publication even when GitHub lists an older snapshot first', (t) => {
   const { site, target, archive, pack } = fixture(t, 61)
   pack()
   const snapshot = readFileSync(archive)
@@ -134,7 +134,15 @@ test('a legacy shuffled round 61 remains available as read-only history', (t) =>
       return writeFileSync(args.at(-1), snapshot)
     }
     assert.equal(args[0], 'api')
-    return JSON.stringify([{ tag_name: tag, draft: false, assets: [asset] }])
+    return JSON.stringify([
+      {
+        tag_name: `${snapshotKey(balance)}-40`,
+        draft: false,
+        published_at: '2026-01-01T00:00:00Z',
+        assets: [asset],
+      },
+      { tag_name: tag, draft: false, published_at: '2026-01-02T00:00:00Z', assets: [asset] },
+    ])
   }
   assert.deepEqual(restorePages(target, `${archive}.history`, '2'.repeat(64), exec), {
     status: 'previous',

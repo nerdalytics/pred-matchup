@@ -113,7 +113,11 @@ function* candidates(key, exec) {
   })
   // Historical deployments can also include the old shuffled round 61.
   const archived = [sharedRounds, ...extensionDepths, 61]
-  for (const { draft, tag_name: tag, assets } of JSON.parse(list)) {
+  // The releases API can list an older snapshot before a later publication.
+  const history = JSON.parse(list).sort(
+    (a, b) => (Date.parse(b.published_at) || 0) - (Date.parse(a.published_at) || 0),
+  )
+  for (const { draft, tag_name: tag, assets } of history) {
     if (draft !== false || !tag.startsWith(prefix) || tag.startsWith(`${key}-`)) continue
     const archivedGeneration = /^[a-f0-9]{64}-g(0|[1-9]\d*)$/.exec(tag.slice(prefix.length))
     if (archivedGeneration && Number(archivedGeneration[1]) <= generationLimit)

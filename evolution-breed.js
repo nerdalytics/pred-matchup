@@ -1,6 +1,6 @@
 import { sequence } from './fight.js'
-import { growthFirst, isGrowthItem } from './item-growth.js'
-import { conflicts } from './match-rules.js'
+import { deferManta, growthFirst, isGrowthItem } from './item-growth.js'
+import { isCandidate } from './item-priority.js'
 import { crestChoices, loadouts } from './tournament-loadouts.js'
 import { inventories } from './tournament-space.js'
 
@@ -17,6 +17,14 @@ export function shuffle(values, rng) {
   return copy
 }
 
+// Changing an augment can disable an item even when all six purchases
+// are retained. Apply the same trigger and support rules to every mutation.
+export function usable(db, p) {
+  const empty = { ...p, items: [] }
+  if (p.items.includes('manta-scythe') && deferManta(db, empty)) return false
+  return p.items.every((id) => isCandidate(db, empty, db.items.get(id)))
+}
+
 // Remove all outgoing purchases before testing replacements. This permits,
 // for example, replacing Cursed Ring with its mutually exclusive alternative.
 function replace(db, p, outgoing, choices, rng) {
@@ -24,7 +32,7 @@ function replace(db, p, outgoing, choices, rng) {
   for (const i of outgoing) child.items[i] = ''
   let placed = 0
   for (const id of shuffle(choices, rng)) {
-    if (p.items.includes(id) || conflicts(db, child, db.items.get(id))) continue
+    if (p.items.includes(id) || !isCandidate(db, child, db.items.get(id))) continue
     child.items[outgoing[placed++]] = id
     if (placed === outgoing.length) return child
   }
@@ -32,7 +40,7 @@ function replace(db, p, outgoing, choices, rng) {
 
 // Evolve one hero in a fixed role. Score order, never the numerical margin,
 // determines parent selection. Preserve the elites' actual purchase slots.
-export function breed(db, ranked, generation, seed, stackingFirst = true) {
+export function breed(db, ranked, generation, seed) {
   const leader = ranked[0]?.player
   if (!leader || !ranked.every(({ player: p }) => p.hero === leader.hero && p.role === leader.role))
     throw new Error('Breeding needs ranked builds for one hero and role.')
@@ -42,7 +50,7 @@ export function breed(db, ranked, generation, seed, stackingFirst = true) {
     .filter((item) => item.tier === 'complete' && !item.evolvesFrom)
     .map((item) => item.id)
   // Draw mutations from the same catalogue positions regardless of how
-  // expensive it is to buy each item. Only growth positions define a variant.
+  // expensive it is to buy each item.
   // add() restores purchase order before any child enters a fight.
   function mutationOrder(p) {
     const ordinary = purchases.filter((id) => p.items.includes(id) && !isGrowthItem(id))
@@ -54,12 +62,12 @@ export function breed(db, ranked, generation, seed, stackingFirst = true) {
   const drafts = loadouts(db, best.hero, best.role)
   const seen = new Set()
   const next = []
-  function add(name, p, previous) {
+  function add(name, p) {
     if (!p) return false
     const inventory = gear.indexOf(p.items)
     const draft = drafts.indexOf(p)
-    const key = `${inventory}/${draft}`
-    if (inventory < 0n || draft < 0 || seen.has(key) || previous?.has(key)) return false
+    const key = `${p.items.toSorted().join(',')}/${draft}`
+    if (inventory < 0n || draft < 0 || seen.has(key)) return false
     seen.add(key)
     // Use the same representative order as tournament exports. Draft decoding
     // also removes temporary scores, observed counters and combat state.
@@ -73,7 +81,7 @@ export function breed(db, ranked, generation, seed, stackingFirst = true) {
     if (next.length === 2) break
   }
   const offer = (label, p) =>
-    add(`G${generation} · ${label}`, stackingFirst && p ? { ...p, items: growthFirst(p.items) } : p)
+    p && usable(db, p) && add(`G${generation} · ${label}`, { ...p, items: growthFirst(p.items) })
   const slots = best.items.map((_, i) => i)
   for (const count of [1, 2]) {
     const removed = shuffle(slots, rng).slice(0, count)
@@ -94,21 +102,7 @@ export function breed(db, ranked, generation, seed, stackingFirst = true) {
   }
   shuffle(db.augments[best.hero], rng).some(({ id }) => offer('Augment', { ...best, augment: id }))
 
-  // Prefer testing timing on the highest-ranked existing growth purchase.
-  // Retry a slot already tried by a lower-ranked parent before leaving the
-  // experiment out of the field. Older checkpoints retain their original draw.
-  const previous = stackingFirst
-    ? new Set(ranked.map(({ player: p }) => `${gear.indexOf(p.items)}/${drafts.indexOf(p)}`))
-    : undefined
-  const timed = ranked.some(({ player: p }) => {
-    const from = pick(slots.filter((i) => isGrowthItem(p.items[i])))
-    if (from === undefined) return false
-    return shuffle(slots, rng).some((to) => {
-      const items = p.items.with(from, p.items[to]).with(to, p.items[from])
-      return add(`G${generation} · Purchase timing`, { ...p, items }, previous)
-    })
-  })
-  if (!timed) offer('Stacking item', replace(db, best, [pick(slots)], purchases.filter(isGrowthItem), rng))
+  offer('Stacking item', replace(db, best, [pick(slots)], purchases.filter(isGrowthItem), rng))
 
   // Keep the common purchases. Cross half the differing items with the
   // strongest suitable mate, and inherit its Eternal and both blessings together.

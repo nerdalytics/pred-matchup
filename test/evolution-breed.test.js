@@ -104,7 +104,7 @@ test('draft experiments change one factor at a time and switch both blessings wi
   assert.deepEqual({ ...p, eternal: leader.eternal, minors: leader.minors }, leader)
 })
 
-test('item swaps, purchase timing, parent crossover and whole-shop exploration remain distinct', () => {
+test('item swaps, stacking purchases, crossover and whole-shop exploration remain distinct', () => {
   const ranked = parents('kira', 'Carry')
   const children = breed(db, ranked, 2, 42)
   const [a, b] = ranked.map((c) => c.player)
@@ -117,9 +117,9 @@ test('item swaps, purchase timing, parent crossover and whole-shop exploration r
     assert.equal(p.items.filter((id) => !a.items.includes(id)).length, count)
     assert.deepEqual({ ...p, items: a.items }, a)
   }
-  const timing = get('Purchase timing')
-  assert.notEqual(timing.items.indexOf('soulbinder'), a.items.indexOf('soulbinder'))
-  assert.deepEqual(timing.items.toSorted(), a.items.toSorted())
+  const stacking = get('Stacking item')
+  assert.ok(stacking.items.some((id) => !a.items.includes(id) && isGrowthItem(id)))
+  assert.equal(stacking.items.filter((id) => !a.items.includes(id)).length, 1)
   const cross = get('Crossover')
   assert.equal(cross.items.filter((id) => a.items.includes(id)).length, 3)
   assert.equal(cross.items.filter((id) => b.items.includes(id)).length, 3)
@@ -129,28 +129,25 @@ test('item swaps, purchase timing, parent crossover and whole-shop exploration r
   assert.ok(get('Exploration').items.some((id) => !a.items.includes(id) && !b.items.includes(id)))
 })
 
-test('new mutations move growth purchases forward while preserving elites and deliberate timing', () => {
+test('new mutations move growth purchases forward while a recorded elite keeps its original slots', () => {
   const ranked = parents('grim-exe', 'Carry')
   const items = ['scattershot', 'ruination', 'tainted-rounds', 'equinox', 'imperator', 'manta-scythe']
   ranked[0].player.items = items
   const original = structuredClone(ranked)
-  const old = breed(db, ranked, 4, 42, false)
   const children = breed(db, ranked, 4, 42)
   check(children, 'grim-exe', 'Carry')
   assert.deepEqual(ranked, original)
   assert.deepEqual(children.slice(0, 2), original)
-  const timing = children.find((row) => row.name === 'G4 · Purchase timing')
-  assert.equal(timing.player.items[2], 'manta-scythe')
-  for (const [i, child] of children.entries()) {
-    if (i < 2 || child === timing) continue
-    assert.deepEqual(child.player.items, growthFirst(old[i].player.items), child.name)
+  for (const { name, player } of children.slice(2)) {
+    assert.doesNotMatch(name, /timing/i)
+    assert.deepEqual(player.items, growthFirst(player.items))
   }
-  // A previous challenger already tried this placement. Find another slot.
-  const retry = breed(db, [...ranked, timing], 4, 42)
-  check(retry, 'grim-exe', 'Carry')
-  const alternative = retry.find((row) => row.name === timing.name)
-  assert.notDeepEqual(alternative.player.items, timing.player.items)
-  assert.deepEqual(alternative.player.items.toSorted(), items.toSorted())
+  const mutation = children.find((row) => row.name === 'G4 · Crest')
+  assert.equal(mutation.player.items[0], 'manta-scythe')
+  const seen = new Set(
+    children.map(({ player }) => JSON.stringify({ ...player, items: player.items.toSorted() })),
+  )
+  assert.equal(seen.size, children.length)
 })
 
 test('stacking and evolving purchases retain their relative order, including mana components', () => {

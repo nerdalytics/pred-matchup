@@ -1,37 +1,27 @@
-import { conflicts, player } from './match-rules.js'
+import { conflicts, player, roles } from './match-rules.js'
 import { loadouts } from './tournament-loadouts.js'
-import { isGrowthItem } from './item-growth.js'
+import { deferManta, growthFirst, isGrowthItem } from './item-growth.js'
 import { affordableFirst } from './purchase-costs.js'
 
 const slots = 6
 const positions = Array.from({ length: slots }, (_, i) => i)
 
-// Each of the 64 layouts specifies the slots occupied by growth items.
-// The seven contiguous prefixes (including none and all) come first.
-const layouts = Array.from({ length: 1 << slots }, (_, mask) => {
-  const indices = positions.filter((i) => mask & (1 << i))
-  return { indices, timing: indices.some((slot, i) => slot !== i) }
-}).sort((a, b) => Number(a.timing) - Number(b.timing))
-
-// Choose at most one Tier 3 purchase from each exclusive group. Ordinary
-// items form an unordered set. Each growth item claims a specific slot.
-// With s growth items in a set, this visits 6! / (6 - s)! placements.
-export function inventories(db, hero, byLayout = false) {
+// A recorded build can give growth items specific slots. For generation,
+// count each set of six purchases once, regardless of purchase order.
+export function inventories(db, hero, setsOnly = false, role) {
   const p = player(hero)
   const groups = new Map()
   for (const item of db.items.values()) {
     if (item.tier !== 'complete' || item.evolvesFrom || conflicts(db, p, item)) continue
+    if (item.id === 'manta-scythe' && deferManta(db, p, role)) continue
     const key = item.group || item.id
     if (!groups.has(key)) groups.set(key, [])
-    groups.get(key).push({ id: item.id, growth: Boolean(isGrowthItem(item.id)) })
+    groups.get(key).push({ id: item.id, growth: !setsOnly && isGrowthItem(item.id) })
   }
   const buckets = [...groups.values()]
   const memo = new Map()
 
-  // With a fixed layout, every designated slot must take a growth item.
-  // Otherwise ordinary items can fill any slots left over, as in old saves.
   function count(i, left, open) {
-    if (open < 0 || (byLayout && open > left)) return 0n
     if (!left) return 1n
     if (buckets.length - i < left) return 0n
     const key = (i * 7 + left) * 7 + open
@@ -43,25 +33,9 @@ export function inventories(db, hero, byLayout = false) {
     return n
   }
 
-  let length = 0n
-  let early = 0n
-  const ranges = (byLayout ? layouts : [{ indices: positions }]).map(({ indices, timing }) => {
-    const start = length
-    length += count(0, slots, indices.length)
-    if (!timing) early = length
-    return { start, end: length, indices }
-  })
-  // The inventory rank identifies a set and its growth positions. Apply the
-  // same affordable order to its remaining slots before any simulation.
+  const length = count(0, slots, slots)
   function walk(rank, items) {
-    const range = items
-      ? ranges.find(
-          ({ indices }) =>
-            !byLayout || positions.every((i) => indices.includes(i) === isGrowthItem(items[i])),
-        )
-      : ranges.find(({ end }) => rank < end)
-    const free = range.indices.slice()
-    rank = items ? range.start : rank - range.start
+    const free = positions.slice()
     const result = Array(slots)
     const ordinary = []
     let left = slots
@@ -86,6 +60,7 @@ export function inventories(db, hero, byLayout = false) {
     }
     if (left) return -1n
     if (items) return rank
+    if (setsOnly) return growthFirst(affordableFirst(db, ordinary))
     const ordered = affordableFirst(db, ordinary)
     let next = 0
     for (const slot of positions) if (!result[slot]) result[slot] = ordered[next++]
@@ -93,7 +68,6 @@ export function inventories(db, hero, byLayout = false) {
   }
   return {
     length,
-    early,
     at: (index) => (index >= 0n && index < length ? walk(index) : undefined),
     indexOf: (items) => (Array.isArray(items) && items.length === slots ? walk(0n, items) : -1n),
   }
@@ -113,67 +87,67 @@ export function heroSeed(hero) {
 }
 
 // A coprime stride visits each unreserved rank in the range exactly once.
-function shuffledRange(hero, start, end, holes) {
-  const size = end - start - BigInt(holes.length)
+function shuffledRange(hero, length, holes) {
+  const size = length - BigInt(holes.length)
   const offset = (BigInt(heroSeed(hero)) * size) / 2n ** 32n
   let stride = size > 1n ? (size * 618033988749894848n) / 1000000000000000000n : 1n
   while (size > 1n && gcd(stride, size) !== 1n) stride++
   return {
     size,
     at(index) {
-      let rank = start + ((index * stride + offset) % size)
+      let rank = (index * stride + offset) % size
       for (const skip of holes) if (rank >= skip) rank++
       return rank
     },
   }
 }
 
-// After the preferred builds, exhaust growth-first orders before testing
-// delayed purchases. Keep the two sets disjoint even for reserved experiments.
-export function fullSpace(db, hero, preferred = [], stackingFirst = true) {
-  const gear = inventories(db, hero, stackingFirst)
-  const drafts = loadouts(db, hero)
-  const n = BigInt(drafts.length)
-  const length = gear.length * n
+// A frozen build keeps its original slots. Reserve the entire set and draft
+// in the remaining search so changing purchase order never earns another trial.
+export function fullSpace(db, hero, preferred = []) {
+  const ordinary = inventories(db, hero, true)
+  let length = 0n
+  const fields = roles.map((role) => {
+    const drafts = loadouts(db, hero, role)
+    const gear = role === 'Support' ? inventories(db, hero, true, role) : ordinary
+    const start = length
+    const stride = BigInt(drafts.length)
+    length += gear.length * stride
+    return { role, drafts, gear, start, end: length, stride }
+  })
+  const manual = inventories(db, hero)
   const reserved = new Set()
+  const seen = new Set()
   const labels = []
-  for (const entry of preferred) {
-    const i = gear.indexOf(entry.player.items)
-    const j = drafts.indexOf(entry.player)
-    if (i < 0n || j < 0) continue
-    const rank = i * n + BigInt(j)
-    if (reserved.has(rank)) continue
-    reserved.add(rank)
-    labels.push({ rank, name: entry.name })
+  for (const { name, player: p } of preferred) {
+    const field = fields.find((field) => field.role === p.role)
+    if (!field) continue
+    const i = manual.indexOf(p.items)
+    const j = field.drafts.indexOf(p)
+    const key = `${p.role}/${i}/${j}`
+    if (i < 0n || j < 0 || seen.has(key)) continue
+    seen.add(key)
+    labels.push({ field, i, j, name })
+    const rank = field.gear.indexOf(p.items)
+    if (rank >= 0n) reserved.add(field.start + rank * field.stride + BigInt(j))
   }
   const holes = [...reserved].sort((a, b) => (a < b ? -1 : 1))
   const prefix = BigInt(labels.length)
-  const split = gear.early * n
-  const early = shuffledRange(
-    hero,
-    0n,
-    split,
-    holes.filter((rank) => rank < split),
-  )
-  const timing = shuffledRange(
-    hero,
-    split,
-    length,
-    holes.filter((rank) => rank >= split),
-  )
+  const remaining = shuffledRange(hero, length, holes)
+  length = prefix + remaining.size
   function at(index) {
     if (index < 0n || index >= length) return
-    let rank,
-      name = `Build ${index + 1n}`
-    if (index < prefix) rank = labels[Number(index)].rank
-    else if (index < prefix + early.size) rank = early.at(index - prefix)
-    else {
-      rank = timing.at(index - prefix - early.size)
-      name += ' · Purchase timing'
+    if (index < prefix) {
+      const { field, i, j, name } = labels[Number(index)]
+      const p = field.drafts.at(j)
+      p.items = manual.at(i)
+      return { player: p, name }
     }
-    const p = drafts.at(Number(rank % n))
-    p.items = gear.at(rank / n)
-    return { player: p, name: labels[Number(index)]?.name ?? name }
+    const rank = remaining.at(index - prefix)
+    const { drafts, gear, start, stride } = fields.find(({ end }) => rank < end)
+    const p = drafts.at(Number((rank - start) % stride))
+    p.items = gear.at((rank - start) / stride)
+    return { player: p, name: `Build ${index + 1n}` }
   }
   return { length, prefix: labels.length, at }
 }

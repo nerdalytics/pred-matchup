@@ -21,6 +21,7 @@ const files = { rankings: 'tournament-results.json', rounds: 'shared-rounds.json
 // ranking import bound and use the snapshot archive budget for Pages.
 function assetLimit(name) {
   if (name === files.rounds) return releaseLimits.maxBytes
+  if (name === 'endgame.json') return 16 * 1024 * 1024
   if (name === 'tournament-pages.json.gz') return 96 * 1024 * 1024
   return maxBytes
 }
@@ -97,7 +98,7 @@ export function requireAsset(assets, name) {
     throw new Error(`Missing or invalid tournament asset: ${name}.`)
 }
 
-export function lookup(tags, pullRequest, exec = execFileSync) {
+export function lookup(tags, pullRequest, exec = execFileSync, rankingsOnly = false) {
   const changes = pullRequest
     ? new Set(
         exec('git', ['diff', '--name-only', '--no-renames', '-z', 'HEAD^1', 'HEAD', '--'], {
@@ -114,6 +115,7 @@ export function lookup(tags, pullRequest, exec = execFileSync) {
   const releases = new Map()
   const output = {}
   for (const [part, name] of Object.entries(files)) {
+    if (rankingsOnly && part !== 'rankings') continue
     const { tag, fallback } = tags[part]
     output[`${part}_tag`] = tag
     output[`${part}_mode`] = pullRequest ? 'skip' : 'generate'
@@ -187,8 +189,13 @@ if (import.meta.main) {
   const rules = rulesVersion(resolve(import.meta.dirname, '..'))
   const tags = releaseTags(await balanceKey(db, rules))
   if (command === 'keys' && !args.length) console.log(JSON.stringify(tags, null, 2))
-  else if (command === 'lookup' && !args.length) {
-    const output = lookup(tags, process.env.GITHUB_EVENT_NAME === 'pull_request')
+  else if (['lookup', 'rankings'].includes(command) && !args.length) {
+    const output = lookup(
+      tags,
+      process.env.GITHUB_EVENT_NAME === 'pull_request',
+      execFileSync,
+      command === 'rankings',
+    )
     for (const [key, value] of Object.entries(output)) console.log(`${key}=${value}`)
   } else if (command === 'retain' && args.length === 2) {
     retain(tags, args[0], args[1], process.env.GITHUB_SHA)

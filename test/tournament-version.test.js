@@ -87,6 +87,8 @@ test('the fingerprint covers the complete Node import graph and rules never rend
   `,
       './tournament-run.js',
       './tournament-pool.js',
+      './endgame.js',
+      './tournament-evaluator.js',
     ],
     { cwd: root, encoding: 'utf8' },
   )
@@ -148,6 +150,8 @@ test('rendering edits preserve browser and release keys while new fight dependen
 
   for (const file of [
     'fight.js',
+    'endgame.js',
+    'endgame-candidates.js',
     'tournament-candidates.js',
     'targets.js',
     'objectives.js',

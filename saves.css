@@ -13,7 +13,16 @@
 .round-notice .link { margin: 0; white-space: nowrap; flex: none }
 .round-notice [data-dismiss-rounds] { flex: none; width: var(--tap); font-size: 1.4rem; color: var(--muted) }
 .tournament .round-notice:not([hidden]) { margin-bottom: .5rem }
-.tournament .round-notice:not([hidden]) + .save-tools [data-shared-results] { display: none }
+.tournament .round-notice:not([hidden]) + [data-shared-results] { display:none }
+.tournament [data-shared-results] { width:100% }
+.tournament [data-portable] > .save-meta { margin-block:.45rem }
+.tournament [data-local-tools] { display:block; padding-top:.7rem; border-top:1px solid var(--line); color:var(--gold) }
+.endgame-standings { display:grid; gap:.65rem; min-width:0 }
+.endgame-standings .round-history ul { max-height:15rem; overflow:auto; list-style:none; margin:0; padding:0 }
+.endgame-standings .round-history li { display:flex; justify-content:space-between; gap:.5rem; border-top:1px solid var(--line); padding-block:.45rem }
+.endgame-standings .round-history b { color:#7de6bd; font-variant-numeric:tabular-nums }
+.tournament [data-hero-scores] > details > summary::after { content:'+'; color:var(--gold) }
+.tournament [data-hero-scores] > details[open] > summary::after { content:'−' }
 #round-notice {
   position: fixed;
   inset: auto 0 calc(.8rem + var(--safe-bottom));
@@ -119,15 +128,6 @@ body:has(dialog[open], #status:not(:empty)) #round-notice { display:none }
 .tournament .save-card { margin-block:.45rem; width:100% }
 .tournament [data-trial-results] .search { margin-bottom:.6rem }
 .tournament .save-title { flex-wrap:wrap }
-.tournament .timing-badge {
-  display:inline-flex; align-items:center; gap:.3rem; max-width:100%;
-  padding:.15rem .4rem; border-radius:.35rem; background:#183753; color:#b5e5ff;
-  font-size:.77rem; font-weight:650; line-height:1.35; vertical-align:middle;
-}
-.timing-badge svg { flex:none }
-.tournament .save-card:has(.timing-badge) { border-color:#4e8db7 }
-.tournament .save-card:has(.timing-badge) .purchase-order { color:#b5e5ff }
-.tournament [data-trial-results] .save-tabs { margin-bottom:.55rem; font-size:.82rem }
 .tournament [data-trial-body] { display:grid; gap:.65rem; min-width:0 }
 .tournament [data-trial-results]:empty, .tournament [role=alert]:empty { display:none }
 .tournament .round-history > summary { display:list-item; color:var(--gold); min-height:0; line-height:var(--tap) }

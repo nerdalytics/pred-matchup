@@ -33,7 +33,7 @@ const audited = {
   'fight.js': '193a067700ef08859423ccc4ff99addd3c850cc19ab12f84ef504b8a88b69961',
 }
 
-function contract(db, rounds) {
+export function contract(db, rounds) {
   if (rounds !== sharedRounds && !previousDepth(rounds)) throw new Error('Unsupported cache depth.')
   for (const [file, expected] of Object.entries(audited))
     if (digest(readFileSync(join(root, file))) !== expected)
@@ -101,7 +101,7 @@ export function fingerprint(value) {
 // Match tournament-engine.js exactly. Standard duels have no objectives,
 // so profile construction is independent of seat. Every database read for
 // combat occurs before skirmish, including the complete projection per pace.
-function identity(db, engine, index, fight) {
+export function identity(db, engine, index, fight) {
   const { player: p, futureCrest } = engine.entrant(index)
   const options = { saved: player(p.hero), role: p.role, minute: 0, futureCrest }
   const profiles = scenarioFactors.map((factor) => {

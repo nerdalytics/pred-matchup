@@ -18,6 +18,8 @@ export function ruleModules(root) {
   // Include generation and combat, excluding browser storage and transport.
   visit('tournament-run.js')
   visit('tournament-pool.js')
+  visit('endgame.js')
+  visit('tournament-evaluator.js')
   return seen
 }
 

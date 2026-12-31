@@ -1,12 +1,14 @@
 import { goalLabels } from './ranking-labels.js'
-import { buildTitle, isTiming, purchaseOrder, timingBadge } from './tournament-labels.js'
+import { buildTitle } from './tournament-labels.js'
 import { evolutionResults, readEvolutionResults } from './evolution.js'
 import { chooseEvolution, showEvolution } from './evolution-view.js'
+import { showEndgame } from './endgame-view.js'
+import { openEndgame } from './published-endgame.js'
 import { openRounds } from './published-rounds.js'
 import { openRankings } from './published-rankings.js'
 import { offerHistory } from './tournament-history.js'
 import { bindRoundNotice } from './tournament-notice.js'
-import { showRanking } from './tournament-ranking.js'
+import { showHeroScores, showRanking } from './tournament-ranking.js'
 import { retainBatch, retainedRanking } from './tournament-retention.js'
 import { fightsPerPair } from './tournament-engine.js'
 import {
@@ -38,11 +40,10 @@ const pools = {
   fit: ['Hero fit', 'One quick build per hero. The shortest complete comparison.'],
 }
 const num = (n) => n.toLocaleString('en')
-const score = (n) => `${n.toFixed(1)}%`
 const pauseButton = '<button class="secondary" data-pause>Pause</button>'
 const discardButton = '<button class="secondary" data-discard>Discard run</button>'
 const warning =
-  'Each round adds one build per hero. Choose Finish one round to pause early. After the opening 40 rounds, the search pauses at each generation so you can review improvements.'
+  'Each round adds one build per hero. The local search pauses at round 40 and every ten rounds after that. Choose Finish one round to pause early.'
 
 function phase(round, evolved) {
   if (round <= 9) return 'Profiles'
@@ -59,80 +60,19 @@ function retentionNote(progress, manifest) {
 
 function results(db, root, engine, progress, preview, trial) {
   const groups = new Map()
-  const experiments = new Set()
   const kept = progress.retained && new Set(progress.retained)
   for (const row of engine.standings(progress.state)) {
     if (!row.played || (kept && !kept.has(row.index))) continue
     const { player, name } = engine.entrant(row.index)
-    if (isTiming(name)) experiments.add(row.index)
-    if (!groups.has(player.hero)) groups.set(player.hero, [])
-    groups.get(player.hero).push(row)
+    if (!groups.has(player.hero)) groups.set(player.hero, { hero: db.heroes.get(player.hero), rows: [] })
+    groups.get(player.hero).rows.push({ ...row, player, name })
   }
   if (!groups.size) return
-  for (const rows of groups.values())
+  for (const { rows } of groups.values())
     rows.sort((a, b) => b.points - a.points || b.opponents - a.opponents || a.index - b.index)
-  root.innerHTML = `<label class="search"><input type="search" aria-label="Find a hero" placeholder="Find a hero"></label>
-    ${
-      experiments.size
-        ? `<div class="save-tabs" role="group" aria-label="Build type">
-      <button data-build-type="all">All builds</button>
-      <button data-build-type="standard">Standard</button>
-      <button data-build-type="timing">Timing experiments</button>
-    </div>`
-        : ''
-    }
-    <p class="save-meta">Best 1v1 score per hero among the builds shown. Wins score one point, draws half. Each opposing hero carries equal weight.${experiments.size ? ' Timing experiments change when a stacking item is bought.' : ''}</p>
-    <div data-hero-scores></div>`
-  const list = root.querySelector('[data-hero-scores]')
-  const search = root.querySelector('input')
-  const buttons = root.querySelectorAll('[data-build-type]')
-  function filter() {
-    const term = search.value.trim().toLowerCase()
-    for (const card of list.children) card.hidden = !card.dataset.hero.includes(term)
-  }
-  function show(type) {
-    for (const button of buttons)
-      button.setAttribute('aria-pressed', String(button.dataset.buildType === type))
-    const sorted = [...groups]
-      .map(([id, rows]) => ({
-        hero: db.heroes.get(id),
-        rows:
-          type === 'all' ? rows : rows.filter((row) => experiments.has(row.index) === (type === 'timing')),
-      }))
-      .filter(({ rows }) => rows.length)
-      .sort((a, b) => b.rows[0].points - a.rows[0].points)
-    list.replaceChildren()
-    for (const { hero, rows } of sorted) {
-      const card = document.createElement('details')
-      card.dataset.hero = hero.name.toLowerCase()
-      const badge = experiments.has(rows[0].index) ? timingBadge : ''
-      card.innerHTML = `<summary>${art(hero, 'hero')}<span>${esc(hero.name)} ${badge}</span> <b>${score(rows[0].points)}</b></summary><div></div>`
-      card.ontoggle = () => {
-        if (!card.open || card.querySelector('button')) return
-        card.lastElementChild.innerHTML = rows
-          .map((row) => {
-            const entry = engine.entrant(row.index)
-            return `<div class="save-card">
-              <span class="save-title">${score(row.points)} · ${buildTitle(entry.name)}</span>
-              <span>${num(row.wins)} wins · ${num(row.draws)} draws · ${num(row.played)} fights · ${row.opponents} opponents</span>
-              ${purchaseOrder(db, entry)}
-              ${preview(entry.player)}
-              <button class="primary" data-trial-build="${row.index}">Try in Heroes</button>
-            </div>`
-          })
-          .join('')
-      }
-      list.append(card)
-    }
-    filter()
-  }
-  for (const button of buttons) button.onclick = () => show(button.dataset.buildType)
-  search.oninput = filter
-  show('all')
-  root.onclick = (e) => {
-    const button = e.target.closest('[data-trial-build]')
-    if (button) trial(engine.entrant(Number(button.dataset.trialBuild)).player)
-  }
+  root.innerHTML =
+    '<p class="save-meta">Best 1v1 score per hero among the builds shown. Wins score one point, draws half. Each opposing hero carries equal weight.</p>'
+  showHeroScores(root, [...groups.values()], preview, trial)
 }
 
 export function showTournament(db, seconds, dialog, open, head, back, preview, trial, updates, viewRounds) {
@@ -141,9 +81,10 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     <p class="save-meta">Open ground · No minions<br>80% aim · Auto Blink · Both teams kite</p>
     <div data-portable hidden>
       <div class="round-notice" hidden></div>
+      <button class="primary" data-shared-results>View shared endgame standings</button>
+      <p class="save-meta">Level 18 · Six Tier 3 items · Top ten builds per hero from the latest generation.</p>
       <div class="save-tools">
-        <button class="secondary" data-shared-results>Shared rounds</button>
-        <button class="secondary" data-published-results>Published rankings</button>
+        <button class="secondary" data-published-results>Goal rankings</button>
         <button class="secondary" data-import-button>Open results file</button>
         <input type="file" accept=".json,application/json" hidden data-import-results>
       </div>
@@ -204,7 +145,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
               if (!winner.open || winner.querySelector('button')) return
               winner.insertAdjacentHTML(
                 'beforeend',
-                `<div class="save-card">${purchaseOrder(db, current)}${preview(current.player)}
+                `<div class="save-card">${preview(current.player)}
               <button class="primary" data-try-gain>Try in Heroes</button></div>`,
               )
               winner.querySelector('[data-try-gain]').onclick = () => trial(current.player)
@@ -250,7 +191,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     let action = '<button class="primary" data-continue-standings>Continue from standings</button>'
     if (progress) action = '<p class="save-meta">Your saved run is unchanged.</p>'
     else if (rewind)
-      action = `<p>These standings include later experiments. Open the round ${rewind} standings to continue evolving.</p>`
+      action = `<p>These standings include extra rounds. Open the round ${rewind} standings to continue evolving.</p>`
     view.innerHTML = `<strong>Every build · ${num(state.depth)} full rounds</strong>
       ${partial ? '<p>Next round in progress. Builds may have faced different opponents.</p>' : ''}
       <p class="save-meta">${num(state.done)} pairings · ${ready.fight.seconds}s duels. These standings come from a file. Individual duel scores are unavailable.</p>
@@ -285,18 +226,28 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     const view = showResults()
     view.innerHTML = '<p role="status">Loading shared results…</p>'
     let previous
+    const onMismatch = (key) => {
+      previous = key
+    }
+    const endgame = await openEndgame(balance, signal, undefined, onMismatch)
+    if (signal.aborted || !alive()) return
+    if (previous) return offerHistory(view, previous, 'all', signal)
+    if (endgame) {
+      showEndgame(db, view, endgame, preview, trial)
+      updates.acknowledgeEndgame(balance, endgame.generation)
+      return
+    }
+    // A previous publication can remain live while the next site deploys.
     const saved = await openRounds(db, balance, 'all', sharedSeconds, signal, {
       preview: true,
-      onMismatch(key) {
-        previous = key
-      },
+      onMismatch,
     })
     if (signal.aborted || !alive()) return
     if (previous) return offerHistory(view, previous, 'all', signal)
     if (!saved) throw new Error('Shared results are unavailable. Try again later.')
     const depth = Number(saved.state.depth)
     view.innerHTML = `<strong>Shared standings · ${depth} rounds</strong>
-      <p class="save-meta">Every build · ${sharedSeconds}s duels · Read only. Your tournament is unchanged.</p>`
+      <p class="save-meta">Earlier tournament · ${sharedSeconds}s duels · Your local run is unchanged.</p>`
     showScores(view, saved, createRun(db, saved.ready), depth)
     updates.acknowledge(balance, depth)
   }
@@ -345,7 +296,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       if (source === 'shared') return await viewShared(signal)
       if (source === 'published') {
         view = showResults()
-        view.innerHTML = '<p role="status">Checking published rankings…</p>'
+        view.innerHTML = '<p role="status">Checking goal rankings…</p>'
         let previous
         const catalog = await openRankings(db, balance, signal, (key) => {
           previous = key
@@ -359,8 +310,8 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
         if (source.size > maxBytes) throw new Error('Choose a results file under 64 MB.')
         file = JSON.parse(await source.text())
       }
-      if (source === 'published' && file?.version === 3 && file.files)
-        throw new Error('Choose a tournament pool to load shared rounds.')
+      if (source === 'published' && file?.files)
+        throw new Error('Goal rankings are unavailable. Try the shared standings instead.')
       if (!file) throw new Error('No results have been published yet. Open an exported tournament JSON file.')
       if (signal.aborted || !alive() || worker) return
       if (file.format === standingsFormat) return showStandings(file)
@@ -392,7 +343,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     } catch (reason) {
       if (signal.aborted || !alive()) return
       if (source === 'published' || source === 'shared') {
-        const label = source === 'shared' ? 'Retry shared rounds' : 'Retry published rankings'
+        const label = source === 'shared' ? 'Retry shared standings' : 'Retry goal rankings'
         ranking.lastElementChild.innerHTML = `<button class="secondary">${label}</button>`
         ranking.lastElementChild.querySelector('button').onclick = () => openResults(source)
       }
@@ -449,8 +400,9 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
   function choose() {
     portable.hidden = false
     table.replaceChildren()
-    body.innerHTML = `<button class="save-card" data-evolve><span class="save-title">Evolutionary search ›</span>Improve builds over several generations. Compare finalists in ten separate rankings.</button>
-      <p>Or compare every hero with every other hero in level 18 duels at 30 minutes. Only stacking and evolving items keep their purchase slots. Saved builds stay separate.</p>
+    body.innerHTML = `<strong data-local-tools>Local sandbox</strong>
+      <button class="save-card" data-evolve><span class="save-title">Evolutionary search ›</span>Find a build for a specific goal, such as burst, sustain or a counter to one hero.</button>
+      <p>Or choose a pool for local 1v1 duels. Progress stays in this browser.</p>
       ${Object.entries(pools)
         .map(
           ([id, [label, note]]) =>
@@ -459,9 +411,8 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
         .join('')}
       <p class="save-meta">${mode === 'all' ? warning : 'Every pairing in this pool runs in both initiative orders at three farming rates.'}</p>
       <p>${seconds}s per duel · Standard potions and automatic skill ranks. Change the timer in In game before preparing.</p>
-      ${seconds === sharedSeconds ? `<p class="save-meta">${mode === 'all' ? 'Load the latest shared rounds' : 'Load the complete standings'} from GitHub when available. Further fights run only when you start them.</p>` : ''}
-      <button class="primary" data-prepare>${seconds === sharedSeconds ? 'Load results' : 'Prepare builds'}</button>
-      <p class="save-meta">Review the fight count before starting. Closing or hiding the tournament pauses it. Progress stays in this browser.</p>`
+      <button class="secondary" data-prepare>Prepare builds</button>
+      <p class="save-meta">Review the fight count before starting. Closing or hiding the tournament pauses it.</p>`
     body.querySelector('[data-evolve]').onclick = () => {
       body.innerHTML = '<button class="link" data-back-pools>‹ All tournament modes</button><div></div>'
       body.querySelector('button').onclick = choose
@@ -584,7 +535,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       const subject = hero === 'all' ? 'All heroes' : (db.heroes.get(hero)?.name ?? hero)
       const ready = current && !worker && progress.state.rows.length
       body.innerHTML = `<div class="save-current">
-        <strong data-trial-status>${status}</strong>
+        <strong data-trial-status>Local sandbox · ${status}</strong>
         <p>Evolutionary search · ${esc(subject)} · ${esc(role === 'auto' ? 'First listed role' : role)}</p>
         <p>${esc(label + versus)} · ${num(generations)} generations · ${fight.seconds}s base</p>
         ${manifest.counterCount ? `<p>${num(manifest.counterCount)} counter matchups · ${num(manifest.rankingCount)} rankings</p><p data-counter-phase></p>` : ''}
@@ -628,14 +579,14 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
           <button class="secondary" data-export-standings>Export standings</button>`
           : '<div class="save-tools"><button class="secondary" data-local-ranks>Rank builds</button><button class="secondary" data-export-results>Export results</button></div>'
       const totals = plan.rewind
-        ? `<p>Evolution stopped at round ${plan.rewind}. Return there to select challengers without the later experiments.</p>`
+        ? `<p>Evolution stopped at round ${plan.rewind}. Return there to select challengers without the later rounds.</p>`
         : rounds
           ? '<p data-generation-cost></p>'
           : full
             ? ''
             : `<p>${num(builds)} builds · ${num(total * fightsPerPair)} fights</p>`
       body.innerHTML = `<div class="save-current">
-      <strong data-trial-status>${status}</strong>
+      <strong data-trial-status>Local sandbox · ${status}</strong>
       <p>${pools[pool][0]} · ${fight.seconds}s per duel · ${manifest.groups.length} heroes</p>
       <progress aria-label="${rounds ? 'Round' : 'Tournament'} progress"></progress>
       <strong data-trial-done></strong>
@@ -726,7 +677,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     error.textContent = ''
     note.textContent = ''
     body.innerHTML =
-      '<div class="save-current"><strong data-trial-status>Checking shared results…</strong><button class="secondary" data-cancel-prepare>Cancel</button></div>'
+      '<div class="save-current"><strong data-trial-status>Checking for reusable rounds…</strong><button class="secondary" data-cancel-prepare>Cancel</button></div>'
     body.querySelector('button').onclick = pause
     let previous
     let saved = await openRounds(db, balance, mode, sharedSeconds, controller.signal, {
@@ -816,7 +767,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
           if (data.rewind)
             note.textContent = `Restored round ${progress.state.depth} from recorded scores. No duels were replayed.`
           else if (data.ready && !data.ready.shared && !settings && seconds === sharedSeconds)
-            note.textContent = 'Shared results unavailable. Your local tournament is ready to start.'
+            note.textContent = 'Your local tournament is ready to start.'
           if (data.ready || data.paused || progress.state.done === manifest.total) {
             stop()
             summary()
@@ -873,7 +824,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       migrated = manifest
       if (manifest.mode === 'all')
         note.textContent =
-          'Existing builds keep their scores and purchase orders. New builds buy stacking items first except in purchase timing trials.'
+          'Existing builds keep their scores and purchase orders. New builds buy stacking items first.'
     }
     if (manifest.balance === balance) {
       engine = createRun(db, manifest)

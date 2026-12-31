@@ -1,6 +1,6 @@
 import { isCandidate } from './item-priority.js'
 import { synergyPairs } from './synergy-rules.js'
-import { breed, shuffle } from './evolution-breed.js'
+import { breed, shuffle, usable } from './evolution-breed.js'
 import { sequence } from './fight.js'
 import { itemFit } from './item-fit.js'
 import { deferManta, earlyPurchases, growthFirst } from './item-growth.js'
@@ -67,14 +67,6 @@ export function explore(db, groups, stackingFirst = true) {
   })
 }
 
-// Mutations can change the augment that enables a support item. Apply the
-// same trigger requirements as the shop, with the new draft in place.
-function usable(db, player) {
-  const empty = { ...player, items: [] }
-  if (player.items.includes('manta-scythe') && deferManta(db, empty)) return false
-  return player.items.every((id) => isCandidate(db, empty, db.items.get(id)))
-}
-
 // At a completed round every entrant has faced the same number of builds
 // per rival. Integer half-points therefore give the exact ranking, including
 // ties. A stable sort gives earlier builds priority when scores are equal.
@@ -97,7 +89,7 @@ export function evolve(db, groups, rows, stackingFirst = true, generation = grou
       })
       .filter(({ player }) => player.role === role && (!stackingFirst || usable(db, player)))
       .sort((a, b) => b.points - a.points)
-    const gear = inventories(db, hero)
+    const gear = inventories(db, hero, true)
     const draft = loadouts(db, hero)
     const key = ({ player }) => `${gear.indexOf(player.items)}/${draft.indexOf(player)}`
     const seen = new Set(group.map(key))
@@ -105,7 +97,7 @@ export function evolve(db, groups, rows, stackingFirst = true, generation = grou
     // breed retains two elites. They and any previously tested mutations
     // are already in the field. Draw again for missing challengers only.
     for (let attempt = 0; children.length < 10 && attempt < 8; attempt++) {
-      const candidates = breed(db, ranked, generation, heroSeed(hero) + attempt, stackingFirst)
+      const candidates = breed(db, ranked, generation, heroSeed(hero) + attempt)
       for (const child of candidates) {
         const id = key(child)
         if (seen.has(id) || !usable(db, child.player)) continue

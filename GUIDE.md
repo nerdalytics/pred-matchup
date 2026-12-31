@@ -76,28 +76,26 @@ The working match still saves automatically. **Reset** keeps named saves. Cleari
 
 ## Compare builds across the roster
 
-Open **Builds → Build tournament** from any tab. You can start with an empty draft. With the default 20-second timer, choose **Every build**, **Nine profiles** or **Hero fit** and tap **Load results**. GitHub has already simulated these matchups. The app downloads only your chosen pool and keeps a copy when your browser allows it.
+Open **Builds → Build tournament → View shared endgame standings**. You can start with an empty draft. Heroes rank by their best score. Search for a hero, expand its top ten builds and choose **Try in Heroes** to try one in your lineup. Opening the standings leaves your local run alone.
 
-**Every build** opens paused at the last verified round. With 20-second duels, choose **Load results** to start with the latest shared scores. GitHub publishes ten rounds at a time through round 200. Earlier rounds remain available while new fights run.
+[Endgame](docs/builds.md#endgame) starts at generation 0 with 20 distinct builds per hero. Each of the next 200 generations keeps the best ten for each hero and adds ten new challengers. **Generation 7 of 200** means the initial field and seven generations have finished. The second number is the target.
 
-When you return to the tab, Pred Matchup checks for shared rounds at most once every ten minutes. The notice shows how many rounds GitHub has added since you last viewed or dismissed an update. **View results** opens the shared standings without changing your run. You can also choose **Shared rounds** from the tournament window. The check itself downloads only the small index.
+Each level 18 build faces all 20 builds of every other hero in 20-second duels. With 57 heroes, that’s 6,720 fights per build. A win earns one point and a draw earns half. Scores cover the current generation, so even a returning build’s score can change as opponents improve. **Improvements by generation** counts heroes whose best new build beat their best returning build against the same opponents.
 
-Open **Improvements by round** to see which heroes gained a stronger build, by how much and which build it beat. Tap **Finish one round** to run the next round on your device. Reopening a saved shared tournament adds newer rounds automatically if all earlier scores and builds match and you have played no extra fights. Once you play locally, your run keeps its own schedule and progress. After round 40, **Finish generation** pauses at the end of the next ten-round block. Review the improvements before starting another generation.
+When you return to the tab, Pred Matchup checks a small index at most once every ten minutes. The first notice shows the latest generation. Later notices count new generations since you last viewed or dismissed an update. **View results** loads the latest standings on demand. The browser keeps one verified copy when storage is available. You can skip generations without downloading the ones in between.
 
-**Hero fit** and **Nine profiles** open with their complete standings. If shared results are unavailable, you can start a local tournament. For a different duration, change the timer in **In game** and tap **Prepare builds**. Preparation runs no tournament duels.
-
-If an older run shows **Remaining builds** after the last generation, choose **Return to round 60** (or the round shown). Confirm to remove the later experiments. The app recounts the recorded scores without simulating any fights. It pauses before selecting the next challengers. Export a copy first if you want to keep those experiments.
-
-Only the **Support** role can draw a crest from the Consort or Guardian quest in a tournament. This keeps support income assumptions out of farming builds. You can still equip those crests manually in **Heroes**.
-
-Your saved builds and current lineup stay separate. Each build has six different Tier 3 purchases. New tournament builds put stacking and evolving items first, then order the other items by [recipe affordability](docs/builds.md#planning-for-early-recalls). **Purchase timing** trials can deliberately delay a stacking item to measure the difference. Each order earns its own score. When you resume an older run, existing builds keep the purchase order they were scored with. Expand **Purchase costs** to check how much you need on an early recall.
+Tournament builds have six distinct Tier 3 purchases. Only **Support** can draw a crest from the Consort or Guardian quest, including Pygmy Dust. This keeps support income assumptions out of farming builds. Stacking and evolving items come first, followed by other items in [recipe affordability](docs/builds.md#planning-for-early-recalls) order. Expand **Purchase costs** to plan an early recall. You can still equip and reorder items manually in **Heroes**.
 
 The number in the lower-right corner of a [stacking item](docs/early-items.md) shows its limit or evolution target. **999** means it can keep stacking, as Manta Scythe does. The number stays the same as you earn stacks.
 
-- **[Evolutionary search](docs/builds.md#evolutionary-search)** improves builds for one hero or the roster. Choose a role and a ranking, then **Prepare search**. Use **Tank 1v1** to judge solo durability against physical, magical and hybrid heroes. **Tank 2v2** tests mixed damage with both enemies focusing you. **Support** tests how well you protect a teammate.
-- **Hero fit** gives every hero one build. Start here for a complete comparison.
+### Run a local tournament
+
+Choose a mode in **Local sandbox**. Change the duel timer in **In game** before you prepare a run. **Prepare builds** lets you review the fight count before starting.
+
+- **Hero fit** gives every hero one build. Start here for the shortest complete comparison.
 - **Nine profiles** compares the distinct builds suggested for each hero’s first listed role.
-- **Every build** starts with nine profiles in each hero’s first listed role. Rounds 10–20 explore hero-specific items and synergies. Mages try up to two distinct magical lifesteal variants in the last two slots. After that, each generation tests ten variations per hero on the strongest builds so far. Generation 8 covers rounds 91–100 and generation 18 covers rounds 191–200. **Finish one round** adds just one challenger per hero and then pauses.
+- **Every build** adds one build per hero each round and keeps earlier opponents in the field. It starts with profiles and item synergies, then tests ten challengers per hero each generation. **Finish one round** pauses after the next round. **Improvements by round** shows which builds improved and by how much. These local rounds advance independently of Endgame.
+- **[Evolutionary search](docs/builds.md#evolutionary-search)** improves builds for one hero or the roster. Choose a role and a ranking, then **Prepare search**. Use **Tank 1v1** to judge solo durability against physical, magical and hybrid heroes. **Tank 2v2** tests mixed damage with both enemies focusing you. **Support** tests how well you protect a teammate.
 
 For a [counterbuild](docs/builds.md#counter-by-matchup), choose **Evolutionary search → Counter**. Leave **All opponents** selected to find a separate build against each enemy. Pick one opponent to narrow the search. For example, choose Kira as your hero and Steel as the opponent. The search first finds Steel’s winning builds in the other nine rankings, then tests Kira against those builds. In **All rankings**, the opponent filter applies only to Counter.
 
@@ -107,15 +105,15 @@ While paused or finished, search for a hero and tap a build to try it in **Heroe
 
 ## Rank builds and look up duels
 
-Open **Builds → Build tournament → Published rankings** for the latest verified search. Overall opens first. Switch rankings to load one at a time. For **Counter**, choose the opposing hero, then search for your own hero. Reopening a ranking uses its cached copy when available. Choose **All rankings (ZIP)** to download every ranking. Unzip it and use **Open results file** with any individual JSON.
+Open **Builds → Build tournament → Goal rankings** for the separate searches by objective. Overall opens first. Switch rankings to load one at a time. For **Counter**, choose the opposing hero, then search for your own hero. Reopening a ranking uses its cached copy when available. Choose **All rankings (ZIP)** to download every ranking. Unzip it and use **Open results file** with any individual JSON.
 
 When a local run is paused or complete, tap **Rank builds** to see it alongside the hero names or **Export results** to download a copy with individual matchup scores. The browser saves duel details for up to 5,000 builds and 11 million pairings. With 57 heroes, that fits 83 builds per hero. As more rounds arrive, the weakest builds for each hero drop out of the comparison list. Earlier fights still count toward scores and never need to be replayed to resume. Some older runs stopped recording details at three or six million pairings. Your saved builds, notes and current match stay separate.
 
-Beyond the recording limit, choose **Export standings** to save your builds, scores by opposing hero, improvements and progress. To read the file on another device, choose **Open results file**. If the browser profile has no saved tournament, **Continue from standings** lets you pick up where you left off. Older files that include **Remaining builds** can be viewed. To evolve from those runs, open a file from the end of the last generation. With an existing run, you can view the file without replacing that run. Standings files cannot show individual matchups.
+Beyond the recording limit, choose **Export standings** to save your builds, scores by opposing hero, improvements and progress. To read the file on another device, choose **Open results file**. If the browser profile has no saved tournament, **Continue from standings** lets you pick up where you left off. With an existing run, you can view the file without replacing that run. Standings files cannot show individual matchups.
 
 Evolutionary search shows finished rankings directly. Choose a ranking, then expand a finalist for its score by opponent. For **Counter**, select the enemy first and search for your hero. Expand a finalist to see how it scored against each of that enemy’s winning builds. Compare the two challengers with Hero fit and tap **Try in Heroes**. The [score guide](docs/builds.md#reading-the-scores) explains what each ranking rewards.
 
-For other pools, filter the ranking by hero and expand a build to see its gear and try it in **Heroes**. Choose **Compare** on two builds to read their six-fight record. **Swap sides** reverses the perspective. After choosing the first build, you can narrow the list to opponents it faced. A missing matchup has no score. The tournament reuses matching results and simulates missing pairs. The [runner instructions](docs/builds.md#export-and-publish-tournament-results) cover longer runs, resuming after Ctrl+C and automatic publication through GitHub.
+For the other local pools, filter the ranking by hero and expand a build to see its gear and try it in **Heroes**. Choose **Compare** on two builds to read their six-fight record. **Swap sides** reverses the perspective. After choosing the first build, you can narrow the list to opponents it faced. A missing matchup has no score. The tournament reuses matching results and simulates missing pairs. The [runner instructions](docs/builds.md#export-and-publish-tournament-results) cover longer runs, resuming after Ctrl+C and automatic publication through GitHub.
 
 ## Rate a build from a photo
 

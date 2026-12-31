@@ -170,16 +170,17 @@ test('new suggestions move stackers forward while previous schedules keep their 
   votes[ids.length + 1] = [2, 0]
   const old = evolve(db, explore(db, profiles, false), votes, false)
   const current = evolve(db, explore(db, profiles), votes)
-  // Phase's synergy purchase and Kira's crossover both arrived in late slots.
+  // The frozen historical schedule keeps its late Soulbinder.
   assert.equal(old[2][10].player.items[5], 'soulbinder')
   assert.equal(current[2][10].player.items[0], 'soulbinder')
-  assert.equal(old[1][28].player.items[2], 'manta-scythe')
-  assert.equal(current[1][28].player.items[0], 'manta-scythe')
-  assert.deepEqual(current[1][27], old[1][27])
-  assert.match(current[1][27].name, /Purchase timing/)
-  assert.equal(current[1][27].player.items[1], 'manta-scythe')
+  for (const group of current) {
+    const seen = new Set(
+      group.map(({ player }) => JSON.stringify({ ...player, items: player.items.toSorted() })),
+    )
+    assert.equal(seen.size, group.length)
+  }
   for (const { name, player } of current.flat()) {
-    if (name.endsWith('Purchase timing')) continue
+    assert.doesNotMatch(name, /timing/i)
     const growth = player.items.filter(isGrowthItem)
     assert.deepEqual(player.items.slice(0, growth.length), growth, name)
   }

@@ -1,5 +1,5 @@
 import { buildLabel } from './ranking-labels.js'
-import { buildTitle, purchaseOrder } from './tournament-labels.js'
+import { buildTitle } from './tournament-labels.js'
 import { art, esc, selected } from './ui.js'
 
 const pool = { all: 'Every build', fit: 'Hero fit', profiles: 'Nine profiles' }
@@ -65,7 +65,6 @@ export function showRanking(db, root, report, preview, trial) {
         if (!details.open || details.querySelector('button')) return
         details.querySelector('div').innerHTML = `<div class="save-card">
           <span>${record(row)} · ${quantity(row.played, 'fight')} · ${quantity(row.opponents, 'opponent')}</span>
-          ${purchaseOrder(db, row)}
           ${preview(row.player)}
           <button class="primary" data-rank-open>Try in Heroes</button>
           </div>`
@@ -141,4 +140,51 @@ export function showRanking(db, root, report, preview, trial) {
   filter.oninput = search
   search()
   compare()
+}
+
+// Both local and shared standings use the best build to rank each hero.
+// Keep the full set of cards lazy, especially for large saved tournaments.
+export function showHeroScores(root, groups, preview, trial) {
+  const score = (n) => `${n.toFixed(1)}%`
+  root.insertAdjacentHTML(
+    'beforeend',
+    `<label class="search"><input type="search" aria-label="Find a hero" placeholder="Find a hero"></label>
+    <div data-hero-scores></div><p class="save-none" hidden>No matching heroes</p>`,
+  )
+  const list = root.querySelector('[data-hero-scores]')
+  const search = root.querySelector('input')
+  const empty = root.querySelector('.save-none')
+  search.oninput = () => {
+    const term = search.value.trim().toLowerCase()
+    let count = 0
+    for (const card of list.children) {
+      card.hidden = !card.dataset.hero.includes(term)
+      if (!card.hidden) count++
+    }
+    empty.hidden = count > 0
+  }
+  for (const { hero, rows } of groups.sort((a, b) => b.rows[0].points - a.rows[0].points)) {
+    const card = document.createElement('details')
+    card.dataset.hero = hero.name.toLowerCase()
+    card.innerHTML = `<summary>${art(hero, 'hero')}<span>${esc(hero.name)}</span><b>${score(rows[0].points)}</b></summary><div></div>`
+    card.ontoggle = () => {
+      if (!card.open || card.querySelector('button')) return
+      card.lastElementChild.innerHTML = rows
+        .map(
+          (row) => `
+        <div class="save-card">
+          <span class="save-title">${row.rank ? `#${row.rank} · ` : ''}${score(row.points)} · ${buildTitle(row.name)}</span>
+          <span>${record(row)} · ${quantity(row.played, 'fight')}${row.opponents ? ` · ${quantity(row.opponents, 'opponent')}` : ''}</span>
+          ${preview(row.player)}
+          <button class="primary" data-trial-build="${row.index}">Try in Heroes</button>
+        </div>`,
+        )
+        .join('')
+    }
+    card.onclick = (event) => {
+      const button = event.target.closest('[data-trial-build]')
+      if (button) trial(rows.find((row) => row.index === Number(button.dataset.trialBuild)).player)
+    }
+    list.append(card)
+  }
 }

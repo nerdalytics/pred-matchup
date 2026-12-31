@@ -59,12 +59,14 @@ export function sectionMarkup(section, title, options, hidden, visible) {
     </details>`
   })
   return `<section data-icon-section="${kind}">
-    <h3><button data-icon-fold title="${toggle}" aria-label="${toggle}" aria-expanded="${collapse}">
-      ${categoryIcon(kind, 17)}${title}<small>${count}</small>${icon('down', 15)}
-    </button></h3>
-    <div class="icon-sort">
-      ${choiceButton('Sort icons', 'data-icon-sort', options, key)}
-      <button data-icon-direction aria-label="${action}" title="${action}">${ascending ? '↑' : '↓'}</button>
+    <div class="icon-section-controls">
+      <h3><button data-icon-fold title="${toggle}" aria-label="${toggle}" aria-expanded="${collapse}">
+        ${categoryIcon(kind, 17)}${title}<small>${count}</small>${icon('down', 15)}
+      </button></h3>
+      <div class="icon-sort">
+        ${choiceButton('Sort icons', 'data-icon-sort', options, key)}
+        <button data-icon-direction aria-label="${action}" title="${action}">${ascending ? '↑' : '↓'}</button>
+      </div>
     </div>
     ${sections.join('')}
   </section>`

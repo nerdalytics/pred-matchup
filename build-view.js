@@ -7,7 +7,7 @@ import { icon } from './icons.js'
 import { choiceButton } from './choices.js'
 import { profileGuide, profileHint } from './profile-guide.js'
 import { goalLabels } from './item-goals.js'
-import { choices } from './loadout.js'
+import { buildIcon, buildPicks } from './build-icons.js'
 import { buildKeys, draftKeys, itemKeys, pickValue } from './planned.js'
 import { buildStats } from './stats.js'
 import { format, stats } from './stats-view.js'
@@ -111,7 +111,7 @@ function comparisonList(db, result, start, showing) {
         const items = row.player.items.map((id) => db.items.get(id))
         const names = items.map((item) => item.name).join(', ')
         const pairs = row.pairs.map((pair) => pair.items.map((id) => db.items.get(id).name).join(' + '))
-        const draft = choiceNames(db, row.player)
+        const draft = buildPicks(db, row.player)
         draft.crest = db.items.get(row.futureCrest?.id) ?? draft.crest
         const picks = ['crest', ...draftKeys].filter((key) => draft[key])
         const label = rowName(row, i, start)
@@ -231,17 +231,6 @@ function deltas(db, original, p) {
     : ''
 }
 
-function choiceNames(db, p) {
-  const { minors, augment } = choices(db, p)
-  return {
-    eternal: db.eternals.get(p.eternal),
-    first: minors[0],
-    second: minors[1],
-    augment,
-    crest: db.items.get(p.crest),
-  }
-}
-
 export function visibleBuild(plan, preview) {
   return preview ?? plan.search?.comparisons.find((row) => row.recommended) ?? plan
 }
@@ -253,9 +242,9 @@ export function previewPlan(db, context, plan, original, fresh = false, goal = p
   const showing = visibleBuild(plan, preview)
   const p = showing.player
   const openKeys = buildKeys.filter((k) => !pickValue(saved, k) && pickValue(p, k))
-  const names = choiceNames(db, p)
+  const names = buildPicks(db, p)
   const initial = plan.search?.comparisons.find((row) => row.initial).player
-  const previous = initial && choiceNames(db, initial)
+  const previous = initial && buildPicks(db, initial)
   const prior = (key) => {
     if (!initial || pickValue(initial, key) === pickValue(p, key)) return ''
     const old = itemKeys.includes(key) ? db.items.get(initial.items[key]) : previous[key]
@@ -267,7 +256,7 @@ export function previewPlan(db, context, plan, original, fresh = false, goal = p
   const same = (key) => pickValue(original, key) === pickValue(p, key)
   const kept = original.planned && Object.keys(original.planned).every(same)
   const display = (key, entry) => `<div class="plan-choice">
-    ${choiceArt(key, entry)}
+    ${entry ? buildIcon(entry, key, { player: p }) : choiceArt(key)}
     <div><small>${labels[key]}</small><b>${esc(entry?.name ?? 'Open')}</b>${prior(key)}
       ${entry && reason(key) ? `<span class="${openKeys.includes(key) ? 'tip' : 'fixed'}">${esc(reason(key))}</span>` : ''}</div></div>`
   const early = earlyPurchases(db, seat === 0 ? { ...saved, role: match.role } : saved, match.fight.minute)
@@ -275,7 +264,7 @@ export function previewPlan(db, context, plan, original, fresh = false, goal = p
     .map((item, i) =>
       item
         ? `<div class="plan-item">
-    ${art(item)}<div><b>${i + 1} · ${esc(item.name)}</b>${prior(String(i))}
+    ${buildIcon(item, 'item')}<div><b>${i + 1} · ${esc(item.name)}</b>${prior(String(i))}
     ${!saved.items[i] && !showing.reference && early(item) ? `<span class="early-buy">${plan.search ? 'Stacks' : 'Buy early'} · ${esc(growthNote(item.id))}</span>` : ''}
     <span class="${saved.items[i] ? 'fixed' : 'tip'}">${esc(reason(String(i)) ?? item.hint)}</span></div></div>`
         : '',
@@ -332,7 +321,7 @@ export function previewPlan(db, context, plan, original, fresh = false, goal = p
     ${purchasePanel(db, p.items, saved.items)}
     <div class="plan-items">${list}</div>
     ${display('crest', names.crest)}
-    ${nextCrest ? `<p class="next-crest">${art(nextCrest, 'crest')}<span>Evolve toward <b>${esc(nextCrest.name)}</b><span class="tip">${esc(status.reason)}</span></span></p>` : ''}
+    ${nextCrest ? `<p class="next-crest">${buildIcon(nextCrest, 'crest')}<span>Evolve toward <b>${esc(nextCrest.name)}</b><span class="tip">${esc(status.reason)}</span></span></p>` : ''}
     <div class="plan-choices">${draftKeys.map((k) => display(k, names[k])).join('')}</div>
     ${deltas(db, original, p)}
     <details class="save-preview"></details>

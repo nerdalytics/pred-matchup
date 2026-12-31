@@ -121,7 +121,7 @@ export function showRanking(db, root, report, preview, trial) {
   }
 
   list.onclick = (e) => {
-    const button = e.target.closest('button')
+    const button = e.target.closest('[data-rank-open], [data-rank-compare]')
     if (!button) return
     const i = Number(button.closest('[data-rank-row]').dataset.rankRow)
     if (button.hasAttribute('data-rank-open')) trial(rows[i].player)

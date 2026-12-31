@@ -1,7 +1,7 @@
 import { purchasePanel } from './purchase-view.js'
 import { icon } from './icons.js'
 import { goalLabels } from './item-goals.js'
-import { choices } from './loadout.js'
+import { buildIcon, buildPicks } from './build-icons.js'
 import { who } from './profile.js'
 import { buildSeat, buildSource, useBuild } from './saved-builds.js'
 import { deleteSave, listSaves, writeSave } from './saved-store.js'
@@ -69,8 +69,10 @@ export function bindPreviewSave(root, db, source) {
   }
 }
 
-function tile(entry, type, proposed = false) {
+function tile(entry, type, details, proposed = false) {
   if (!entry) return '<span class="save-empty"></span>'
+  // The compact saved-list preview is already inside a button.
+  if (details) return buildIcon(entry, type, { proposed })
   const name = (proposed ? 'Proposed ' : '') + entry.name
   const description = entry.tier ? stackDescription(entry.id) : ''
   return `<span class="save-tile" role="img" aria-label="${esc(name)}" title="${esc(name)}"${proposed ? ' data-planned' : ''}${description}>${art(entry, type)}</span>`
@@ -79,35 +81,28 @@ function tile(entry, type, proposed = false) {
 function preview(db, record, details = false) {
   const { kind, data: p, goal } = record
   if (kind === 'match') {
-    const slots = p.players.map((row) => tile(db.heroes.get(row.hero), 'hero'))
+    const slots = p.players.map((row) => tile(db.heroes.get(row.hero), 'hero', details))
     const count = p.players.reduce((n, row) => n + row.items.filter(Boolean).length, 0)
     const bans = p.bans.map((id) => db.heroes.get(id)?.name).filter(Boolean)
     return `<span class="save-meta">${p.mode} · ${teamNames(db, p).length}/10 heroes · ${count} items${p.fight.minute ? ` · ${p.fight.minute} min` : ''}</span>
       <span class="saved-teams"><span>${slots.slice(0, 5).join('')}</span><b>vs</b><span>${slots.slice(5).join('')}</span></span>
       ${details && bans.length ? `<span class="save-meta">Bans · ${esc(bans.join(', '))}</span>` : ''}`
   }
-  const { minors, augment } = choices(db, p)
-  const picks = {
-    crest: db.items.get(p.crest),
-    eternal: db.eternals.get(p.eternal),
-    first: minors[0],
-    second: minors[1],
-    augment,
-  }
+  const hero = db.heroes.get(p.hero)
   const items = p.items.map((id) => db.items.get(id))
   const names = items.filter(Boolean).map((row) => row.name)
-  return `<span class="saved-hero">${art(db.heroes.get(p.hero), 'hero')}<span>
+  return `<span class="saved-hero">${details ? buildIcon(hero, 'hero') : art(hero, 'hero')}<span>
     <strong>${esc(buildTitle(db, p))}</strong><span class="save-meta">Level ${p.level}${goal ? ` · ${profile(goal)}` : ''}</span>
     </span></span>
-    <span class="saved-gear">${items.map((item, i) => tile(item, 'item', p.planned?.[i])).join('')}</span>
+    <span class="saved-gear">${items.map((item, i) => tile(item, 'item', details, p.planned?.[i])).join('')}</span>
     ${
       details
         ? `<span class="save-meta">${esc(names.join(' · ') || 'No items')}</span>
-      <span class="saved-picks">${Object.entries(picks)
+      <span class="saved-picks">${Object.entries(buildPicks(db, p))
         .filter(([, entry]) => entry)
         .map(
           ([key, entry]) =>
-            `<span>${tile(entry, ['first', 'second'].includes(key) ? 'minor' : key, p.planned?.[key])}${esc(entry.name)}</span>`,
+            `<span>${buildIcon(entry, key, { player: p, proposed: p.planned?.[key] })}${esc(entry.name)}</span>`,
         )
         .join('')}</span>
       ${p.planned ? '<span class="save-meta">Dashed icons are suggestions.</span>' : ''}`
@@ -121,7 +116,7 @@ function teamGear(db, match) {
       if (!p.hero && !p.crest && !p.items.some(Boolean)) return ''
       const label = heroName(db, p) || who(seat)
       const gear = [p.crest, ...p.items].map((id, i) =>
-        tile(db.items.get(id), i ? 'item' : 'crest', p.planned?.[i ? i - 1 : 'crest']),
+        tile(db.items.get(id), i ? 'item' : 'crest', true, p.planned?.[i ? i - 1 : 'crest']),
       )
       return `<div><span class="save-meta">${esc(who(seat))} · ${esc(label)} · Level ${p.level}</span>
       <span class="saved-gear">${gear.join('')}</span></div>`

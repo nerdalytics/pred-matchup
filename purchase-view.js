@@ -1,6 +1,7 @@
 import { icon } from './icons.js'
 import { purchaseCosts } from './purchase-costs.js'
-import { art, esc } from './ui.js'
+import { buildIcon } from './build-icons.js'
+import { esc } from './ui.js'
 
 const gold = (cost) => cost.toLocaleString('en')
 const choices = new Intl.ListFormat('en', { type: 'disjunction' })
@@ -21,9 +22,9 @@ function parts(db, id, { largest, steps }) {
     ([key, group]) => {
       const item = db.items.get(key)
       const count = group.length
-      const name = `${esc(item.name)}${group[0].fee ? ' upgrade fee' : ''}`
-      return `<span class="purchase-part">${art(item, 'item')}
-      <span>${count > 1 ? `${count} × ` : ''}${name} · ${gold(largest)} gold${count > 1 ? ' each' : ''}</span></span>`
+      const name = `${item.name}${group[0].fee ? ' upgrade fee' : ''}`
+      const caption = `${count > 1 ? `${count} × ` : ''}${name} · ${gold(largest)} gold${count > 1 ? ' each' : ''}`
+      return `<span class="purchase-part">${buildIcon(item, 'item', { caption })}</span>`
     },
   ).join('')
 }
@@ -38,7 +39,7 @@ export function purchasePanel(db, items, recorded = []) {
     const item = db.items.get(id)
     start ??= costs.first
     rows.push(`<li value="${slot + 1}">
-      ${art(item, 'item')}<strong>${slot + 1} · ${esc(item.name)}</strong>
+      ${buildIcon(item, 'item')}<strong>${slot + 1} · ${esc(item.name)}</strong>
       <span class="cost">${icon('coin', 14)}${gold(costs.total)} gold</span>
       <span class="purchase-steps">Start ${opening(db, costs)} · Finish fee ${gold(db.recipes[id].fee ?? 0)}</span>
       ${parts(db, id, costs)}

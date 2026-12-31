@@ -22,7 +22,7 @@
 .build-rating h3 { font-size:1.05rem }
 .rating-hero p { color:var(--gold); font-size:.84rem }
 .rated-items { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.33rem }
-.rated-items > span { aspect-ratio:1; border-radius:.45rem; background:#0a1422; border:1px solid var(--line) }
+.rated-items > * { aspect-ratio:1; border-radius:.45rem; background:#0a1422; border:1px solid var(--line) }
 .rated-items .art { width:100%; height:100%; border-radius:inherit }
 .rate-actions { align-items:center; justify-content:space-between }
 .rate-actions .save-preview { flex:auto; margin:0; border-top:none; padding:0; max-width:100% }

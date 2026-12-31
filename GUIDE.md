@@ -151,6 +151,12 @@ When you return to an open page, the [update check](update.js) can reload a new 
 
 Open **Icons** next to **Heroes** without selecting a player. Search by name, owner, effect or ingredient. Tap the tag button (**Names**) for captions. Tap a result to inspect it. Use the arrows to move through the filtered list. Switching to your match and back restores your place.
 
+Tap **Filters** to combine properties. **All · AND** requires every selection. **Any · OR** includes an icon if at least one selection matches. The category and search box narrow both modes. With **All icons** selected you can also combine types, such as **Items** or **Crests**. Tap the result count to apply, then remove individual filters or **Clear** the set. You can also type `lightning hawk OR storm breaker` in the search box. Words within each alternative must all match.
+
+Try **Items** with **All · AND**, **Magical damage** under **Item effects** and **Physical power** under **Damage scales with**. Lightning Hawk, Storm Breaker and Tainted Rounds all add magical damage to basic attacks. **Gear stats** covers the bonuses the item grants. **Damage scales with** covers the inputs to the effect. For example, Tainted Rounds uses your crit chance even on a hit that does not crit.
+
+In a tournament build, saved build detail or recommendation, tap a gear or perk icon to inspect the same description without leaving the build. Follow recipe components from there and close the description to return to the same place.
+
 Tap a group heading to hide or show its icons. For example, tap **Items** above the first grid to collapse all item groups, then open **Tier 3**. A search temporarily shows matches in hidden groups. Clearing the search restores your choices.
 
 Each category has its own sort menu. Tap **Name** to choose an attribute, then the arrow to reverse the order. The selected values appear below the icons. Entries without that attribute come last in either direction.

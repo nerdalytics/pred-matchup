@@ -3,9 +3,9 @@ import { questionsFor } from './coverage-questions.js'
 import { coverageFor, coverageLabels } from './coverage-view.js'
 import { goalLabels } from './item-goals.js'
 import { who } from './profile.js'
-import { choices } from './loadout.js'
+import { buildIcon, buildPicks } from './build-icons.js'
 import { bindPreviewSave } from './saved-view.js'
-import { art, esc, stackDescription } from './ui.js'
+import { art, esc } from './ui.js'
 
 const perc = (value) => `${Number(value.toFixed(1))}%`
 const mean = (value) => Math.round(value).toLocaleString('en')
@@ -19,9 +19,7 @@ function inventory(db, p) {
   return `<span class="rated-items">${p.items
     .map((id) => {
       const item = db.items.get(id)
-      return item
-        ? `<span aria-label="${esc(item.name)}" role="img" title="${esc(item.name)}"${stackDescription(item.id)}>${art(item, 'item')}</span>`
-        : '<span></span>'
+      return item ? buildIcon(item, 'item') : '<span></span>'
     })
     .join('')}</span>`
 }
@@ -38,7 +36,7 @@ function effects(db, player) {
             ` <a href="./#coverage/${number}" target="_blank" rel="noopener" aria-label="Question #${number} · ${esc(title)}">#${number}</a>`,
         )
         .join('')
-      return `<div class="rated-effect">${art(item, 'item')}<div><b>${esc(item.name)}</b>
+      return `<div class="rated-effect">${buildIcon(item, 'item')}<div><b>${esc(item.name)}</b>
       <p>${esc(item.hint)}</p><p class="tip">Fight model · ${coverageLabels[review.status]} · ${esc(review.note)}${links}</p>
     </div></div>`
     })
@@ -46,16 +44,9 @@ function effects(db, player) {
 }
 
 function loadout(db, p) {
-  const { minors, augment } = choices(db, p)
-  const entries = [
-    [db.items.get(p.crest), 'crest'],
-    [db.eternals.get(p.eternal), 'eternal'],
-    ...minors.map((e) => [e, 'minor']),
-    [augment, 'augment'],
-  ]
-  return `<div class="rated-picks">${entries
-    .filter(([e]) => e)
-    .map(([e, k]) => `<span>${art(e, k)}${esc(e.name)}</span>`)
+  return `<div class="rated-picks">${Object.entries(buildPicks(db, p))
+    .filter(([, entry]) => entry)
+    .map(([key, entry]) => `<span>${buildIcon(entry, key, { player: p })}${esc(entry.name)}</span>`)
     .join('')}</div>`
 }
 
@@ -163,7 +154,7 @@ export function showBuildReview(db, match, record, dialog, open, head, back, try
     ids[0]
   open(`${head('Build rating')}<div class="build-rating">
     <button class="link" data-rating-back>‹ ${esc(backLabel)}</button>
-    <div class="rating-hero">${art(hero, 'hero')}<div><h3>${esc(record.name || hero.name)}</h3>
+    <div class="rating-hero">${buildIcon(hero, 'hero')}<div><h3>${esc(record.name || hero.name)}</h3>
       <p>${esc([record.name && hero.name, p.role, `${mean(cost(db, p))} gold`].filter(Boolean).join(' · '))}</p></div></div>
     ${inventory(db, p)}
     ${record.notes ? `<p class="saved-notes">${esc(record.notes)}</p>` : ''}
@@ -265,7 +256,7 @@ export function showBuildReview(db, match, record, dialog, open, head, back, try
     const enemyId = field.value
     if (pending && pending !== enemyId && !results.has(enemyId)) stop()
     opponents.add(enemyId)
-    root.querySelector('[data-foe]').innerHTML = art(db.heroes.get(enemyId), 'hero')
+    root.querySelector('[data-foe]').innerHTML = buildIcon(db.heroes.get(enemyId), 'hero')
     root.querySelector('[data-rating-assumption]').textContent = roster.some((row) => row.hero === enemyId)
       ? `${opposition} · Open slots are estimated`
       : 'Sample opponent · Suggested gear'

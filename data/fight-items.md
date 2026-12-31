@@ -11,6 +11,28 @@ The [item audit](../item-coverage.js) covers all 219 non-crest entries in the [s
 
 Sources include the [1.19.1 export](https://github.com/kingoofoooo/predecessor-patch-data_1.19.1_/blob/e7b76df2feac702127d994b39cdec662faeb5ecd/predecessor_1.19.1_complete.json), the [effect catalogue](modifiers.json), [item stats](item-stats.json) and the [patch archive](evidence.json). The [tests](../test/fight-items-events.test.js) check the ID list, exercise every item through combat and verify individual outcomes for selected interactions. The catalogue check catches missing entries but cannot establish numerical accuracy.
 
+## Damage types and scaling
+
+The [Icons index](../item-damage.js) covers the damage effects of the 1.19.1 shop, [crests](crest-paths.md) and [utility items](utility-icons.md). Of 281 entries, 78 have a damage effect or execute, 26 only modify existing damage and 177 have neither. The last group includes stat bonuses, armor changes, healing, debuffs and utility. A listed effect can require minions, additional targets or a condition outside a duel. The [filter tests](../test/gallery-filters.test.js) check the index against the catalogue. When updating a patch, check the exported damage markup, the stat icons inside each formula and the accompanying patch notes separately.
+
+| Effect | Trigger | Amount before mitigation | Damage type |
+| --- | --- | --- | --- |
+| Lightning Hawk | Charged basic | 40 + 20% bonus physical power | Magical |
+| Storm Breaker | Charged basic | 70 + 20% total physical power per target | Magical |
+| Tainted Rounds | On hit | 10% bonus physical power + 0.2 per crit chance point, multiplied by one plus the target’s missing health fraction | Magical |
+| Nuclear Rounds | Ability | 10% more damage plus 0.1 percentage points per crit chance point, capped at 20% | The ability keeps its type. True damage bypasses this multiplier. |
+| Cursed Scroll | Basic attack | 20 + 2% of the wearer’s max health to each side, with a 35% health floor for the wearer | Physical |
+| Tainted Guard | Receiving a basic hit | 30 + 30% bonus physical armor over three seconds | Magical |
+| Abyssal Dart | Mark, then teleport | 10 on the dart, 80 + 20% bonus physical power on teleport | True, then physical |
+
+The main basic hit normally faces physical armor. GRIM.EXE’s Inverter faces magical armor. Item and crest effects resolve separately on all heroes. Sky Splitter and Resolution still face physical armor when the attack crits. They do not inherit critical-hit bonuses or reductions. For an example with 200 bonus physical power and 60 crit chance points, Tainted Rounds adds 32 raw magical damage to a full-health target or 48 to a half-health target. Both values apply before magical armor and any on-hit scaling.
+
+[Patch 1.10](https://www.predecessorgame.com/en-US/news/patch-notes/v1-10-echoes-of-immortals-patch-notes) specifies bonus armor for Blighted Thorns. The 1.19.1 export tags its output as magical. The model also follows the magical tag on Claw of Hermes’s Mindflare and treats Eviscerator’s untyped on-hit bonus as physical and Tainted Scepter’s Malice as magical. Crests read current power, including temporary buffs and penalties, when calculating their effects.
+
+Curse of Pain labels both portions as physical in the 1.19.1 export. The simulator uses the wearer’s current physical armor for self-damage, independent of the target’s armor and either hero’s penetration. It treats this cost as a direct health deduction that bypasses shields and cannot trigger lifesteal or another attack. The quick estimate uses starting armor and blessings.
+
+Astral Catalyst and Demon Edge deal bonus magical damage to shields. The simulation assumes 40% and 45% of the triggering raw hit respectively, applies magical defenses, then caps that extra amount at the active shield. Only the original hit can carry through to health. The export supplies the percentages and type. The exact order of operations is an estimate.
+
 ## Combat events
 
 The [cooldown guide](item-refunds.md) lists triggers, timing, charge behavior and assumptions. The [critical damage guide](critical-damage.md) covers Imperator and ability-specific scaling.
@@ -21,7 +43,7 @@ The [cooldown guide](item-refunds.md) lists triggers, timing, charge behavior an
 - Truesilver protects the caster only while its shield holds. Removing it triggers a burst worth 40% of the initial shield on the next simulation tick. The shield uses [18% bonus health](https://www.predecessorgame.com/en-US/news/patch-notes/v1-4-patch-notes). Flux Matrix [halves tenacity](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_notes_1.14) before control duration is calculated.
 - Marshal grants nearby allies attack speed and on-hit damage. Crystal Tear, Everbloom and Windcaller apply when an ally receives healing or a shield. Lunaria stores a share of damage dealt and spends the charge once. Tainted Totem lets aided allies apply blight. Multiple blights use the stronger penalty.
 
-On-hit damage can cross several systems. Prophecy includes temporary magical power from heroes, crests, items and blessings. Scattershot copies selected on-hit damage at half strength onto the two closest secondary enemies. Storm Breaker chains to up to seven heroes including the original target. The two effects copy only the [listed damage rules](../fight-items.js) for Prophecy, Composite Bow, Marshal, Heretic’s Blade, Tainted Rounds, Rapture, Mutilator, Sky Splitter and Resolution. They cannot fire another projectile chain, consume a charge twice or reproduce every hero passive.
+On-hit damage can cross several systems. Prophecy includes temporary magical power from heroes, crests, items and blessings. Scattershot copies selected on-hit damage at half strength onto the two closest secondary enemies. Storm Breaker hits up to seven heroes including the original target. Each bounce selects the closest new enemy within [500 units of the previous impact](https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19). The two effects copy only the [listed damage rules](../fight-items.js) for Prophecy, Composite Bow, Marshal, Heretic’s Blade, Tainted Rounds, Rapture, Mutilator, Sky Splitter and Resolution. They cannot fire another projectile chain, consume a charge twice or reproduce every hero passive.
 
 ## Ashbringer and Solaris
 

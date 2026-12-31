@@ -62,6 +62,12 @@ export function itemArmor(a, b, t, kind, armor, slot, critical = false) {
   return Math.max(0, armor)
 }
 
+// Event Horizon (86365) and Demonic (86403) add magic damage to a
+// shielded hit. Use the same pre-armor ratio for a fight and a quick sort.
+export function shieldBonus(a) {
+  return ((has(a, 'astral-catalyst') ? 0.4 : 0) + (has(a, 'demon-edge') ? 0.45 : 0)) * (a.itemFactor ?? 1)
+}
+
 export function itemImpact(a, b, t, kind, slot, value, critical = false) {
   if (kind === 'true') return value
   const physical = kind === 'physical'
@@ -85,11 +91,13 @@ export function itemImpact(a, b, t, kind, slot, value, critical = false) {
   if (skill) {
     value *= 1 + 0.0125 * stacks(a.battleborn, t)
     if (has(a, 'nuclear-rounds')) value *= 1.1 + Math.min(100, critPoints(a, t)) / 1000
-    if (has(a, 'claw-of-hermes') && b.stats.mana) value *= 1 + 0.12 * (1 - b.mana / b.stats.mana)
-    if (has(a, 'caustica') && b.hp > b.max * 0.5)
-      value *= 1 + 0.002 * Math.max(0, (b.stats.magicalArmor ?? 0) - (b.base.magicalArmor ?? 0))
+    if (kind === 'magical') {
+      if (has(a, 'claw-of-hermes') && b.stats.mana) value *= 1 + 0.12 * (1 - b.mana / b.stats.mana)
+      if (has(a, 'caustica') && b.hp > b.max * 0.5)
+        value *= 1 + 0.002 * Math.max(0, (b.stats.magicalArmor ?? 0) - (b.base.magicalArmor ?? 0))
+      if (has(a, 'wraith-leggings') && b.hp < b.max * 0.4) value *= 1.12
+    }
     if (has(a, 'soulbinder') && gap(a, b) >= 1450) value *= 1.08
-    if (has(a, 'wraith-leggings') && !physical && b.hp < b.max * 0.4) value *= 1.12
     if (has(a, 'tainted-trident') && b.blight > t) value *= 1.03 + 0.0006 * (a.stats.physicalPenetration ?? 0)
   }
   if (has(a, 'viper') && b.corrodeUntil > t && b.corrode >= 6 && (skill || slot === 'basic')) value *= 1.1
@@ -118,16 +126,6 @@ export function itemImpact(a, b, t, kind, slot, value, critical = false) {
     }
   }
   if (has(b, 'dread')) b.dreadReady = t + 15
-  if (has(a, 'astral-catalyst') || has(a, 'demon-edge')) {
-    const shield = b.shields.reduce((total, s) => total + (s.until > t ? s.amount : 0), 0)
-    if (shield > 0) {
-      if (has(a, 'demon-edge')) a.demonicUntil = t + 2
-      value += Math.min(
-        shield,
-        value * ((has(a, 'astral-catalyst') ? 0.4 : 0) + (has(a, 'demon-edge') ? 0.45 : 0)),
-      )
-    }
-  }
   return Math.max(0, value)
 }
 

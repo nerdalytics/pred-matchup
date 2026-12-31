@@ -1,9 +1,9 @@
 import { strict as assert } from 'node:assert'
 import test from 'node:test'
-import { crestCoverage } from '../crest-coverage.js'
 import { applyControl } from '../cc.js'
 import { attackInterval, basic, crest, upkeep } from '../combat-effects.js'
 import { crestAction } from '../crest-combat.js'
+import { crestCoverage } from '../crest-coverage.js'
 import paths from '../data/crest-paths.json' with { type: 'json' }
 import { basicHit } from '../fight-profile.js'
 import { advance, close, fighter, fire } from '../qa/fight-fixture.js'
@@ -67,6 +67,23 @@ test('both stages of each quest restore the resource attached to its own trigger
       }
     }
   }
+})
+
+test('Warrior recovery and Typhoon stacks use active power bonuses', () => {
+  const a = actor('warrior-crest')
+  a.hp -= 500
+  strike(a, foe(), 0)
+  a.linkPower = 0.1
+  const hp = a.hp
+  upkeep(a, 1, 1)
+  close(a.hp - hp, 0.008 * a.stats.physicalPower * 1.1)
+
+  const b = actor('typhoon')
+  b.stats.magicalPower = 100
+  b.linkPower = 0.1
+  b.heroMagic = 20
+  strike(b, foe(), 0)
+  close(b.cycloneSpeed, 3 + 0.03 * 130)
 })
 
 test('support charges require a living ally nearby and replenish once per 30 seconds', () => {

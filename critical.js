@@ -26,19 +26,20 @@ const probability = (chance) => Math.min(1, Math.max(0, chance))
 
 export function critPoints(a, t = 0) {
   if (a.p.minors?.includes('cursed-corrupted')) return 0
-  return (a.stats.critChance ?? 0) + (a.stackUntil > t ? (a.plasma ?? 0) * 4 : 0)
-}
-
-// Consume chance at the roll. Other formulas can use more than 100 points.
-export function critChance(a, t = 0) {
   const { p, stats } = a
-  const chance = critPoints(a, t)
+  const chance = (stats.critChance ?? 0) + (a.stackUntil > t ? (a.plasma ?? 0) * 4 : 0)
+  if (!p.items?.includes('onixian-quiver')) return chance
   const melee =
     a.melee ??
     (p.hero === 'eden'
       ? !!p.conditions?.melee
       : (stats.attackRange ?? { adele: 250, shinbi: 300 }[p.hero]) < 1000)
-  return probability((chance * (melee && p.items?.includes('onixian-quiver') ? 1.25 : 1)) / 100)
+  return melee ? 1.25 * chance : chance
+}
+
+// Consume chance at the roll. Other formulas can use more than 100 points.
+export function critChance(a, t = 0) {
+  return probability(critPoints(a, t) / 100)
 }
 
 export function basicCritRate(p, chance) {

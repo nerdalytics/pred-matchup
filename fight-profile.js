@@ -1,3 +1,4 @@
+import { openingCharges } from './item-charges.js'
 import { hellfireCount, hellfireFactor } from './akeron-scaling.js'
 import { bonusHealth } from './item-helpers.js'
 import { applyObjectives, hasPrimal } from './objectives.js'
@@ -239,6 +240,10 @@ export function profileFor(db, player, objectives, seat, minute = 0) {
     attackMovement: attackMovement(db, p, melee),
     detonation: rows.find((r) => r.label === 'Mark detonation'),
     range: melee ? Math.min(range, 375) : range,
+  }
+  for (const item of p.items) {
+    const pool = openingCharges[item]
+    if (pool) profile[pool.id] = p.conditions[pool.id] ?? pool.max
   }
   if (p.hero === 'rampage' && p.ranks.secondary) {
     profile.rumblePower = rows.find((row) => row.label === 'Power from health')

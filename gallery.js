@@ -1,14 +1,18 @@
 import { choiceButton } from './choices.js'
 import { coverageFor, coverageLabels, questionLinks } from './coverage-view.js'
 import { categoryIcon, icon } from './icons.js'
+import { activeFilters, filterGroups, findIcons, openIconFilters } from './gallery-filters.js'
+import { damageTypes, damageTriggers, itemDamage } from './item-damage.js'
 import { galleryGroups, sectionMarkup } from './gallery-groups.js'
 import { sortOptions } from './gallery-sort.js'
 import { purchaseCosts } from './purchase-costs.js'
-import { stackNote, campLeaders, perkNote } from './stacking.js'
+import { stackLimit, stackNote, campLeaders, perkNote } from './stacking.js'
 import { searchText } from './match.js'
-import { art, esc } from './ui.js'
+import { art, esc, stackDescription } from './ui.js'
 import { utilityIcons } from './utility-icons.js'
 import { abilities, format, stats } from './stats-view.js'
+
+export { findIcons }
 
 const categories = {
   item: 'Items',
@@ -19,7 +23,14 @@ const categories = {
   eternal: 'Eternals',
   minor: 'Blessings',
 }
-const filters = { all: 'All icons', stacks: 'Stacking', ...categories, growth: 'Stacking items' }
+const filters = {
+  all: 'All icons',
+  stacks: 'Stacking',
+  ...categories,
+  growth: 'Stacking items',
+  charges: 'Charges',
+  combat: 'Combat counters',
+}
 const label = {
   item: 'Item',
   crest: 'Crest',
@@ -37,6 +48,8 @@ export function galleryEntries(db) {
     const { name, hint, text, roles, tags, builds } = entry
     const type = [owner?.name, label[kind], details].filter(Boolean).join(' · ')
     const description = text || hint || ''
+    const counter = kind === 'item' || kind === 'crest' ? stackLimit(entry.id) : undefined
+    const damage = kind === 'item' || kind === 'crest' ? itemDamage[entry.id] : undefined
     const parts = [
       name,
       type,
@@ -51,15 +64,21 @@ export function galleryEntries(db) {
       ...(fields.stats ?? []).map(([key]) => stats[key]),
       fields.note && 'stacking stacks',
       fields.note,
+      counter?.type && counter.label,
       entry.evolvesFrom && 'evolves from',
       ...(fields.components ?? []).map((part) => part.name),
       fields.fee && `${fields.fee} gold`,
       fields.extra,
+      ...(damage ?? []).flatMap(({ type, triggers, text }) => [
+        damageTypes[type],
+        ...triggers.map((key) => damageTriggers[key]),
+        text,
+      ]),
     ]
     // Keep field boundaries so the end of "Megacosm" and the start of
     // "Item" never combine to match "smite".
     const search = parts.filter(Boolean).map(searchText).join(' ')
-    groups[kind].push({ kind, entry, type, description, search, owner, ...fields })
+    groups[kind].push({ kind, entry, type, description, search, owner, counter, damage, ...fields })
   }
   const paths = new Map()
   for (const { start, middle, finals } of db.crestPaths)
@@ -107,19 +126,14 @@ export function galleryEntries(db) {
   )
 }
 
-export function findIcons(rows, kind, query) {
-  const terms = query
-    .replace(/\btier\s+([123])\b/gi, 'tier$1')
-    .split(/\s+/)
-    .map(searchText)
-    .filter(Boolean)
-  return rows.filter(
-    (row) =>
-      (kind === 'all' ||
-        row.kind === kind ||
-        (row.note && (kind === 'stacks' || (kind === 'growth' && row.kind === 'item' && !row.utility)))) &&
-      terms.every((part) => row.search.includes(part)),
-  )
+function damageDetails({ damage }) {
+  if (!damage) return ''
+  return damage
+    .map(({ type, triggers, text }) => {
+      const trigger = triggers.map((key) => damageTriggers[key]).join(' or ')
+      return `<div class="icon-damage ${type}"><strong>${damageTypes[type]}</strong> · ${trigger}<p>${esc(text)}</p></div>`
+    })
+    .join('')
 }
 
 function recipeLinks({ entry, components, fee }) {
@@ -128,7 +142,7 @@ function recipeLinks({ entry, components, fee }) {
   const combine = fee ? `<span class="cost">+ ${icon('coin', 14)}${fee.toLocaleString('en')} gold</span>` : ''
   const buttons = components.map((part) => {
     const price = part.cost.toLocaleString('en')
-    return `<button type="button" data-recipe-item="${esc(part.id)}" aria-label="${esc(part.name)}" aria-description="${price} gold">
+    return `<button type="button" data-recipe-item="${esc(part.id)}" aria-label="${esc(part.name)}"${stackDescription(part.id, `${price} gold`)}>
       ${art(part, 'item')}<span>${esc(part.name)}</span><span class="cost">${icon('coin', 13)}${price}</span>
     </button>`
   })
@@ -136,9 +150,13 @@ function recipeLinks({ entry, components, fee }) {
     <div class="icon-recipe">${buttons.join('<span aria-hidden="true">+</span>')}</div>`
 }
 
+function fightNote({ kind, entry }) {
+  const review = coverageFor(kind, entry)
+  return `<p class="tip icon-review"><strong>${icon('help', 16)}Fight model · ${coverageLabels[review.status]}</strong>${esc(review.note)}${questionLinks(kind, entry.id)}</p>`
+}
+
 export function iconDetails(row) {
-  const { entry, type, description, effects, note } = row
-  const review = ['augment', 'minor', 'eternal'].includes(row.kind) && coverageFor(row.kind, entry)
+  const { entry, type, description, effects, note, counter } = row
   const lines = row.stats
     ?.map(
       ([key, value]) =>
@@ -147,14 +165,17 @@ export function iconDetails(row) {
     .join('')
   return `<div class="icon-title">${art(entry, row.kind)}<div><small>${esc(type)}</small>
     <h3>${esc(entry.name)}</h3>
-    ${entry.cost || (row.utility && entry.cost === 0) ? `<span class="cost">${icon('coin', 15)}${entry.cost.toLocaleString('en')} gold</span>` : ''}</div></div>
+    ${entry.cost || (row.utility && entry.cost === 0) ? `<span class="cost">${icon('coin', 15)}${entry.cost.toLocaleString('en')} gold</span>` : ''}
+    ${counter?.type ? `<span class="icon-counter ${counter.type}">${categoryIcon(counter.type, 15)}${esc(counter.label)}</span>` : ''}</div></div>
     ${description && description !== note ? `<p${effects?.length ? ' class="tip"' : ''}>${esc(description)}</p>` : ''}
     ${note ? `<p class="icon-growth"><strong>Stacking</strong> · ${esc(note)}</p>` : ''}
-    ${review ? `<p class="tip icon-review"><strong>${icon('help', 16)}Fight model · ${coverageLabels[review.status]}</strong>${esc(review.note)}${questionLinks(row.kind, entry.id)}</p>` : ''}
+    ${['augment', 'minor', 'eternal'].includes(row.kind) ? fightNote(row) : ''}
     ${row.extra ? `<p>${esc(row.extra)}</p>` : ''}
     ${lines ? `<dl>${lines}</dl>` : ''}
+    ${damageDetails(row)}
     ${recipeLinks(row)}
-    ${(effects ?? []).map((effect) => `<h4>${esc(effect.name)}</h4><p>${esc(effect.text)}</p>`).join('')}`
+    ${(effects ?? []).map((effect) => `<h4>${esc(effect.name)}</h4><p>${esc(effect.text)}</p>`).join('')}
+    ${row.kind === 'item' && !row.utility && counter?.type === 'charges' ? fightNote(row) : ''}`
 }
 
 export function isIconRoute(hash) {
@@ -165,17 +186,20 @@ export function isIconRoute(hash) {
 // shareable match. Keep the grid mounted while inspecting a recipe.
 export function createGallery(db) {
   const catalog = galleryEntries(db)
+  const groups = filterGroups(catalog, categories)
   const items = new Map(catalog.filter((row) => row.kind === 'item').map((row) => [row.entry.id, row]))
   const root = document.createElement('div')
   root.className = 'icon-catalog'
   root.innerHTML = `
     <div class="icon-browser">
       <div class="icon-tools">
-        <label class="search">${icon('search', 18)}<input type="search" aria-label="Search icons" placeholder="Name, hero or effect" autocomplete="off"></label>
+        <label class="search">${icon('search', 18)}<input type="search" aria-label="Search icons" placeholder="Name, hero or effect" aria-description="Use AND or OR between search terms" autocomplete="off"></label>
         <div>${choiceButton('Icon category', 'data-category', filters, 'all')}
+          <button type="button" class="icon-filter" aria-label="Filter icons" title="Filter icons" aria-haspopup="dialog">${icon('filters', 17)}<span>Filters</span></button>
           <button type="button" class="icon-names" aria-label="Names" title="Toggle icon names" aria-pressed="false">${icon('label', 16)}<span>Names</span></button>
           <output aria-live="polite"></output></div>
       </div>
+      <div class="icon-selected"></div>
       <div class="icon-results" aria-label="Matching icons"><div class="icon-groups"></div></div>
     </div>
     <div class="icon-detail" hidden>
@@ -196,6 +220,8 @@ export function createGallery(db) {
   const field = browser.querySelector('input')
   const category = browser.querySelector('[data-category]')
   const names = browser.querySelector('.icon-names')
+  const filter = browser.querySelector('.icon-filter')
+  const chips = browser.querySelector('.icon-selected')
   const back = detail.querySelector('[data-back]')
   const parent = detail.querySelector('[data-parent]')
   const steps = detail.querySelector('.icon-steps')
@@ -203,6 +229,8 @@ export function createGallery(db) {
   const fresh = (kind = 'all') => ({
     kind,
     query: '',
+    selectedFilters: [],
+    mode: 'and',
     labels: false,
     offset: 0,
     trail: [],
@@ -222,11 +250,22 @@ export function createGallery(db) {
   let rows, state, pendingLink, sections
   // A search also finds icons in folded groups. Only fold the current
   // matches until the query changes, leaving the user's normal view intact.
-  const hiddenGroups = () => (state.query.trim() ? 'searchHidden' : 'hidden')
+  const hiddenGroups = () => (state.query.trim() || state.selectedFilters.length ? 'searchHidden' : 'hidden')
   const viewKey = (view) =>
-    JSON.stringify([view.kind, view.query, view.sorts, view.hidden, view.searchHidden])
+    JSON.stringify([
+      view.kind,
+      view.query,
+      view.selectedFilters,
+      view.mode,
+      view.sorts,
+      view.hidden,
+      view.searchHidden,
+    ])
   function render() {
-    const matches = findIcons(catalog, state.kind, state.query)
+    const matches = findIcons(catalog, state.kind, state.query, state)
+    chips.innerHTML = activeFilters(groups, state)
+    filter.classList.toggle('active', !!state.selectedFilters.length)
+    filter.setAttribute('aria-description', `${state.selectedFilters.length} active filters`)
     category.querySelector('svg:first-child')?.remove()
     category.insertAdjacentHTML('afterbegin', categoryIcon(state.kind, 17))
     browser.querySelector('output').textContent = matches.length.toLocaleString('en')
@@ -243,7 +282,7 @@ export function createGallery(db) {
             rows,
           ),
         )
-        .join('') || '<p>No matching icons. Try another name or category.</p>'
+        .join('') || '<p>No matching icons. Try another search or clear filters.</p>'
     list.scrollTop = 0
   }
 
@@ -363,7 +402,21 @@ export function createGallery(db) {
     names.setAttribute('aria-pressed', String(state.labels))
     capture()
   }
-  field.oninput = category.onchange = () => {
+  function updateFilters({ selectedFilters, mode = state.mode }) {
+    state.selectedFilters = selectedFilters
+    state.mode = mode
+    refreshResults()
+    remember()
+  }
+  filter.onclick = () => openIconFilters(root, groups, catalog, filters[state.kind], state, updateFilters)
+  chips.onclick = (event) => {
+    const button = event.target.closest('button')
+    if (!button) return
+    const key = button.dataset.removeFilter
+    updateFilters({ selectedFilters: key ? state.selectedFilters.filter((id) => id !== key) : [] })
+    filter.focus()
+  }
+  function refreshResults() {
     state.searchHidden = []
     state.query = field.value
     state.kind = category.value
@@ -371,7 +424,11 @@ export function createGallery(db) {
     state.selected = undefined
     render()
   }
-  category.addEventListener('change', () => remember())
+  field.oninput = refreshResults
+  category.onchange = () => {
+    // A quick category selection replaces the icon type choices.
+    updateFilters({ selectedFilters: state.selectedFilters.filter((id) => !id.startsWith('kind:')) })
+  }
   list.onchange = (event) => {
     if (event.target.matches('[data-icon-sort]')) changeSection(event.target)
   }
@@ -409,6 +466,7 @@ export function createGallery(db) {
 
   function mount(main, { push = false, stacks = false, restore = false } = {}) {
     clearTimeout(pendingLink)
+    root.querySelector('.icon-filters')?.close()
     const bookmark = restore ? history.state?.icons : undefined
     const fromTab = push && !stacks && state
     const next = fromTab
@@ -444,6 +502,7 @@ export function createGallery(db) {
   function leave(push) {
     clearTimeout(pendingLink)
     if (push) capture()
+    root.querySelector('.icon-filters')?.close()
     root.remove()
   }
   return { root, mount, leave, results: () => up(state.trail.length) }

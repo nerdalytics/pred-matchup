@@ -1,3 +1,4 @@
+import { gainCharges, momentumPerHit } from './item-charges.js'
 import { critMultiplier, critPoints, expectedCrit } from './critical.js'
 import {
   bonusHealth,
@@ -42,12 +43,11 @@ export function noxiaMark(a, b, t, slot) {
 function hitRefunds(a, t, onHit, crit, effects) {
   if (has(a, 'ashbringer') && !effects.repeatOnHit)
     refund(a, t, 'Ashbringer refunded cooldowns', ashRefund(Number(crit)) * onHit)
-  if (!(has(a, 'rapid-rapier') || has(a, 'omen') || has(a, 'lightning-hawk') || has(a, 'storm-breaker')))
-    return false
-  const charges = a.momentum ?? a.p.conditions?.momentum ?? 0
+  if (a.momentum == null) return false
+  const charges = a.momentum
   // Reaching 100 on bullet one empowers the next attack.
   const charged = charges === 100 && !effects.followUpBullet
-  a.momentum = Math.min(100, (charged ? 0 : charges) + 12 * onHit)
+  a.momentum = gainCharges(charged ? 0 : charges, momentumPerHit * onHit)
   if (charged) {
     tracked(a, 'Momentum empowered a basic attack')
     if (has(a, 'omen')) refund(a, t, 'Omen shortened cooldowns', 0.2)
@@ -77,7 +77,8 @@ export function triggerItems(
   if (source === 'basic') basicEffects(a, b, t, onHit, crit, strike, area, effects)
   else spellTriggers(a, b, t, slot, strike, area, burn)
   if (!b.hp) return
-  if (!effects.followUpBullet && has(a, 'vyzar-carapace') && !(a.smashReady > t)) {
+  // A cast or attack with several on-hit applications still adds just one Scorn.
+  if (!effects.extraOnHit && has(a, 'vyzar-carapace') && !(a.smashReady > t)) {
     a.scorn ??= new Map()
     const n = (a.scorn.get(b) ?? 0) + 1
     a.scorn.set(b, n)
@@ -136,7 +137,15 @@ export {
   itemMovement,
   itemSpeed,
   itemWard,
+  shieldBonus,
 } from './item-stats-combat.js'
+
+// Curse of Pain (86396) is physical on both sides. Resolve the wearer's
+// share directly so self-damage cannot trigger the hit or lifesteal again.
+export const scrollPain = (a) => 20 + 0.02 * a.max
+export function scrollCost(a, raw, armor) {
+  return Math.min(Math.max(0, a.hp - a.max * 0.35), (raw * 100) / (100 + Math.max(0, armor)))
+}
 
 // Damage-only riders are safe to copy. Secondary projectiles cannot
 // recursively fire other projectiles or spend a charged strike twice.
@@ -171,6 +180,11 @@ function secondaryHits(a, b, t, strike, ratio) {
 
 function basicEffects(a, b, t, onHit, crit, strike, area, effects) {
   const charged = hitRefunds(a, t, onHit, crit, effects)
+  const tremor = a.tremor
+  if (tremor) {
+    a.tremor = 0
+    tracked(a, 'Gaia Greaves spent Tremor charges')
+  }
   // The next hit spends the charge even if its base damage finishes the target.
   const blade = a.bladeUntil > t
   if (blade) {
@@ -182,15 +196,14 @@ function basicEffects(a, b, t, onHit, crit, strike, area, effects) {
   const heal = (amount) => effects.heal?.(a, amount, t)
   const ad = physical(a)
   const ap = magic(a)
-  if (a.duplicates > 0) a.duplicates--
-  if (has(a, 'gaia-greaves')) {
-    const charges = a.tremor ?? a.p.conditions?.tremor ?? 0
-    if (charges) {
-      strike(((40 + 0.6 * a.base.physicalPower + 0.04 * bonusHealth(a)) * charges) / 100)
-      a.tremor = 0
-      tracked(a, 'Gaia Greaves spent Tremor charges')
-    }
+  // Reserve timed charges before any attached damage can refill them on a takedown.
+  const pendulum = a.pendulum
+  if (pendulum != null) {
+    a.pendulum = 0
+    a.pendulumSince = t
   }
+  if (a.duplicates > 0) a.duplicates--
+  if (tremor) strike(((40 + 0.6 * a.base.physicalPower + 0.04 * bonusHealth(a)) * tremor) / 100)
   if (charged) {
     if (has(a, 'rapid-rapier')) strike(30)
     if (has(a, 'omen')) strike(30 + 0.2 * bonusPower(a))
@@ -199,12 +212,16 @@ function basicEffects(a, b, t, onHit, crit, strike, area, effects) {
       slow(b, t, 0.2, 0.75)
     }
     if (has(a, 'storm-breaker')) {
-      const targets = area(b, 700)
-        .filter((c) => c !== b)
-        .sort((x, y) => gap(x, b) - gap(y, b))
-      for (const c of [b, ...targets.slice(0, 6)]) {
+      // Since 1.19 each link starts at the last target, up to 500 units away.
+      const seen = new Set()
+      let c = b
+      while (c && seen.size < 7) {
+        seen.add(c)
         strike(70 + 0.2 * ad, 'magical', c)
         secondaryHits(a, c, t, strike, 1)
+        c = area(c, 500)
+          .filter((target) => !seen.has(target))
+          .sort((x, y) => gap(x, c) - gap(y, c))[0]
       }
     }
   }
@@ -222,9 +239,9 @@ function basicEffects(a, b, t, onHit, crit, strike, area, effects) {
     strike(15 + 0.04 * ad * cooldowns, 'true')
   }
   if (has(a, 'cursed-scroll')) {
-    const pain = 20 + 0.02 * a.max
+    const pain = scrollPain(a)
     strike(pain)
-    a.hp -= Math.min(Math.max(0, a.hp - a.max * 0.35), pain * onHit)
+    a.hp -= scrollCost(a, pain * onHit, effects.wearerArmor(a, t))
   }
   if (has(a, 'claw-of-hermes') && b.stats.mana) {
     const drain = Math.min(b.mana, b.stats.mana * (b.melee ? 0.025 : 0.04) * (a.melee ? 1 : 0.5) * onHit)
@@ -235,11 +252,7 @@ function basicEffects(a, b, t, onHit, crit, strike, area, effects) {
     a.bleedReady = t + 15
     b.spiritBleed = { source: a, rate: ((30 + 0.08 * b.stats.mana) * onHit) / 4, until: t + 4 }
   }
-  if (has(a, 'solstice')) {
-    const stacks = a.pendulum ?? 0
-    a.pendulum = 0
-    heal(1.35 * strike((10 + ad * 0.0035 * stacks) * (stacks === 100 ? 2 : 1)))
-  }
+  if (pendulum != null) heal(1.35 * strike((10 + ad * 0.0035 * pendulum) * (pendulum === 100 ? 2 : 1)))
   if (a.razuul === 4) {
     a.razuul = 0
     heal(0.5 * strike(a.max * 0.0375, 'magical'))
@@ -311,6 +324,11 @@ function basicEffects(a, b, t, onHit, crit, strike, area, effects) {
 
 function spellTriggers(a, b, t, slot, strike, area, burn) {
   const ap = magic(a)
+  const malice = a.malice
+  if (malice > 0) {
+    a.malice = 0
+    a.maliceSince = t
+  }
   if (b.spiritBleed?.source === a) b.spiritBleed.until = t + 4
   if (has(a, 'combustion') && !(a.pyroReady > t)) {
     a.pyroReady = t + 15
@@ -333,8 +351,5 @@ function spellTriggers(a, b, t, slot, strike, area, burn) {
   }
   if (has(a, 'dreambinder')) slow(b, t, 0.3, 1)
   if (has(a, 'the-perforator')) slow(b, t, 0.1, 1)
-  if (has(a, 'tainted-scepter') && a.malice > 0) {
-    strike((1.5 + 0.01 * ap) * a.malice, 'magical')
-    a.malice = 0
-  }
+  if (malice > 0) strike((1.5 + 0.01 * ap) * malice, 'magical')
 }

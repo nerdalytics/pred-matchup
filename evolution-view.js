@@ -1,4 +1,5 @@
 import { goalLabels } from './ranking-labels.js'
+import { buildIcon } from './build-icons.js'
 import { buildTitle } from './tournament-labels.js'
 import { choiceButton, names } from './choices.js'
 import { tankPartner } from './evolution.js'
@@ -155,7 +156,7 @@ function matchupScores(db, row) {
         const enemies = [db.heroes.get(id)]
         if (mixed) enemies.push(db.heroes.get(tankPartner(db, row.player.hero, id)))
         return `<div class="evo-opponent">
-          <span>${enemies.map((hero) => art(hero, 'hero')).join('')}</span>
+          <span>${enemies.map((hero) => buildIcon(hero, 'hero')).join('')}</span>
           <span>${enemies.map((hero) => esc(hero.name)).join(' + ')}</span>
           <b>${points(score)}</b></div>`
       })

@@ -1,6 +1,7 @@
 import { applyControl } from './cc.js'
-import { area, blessingPower } from './fight-blessings.js'
-import { canDisplace, gap, travel } from './position.js'
+import { area } from './fight-blessings.js'
+import { magic, physical } from './item-helpers.js'
+import { canDisplace, displace, elevated, gap, moveTo, travel } from './position.js'
 export const living = (a, t) => a.hp > 0 && !a.buff.stasis && !(a.hidden > t)
 export const pinned = (a, t) => a.rootUntil > t || a.debuff.ground
 export function grant(a, values, until, crest) {
@@ -34,7 +35,7 @@ export function crestArea(a, b, t, enemies, action, { hit, heal, immobilize }) {
   for (const other of enemies) {
     if (!living(other, t) || gap(origin, other) > reach) continue
     if (id === 'rift-walkers') {
-      if (canDisplace(other, t)) travel(other, a, 625)
+      if (canDisplace(other, t)) displace(other, a, 625)
       continue
     }
     const damage = hit(a, other, action.damage, action.kind, t)
@@ -43,7 +44,7 @@ export function crestArea(a, b, t, enemies, action, { hit, heal, immobilize }) {
     if (id === 'nex') slow(other, t, 0.2, 1)
     if (id === 'exodus' && other.hp && !(other.immuneUntil > t)) {
       if (applyControl(a, other, { stun: action.stun }, t)) immobilize(a, other, t)
-      if (canDisplace(other, t)) travel(other, a, -350)
+      if (canDisplace(other, t)) displace(other, a, -350)
       impair(other, action.enemyBuff, t + action.enemyDuration)
     }
   }
@@ -103,7 +104,7 @@ export function crestFields(a, t, allies, enemies, action, { hit, heal }) {
     let start
     a.field = (time) => {
       if (start === undefined) {
-        if (a.airborne > time || a.hoverUntil > time) return true
+        if (elevated(a, time)) return true
         start = time
         Object.assign(origin, { x: a.x, y: a.y })
       }
@@ -268,9 +269,7 @@ export function crestHit(a, b, t, kind, slot, lost, hit, heal) {
     else if (crest === 'typhoon' && slot === 'basic') {
       a.cyclone = a.cycloneUntil > t ? Math.min(4, a.cyclone + 1) : 1
       a.cycloneUntil = t + 3
-      a.cycloneSpeed =
-        a.cyclone *
-        (3 + 0.03 * ((a.stats.magicalPower ?? 0) + blessingPower(a, 'magical') + (a.itemMagic ?? 0)))
+      a.cycloneSpeed = a.cyclone * (3 + 0.03 * magic(a))
     } else if (crest === 'brutallax' && slot === 'basic') {
       const active = a.buffs.find((buff) => buff.crest === 'brutallax' && buff.until > t)
       if (active) {
@@ -302,8 +301,7 @@ function dart(a, t, hit) {
   }
   if (!target.hp || pinned(a, t) || a.ccUntil > t || a.silenceUntil > t || a.buff.stasis || !a.hp) return
   a.dart = null
-  a.x = target.x
-  a.y = target.y
+  moveTo(a, target)
   hit(a, target, action.damage, 'physical', t)
   slow(target, t, 0.7, 1)
   a.interactions?.add('Abyssal Dart teleport')
@@ -324,8 +322,7 @@ export function crestTick(a, t, dt, _enemies, hit, heal) {
     a.cycloneUntil = undefined
   }
   if (a.rewind?.at <= t) {
-    a.x = a.rewind.x
-    a.y = a.rewind.y
+    moveTo(a, a.rewind)
     a.rewind = null
     a.interactions?.add('Time-Flux Band returned to mark')
   }
@@ -338,6 +335,6 @@ export function crestTick(a, t, dt, _enemies, hit, heal) {
   }
   if (a.recoveryUntil >= t && t > 0) {
     const tank = a.p.crest === 'titan-crest' || a.p.crest === 'goliath-crest'
-    heal(a, dt * (tank ? 0.001 * a.max : 0.008 * (a.stats.physicalPower ?? 0)), t)
+    heal(a, dt * (tank ? 0.001 * a.max : 0.008 * physical(a)), t)
   }
 }

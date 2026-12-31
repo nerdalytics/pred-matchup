@@ -1,6 +1,6 @@
 import { hitValue } from './fight-profile.js'
 import { active, log, slow, speed } from './hero-timing.js'
-import { canDisplace, gap, travel } from './position.js'
+import { canDisplace, displace, gap, moveTo, travel } from './position.js'
 import { shieldBlocks } from './steel.js'
 import { effectiveArmor } from './targets.js'
 
@@ -34,7 +34,7 @@ function usefulPush(a, s, b, t) {
   }
   if (a.allies?.length > 1) {
     const end = { x: b.x, y: b.y, side: b.side }
-    travel(end, a, -pushDistance)
+    displace(end, a, -pushDistance)
     return a.allies.some((x) => x !== a && active(x, t) && gap(x, b) > x.range && gap(x, end) <= x.range)
   }
   return false
@@ -116,8 +116,10 @@ function windsurge({ a, b, t, roll, strike }) {
   const d = gap(a, b)
   if (d) {
     const travelFactor = Math.min(dashReach, d + 120) / d
-    a.x += (b.x - a.x) * travelFactor
-    a.y = (a.y ?? 0) + ((b.y ?? 0) - (a.y ?? 0)) * travelFactor
+    moveTo(a, {
+      x: a.x + (b.x - a.x) * travelFactor,
+      y: (a.y ?? 0) + ((b.y ?? 0) - (a.y ?? 0)) * travelFactor,
+    })
   }
   if (roll() && strike(b, t)) slow(b, t, 0.4, 0.5)
 }
@@ -141,7 +143,7 @@ export function wukong(ctx) {
       strike(b, t)
       if (b.hp && canDisplace(b, t)) {
         slow(b, t, 0.3, 0.75)
-        travel(b, a, -pushDistance)
+        displace(b, a, -pushDistance)
       }
     }
   }

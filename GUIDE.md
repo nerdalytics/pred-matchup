@@ -96,7 +96,7 @@ When you return to the tab, Pred Matchup checks a small index at most once every
 
 Tournament builds have six distinct Tier 3 purchases. Only **Support** can draw a crest from the Consort or Guardian quest, including Pygmy Dust. This keeps support income assumptions out of farming builds. Stacking and evolving items come first, followed by other items in [recipe affordability](docs/builds.md#planning-for-early-recalls) order. Expand **Purchase costs** to plan an early recall. You can still equip and reorder items manually in **Heroes**.
 
-The number in the lower-right corner of a [stacking item](docs/early-items.md) shows its limit or evolution target. **999** means it can keep stacking, as Manta Scythe does. The number stays the same as you earn stacks.
+The [number on an icon](docs/early-items.md) shows a limit or trigger. Gold marks growth or evolution, a blue bolt marks charges and a violet clock marks a temporary combat effect. **999** means no listed cap. These numbers stay the same as you earn stacks or spend charges.
 
 ### Run a local tournament
 
@@ -151,6 +151,12 @@ When you return to an open page, the [update check](update.js) can reload a new 
 
 Open **Icons** next to **Heroes** without selecting a player. Search by name, owner, effect or ingredient. Tap the tag button (**Names**) for captions. Tap a result to inspect it. Use the arrows to move through the filtered list. Switching to your match and back restores your place.
 
+Tap **Filters** to combine properties. **All · AND** requires every selection. **Any · OR** includes an icon if at least one selection matches. The category and search box narrow both modes. With **All icons** selected you can also combine types, such as **Items** or **Crests**. Tap the result count to apply, then remove individual filters or **Clear** the set. You can also type `lightning hawk OR storm breaker` in the search box. Words within each alternative must all match.
+
+Try **Items** with **All · AND**, **Magical damage** under **Item effects** and **Physical power** under **Damage scales with**. Lightning Hawk, Storm Breaker and Tainted Rounds all add magical damage to basic attacks. **Gear stats** covers the bonuses the item grants. **Damage scales with** covers the inputs to the effect. For example, Tainted Rounds uses your crit chance even on a hit that does not crit.
+
+In a tournament build, saved build detail or recommendation, tap a gear or perk icon to inspect the same description without leaving the build. Follow recipe components from there and close the description to return to the same place.
+
 Tap a group heading to hide or show its icons. For example, tap **Items** above the first grid to collapse all item groups, then open **Tier 3**. A search temporarily shows matches in hidden groups. Clearing the search restores your choices.
 
 Each category has its own sort menu. Tap **Name** to choose an attribute, then the arrow to reverse the order. The selected values appear below the icons. Entries without that attribute come last in either direction.
@@ -164,7 +170,7 @@ The **?** button stays in the header across all four tabs. Turn it on to see wha
 
 Tap any component in a recipe to inspect its stats and ingredients. For example, open [Malady](https://nerdalytics.github.io/pred-matchup/#icons/item/malady), then tap either **Honed Kris** and follow it to **Shortsword**. The parent button and browser Back take you up one level. **Results** or the active **Icons** tab takes you straight to the grid with your search, category and scroll position intact. Browsing a recipe never equips an item.
 
-Use [**Stacking**](https://nerdalytics.github.io/pred-matchup/#stacks) to find opportunities across items, crests, abilities, augments, Eternals and blessings. **Stacking items** narrows the list to purchases. In a build, open **Stacking opportunities** to see how to earn stacks with your current choices.
+Use [**Stacking**](https://nerdalytics.github.io/pred-matchup/#stacks) to find opportunities across items, crests, abilities, augments, Eternals and blessings. **Stacking items** narrows the list to purchases. Choose **Charges** or **Combat counters** to find rechargeable items or temporary effects. In a build, open **Stacking opportunities** to see how to earn stacks with your current choices.
 
 ## Item shop
 

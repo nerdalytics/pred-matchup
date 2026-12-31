@@ -118,3 +118,26 @@ test('crest control and damage types remain distinct from their scaling stats', 
   assert.equal(activate('gamma-gloop', unknown).damage, 80)
   assert.equal(activate('soulbearer', unknown).shield, 80)
 })
+
+test('crest hits include power gained and lost through hero effects without changing damage type', () => {
+  // 200 total physical power, 100 bonus physical power and 80 magical power.
+  const active = { hp: 1000, heroPower: 40, heroMagic: -20 }
+  for (const [id, kind, damage] of [
+    ['pacifier', 'physical', 55],
+    ['exodus', 'magical', 170],
+    ['nex', 'physical', 100],
+    ['abyssal-dart', 'physical', 100],
+    ['judgement', 'magical', 150],
+    ['gravitum', 'true', 100],
+    ['voidgazer', 'magical', 128],
+    ['obelisk', 'magical', 62],
+    ['winters-fury', 'magical', 116],
+    ['silentium', 'magical', 86],
+  ]) {
+    const hit = activate(id, active, 3)
+    assert.equal(hit.kind, kind, id)
+    assert.equal(hit.damage, damage, id)
+  }
+  assert.equal(activate('eviscerator', active).buff.onHit, 20)
+  assert.equal(activate('tempest', active).buff.pulse, 27)
+})

@@ -3,6 +3,7 @@ import test from 'node:test'
 import { findIcons, galleryEntries, iconDetails } from '../gallery.js'
 import { galleryGroups, sectionMarkup } from '../gallery-groups.js'
 import { sortOptions } from '../gallery-sort.js'
+import { growthFirst, isGrowthItem } from '../item-growth.js'
 import { db } from '../qa/fight-fixture.js'
 import { art } from '../ui.js'
 
@@ -68,7 +69,7 @@ test('stacking includes hero and crest mechanics and distinguishes camp buffs fr
   assert.match(iconDetails(findIcons(catalog, 'stacks', 'manta')[0]), /Seedlings and Shaper are unconfirmed/)
 })
 
-test('only stacking equipment shows a limit, using mana and XP counters instead of estimated kills', () => {
+test('permanent growth badges show mana and XP counters instead of estimated kills', () => {
   const badges = {}
   for (const { entry, kind, note } of catalog) {
     const markup = art(entry, kind)
@@ -96,6 +97,52 @@ test('only stacking equipment shows a limit, using mana and XP counters instead 
     ortus: 999,
     'saphirs-mantle': 999,
   })
+})
+
+test('charge and combat counters cover equipment, utility items and crests without early-buy priority', () => {
+  const charges = findIcons(catalog, 'charges', '')
+  const combat = findIcons(catalog, 'combat', '')
+  const counts = (kind, rows) => rows.filter((row) => row.kind === kind).length
+  assert.equal(counts('item', charges), 17)
+  assert.equal(counts('crest', charges), 4)
+  assert.equal(counts('item', combat), 29)
+  assert.equal(counts('crest', combat), 1)
+  assert.equal(counts('item', catalog.filter((row) => row.counter)), 59)
+  for (const row of [...charges, ...combat]) {
+    const { entry, counter } = row
+    assert.ok(!row.note && !isGrowthItem(entry.id), entry.name)
+    const markup = art(entry, row.kind)
+    assert.ok(markup.includes(`class="stack-limit ${counter.type}"`), entry.name)
+    assert.ok(markup.includes(`</svg>${counter.value}</span>`), entry.name)
+    assert.ok(iconDetails(row).includes(`</svg>${counter.label}</span>`), entry.name)
+  }
+  const ids = ['tainted-scepter', 'lightning-hawk', 'viper', 'manta-scythe']
+  assert.deepEqual(growthFirst(ids), ['manta-scythe', 'tainted-scepter', 'lightning-hawk', 'viper'])
+})
+
+test('charge details distinguish fight estimates from the item text', () => {
+  const entry = (id) => iconDetails(catalog.find((row) => row.entry.id === id))
+  assert.match(entry('lightning-hawk'), /Fight model · Partial.*12 per full hit.*estimated 1 per 10 units/)
+  assert.match(entry('tainted-scepter'), /Starts with 15 Malice.*spends charges/)
+  assert.doesNotMatch(entry('stealth-ward'), /Fight model/)
+})
+
+test('counter labels distinguish charge pools, temporary stacks, hit triggers and damage caps', () => {
+  const limit = (id) => catalog.find((row) => row.entry.id === id).counter
+  assert.deepEqual(names('charges', '15 charges scepter'), ['Tainted Scepter'])
+  assert.deepEqual(names('combat', 'typhoon'), ['Typhoon'])
+  assert.deepEqual(names('growth', 'malice'), [])
+  assert.equal(limit('tainted-scepter').value, 15)
+  assert.equal(limit('storm-breaker').value, 100)
+  assert.equal(limit('refillable-potion').value, 2)
+  assert.equal(limit('guardian-crest').value, 3)
+  assert.equal(limit('typhoon').value, 4)
+  assert.equal(limit('golems-gift').value, 5)
+  assert.equal(limit('fire-blossom').value, '40%')
+  assert.equal(limit('kingsbane').value, '+80')
+  assert.match(limit('forticus').label, /Resets after 3s out of combat/)
+  assert.match(limit('lunaria').label, /100–250 charges by level/)
+  assert.match(limit('spectra').label, /3 hits at full on-hit effectiveness/)
 })
 
 test('recipes link each component in order, preserving repeated icons, prices and combine fees', () => {
@@ -187,6 +234,8 @@ test('the displayed grids and detail navigation share the same order and skip hi
   )
   assert.equal((markup.match(/<summary>/g) ?? []).length, 8)
   assert.match(markup, /title="Luxforge Lantern"[^>]+aria-description="Maximum 15 stacks for 30 physical power"/)
+  assert.match(markup, /title="Tainted Scepter"[^>]+aria-description="Maximum 15 charges"/)
+  assert.match(markup, /title="Viper"[^>]+aria-description="Maximum 6 temporary stacks"/)
   for (const group of galleryGroups(catalog)) {
     const rendered = sectionMarkup(
       group,

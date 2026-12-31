@@ -8,7 +8,7 @@ import { rally, transfer } from './hero-events.js'
 import { active, control, field, log, schedule, slow, speed, value } from './hero-timing.js'
 import { rampage } from './rampage.js'
 import { riktor } from './riktor.js'
-import { canDisplace, facing, gap, inPath, projection, travel } from './position.js'
+import { canDisplace, displace, facing, gap, inPath, moveTo, projection, travel } from './position.js'
 import { sevarog } from './sevarog.js'
 import { steel } from './steel.js'
 
@@ -60,7 +60,7 @@ function ikra({ a, b, t, slot, r, roll, strike, area, effects, allies, repeat, l
         if (!movable) return true
         repeat(10, 0.125, (time) => {
           if (!(b.ccUntil > time) || !b.hp) return false
-          if (canDisplace(b, time)) travel(b, a, 0.125 * b.stats.movementSpeed)
+          if (canDisplace(b, time)) displace(b, a, 0.125 * b.stats.movementSpeed)
         })
         log(a, 'Undertow · suspended pull')
       }
@@ -103,7 +103,7 @@ function kaelen({ a, b, t, s, slot, repeat, roll, area, strike, lock, effects, r
       1.5,
       (time) => {
         cleanse(a, time)
-        Object.assign(a, center)
+        moveTo(a, center)
         let count = 0
         for (const x of area(center, 550, time))
           if (strike(x, time)) {
@@ -197,8 +197,7 @@ function kallari({ a, b, t, slot, roll, strike, rows, enemies, repeat }) {
       (time, i) => {
         const step = guillotineRange / 2
         const end = step * i
-        a.x = origin.x + dir.x * end
-        a.y = origin.y + dir.y * end
+        moveTo(a, { x: origin.x + dir.x * end, y: origin.y + dir.y * end })
         if (!aimed) return
         const contacts = enemies.filter(
           (x) => !hit.has(x) && active(x, time) && inPath(origin, dir, x, end - step, end, 150),
@@ -288,7 +287,7 @@ function kwang({ a, b, t, slot, r, area, roll, strike, effects, rows, repeat }) 
       0.5,
       (time) => {
         if (a.blade) {
-          Object.assign(a, a.blade)
+          moveTo(a, a.blade)
           a.blade = null
         }
         for (const x of area(a, 550, time)) if (strike(x, time)) slow(x, time, 0.4 + 0.1 * r, 2)
@@ -327,7 +326,7 @@ function legion({ a, b, t, slot, r, rows, area, allies, repeat, rng, roll, strik
   } else if (slot === 'secondary') {
     const standard = point(a)
     a.immuneUntil = t + 0.5
-    for (const x of area(a, 400)) if (strike(x, t, rows[1]) && canDisplace(x, t)) travel(x, a, -250)
+    for (const x of area(a, 400)) if (strike(x, t, rows[1]) && canDisplace(x, t)) displace(x, a, -250)
     if (a.p.augment === 'press-the-advantage') {
       rally(a, standard, t, allies)
       return true
@@ -348,7 +347,7 @@ function legion({ a, b, t, slot, r, rows, area, allies, repeat, rng, roll, strik
       (time) => {
         const targets = area(beam, 2000, time)
         const follow = targets.includes(b) ? b : targets[0]
-        if (follow) travel(beam, follow, 100)
+        if (follow) displace(beam, follow, 100)
         for (const x of area(beam, 300, time)) strike(x, time)
       },
       false,
@@ -466,7 +465,7 @@ function renna({ a, b, t, slot, r, repeat, roll, strike, area, rows, effects, lo
       1,
       1.5,
       (time) => {
-        Object.assign(a, center)
+        moveTo(a, center)
         schedule(
           a,
           time + 0.5,
@@ -533,7 +532,7 @@ function swanSong({ a, b, t, s, r, enemies, allies, effects, roll, lock, strike,
   a.immuneUntil = Math.max(a.immuneUntil ?? 0, a.airborne)
   repeat(1, duration, (time) => {
     if (!active(target, time) || a.buff.stasis) return
-    Object.assign(a, point(target))
+    moveTo(a, point(target))
     for (const x of area(target, 600, time)) strike(x, time)
   })
 
@@ -600,7 +599,7 @@ function serath({ a, b, t, slot, r, rows, area, strike, roll, repeat, effects, l
     const fury = {
       target: b,
       finish(time) {
-        Object.assign(a, point(b))
+        moveTo(a, point(b))
         a.hidden = a.stoneUntil = time
         if (a.immuneUntil === until) a.immuneUntil = Math.max(time, immunity)
         a.fury = null
@@ -626,13 +625,13 @@ function serath({ a, b, t, slot, r, rows, area, strike, roll, repeat, effects, l
     })
   } else if (slot === 'secondary') {
     const landing = point(a)
-    travel(landing, b, ascendRange)
+    displace(landing, b, ascendRange)
     const landed = roll()
     a.airborne = t + 0.375
     repeat(1, 0.375, (time) => {
       if (a.buff.stasis) return
       if (a.airborne !== t + 0.375) return
-      Object.assign(a, landing)
+      moveTo(a, landing)
       if (!landed) return
       for (const x of area(landing, 450, time)) if (strike(x, time)) lock(x, time)
     })

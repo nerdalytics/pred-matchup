@@ -2,7 +2,7 @@ import { creditAid } from './aid.js'
 import { interruptChannel } from './cc.js'
 import { active, log, speed } from './hero-timing.js'
 import { lineProjectile } from './line-tempo.js'
-import { canDisplace, facing, gap, projection, travel } from './position.js'
+import { canDisplace, displace, elevated, facing, gap, projection } from './position.js'
 
 // Riplash reach from 1.12, speed and projectile radius from 1.19.
 export const riplashRange = 1925
@@ -22,11 +22,9 @@ function rescue(a, team, t) {
   return team.find((x) => x !== a && x.index === a.aidFocus && active(x, t) && gap(a, x) <= riplashRange)
 }
 
-const airborne = (target, t) => target.airborne > t || target.hoverUntil > t
-
 export function riktorReady(a, spell, b, t, distance, team) {
   if (spell.slot === 'alternative') return (b.hp > 0 && distance <= riplashRange) || !!rescue(a, team, t)
-  return b.hp > 0 && distance <= meleeReach && !airborne(b, t)
+  return b.hp > 0 && distance <= meleeReach && !elevated(b, t)
 }
 
 function riplash(ctx) {
@@ -36,7 +34,7 @@ function riplash(ctx) {
   function impact(target, time) {
     a.riplashUntil = time
     if (target === ally) {
-      travel(ally, a, gap(a, ally))
+      displace(ally, a, gap(a, ally))
       a.cd.alternative = Math.max(time, a.cd.alternative - 0.6 * s.cooldown)
       a.mana = Math.min(a.stats.mana, a.mana + 0.6 * s.cost)
       creditAid(a, ally, 'rescue')
@@ -50,8 +48,8 @@ function riplash(ctx) {
     // The export gives no reel duration. Resolve the pull at contact,
     // including an interrupted jump or channel, without an extra stun.
     if (interruptChannel(target, time)) log(a, 'Interrupted an enemy channel')
-    target.airborne = target.hoverUntil = time
-    travel(target, a, gap(a, target))
+    target.airborne = target.hoverUntil = target.highJumpUntil = time
+    displace(target, a, gap(a, target))
     effects.immobilize(a, target, time)
     log(a, 'Hook pulled target into range')
   }
@@ -78,7 +76,7 @@ function chains({ a, b, s, t, slot, area, roll, effects, strike, lock, repeat })
   // Approximate both forward swings with half of the usual melee area.
   const dir = facing(a, b)
   for (const x of roll() ? area(a, meleeReach) : []) {
-    if (airborne(x, t) || projection(a, dir, x) < 0 || effects.blocked(x, t)) continue
+    if (elevated(x, t) || projection(a, dir, x) < 0 || effects.blocked(x, t)) continue
     if (skewer) chained.push({ x, cc: x.ccUntil, halt: x.haltedUntil ?? 0 })
     else {
       // Reprisal must lose its immunity before Shock Therapy silences.

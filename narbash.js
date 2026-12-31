@@ -1,7 +1,7 @@
 import { applyControl, beginChannel } from './cc.js'
 import { hitValue } from './fight-profile.js'
 import { active, log, schedule } from './hero-timing.js'
-import { canDisplace, gap, travel } from './position.js'
+import { canDisplace, displace, gap } from './position.js'
 
 // Healing stance for the selected fight. Distances other than the passive's
 // 1,700 units are estimates. See data/narbash.md.
@@ -65,7 +65,7 @@ function thunk(a, b, spell, t, rng, accuracy, enemies, effects) {
       landed = true
       if (applyControl(a, target, spell, time)) {
         effects.immobilize(a, target, time)
-        if (canDisplace(target, time)) travel(target, origin, -225)
+        if (canDisplace(target, time)) displace(target, origin, -225)
       }
       if (effects.hit(a, target, hitValue(spell.rows[0], a, target), 'magical', time, spell.slot))
         effects.spellEffects(a, target, spell, time)

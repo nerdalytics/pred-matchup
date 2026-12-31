@@ -15,8 +15,8 @@
 .crest-path summary::-webkit-details-marker { display:none }
 .crest-path summary > span:not(.art) { min-width:0; overflow-wrap:anywhere }
 .crest-path summary .art { width:2.4rem; flex:none }
-.crest-path summary svg { color:var(--gold); margin-inline-start:auto; flex:none }
-.crest-path[open] > summary svg, .crest-compare[open] > summary svg { transform:rotate(180deg) }
+.crest-path summary > svg { color:var(--gold); margin-inline-start:auto; flex:none }
+.crest-path[open] > summary > svg, .crest-compare[open] > summary > svg { transform:rotate(180deg) }
 .crest-active, .crest-names { display:block; font-size:.76rem; margin-top:.12rem; color:#b9c9dc }
 .crest-active { color:var(--gold) }
 .crest-path[open] .crest-names { display:none }
@@ -43,10 +43,10 @@
 }
 .crest-route .crest-pick:hover { border-color:var(--blue) }
 .crest-route .crest-pick .art { width:clamp(1.38rem,10vw - .6rem,1.85rem); flex:none }
-.crest-route .crest-pick span:not(.art) { flex:1 1 min-content; min-width:min-content; max-width:100% }
+.crest-route .crest-pick > span:not(.art) { flex:1 1 min-content; min-width:min-content; max-width:100% }
 .crest-route .crest-pick small { margin-bottom:.14rem }
 .crest-route .crest-pick[aria-current=true] { border-color:var(--gold); color:var(--gold); background:#ffd08016 }
-.crest-pick svg {
+.crest-pick > svg {
   position:absolute;
   right:0;
   top:-.28rem;

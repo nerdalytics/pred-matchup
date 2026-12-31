@@ -130,6 +130,7 @@ export function conditions(db, p) {
   const fields = controls(db, p).filter((field) => !field.kill && !field.stance)
   return `${killsPanel(db, p)}<details class="rules conditions"><summary>Stacks & active effects</summary>
     <p>Enter observed counts and toggle active effects. Find best build estimates missing progress. Enter 0 to record none or clear a count to allow estimates. Use Other bonus HP for extra health the calculator hasn’t counted.</p>
+    ${fields.some((f) => !f.toggle && f.initial) ? '<p>Leave starting charges blank to arrive fully charged. Enter 0 to start empty.</p>' : ''}
     <div class="scenario">
       ${fields
         .map((field) => {
@@ -138,7 +139,7 @@ export function conditions(db, p) {
           const value = p.conditions[id] ?? (toggle ? initial : '')
           const props = toggle
             ? `type="checkbox" ${value ? 'checked' : ''}`
-            : `type="number" inputmode="numeric" min="0" max="${max}" step="1" placeholder="–" value="${value}"`
+            : `type="number" inputmode="numeric" min="0" max="${max}" step="1" placeholder="${field.initial ?? '–'}" value="${value}"`
           return `<label>${esc(name)}<input ${props} data-condition="${esc(id)}"></label>`
         })
         .join('')}

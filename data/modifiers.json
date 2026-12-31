@@ -107,7 +107,7 @@
   "astral-catalyst": [
     {
       "name": "Event Horizon",
-      "text": "Deal 40% more damage to shields, capped by the remaining shield.",
+      "text": "Deal 40% bonus magical damage to shields, capped by the remaining shield.",
       "scope": "all",
       "url": "https://statz.gg/predecessor/items"
     },
@@ -231,7 +231,7 @@
     },
     {
       "name": "Arcane Might",
-      "text": "Against heroes above half health, ability damage gains 0.2% per point of their bonus magical armor.",
+      "text": "Against heroes above half health, magical ability damage gains 0.2% per point of their bonus magical armor.",
       "scope": "ability",
       "url": "https://statz.gg/predecessor/items"
     }
@@ -261,7 +261,7 @@
   "claw-of-hermes": [
     {
       "name": "Mindflare",
-      "text": "Your abilities deal up to 12% extra damage as the target loses mana.",
+      "text": "Your magical abilities deal up to 12% extra damage as the target loses mana.",
       "scope": "ability",
       "url": "https://statz.gg/predecessor/items"
     },
@@ -435,7 +435,7 @@
   "demon-edge": [
     {
       "name": "Demonic",
-      "text": "Hitting a shield gives 20% move speed for 2s. Deal 45% more damage, capped by the remaining shield.",
+      "text": "Hitting a shield gives 20% move speed for 2s. Deal 45% bonus magical damage, capped by the remaining shield.",
       "scope": "all",
       "url": "https://statz.gg/predecessor/items"
     }
@@ -921,7 +921,7 @@
   "lightning-hawk": [
     {
       "name": "Chilling Momentum",
-      "text": "Moving and landing basic attacks builds 100 charges. The next basic adds 40 + 20% physical power and slows by 20% for 0.75s.",
+      "text": "Moving and landing basic attacks builds 100 charges. The next basic adds 40 + 20% bonus physical power as magical damage and slows by 20% for 0.75s.",
       "scope": "onHit",
       "url": "https://statz.gg/predecessor/items"
     }
@@ -1735,7 +1735,7 @@
   "storm-breaker": [
     {
       "name": "Electric Momentum",
-      "text": "Move or attack to build 100 charges. The next basic attack chains to 7 targets, dealing 70 + 20% physical power and applying on-hit effects.",
+      "text": "Move or attack to build 100 charges. The next basic attack chains to up to 7 targets, dealing 70 + 20% total physical power as magical damage and applying on-hit effects. Each bounce seeks the nearest new target within 500 units.",
       "scope": "onHit",
       "url": "https://statz.gg/predecessor/items"
     }
@@ -1775,7 +1775,7 @@
   "tainted-guard": [
     {
       "name": "Blighted Thorns",
-      "text": "Basic attackers lose 45% healing for 3s and bleed for 30 + 30% physical armor over 3s.",
+      "text": "Basic attackers lose 45% healing for 3s and bleed for 30 + 30% bonus physical armor as magical damage over 3s.",
       "scope": "defense",
       "url": "https://statz.gg/predecessor/items"
     }
@@ -1783,7 +1783,7 @@
   "tainted-rounds": [
     {
       "name": "Blighted Strikes",
-      "text": "Basic attacks reduce healing by 45% for 3s. Extra on-hit damage scales with physical power and crit chance, doubling at most as the target loses health.",
+      "text": "Basic attacks reduce healing by 45% for 3s. The extra magical hit scales with bonus physical power and crit chance, doubling at most as the target loses health.",
       "scope": "basic",
       "url": "https://statz.gg/predecessor/items"
     }

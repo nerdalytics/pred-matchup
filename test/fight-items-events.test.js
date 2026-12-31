@@ -12,7 +12,7 @@ import {
   itemSpeed,
 } from '../fight-items.js'
 import { fightSettings, newMatch, player } from '../match.js'
-import { close, db, fighter } from '../qa/fight-fixture.js'
+import { close, db, fighter, fire as castAbility } from '../qa/fight-fixture.js'
 import { decodeMatch, encodeMatch } from '../share.js'
 
 // Isolate the shop rules from character-specific spells. Use the same
@@ -126,6 +126,7 @@ test('three-hit charges are per attacker. Splash excludes the primary cleave tar
 
 test('Momentum charges from successful attacks and spends on the next hit', () => {
   const { a, b } = pair('rapid-rapier')
+  a.momentum = 0
   for (let i = 0; i < 9; i++) strike(a, b, i)
   assert.equal(a.momentum, 100)
   close(a.damage, 180)
@@ -346,12 +347,18 @@ test('shared terrain and starting item charges survive a bookmarked match', asyn
   m.fight = fightSettings({ terrain: 'jungle' })
   m.players[0] = {
     ...player('grux'),
-    items: ['gaia-greaves', 'omen', '', '', '', ''],
-    conditions: { tremor: 80, momentum: 92 },
+    items: ['gaia-greaves', 'omen', 'galaxy-greaves', 'tainted-scepter', 'solstice', ''],
+    conditions: { tremor: 80, momentum: 92, zeroG: 32, malice: 0, pendulum: 97 },
   }
   const decoded = await decodeMatch(db, await encodeMatch(m))
   assert.equal(decoded.fight.terrain, 'jungle')
-  assert.deepEqual(decoded.players[0].conditions, { tremor: 80, momentum: 92 })
+  assert.deepEqual(decoded.players[0].conditions, {
+    tremor: 80,
+    momentum: 92,
+    zeroG: 32,
+    malice: 0,
+    pendulum: 97,
+  })
   assert.equal(fightSettings({ terrain: 'unknown' }).terrain, 'open')
 })
 
@@ -489,6 +496,156 @@ test('Storm Breaker charges are consumed once and its damage uses active hero, c
   close(nearby.max - nearby.hp, chain + rider)
   close(far.hp, far.max)
   close(a.momentum, 12)
+})
+
+test('Storm Breaker bounces to the closest new hero within 500 units of the last impact', () => {
+  const { a, b } = pair('storm-breaker')
+  const near = unit(6),
+    next = unit(7),
+    other = unit(8)
+  b.x = 0
+  near.x = 499
+  next.x = 999
+  other.x = -500
+  a.foes.push(other, next, near)
+  strike(a, b, 0)
+  const bolt = 70 + 0.2 * a.stats.physicalPower
+  close(near.max - near.hp, bolt)
+  close(next.max - next.hp, bolt)
+  close(other.hp, other.max)
+})
+
+test('charged hits use magic armor but scale with bonus (Hawk) or total (Storm) physical power', () => {
+  const { a, b } = pair('lightning-hawk', 'storm-breaker')
+  b.stats.magicalArmor = 100
+  b.stats.physicalArmor = 300
+  const hawk = 40 + 0.2 * (a.stats.physicalPower - a.base.physicalPower)
+  const storm = 70 + 0.2 * a.stats.physicalPower
+  strike(a, b, 0)
+  close(a.damage, 20 / 4 + (hawk + storm) / 2)
+})
+
+test('Curse of Pain uses each hero’s own armor and stops self-damage at 35% health', () => {
+  const { a, b } = pair('cursed-scroll')
+  a.stats.physicalArmor = 100
+  a.buff.armor = 0.5
+  a.stats.physicalPenetration = 10
+  b.stats.physicalArmor = 310
+  const pain = 20 + 0.02 * a.max
+  strike(a, b, 0)
+  close(a.max - a.hp, pain / 2.5)
+  close(b.max - b.hp, (20 + pain) / 4)
+  a.hp = a.max * 0.35 + 1
+  strike(a, b, 1)
+  close(a.hp, a.max * 0.35)
+  a.hp -= 10
+  strike(a, b, 2)
+  close(a.hp, a.max * 0.35 - 10)
+})
+
+test('Blighted Thorns scales with bonus physical armor and deals magical damage over three seconds', () => {
+  const { a, b } = pair()
+  b.p.items = ['tainted-guard']
+  b.stats.physicalArmor = b.base.physicalArmor + 55
+  b.buff.armor = 0.2
+  b.itemFactor = 1.1
+  a.stats.magicalArmor = 100
+  strike(a, b, 0)
+  assert.equal(a.blight, 3)
+  for (let t = 1; t <= 3; t++) {
+    upkeep(a, t, 1)
+    const bonus = 1.2 * b.stats.physicalArmor - b.base.physicalArmor
+    close(b.damage, ((30 + 0.3 * bonus) * 1.1 * t) / 3 / 2)
+  }
+})
+
+test('Shield damage uses magic defenses, does not repeat and cannot exceed the active shield', () => {
+  for (const [id, rate] of [
+    ['demon-edge', 0.45],
+    ['astral-catalyst', 0.4],
+  ]) {
+    for (const shield of [0, 1, 200]) {
+      const { a, b } = pair(id)
+      b.stats.magicalArmor = 100
+      b.shields.push({ amount: shield, until: 1 })
+      strike(a, b, 0)
+      const consumed = shield - b.shields[0].amount
+      close(consumed + a.damage, 20 + Math.min(shield, (20 * rate) / 2))
+      assert.equal(a.demonicUntil, id === 'demon-edge' && shield ? 2 : undefined)
+    }
+  }
+})
+
+test('Only the critical basic takes the Warden’s Faith penalty, not noncritical physical procs', () => {
+  const { a, b } = pair('sky-splitter', 'resolution')
+  a.stats.critChance = 100
+  b.p.items = ['wardens-faith']
+  b.stats.physicalArmor = 100 + a.stats.physicalPenetration
+  strike(a, b, 0, true)
+  close(a.damage, (20 * 1.5 * 0.8 + 0.025 * a.stats.mana + 0.035 * b.max) / 2)
+})
+
+test('physical on-hit effects stay separate from the basic attack’s lifesteal', () => {
+  const { a, b } = pair('sky-splitter', 'resolution')
+  a.stats.lifesteal = 25
+  a.hp = a.max / 2
+  strike(a, b, 0)
+  close(a.damage, 20 + 0.025 * a.stats.mana + 0.035 * b.max)
+  close(a.healing, 20 * 0.25)
+})
+
+test('melee Onixian Quiver scales Tainted Rounds and Nuclear Rounds with total crit chance', () => {
+  const { a, b } = pair('onixian-quiver', 'tainted-rounds', 'nuclear-rounds')
+  a.melee = true
+  b.stats.magicalArmor = 100
+  const points = a.stats.critChance * 1.25
+  const magic = 0.1 * (a.stats.physicalPower - a.base.physicalPower) + 0.2 * points
+  strike(a, b, 0)
+  close(a.damage, 20 + (magic * (1 + 20 / b.max)) / 2)
+  close(itemImpact(a, b, 0, 'physical', 'primary', 100), 110 + points / 10)
+})
+
+test('Bandit’s Toll adds true damage per cooling basic ability and excludes the ultimate', () => {
+  const { a, b } = pair('bandits-toll')
+  a.cd = { primary: 2, secondary: 3, alternative: 1, ultimate: 4 }
+  b.stats.physicalArmor = b.stats.magicalArmor = 300
+  strike(a, b, 1)
+  close(a.damage, 20 / 4 + 15 + 0.04 * a.stats.physicalPower * 2)
+})
+
+test('Grim’s Inverter converts his basic attack, leaving Eviscerator physical', () => {
+  const a = fighter(0, 0, 'grim-exe', { level: 1 })
+  const b = unit(5)
+  b.stats.magicalArmor = 100
+  b.stats.physicalArmor = 300
+  a.buff.onHit = 20
+  strike(a, b, 0)
+  close(a.damage, a.basics[0].value / 2 + 20 / 4)
+})
+
+test('Vyzar counts one Scorn for Double Pain despite two on-hits and releases physical damage', () => {
+  const a = fighter(0, 0, 'grux', { items: ['vyzar-carapace'] })
+  const b = unit(5)
+  b.stats.physicalArmor = 100
+  castAbility(a, b, 'alternative', 0)
+  assert.equal(a.scorn.get(b), 1)
+  strike(a, b, 1)
+  assert.equal(a.scorn.get(b), 2)
+  const before = a.damage
+  strike(a, b, 2)
+  close(a.damage - before, (a.basics[0].value + 170) / 2)
+  assert.equal(a.scorn.size, 0)
+})
+
+test('Arcane Might and Mindflare amplify magical abilities only', () => {
+  const { a, b } = pair('caustica', 'claw-of-hermes')
+  b.stats.magicalArmor = b.base.magicalArmor + 100
+  b.mana = b.stats.mana / 2
+  close(itemImpact(a, b, 0, 'magical', 'primary', 100), 100 * 1.2 * 1.06)
+  close(itemImpact(a, b, 0, 'physical', 'primary', 100), 100)
+  close(itemImpact(a, b, 0, 'magical', 'basic', 100), 100)
+  b.hp = b.max / 2
+  close(itemImpact(a, b, 0, 'magical', 'primary', 100), 106)
 })
 
 test('Lumos counts previously recorded progress once and obeys the cap across new takedowns', () => {

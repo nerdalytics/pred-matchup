@@ -1,6 +1,6 @@
 import { spendCharge } from './cooldowns.js'
 import { active, log, schedule, slow } from './hero-timing.js'
-import { canDisplace, gap, travel } from './position.js'
+import { canDisplace, displace, gap, moveTo } from './position.js'
 
 const point = (a) => ({ x: a.x ?? 0, y: a.y ?? 0 })
 const rushReach = 900
@@ -111,19 +111,19 @@ function follow(a, b, time) {
 function slam({ a, b, t, s, allies, roll, area, lock, strike, effects }) {
   const center = point(a)
   const setup = available(a, 'primary', t) && flank(a, b, allies, t)
-  travel(center, setup || point(b), slamReach(a))
+  displace(center, setup || point(b), slamReach(a))
   const crash = a.p.augment === 'colossal-crash'
   const landed = roll()
   a.airborne = t + s.windup
   schedule(a, a.airborne, (time) => {
     if (a.airborne !== t + s.windup) return
-    Object.assign(a, center)
+    moveTo(a, center)
     if (!landed) return
     for (const x of area(center, crash ? 770 : 700, time)) {
       if (effects.blocked(x, time)) continue
       const before = x.ccUntil
       lock(x, time)
-      if (crash && canDisplace(x, time)) travel(x, a, -200)
+      if (crash && canDisplace(x, time)) displace(x, a, -200)
       strike(x, time)
       if (x === b) follow(a, b, time)
       if (x.ccUntil > before) log(a, 'Shield Slam · landing stun')
@@ -146,7 +146,7 @@ function rush({ a, b, s, t, roll, lock, strike, enemies, effects }) {
     t + 0.125,
     (time, i) => {
       const progress = (length * i) / 3
-      Object.assign(a, offset(start, dir, progress))
+      moveTo(a, offset(start, dir, progress))
       if (!aimed) return
       for (const x of enemies) {
         if (!active(x, time)) continue

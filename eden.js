@@ -1,15 +1,15 @@
 import { log, slow } from './hero-timing.js'
-import { travel } from './position.js'
+import { elevated, travel } from './position.js'
 import { cooldownTiming } from './scaling.js'
 
 // Swing in after the ranged opener, then return to shooting when the
 // enemy escapes or both claws are on cooldown. See data/eden.md.
 function changeForm(a, b, t, distance) {
   const ranks = a.p.ranks
-  const canDash = !(a.rootUntil > t || a.debuff.ground || b.hoverUntil > t || b.airborne > t)
+  const canDash = !(a.rootUntil > t || a.debuff.ground || elevated(b, t))
   const dash = canDash && ranks.alternative && distance <= 1300
   if (a.melee) {
-    if (b.hoverUntil > t || b.airborne > t) return true
+    if (elevated(b, t)) return true
     if (distance > a.range) return !(dash && !(a.cd.alternative > t))
     if (a.heat >= 300) return false
     if (ranks.primary && !(a.cd.primary > t)) return false
@@ -17,7 +17,7 @@ function changeForm(a, b, t, distance) {
     // Keep melee healing at close range until ranged burst comes back.
     return a.hp >= 0.5 * a.max || (ranks.primary && !(a.edenRest?.primary > t))
   }
-  if (distance > a.range || b.hoverUntil > t || b.airborne > t || a.heat >= 300) return false
+  if (distance > a.range || elevated(b, t) || a.heat >= 300) return false
   if (ranks.primary && !(a.cd.primary > t)) return false
   if (canDash && ranks.alternative && distance <= 900 && !(a.cd.alternative > t)) return false
   const close = distance <= a.edenOther.range

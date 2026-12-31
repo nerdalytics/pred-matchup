@@ -6,7 +6,7 @@ import { blessingPower } from './fight-blessings.js'
 import { hitValue } from './fight-profile.js'
 import { active, cancelCasts, log, schedule, slow, speed } from './hero-timing.js'
 import { lineProjectile } from './line-tempo.js'
-import { canDisplace, gap, travel } from './position.js'
+import { canDisplace, displace, gap, travel } from './position.js'
 
 // See data/support.md for the pinned ability descriptions and geometry estimates.
 const point = (x) => ({ x: x.x ?? 0, y: x.y ?? 0 })
@@ -67,7 +67,7 @@ export function supportArmor(b, t, armor, kind) {
 }
 export function supportFence(a, t) {
   const ring = a.fence
-  if (ring?.until > t && gap(a, ring) > ring.radius) travel(a, ring, gap(a, ring) - ring.radius)
+  if (ring?.until > t && gap(a, ring) > ring.radius) displace(a, ring, gap(a, ring) - ring.radius)
 }
 
 export function supportDamage(a, b, t, _kind, slot, lost, effects) {
@@ -190,8 +190,8 @@ function abduct(ctx) {
     const distance = gap(a, target)
     if (target.hp && distance && movable) {
       interruptChannel(target, time)
-      target.airborne = target.hoverUntil = time
-      travel(target, a, distance)
+      target.airborne = target.hoverUntil = target.highJumpUntil = time
+      displace(target, a, distance)
       effects.immobilize(a, target, time)
       log(a, 'Abduct · pull')
     }

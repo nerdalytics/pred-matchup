@@ -2,7 +2,15 @@
 
 Open [Icons → Stacking](https://nerdalytics.github.io/pred-matchup/#stacks) to look up triggers without picking a hero. Switch to **Stacking items** to see purchases only. Turn on **Names** for captions. In a player’s build, **Stacking opportunities** lists the effects that player can use. The [catalogue](../stacking.js) also includes skills, augments, Eternals and blessings with persistent, conditional or milestone bonuses. For example, RAM loses half its stacks on death.
 
-The lower-right corner of each stacking item or crest shows its cap or evolution target. **999** means the effect has no listed limit. Azure Core shows **400** for bonus mana and Orb of Growth shows **500** for bonus XP. Luxforge Lantern shows **15** because each stack grants two power.
+The lower-right corner of an icon shows the cap or trigger. **999** means the effect has no listed limit. The icon always shows the same number.
+
+| Icon | Filter | Example |
+| --- | --- | --- |
+| Gold number | Stacking items | Azure Core caps at **400** bonus mana. Orb of Growth evolves at **500** bonus XP. |
+| Blue bolt | Charges | Tainted Scepter stores **15** charges. Lightning Hawk stores **100**. |
+| Violet clock | Combat counters | Viper applies up to **6** temporary stacks. Fire Blossom can gain **40%** burn damage. |
+
+Only growth and evolution affect early purchase priority. See [travel and attacks](../data/fight-items.md#travel-and-attacks) for how fights spend and refill charges.
 
 ## Buying order
 

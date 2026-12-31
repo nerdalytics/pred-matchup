@@ -46,7 +46,7 @@ export function icon(name, size = 20) {
 
 const categoryMarks = {
   all: 'grid', stacks: 'stacks', item: 'shop', crest: 'crest', hero: 'user', ability: 'bolt',
-  augment: 'spark', eternal: 'crystal', minor: 'sun', growth: 'growth',
+  augment: 'spark', eternal: 'crystal', minor: 'sun', growth: 'growth', charges: 'bolt', combat: 'clock',
 }
 
 export function categoryIcon(kind, size = 18) {

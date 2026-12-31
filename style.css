@@ -356,6 +356,8 @@ nav button[aria-pressed=true] {
 .art:has(> .stack-limit) > b { font-size: min(1.1em, 48cqi); margin-bottom: min(22cqi, .5rem) }
 .art > .stack-limit {
   position: absolute;
+  display: flex;
+  align-items: center;
   right: 0;
   bottom: 0;
   padding: .08em .32em .16em .24em;
@@ -367,6 +369,9 @@ nav button[aria-pressed=true] {
   white-space: nowrap;
   pointer-events: none;
 }
+.art > .stack-limit > svg { max-width: max(0px, 100cqi - 2em); stroke-width: 2.5 }
+.stack-limit.charges, .icon-counter.charges { color: var(--blue) }
+.stack-limit.combat, .icon-counter.combat { color: #d7baff }
 .cover { display: flex; position: relative; aspect-ratio: 1.17; isolation: isolate; align-items: end }
 .cover .art, .slot .art, .ban .art, .gear .art { position: absolute; inset: 0 }
 .cover .art { z-index: -2; font-size: 2.1rem }
@@ -416,8 +421,8 @@ footer a:hover { color: var(--gold) }
 .gear { grid-template-columns: repeat(6, minmax(0,1fr)); gap: clamp(.18rem, .75svmin, .65rem) }
 .gear button { width: 100%; aspect-ratio: 1; border-radius: .5rem; position: relative; color: var(--muted); background: #0a111d99 }
 .special { padding: clamp(.32rem, 1.3svmin, .55rem); font-size: clamp(.75rem, 3.2svmin, .84rem); justify-content: start; gap: clamp(.25rem, 1.35svmin, .55rem); background: #0a111da1; overflow-wrap: anywhere }
-.special svg:first-child { width: clamp(1.25rem, 6svmin, 1.65rem); color: var(--gold) }
-.special svg:last-child { flex-shrink: 1; min-width: 0; margin-left:auto; color:var(--muted) }
+.special > svg:first-child { width: clamp(1.25rem, 6svmin, 1.65rem); color: var(--gold) }
+.special > svg:last-child { flex-shrink: 1; min-width: 0; margin-left:auto; color:var(--muted) }
 .special small { white-space: nowrap; display:block; font-size:.62rem; margin-bottom: .18rem }
 .special .art { width: clamp(1.7rem, 6svmin, 2.8rem); aspect-ratio: 1; border-radius: .35rem }
 .art.eternal { border-radius: 50% }
@@ -815,7 +820,7 @@ dialog.wide:has(.shop-filters) .picker-controls > .estimate { padding-block:.35r
 .swap-option.preferred { border-color:#78e3bf9e; background:linear-gradient(130deg,#133433,#0e1828) }
 .swap-option summary { list-style:none; display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:.68rem; padding:.7rem; cursor:pointer }
 .swap-option summary::-webkit-details-marker { display:none }
-.swap-option[open] summary svg { transform:rotate(180deg) }
+.swap-option[open] summary > svg { transform:rotate(180deg) }
 .swap-option .art { width:clamp(2rem,10vw,2.65rem); aspect-ratio:1; border-radius:.4rem }
 .swap-option small { display:block; font-size:.68rem; color:#85eed2 }
 .tradeoff { display:grid; gap:.55rem; padding:0 .7rem .75rem; grid-template-columns:minmax(0,1fr) }

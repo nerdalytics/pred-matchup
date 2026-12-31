@@ -1,5 +1,6 @@
 import {controlsSheet, isLayout, syncLayout} from './controls.js'
 import {showSaves} from './saved-view.js'
+import {inspectBuildIcon} from './build-icons.js'
 import {buildSource, useBuild} from './saved-builds.js'
 import {showPlan} from './build-dialog.js'
 import {adviceSeat,scanBase,mergeScan,recorded} from './build-context.js'
@@ -1023,6 +1024,7 @@ dialog.addEventListener('click', event => {
   const button = event.target.closest('button')
   if (!button || button.disabled) return
   const data = button.dataset
+  if (data.buildIcon) return inspectBuildIcon(db,button)
   if (data.layout) return chooseLayout(data.layout)
   if (data.do) return action(data.do,data.coverageNumber)
   if (data.clearShop) {

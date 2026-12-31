@@ -3398,6 +3398,7 @@ test('IndexedDB retains the strongest duel details across a partial round, reloa
   assert.equal(await dialog.locator('[data-export-results]').count(),0)
   await tap('[data-local-ranks]')
   await dialog.locator('[data-rank-status]').waitFor()
+  assert.match(await dialog.innerText(),/6 builds shown · 12 pairings available to compare. Scores include all 9 builds and 27 pairings tested/)
   const ids=await dialog.locator('[data-rank-compare]').evaluateAll(nodes=>nodes.map(n=>+n.dataset.rankCompare))
   assert.deepEqual(ids.sort(),[1,2,3,6,7,8])
   const compare=id=>tap(`[data-rank-compare="${id}"]`)

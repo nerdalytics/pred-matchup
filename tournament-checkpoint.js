@@ -3,6 +3,7 @@ import { fightSettings } from './match-rules.js'
 import { createRun } from './tournament-run.js'
 import { maxBuilds, maxPairs, PackedPairs } from './tournament-results.js'
 import { checkScores, decodeScores } from './tournament-ranges.js'
+import { detailDepth, retainBest, strongestSlots } from './tournament-retention.js'
 
 export { sharedRounds, sharedSeconds, previousDepth, extensionDepths } from './tournament-depths.js'
 
@@ -78,7 +79,7 @@ export function restoreRounds(db, file, balance, mode) {
 
 // A published extension is a new frozen prefix, never a migration of a
 // running tournament. Every prior build and score comes from its parent.
-export function appendRounds(db, prior, file, parent, retain) {
+export function appendRounds(db, prior, file, parent, purpose = 'release') {
   const { ready, state, pairs } = prior
   const depth = Number(state.depth)
   const { groups, rows, improvements, rounds } = file
@@ -112,7 +113,7 @@ export function appendRounds(db, prior, file, parent, retain) {
   if (
     done > maxPairs ||
     merged.length * rounds > maxBuilds ||
-    (!prior.retained && pairs.length !== Number(state.done))
+    (purpose !== 'preview' && !prior.retained && pairs?.length !== Number(state.done))
   )
     invalid()
   const next = {
@@ -124,18 +125,22 @@ export function appendRounds(db, prior, file, parent, retain) {
   }
   engine.validate(next)
   const scores = decodeScores(file.scores, Number(done - state.done))
-  const details = retain?.(merged.length, next, prior, scores)
-  if (!details && prior.retained) invalid()
-  let combined
-  if (!details) {
-    combined = new Uint8Array(Number(done))
-    combined.set(pairs)
-    combined.set(scores, pairs.length)
-  }
-  return {
+  const result = {
     ready: { ...ready, groups: merged, sharedDepth: rounds },
     state: next,
-    ...(details ?? { pairs: combined }),
     reused: Number(done),
   }
+  // Previews still verify every score block. They only need the list of
+  // survivors, so avoid building and discarding millions of duel records.
+  const trim = rounds > detailDepth(merged.length)
+  if (purpose === 'preview') {
+    if (trim) result.retained = strongestSlots(merged.length, next, prior)
+    return result
+  }
+  if (purpose === 'browser' && trim) return { ...result, ...retainBest(merged.length, next, prior, scores) }
+  if (prior.retained) invalid()
+  const combined = new Uint8Array(Number(done))
+  combined.set(pairs)
+  combined.set(scores, pairs.length)
+  return { ...result, pairs: combined }
 }

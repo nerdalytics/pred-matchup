@@ -285,8 +285,11 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     const view = showResults()
     view.innerHTML = '<p role="status">Loading shared results…</p>'
     let previous
-    const saved = await openRounds(db, balance, 'all', sharedSeconds, signal, undefined, (key) => {
-      previous = key
+    const saved = await openRounds(db, balance, 'all', sharedSeconds, signal, {
+      preview: true,
+      onMismatch(key) {
+        previous = key
+      },
     })
     if (signal.aborted || !alive()) return
     if (previous) return offerHistory(view, previous, 'all', signal)
@@ -321,12 +324,23 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     error.textContent = ''
     try {
       let file, view
-      if (source === 'local' && progress.retained) {
+      if (source === 'local' && manifest.mode === 'all' && !download) {
         const saved = progress
         const chunks = await tournamentStore(undefined, saved.revision)
         if (signal.aborted || !alive() || worker || saved !== progress) return
         const report = retainedRanking(manifest, engine, saved, chunks)
-        return showRanking(db, showResults(), report, preview, trial)
+        const container = showResults()
+        showRanking(db, container, report, preview, trial)
+        if (saved.state.improvements.length)
+          container.prepend(
+            roundHistory(
+              saved.state.improvements,
+              engine.entrant,
+              manifest.groups.length,
+              evolvedRounds(manifest),
+            ),
+          )
+        return
       }
       if (source === 'shared') return await viewShared(signal)
       if (source === 'published') {
@@ -715,18 +729,12 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       '<div class="save-current"><strong data-trial-status>Checking shared results…</strong><button class="secondary" data-cancel-prepare>Cancel</button></div>'
     body.querySelector('button').onclick = pause
     let previous
-    let saved = await openRounds(
-      db,
-      balance,
-      mode,
-      sharedSeconds,
-      controller.signal,
-      undefined,
-      (key) => {
+    let saved = await openRounds(db, balance, mode, sharedSeconds, controller.signal, {
+      afterDepth,
+      onMismatch(key) {
         previous = key
       },
-      afterDepth,
-    ).catch(() => undefined)
+    }).catch(() => undefined)
     if (controller.signal.aborted || !alive()) return
     if (afterDepth && !saved) {
       loading = null

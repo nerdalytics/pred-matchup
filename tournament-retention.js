@@ -65,17 +65,14 @@ export function retainedCount(heroes, state, slots) {
 // At a completed round every entrant has faced the same number of builds
 // per opposing hero. Integer half-points rank them exactly, including ties.
 // Drop only details. All original rows, parent votes and the cursor survive.
-export function retainBest(heroes, state, prior, extra, keep = detailDepth(heroes)) {
+export function strongestSlots(heroes, state, prior, keep = detailDepth(heroes)) {
   const depth = Number(state.depth)
   const before = Number(prior.state.depth)
-  const start = count(heroes, before)
   const old = prior.retained
   if (old) checkSlots(old, heroes, before)
   if (
     state.done !== BigInt(count(heroes, depth)) ||
     state.rows.length !== heroes * depth ||
-    prior.pairs.length !== count(heroes, old ? old.length / heroes : before) ||
-    extra.length !== Number(state.done) - start ||
     keep > detailDepth(heroes)
   )
     invalid()
@@ -93,10 +90,24 @@ export function retainBest(heroes, state, prior, extra, keep = detailDepth(heroe
     for (const [rank, id] of ids.entries()) retained[rank * heroes + hero] = id
   }
 
+  return retained
+}
+
+export function retainBest(heroes, state, prior, extra, keep = detailDepth(heroes)) {
+  const retained = strongestSlots(heroes, state, prior, keep)
+  const start = Number(prior.state.done)
+  const old = prior.retained
+  if (
+    prior.pairs.length !== (old ? count(heroes, old.length / heroes) : start) ||
+    extra.length !== Number(state.done) - start
+  )
+    invalid()
   // Old scores use old compact slots. A downloaded extension uses full
   // schedule offsets. A change of challenger also reverses wins and losses.
-  const positions = new Map(available.map((id, i) => [id, i]))
-  const source = retained.map((id) => positions.get(id))
+  const positions = old && new Map(old.map((id, i) => [id, i]))
+  const source = retained.map((id) =>
+    positions ? positions.get(id) : id < prior.state.rows.length ? id : undefined,
+  )
   const pairs = new Uint8Array(count(heroes, keep))
   let to = 0
   for (let i = 1; i < retained.length; i++) {
@@ -196,7 +207,7 @@ export async function retainBatch(heroes, progress, data, read, capacity = detai
 }
 
 export function retainedRanking(manifest, engine, progress, chunks) {
-  const { retained, state, savedPairs } = progress
+  const { state, savedPairs = Number(state.done), retained = state.rows.map((_, i) => i) } = progress
   const heroes = manifest.groups.length
   const pairs = storedScores(heroes, chunks, savedPairs)
   const slots = new Map(retained.map((id, i) => [id, i]))
@@ -208,7 +219,8 @@ export function retainedRanking(manifest, engine, progress, chunks) {
     mode: 'all',
     seconds: manifest.fight.seconds,
     rows,
-    pairs: Number(state.done),
+    pairs: savedPairs,
+    processed: progress.retained && { builds: state.rows.length, pairs: Number(state.done) },
     complete: false,
     lookup(i, j) {
       const a = slots.get(i)

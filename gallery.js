@@ -4,9 +4,9 @@ import { categoryIcon, icon } from './icons.js'
 import { galleryGroups, sectionMarkup } from './gallery-groups.js'
 import { sortOptions } from './gallery-sort.js'
 import { purchaseCosts } from './purchase-costs.js'
-import { stackNote, campLeaders, perkNote } from './stacking.js'
+import { stackLimit, stackNote, campLeaders, perkNote } from './stacking.js'
 import { searchText } from './match.js'
-import { art, esc } from './ui.js'
+import { art, esc, stackDescription } from './ui.js'
 import { utilityIcons } from './utility-icons.js'
 import { abilities, format, stats } from './stats-view.js'
 
@@ -19,7 +19,14 @@ const categories = {
   eternal: 'Eternals',
   minor: 'Blessings',
 }
-const filters = { all: 'All icons', stacks: 'Stacking', ...categories, growth: 'Stacking items' }
+const filters = {
+  all: 'All icons',
+  stacks: 'Stacking',
+  ...categories,
+  growth: 'Stacking items',
+  charges: 'Charges',
+  combat: 'Combat counters',
+}
 const label = {
   item: 'Item',
   crest: 'Crest',
@@ -37,6 +44,7 @@ export function galleryEntries(db) {
     const { name, hint, text, roles, tags, builds } = entry
     const type = [owner?.name, label[kind], details].filter(Boolean).join(' · ')
     const description = text || hint || ''
+    const counter = kind === 'item' || kind === 'crest' ? stackLimit(entry.id) : undefined
     const parts = [
       name,
       type,
@@ -51,6 +59,7 @@ export function galleryEntries(db) {
       ...(fields.stats ?? []).map(([key]) => stats[key]),
       fields.note && 'stacking stacks',
       fields.note,
+      counter?.type && counter.label,
       entry.evolvesFrom && 'evolves from',
       ...(fields.components ?? []).map((part) => part.name),
       fields.fee && `${fields.fee} gold`,
@@ -59,7 +68,7 @@ export function galleryEntries(db) {
     // Keep field boundaries so the end of "Megacosm" and the start of
     // "Item" never combine to match "smite".
     const search = parts.filter(Boolean).map(searchText).join(' ')
-    groups[kind].push({ kind, entry, type, description, search, owner, ...fields })
+    groups[kind].push({ kind, entry, type, description, search, owner, counter, ...fields })
   }
   const paths = new Map()
   for (const { start, middle, finals } of db.crestPaths)
@@ -117,6 +126,7 @@ export function findIcons(rows, kind, query) {
     (row) =>
       (kind === 'all' ||
         row.kind === kind ||
+        row.counter?.type === kind ||
         (row.note && (kind === 'stacks' || (kind === 'growth' && row.kind === 'item' && !row.utility)))) &&
       terms.every((part) => row.search.includes(part)),
   )
@@ -128,7 +138,7 @@ function recipeLinks({ entry, components, fee }) {
   const combine = fee ? `<span class="cost">+ ${icon('coin', 14)}${fee.toLocaleString('en')} gold</span>` : ''
   const buttons = components.map((part) => {
     const price = part.cost.toLocaleString('en')
-    return `<button type="button" data-recipe-item="${esc(part.id)}" aria-label="${esc(part.name)}" aria-description="${price} gold">
+    return `<button type="button" data-recipe-item="${esc(part.id)}" aria-label="${esc(part.name)}"${stackDescription(part.id, `${price} gold`)}>
       ${art(part, 'item')}<span>${esc(part.name)}</span><span class="cost">${icon('coin', 13)}${price}</span>
     </button>`
   })
@@ -136,9 +146,13 @@ function recipeLinks({ entry, components, fee }) {
     <div class="icon-recipe">${buttons.join('<span aria-hidden="true">+</span>')}</div>`
 }
 
+function fightNote({ kind, entry }) {
+  const review = coverageFor(kind, entry)
+  return `<p class="tip icon-review"><strong>${icon('help', 16)}Fight model · ${coverageLabels[review.status]}</strong>${esc(review.note)}${questionLinks(kind, entry.id)}</p>`
+}
+
 export function iconDetails(row) {
-  const { entry, type, description, effects, note } = row
-  const review = ['augment', 'minor', 'eternal'].includes(row.kind) && coverageFor(row.kind, entry)
+  const { entry, type, description, effects, note, counter } = row
   const lines = row.stats
     ?.map(
       ([key, value]) =>
@@ -147,14 +161,16 @@ export function iconDetails(row) {
     .join('')
   return `<div class="icon-title">${art(entry, row.kind)}<div><small>${esc(type)}</small>
     <h3>${esc(entry.name)}</h3>
-    ${entry.cost || (row.utility && entry.cost === 0) ? `<span class="cost">${icon('coin', 15)}${entry.cost.toLocaleString('en')} gold</span>` : ''}</div></div>
+    ${entry.cost || (row.utility && entry.cost === 0) ? `<span class="cost">${icon('coin', 15)}${entry.cost.toLocaleString('en')} gold</span>` : ''}
+    ${counter?.type ? `<span class="icon-counter ${counter.type}">${categoryIcon(counter.type, 15)}${esc(counter.label)}</span>` : ''}</div></div>
     ${description && description !== note ? `<p${effects?.length ? ' class="tip"' : ''}>${esc(description)}</p>` : ''}
     ${note ? `<p class="icon-growth"><strong>Stacking</strong> · ${esc(note)}</p>` : ''}
-    ${review ? `<p class="tip icon-review"><strong>${icon('help', 16)}Fight model · ${coverageLabels[review.status]}</strong>${esc(review.note)}${questionLinks(row.kind, entry.id)}</p>` : ''}
+    ${['augment', 'minor', 'eternal'].includes(row.kind) ? fightNote(row) : ''}
     ${row.extra ? `<p>${esc(row.extra)}</p>` : ''}
     ${lines ? `<dl>${lines}</dl>` : ''}
     ${recipeLinks(row)}
-    ${(effects ?? []).map((effect) => `<h4>${esc(effect.name)}</h4><p>${esc(effect.text)}</p>`).join('')}`
+    ${(effects ?? []).map((effect) => `<h4>${esc(effect.name)}</h4><p>${esc(effect.text)}</p>`).join('')}
+    ${row.kind === 'item' && !row.utility && counter?.type === 'charges' ? fightNote(row) : ''}`
 }
 
 export function isIconRoute(hash) {

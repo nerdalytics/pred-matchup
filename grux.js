@@ -1,5 +1,5 @@
 import { active, log, schedule, slow, value } from './hero-timing.js'
-import { canDisplace, facing, gap, inPath, projection, travel } from './position.js'
+import { canDisplace, displace, facing, gap, inPath, moveTo, projection } from './position.js'
 
 // Smash 'n Grab ranges from patch 1.4, full charge time from 1.4.5.
 // Patch 1.12 gives Stampede's distance. Estimate both half-widths using
@@ -44,7 +44,7 @@ function grab({ a, b, enemies, roll, repeat, strike, lock, effects }) {
       for (const x of enemies) {
         if (!active(x, time) || !inPath(a, dir, x, 0, reach, halfWidth) || effects.blocked(x, time)) continue
         lock(x, time)
-        if (canDisplace(x, time)) travel(x, a, gap(a, x))
+        if (canDisplace(x, time)) displace(x, a, gap(a, x))
         strike(x, time)
       }
     },
@@ -68,8 +68,7 @@ function stampede({ a, b, t, enemies, roll, strike, effects }) {
     (time, i) => {
       if (i === 1) return
       const distance = (i - 1) * step
-      a.x = start.x + dir.x * distance
-      a.y = start.y + dir.y * distance
+      moveTo(a, { x: start.x + dir.x * distance, y: start.y + dir.y * distance })
       if (!aimed) return
       for (const x of enemies) {
         if (!active(x, time)) {

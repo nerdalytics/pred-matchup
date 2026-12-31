@@ -96,7 +96,7 @@ When you return to the tab, Pred Matchup checks a small index at most once every
 
 Tournament builds have six distinct Tier 3 purchases. Only **Support** can draw a crest from the Consort or Guardian quest, including Pygmy Dust. This keeps support income assumptions out of farming builds. Stacking and evolving items come first, followed by other items in [recipe affordability](docs/builds.md#planning-for-early-recalls) order. Expand **Purchase costs** to plan an early recall. You can still equip and reorder items manually in **Heroes**.
 
-The number in the lower-right corner of a [stacking item](docs/early-items.md) shows its limit or evolution target. **999** means it can keep stacking, as Manta Scythe does. The number stays the same as you earn stacks.
+The [number on an icon](docs/early-items.md) shows a limit or trigger. Gold marks growth or evolution, a blue bolt marks charges and a violet clock marks a temporary combat effect. **999** means no listed cap. These numbers stay the same as you earn stacks or spend charges.
 
 ### Run a local tournament
 
@@ -164,7 +164,7 @@ The **?** button stays in the header across all four tabs. Turn it on to see wha
 
 Tap any component in a recipe to inspect its stats and ingredients. For example, open [Malady](https://nerdalytics.github.io/pred-matchup/#icons/item/malady), then tap either **Honed Kris** and follow it to **Shortsword**. The parent button and browser Back take you up one level. **Results** or the active **Icons** tab takes you straight to the grid with your search, category and scroll position intact. Browsing a recipe never equips an item.
 
-Use [**Stacking**](https://nerdalytics.github.io/pred-matchup/#stacks) to find opportunities across items, crests, abilities, augments, Eternals and blessings. **Stacking items** narrows the list to purchases. In a build, open **Stacking opportunities** to see how to earn stacks with your current choices.
+Use [**Stacking**](https://nerdalytics.github.io/pred-matchup/#stacks) to find opportunities across items, crests, abilities, augments, Eternals and blessings. **Stacking items** narrows the list to purchases. Choose **Charges** or **Combat counters** to find rechargeable items or temporary effects. In a build, open **Stacking opportunities** to see how to earn stacks with your current choices.
 
 ## Item shop
 

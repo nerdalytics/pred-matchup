@@ -1,7 +1,7 @@
 import { beginChannel } from './cc.js'
 import { contribution } from './attack-chains.js'
 import { hitValue } from './fight-profile.js'
-import { canDisplace, gap } from './position.js'
+import { canDisplace, gap, moveTo } from './position.js'
 
 // Ability IDs 73364–73368 in the 1.19.1 export. See data/yurei.md for
 // geometry assumptions and the separate cooldown and damage sources.
@@ -120,8 +120,7 @@ export function yureiCast(a, b, spell, t, rng, accuracy, enemies, effects) {
         }
       }
     }
-    a.x = b.x
-    a.y = b.y
+    moveTo(a, b)
     return
   }
   const nearby = (time) =>

@@ -42,7 +42,7 @@ main:has(> .icon-catalog) { display:flex; flex:1; min-height:0; padding-block:va
 .icon-tools > div { flex:1 1 18rem; min-width:0; gap:clamp(.3rem,2svmin,.65rem) }
 .icon-tools .pick-field { flex:1; max-width:13rem; font-size:.875rem; padding:.45rem .65rem; border:1px solid var(--line); background:#080f1c; color:var(--gold) }
 .icon-tools .pick-field svg:first-child { color:inherit }
-.icon-tools .pick-field > span { flex:1 }
+.icon-tools .pick-field > span { flex:1; white-space:normal; text-wrap:balance; line-height:1.15 }
 .icon-tools .icon-names { min-width:var(--tap); gap:.3rem; font-size:.84rem; padding-inline:.4rem; color:var(--muted); border:1px solid var(--line) }
 .compact .icon-names span { display:none }
 .icon-tools .icon-names[aria-pressed=true] { border-color:var(--gold); color:var(--gold); background:#ffd0800d }
@@ -56,7 +56,7 @@ main:has(> .icon-catalog) { display:flex; flex:1; min-height:0; padding-block:va
   font:700 1.1rem var(--display); text-transform:uppercase; letter-spacing:.025em;
   gap:.26rem; padding:0 .25rem 0 0;
 }
-.icon-results h3 svg, .icon-results summary svg { color:var(--gold); flex:none }
+.icon-results h3 svg, .icon-results summary > svg { color:var(--gold); flex:none }
 .icon-results h3 button[aria-expanded=false] svg:last-child { transform:rotate(-90deg) }
 .icon-results small { font:500 .78rem system-ui; color:var(--muted); letter-spacing:0 }
 .icon-sort {
@@ -109,6 +109,7 @@ main:has(> .icon-catalog) { display:flex; flex:1; min-height:0; padding-block:va
 .icon-title .art.eternal { border-radius:50% }
 .icon-title h3 { font-size:clamp(1.13rem,5.1svmin,1.52rem); line-height:1.2; margin:.22rem 0; overflow-wrap:anywhere }
 .icon-title small { font-size:.81rem; color:var(--muted) }
+.icon-counter { display:flex; align-items:center; gap:.25rem; font-size:.81rem; font-weight:600; margin-top:.15rem }
 .icon-info { line-height:1.5; padding:clamp(.4rem,2svh,1rem) clamp(.8rem,4svmin,1.2rem) 1.6rem; color:#d5dfe9; font-size:.95rem; overflow-wrap:anywhere }
 .icon-info h3,.icon-info h4 { color:white }
 .icon-info h4 { margin:1.05rem 0 .22rem }

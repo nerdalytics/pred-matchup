@@ -134,7 +134,7 @@ export function cancelCasts(a, t) {
   a.cull = a.drums = a.lance = a.soulstorm = a.curse = a.swarm = a.beam = a.grenade = null
   a.mine = a.pop = a.drone = a.drumstick = null
   a.setup = a.gadgetFocus = a.rushFocus = a.forceWall = null
-  a.rushUntil = a.airborne = a.hoverUntil = a.flightUntil = 0
+  a.rushUntil = a.airborne = a.hoverUntil = a.highJumpUntil = a.flightUntil = 0
   a.boulder = null
   a.fury = null
   a.freeHeresies = 0

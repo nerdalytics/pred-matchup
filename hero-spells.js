@@ -7,7 +7,7 @@ import { hitValue } from './fight-profile.js'
 import { active, control, field, log, refund, schedule, slow, speed, value } from './hero-timing.js'
 import { bonusPower, magic } from './item-helpers.js'
 import { lineProjectile } from './line-tempo.js'
-import { canDisplace, facing, gap, inPath, projection, travel } from './position.js'
+import { canDisplace, displace, facing, gap, inPath, moveTo, projection, travel } from './position.js'
 
 // Entered conditional modifiers already affect the profile's rows.
 const dynamic = (a, id) => a.p.augment === id && !a.p.conditions[`augment-${a.p.hero}-${id}-active`]
@@ -90,7 +90,7 @@ function adele(ctx) {
     for (const x of area(a, thornbushRadius)) {
       if (effects.blocked(x, t)) continue
       // The initial slam grounds flying enemies without a horizontal pull.
-      if (canDisplace(x, t)) x.airborne = x.hoverUntil = t
+      if (canDisplace(x, t)) x.airborne = x.hoverUntil = x.highJumpUntil = t
       lock(x, t, slam)
       strike(x, t)
     }
@@ -174,11 +174,11 @@ function akeron({ a, b, t, r, rows, slot, roll, area, repeat, strike, lock, effe
           // The pinned perk describes a 275% increase, applied to the
           // ordinary tick before mitigation. The push replaces the bite.
           if (a.p.augment === 'roar-of-torment') {
-            if (strike(x, time, rows[0], 3.75) && canDisplace(x, time)) travel(x, a, -90)
+            if (strike(x, time, rows[0], 3.75) && canDisplace(x, time)) displace(x, a, -90)
             continue
           }
           if (bitten.has(x) || !strike(x, time) || !x.hp) continue
-          if (canDisplace(x, time)) travel(x, a, 90)
+          if (canDisplace(x, time)) displace(x, a, 90)
           if (gap(a, x) > 120) continue
           bitten.add(x)
           const damage = strike(x, time, rows[1])
@@ -226,8 +226,7 @@ function grabUltimate({ a, b, t, roll, enemies, effects, area, strike, rows, r, 
         target = x
         distance = projection(start, dir, x)
       }
-    a.x = start.x + dir.x * distance
-    a.y = start.y + dir.y * distance
+    moveTo(a, { x: start.x + dir.x * distance, y: start.y + dir.y * distance })
     if (!target || effects.blocked(target, time)) return
     const duration = boris ? 0.625 : 1
     commitUnstoppable(a, time + duration)
@@ -419,7 +418,7 @@ function crunch({ a, b, t, s, slot, roll, strike, lock, effects }) {
         if (!roll() || !active(b, time) || effects.blocked(b, time)) return
         travel(a, b, 900 * (a.p.augment === 'lunge-crunch' ? 1.15 : 1))
         lock(b, time, skill)
-        if (enhanced && canDisplace(b, time)) travel(b, a, -300)
+        if (enhanced && canDisplace(b, time)) displace(b, a, -300)
         strike(b, time, skill.rows[0])
         if (enhanced) log(a, 'Turbo empowered a cast')
       },
@@ -492,12 +491,11 @@ function drongo({ a, b, t, r, slot, roll, strike, repeat, effects, area, lock, a
       strike(x, t)
       if (!movable || !x.hp) continue
       if (interruptChannel(x, t)) log(a, 'Interrupted an enemy channel')
-      travel(x, a, -300)
+      displace(x, a, -300)
       effects.immobilize(a, x, t)
     }
     // The last published self-knockback was 800 units (0.6).
-    a.x = (a.x ?? 0) - 800 * dir.x
-    a.y = (a.y ?? 0) - 800 * dir.y
+    moveTo(a, { x: (a.x ?? 0) - 800 * dir.x, y: (a.y ?? 0) - 800 * dir.y })
   } else return false
   return true
 }
@@ -554,7 +552,7 @@ function faith({ a, b, t, slot, r, rows, area, allies, roll, strike, lock, repea
     else {
       // Approximate a miss one detection radius beyond the aim point.
       // Book speed is unpublished, so use Faith's unbuffed movement speed.
-      travel(center, a, -300)
+      displace(center, a, -300)
       const lifetime = [6, 7, 8, 10, 15][r - 1]
       let target
       let deadline
@@ -563,7 +561,7 @@ function faith({ a, b, t, slot, r, rows, area, allies, roll, strike, lock, repea
         if (!target || !active(target, time)) target = closest(center, area(center, 300, time))
         if (target) {
           deadline ??= time + 2.5
-          travel(center, target, 0.125 * a.base.movementSpeed)
+          displace(center, target, 0.125 * a.base.movementSpeed)
         }
         if ((target && !gap(center, target)) || time >= deadline) {
           // A missed cast has no impact hit. Start exactly one field.
@@ -592,8 +590,7 @@ function feng({ a, b, t, slot, area, enemies, roll, strike, effects, rows }) {
     if (exiting) {
       // Dash through the slowed opponent. Do not Blink straight back in
       // during cast recovery. A newly available execution ends the pause.
-      a.x += reach * dx
-      a.y = (a.y ?? 0) + reach * dy
+      moveTo(a, { x: a.x + reach * dx, y: (a.y ?? 0) + reach * dy })
       a.dashExitUntil = t + 0.75
       log(a, 'Reaping Dash · disengaged after Hamstring')
     } else travel(a, b, reach)
@@ -752,7 +749,7 @@ function gadget(ctx) {
         // base movement. Reacquire on each pulse after a dash or death.
         const target = closest(center, area(center, a.range, time))
         if (target)
-          travel(center, target, 0.5 * a.base.movementSpeed * (a.p.augment === 'auto-lock-amp' ? 1.2 : 1))
+          displace(center, target, 0.5 * a.base.movementSpeed * (a.p.augment === 'auto-lock-amp' ? 1.2 : 1))
       }
       const radius = dome ? 500 + 75 * Math.min(i, 4) : 300
       for (const x of area(center, radius, time)) {
@@ -782,7 +779,7 @@ function gideon({ a, b, t, r, slot, area, roll, strike, rows, effects }) {
       (time) => {
         for (const x of area(center, blackHoleRadius, time))
           if (strike(x, time, rows[0], 1 / 14) && canDisplace(x, time)) {
-            travel(x, center, 70)
+            displace(x, center, 70)
             log(a, 'Black Hole pulled a hero')
           }
       },

@@ -1,4 +1,4 @@
-import {icon} from './icons.js'
+import {categoryIcon, icon} from './icons.js'
 import {perkImage} from './perk-images.js'
 import {stackLimit} from './stacking.js'
 
@@ -21,6 +21,8 @@ export function art(row, css = '') {
   const picture = image ? `<img loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="" src="${esc(image)}">` : ''
   const limit = (row.tier || css === 'item') && stackLimit(row.id)
   const hint = limit ? ` title="${esc(row.name)} · ${esc(limit.label)}"` : ''
-  const badge = limit ? `<span class="stack-limit">${limit.value}</span>` : ''
+  const type = limit?.type
+  const mark = type ? categoryIcon(type, '0.85em') : ''
+  const badge = limit ? `<span class="stack-limit${type ? ` ${type}` : ''}">${mark}${limit.value}</span>` : ''
   return `<span class="art ${css}" aria-hidden="true"${hint}><b>${esc(initials)}</b>${picture}${badge}</span>`
 }

@@ -1,7 +1,7 @@
 import { beginChannel } from './cc.js'
 import { hitValue } from './fight-profile.js'
 import { active, log, schedule, slow } from './hero-timing.js'
-import { canDisplace, gap, travel } from './position.js'
+import { canDisplace, displace, gap } from './position.js'
 import { shieldBlocks } from './steel.js'
 
 const shredderRange = 1550
@@ -107,7 +107,7 @@ export function argus(ctx) {
       for (const x of area(center, 400, time)) {
         if (strike(x, time)) slow(x, time, 0.2 + 0.05 * r, 1)
         if (i === 4 && x.hp && canDisplace(x, time) && !effects.blocked(x, time))
-          travel(x, center, gap(x, center))
+          displace(x, center, gap(x, center))
       }
     })
   } else if (slot === 'alternative') {

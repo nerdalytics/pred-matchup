@@ -1,6 +1,6 @@
 import { applyControl, beginChannel } from './cc.js'
 import { hitValue } from './fight-profile.js'
-import { canDisplace, gap, travel } from './position.js'
+import { canDisplace, displace, gap } from './position.js'
 
 const available = (b, t) => b.hp > 0 && !b.buff.stasis && !(b.hidden > t)
 const point = (b) => ({ x: b.x ?? 0, y: b.y ?? 0 })
@@ -113,7 +113,7 @@ export function howitzerCast(
         if (applyControl(a, target, spell, time)) immobilize(a, target, time)
         damage(target, time)
         if (target.hp && canDisplace(target, time))
-          travel(target, gap(target, center) ? center : a, a.p.augment === 'blast-off' ? -715 : -550)
+          displace(target, gap(target, center) ? center : a, a.p.augment === 'blast-off' ? -715 : -550)
       }
     }
     return

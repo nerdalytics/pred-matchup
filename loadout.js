@@ -1,3 +1,4 @@
+import {openingCharges} from './item-charges.js'
 import {killInputs, maxKills} from './kills.js'
 
 // The pair of minor blessings is positional. Never match by name across Eternals.
@@ -96,9 +97,10 @@ export function controls(db,p) {
   if (p.items.includes('catalytic-drive')) count('driveExecutions',20)
   if (p.items.includes('malady')) count('demise')
   if (p.items.includes('soulbinder')) count('farseer')
-  if (p.items.includes('gaia-greaves')) count('tremor',100)
-  if (p.items.some(id=>['rapid-rapier','omen','lightning-hawk','storm-breaker'].includes(id)))
-    count('momentum',100)
+  for (const item of p.items) {
+    const pool = openingCharges[item]
+    if (pool) fields.set(pool.id,{...pool,initial:pool.max})
+  }
   if (p.crest==='saphirs-mantle') {
     toggle('saphir')
     count('saphirHealth')

@@ -126,6 +126,7 @@ test('three-hit charges are per attacker. Splash excludes the primary cleave tar
 
 test('Momentum charges from successful attacks and spends on the next hit', () => {
   const { a, b } = pair('rapid-rapier')
+  a.momentum = 0
   for (let i = 0; i < 9; i++) strike(a, b, i)
   assert.equal(a.momentum, 100)
   close(a.damage, 180)
@@ -346,12 +347,12 @@ test('shared terrain and starting item charges survive a bookmarked match', asyn
   m.fight = fightSettings({ terrain: 'jungle' })
   m.players[0] = {
     ...player('grux'),
-    items: ['gaia-greaves', 'omen', '', '', '', ''],
-    conditions: { tremor: 80, momentum: 92 },
+    items: ['gaia-greaves', 'omen', 'galaxy-greaves', 'tainted-scepter', 'solstice', ''],
+    conditions: { tremor: 80, momentum: 92, zeroG: 32, malice: 0, pendulum: 97 },
   }
   const decoded = await decodeMatch(db, await encodeMatch(m))
   assert.equal(decoded.fight.terrain, 'jungle')
-  assert.deepEqual(decoded.players[0].conditions, { tremor: 80, momentum: 92 })
+  assert.deepEqual(decoded.players[0].conditions, { tremor: 80, momentum: 92, zeroG: 32, malice: 0, pendulum: 97 })
   assert.equal(fightSettings({ terrain: 'unknown' }).terrain, 'open')
 })
 

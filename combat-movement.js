@@ -1,4 +1,4 @@
-import { gap, travel } from './position.js'
+import { gap, moveTo, travel } from './position.js'
 
 // Omeda 1.9, Basic Attack Combat Penalty. Eden has one row for both
 // stances. A few minimal catalogues don't include movement data.
@@ -60,6 +60,5 @@ export function keepDistance(a, target, range, pace, t) {
   const margin = Math.max(0, range * range - x * x - y * y)
   const limit = Math.sqrt(along * along + margin) - along
   const length = Math.min(retreat, limit)
-  a.x += dx * length
-  a.y += dy * length
+  moveTo(a, { x: a.x + dx * length, y: a.y + dy * length })
 }

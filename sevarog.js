@@ -1,5 +1,5 @@
 import { active, control, log, slow } from './hero-timing.js'
-import { canDisplace, facing, gap, inPath, projection } from './position.js'
+import { canDisplace, facing, gap, inPath, moveTo, projection } from './position.js'
 import { soulHealth, soulTier } from './stats.js'
 
 // Keep the existing estimated mobility range. The 1.12 patch gives
@@ -50,8 +50,7 @@ export function sevarog({ a, b, t, r, slot, roll, enemies, area, repeat, rows, s
     // Movement commits even on a missed aim roll. Test each hero against
     // the original segment, with an estimated 150-unit half-width.
     const origin = { x: a.x, y: a.y }
-    a.x = (a.x ?? 0) + rushRange * dir.x
-    a.y = (a.y ?? 0) + rushRange * dir.y
+    moveTo(a, { x: (a.x ?? 0) + rushRange * dir.x, y: (a.y ?? 0) + rushRange * dir.y })
     log(a, 'Phantom Rush · dashed through')
     if (!roll()) return true
     let contacts = 0

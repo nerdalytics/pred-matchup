@@ -1,7 +1,7 @@
 import { applyControl, cleanse, commitUnstoppable } from './cc.js'
 import { hitValue } from './fight-profile.js'
 import { active } from './hero-timing.js'
-import { gap } from './position.js'
+import { gap, moveTo } from './position.js'
 
 function gain(a, t, amount) {
   a.rage = Math.min(100, (a.rage ?? 0) + amount)
@@ -111,8 +111,7 @@ export function khaimeraCast(a, b, spell, t, rng, accuracy, enemies, effects) {
     return
   }
   if (!active(b, t)) return
-  a.x = b.x
-  a.y = b.y
+  moveTo(a, b)
   if (effects.blocked(b, t)) return
   const amount = hitValue(row, a, b) * (2 - b.hp / b.max)
   const dealt = effects.hit(a, b, amount, 'physical', t, spell.slot)

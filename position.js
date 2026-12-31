@@ -1,3 +1,7 @@
+import { chargeTravel } from './item-charges.js'
+
+export const elevated = (a, t) => a.airborne > t || a.hoverUntil > t || a.highJumpUntil > t
+
 export const buckshotRange = 1550
 
 // Synaptic Obliterator protects only against pushes and pulls. The channel
@@ -39,22 +43,34 @@ export function inPath(origin, dir, target, from, to, halfWidth) {
   return along >= from - 1e-8 && along <= to + 1e-8 && Math.abs(dx * dir.y - dy * dir.x) <= halfWidth
 }
 
+// Voluntary movement earns charges on the path actually covered. Forced
+// displacement and aiming a landing point use the same geometry without credit.
+export function travel(a, b, amount) {
+  const step = displace(a, b, amount)
+  chargeTravel(a, Math.abs(step))
+}
+
+export function moveTo(a, point) {
+  chargeTravel(a, gap(a, point))
+  a.x = point.x
+  a.y = point.y
+}
+
 // Negative travel retreats along the same bearing. A dash may put two
 // fighters on the same spot, in which case retreat toward the home side.
-export function travel(a, b, amount) {
+export function displace(a, b, amount) {
   const distance = gap(a, b)
   const step = Math.min(amount, distance)
   if (step === distance) {
     a.x = b.x
     a.y = b.y
-    return
-  }
-  if (!distance) {
+  } else if (!distance) {
     a.x += (a.side ? -1 : 1) * step
-    return
+  } else {
+    a.x += ((b.x - a.x) / distance) * step
+    a.y += ((b.y - a.y) / distance) * step
   }
-  a.x += ((b.x - a.x) / distance) * step
-  a.y += ((b.y - a.y) / distance) * step
+  return step
 }
 
 // Positions are unknown. Sample both close encounters and ranged openings.

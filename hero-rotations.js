@@ -2,7 +2,7 @@ import { blessingLifesteal } from './fight-blessings.js'
 import { basicHit, hitsPerCast, hitValue } from './fight-profile.js'
 import { line } from './hero-support.js'
 import { active, field, log, refund, slow, speed } from './hero-timing.js'
-import { canDisplace, facing, gap, projection, travel } from './position.js'
+import { canDisplace, displace, facing, gap, projection, travel } from './position.js'
 import { shieldBlocks } from './steel.js'
 
 const point = (x) => ({ x: x.x ?? 0, y: x.y ?? 0 })
@@ -278,7 +278,7 @@ function fey(ctx) {
             a.pulled ??= new Map()
             a.pulled.set(x, x.ccUntil)
           }
-          travel(x, center, gap(x, center))
+          displace(x, center, gap(x, center))
           log(a, 'Fly Trap · delayed pull')
         },
       })
@@ -499,7 +499,7 @@ function yin({ a, b, t, slot, rows, effects, area, roll, strike, repeat }) {
         effects.protect(a, hitValue(rows[1], a, a), time + 3, a, time)
         speed(a, time, 0.2, 2)
       }
-    for (const x of area(a, 500)) if (strike(x, t) && canDisplace(x, t)) travel(x, a, -300)
+    for (const x of area(a, 500)) if (strike(x, t) && canDisplace(x, t)) displace(x, a, -300)
   } else if (slot === 'secondary') {
     a.lashUntil = t + (a.p.augment === 'storm-of-salvation' ? 7 : 6)
     log(a, 'Windburn · cleaving attacks')

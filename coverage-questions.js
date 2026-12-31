@@ -378,7 +378,7 @@ const open = [
     50,
     'item:omen',
     'How quickly does movement charge Momentum?',
-    'Move in a straight line without hitting anything. Record starting and ending charges, distance, speed and elapsed time.',
+    'Start near zero and Blink the full 700 units without attacking. Record the charge change. Repeat on foot over the same distance. The simulator estimates 70 charges for each trip.',
   ],
   [
     51,

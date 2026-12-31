@@ -1,5 +1,5 @@
 import { log } from './hero-timing.js'
-import { gap } from './position.js'
+import { elevated, gap } from './position.js'
 
 // Keep the next recharge in the ordinary cooldown map so refunds and
 // cooldown pauses affect it. Charges refill in sequence, even while idle.
@@ -50,7 +50,7 @@ export function checkTraps(target, t) {
         t >= trap.armed &&
         target.hp &&
         !target.buff.stasis &&
-        !(target.airborne > t || target.hoverUntil > t) &&
+        !elevated(target, t) &&
         gap(trap, target) <= trap.radius
       ) {
         traps.splice(i, 1)

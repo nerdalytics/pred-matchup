@@ -1,5 +1,8 @@
+import { momentumPerHit, unitsPerCharge } from './item-charges.js'
+
 // Reviewed against data/items.json, data/modifiers.json and the pinned effect export
 // linked in data/fight-items.md. New catalogue entries deliberately have no fallback.
+const momentum = `Momentum starts full by default. Gain ${momentumPerHit} per full hit and an estimated 1 per ${unitsPerCharge} units traveled.`
 const sourceIssues = new Set(['ashbringer', 'giants-ring', 'imperator', 'omen', 'solaris'])
 const effects = (status, entries) =>
   Object.fromEntries(
@@ -80,9 +83,10 @@ export const itemCoverage = {
   ...effects('partial', {
     'polar-treads': 'Speed bonus before the first exchange of damage.',
     'gaia-greaves':
-      'Starting charges grant speed and damage. Slows and immobilization drain them. No movement refill or jump height.',
+      'Tremor starts full by default. Travel recharges it. Slows and immobilization drain it. Charge rate estimated. Jump height omitted.',
     'gaussian-greaves': 'Evasive jumps trigger a 350-unit landing wave. Landing time is estimated.',
-    'galaxy-greaves': 'Movement speed before combat. No vertical jump or ZeroG charge model.',
+    'galaxy-greaves':
+      'ZeroG starts full by default. Travel recharges the next evasive jump. Charge rate and airtime are estimates.',
     'spirit-of-amir': 'The selected terrain sets magic lifesteal or magical power for the fight.',
     alternator: 'Alternate damage applies. Evolution at base stays manual.',
     'bandits-toll': 'Cooldown-dependent hit. The attack movement penalty falls to 15% for melee and 28% for ranged heroes. Its duration is estimated.',
@@ -109,7 +113,7 @@ export const itemCoverage = {
       'The model counts shielded basic hits for refunds and ignores blocked projectiles. Ultimate mitigation applies. Hero size is omitted.',
     'helix-treads': 'Refund and penetration use mobility-tagged casts only.',
     inquisition: 'Cast pulse uses an estimated radius.',
-    'lightning-hawk': 'Charges on hits. Movement charge rate unavailable.',
+    'lightning-hawk': momentum,
     lifecore: 'Healing Wisp selects an injured ally by health fraction.',
     lunaria: 'Stored healing goes to the first recipient of a group effect.',
     'luxforge-lantern': 'Recorded stacks and takedowns. Travel speed before the first hit.',
@@ -118,21 +122,21 @@ export const itemCoverage = {
     mindrazor: 'Mana conversion applies. Splash falloff uses an estimated radius.',
     nightfall: 'Spell healing and takedown shield with interpolated level scaling.',
     'nuclear-rounds': 'Linear critical chance scaling between published endpoints.',
-    omen: 'Hits build Momentum. Movement also grants charges in game, but the rate is unknown and the model omits them.',
+    omen: `${momentum} A charged hit refunds cooldowns.`,
     'onixian-quiver': 'Melee crit and mitigation. No extra ranged projectile collision.',
     'orb-of-growth': 'Healing on cast. Evolution at base stays manual.',
     overlord: 'Kill stacks and cleave. Splash falloff uses an estimated radius.',
     'raiment-of-renewal':
       'Level regeneration and missing-health recovery before first damage. In Endgame, recovery resumes after five seconds out of contact.',
-    'rapid-rapier': 'Charges on hits. Movement charge rate unavailable.',
+    'rapid-rapier': momentum,
     scattershot: 'Secondary hits share the primary crit and copy selected on-hit damage at half strength.',
     shadebinder:
       'The burst reaches 250 units from the target. It counts haste on items and the crest. Temporary haste is excluded.',
-    solstice: 'Timed charges and healing use total power per catalogue.',
+    solstice: 'Pendulum starts full by default. Basic hits spend charges. Gain 25 per second. Takedowns refill all 100.',
     soulbinder:
       'Recorded Farseer stacks add magical power. New stacks from distant ability hits apply on the next simulation tick.',
     stigmata: 'Four burn pulses. Reapplication refreshes duration on the same target.',
-    'storm-breaker': 'Charges on hit and chains selected on-hit damage. No movement charges.',
+    'storm-breaker': `${momentum} Chains selected on-hit effects.`,
     'syonic-echo': 'Speed charges consumed on landed hits.',
     'tainted-rounds': 'Blight and damage use linear missing-health scaling.',
     terminus: 'Excess lifesteal shield. No decay after leaving combat.',
@@ -177,7 +181,8 @@ export const itemCoverage = {
     everbloom: 'Allied aid grants mitigation and tenacity.',
     'fist-of-razuul': 'Combat charges a health-based hit and recovery.',
     frostguard: 'Stifle applies on incoming basic hits and pulses within 850 units.',
-    'golems-gift': 'Physical hits remove armor and power stacks. Casting restores them.',
+    'golems-gift':
+      'Physical hits remove armor and power stacks. Casting restores one. Five seconds out of contact restores all five.',
     'heretics-blade': 'Bonus on controlled targets and post-ultimate slow.',
     'hexbound-bracers': 'Flat basic reduction and mana recovery.',
     'horned-plate': 'Basic attackers receive reduced healing.',
@@ -227,7 +232,8 @@ export const itemCoverage = {
     'tainted-blade': 'Physical hits apply blight. Spells expose blighted targets.',
     'tainted-charm': 'Slows and applies blight to enemy heroes within 750 units.',
     'tainted-guard': 'Attacking the wearer causes bleeding and blight.',
-    'tainted-scepter': 'Timed charges, takedown refill and magical blight.',
+    'tainted-scepter':
+      'Starts with 15 Malice. Ability damage spends charges. Gain one per second. Takedowns refill all 15. Magic damage applies blight.',
     'tainted-totem': 'Aid shares the ability to inflict blight.',
     'tainted-trident': 'Physical blight increases subsequent ability damage.',
     'the-perforator': 'Armor penetration and slow on spell damage.',

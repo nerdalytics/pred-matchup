@@ -48,7 +48,7 @@ import { approachMark, curseTarget, markRange, moveSwarm } from './morigesh.js'
 import { narbashAura } from './narbash.js'
 import { fluxMovement, phaseBlink, phaseReady, tryPhasePull } from './phase.js'
 import { hookSpeed, riktorReady, riplashRange, riplashReady } from './riktor.js'
-import { buckshotRange, canDisplace, formation, gap, openingTargets, travel } from './position.js'
+import { buckshotRange, canDisplace, elevated, formation, gap, openingTargets, travel } from './position.js'
 
 // Eighth-second ticks allow a separate chance to hit for every Eden round.
 // The seed makes sharing and comparing small changes reproducible.
@@ -188,7 +188,7 @@ function closest(a, targets, t, team) {
 }
 
 function outOfReach(a, b, t) {
-  return a.melee && !a.hallowed && (b.hoverUntil > t || b.airborne > t)
+  return a.melee && !a.hallowed && elevated(b, t)
 }
 
 function engageDistance(a, t) {
@@ -639,8 +639,11 @@ function act(a, team, enemies, t, rng, fight) {
 export function shoot(a, b, t, rng, accuracy, enemies) {
   if (a.next > t || outOfReach(a, b, t)) return
   const interval = attackInterval(a, t)
-  const dodging = b.settings.jumps && !(b.ccUntil > t || b.rootUntil > t)
-  if (dodging) itemJump(b, t)
+  const dodging = b.settings.jumps && !(b.ccUntil > t || b.rootUntil > t || b.debuff.ground)
+  if (dodging) {
+    itemJump(b, t)
+    if (outOfReach(a, b, t)) return
+  }
   // Preserve fractional shot times for a 10 Hz beam on an 8 Hz simulation.
   // Lost contact, stuns and casts never bank extra shots.
   if (a.next <= t - step) a.next = interval < step ? t : t - step
@@ -704,6 +707,7 @@ function readyAt(actor, t, rng) {
 // Stay clear of proximity effects and deployed traps. An already committed
 // dash or rewind can move a fighter during upkeep, so separate them every tick.
 function disengage(actor) {
+  actor.recovering = true
   actor.x = 0
   actor.y = actor.side ? 10000 : -10000
 }
@@ -711,6 +715,7 @@ function disengage(actor) {
 function regroup(actors, t, rng) {
   formation(actors, rng)
   for (const actor of actors) {
+    actor.recovering = false
     actor.next = Math.max(actor.next, t)
     actor.castReady = Math.max(actor.castReady, t)
     // Neither Wraith's rewind nor Wukong's followers should refer to a

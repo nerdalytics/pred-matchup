@@ -2,7 +2,7 @@ import { line } from './hero-support.js'
 import { active, log, refund, slow, speed, value } from './hero-timing.js'
 import { bonusHealth } from './item-helpers.js'
 import { rumbleReduction } from './loadout.js'
-import { canDisplace, gap, travel } from './position.js'
+import { canDisplace, displace, gap, travel } from './position.js'
 import { shieldBlocks } from './steel.js'
 
 // Use the simulator's usual 900-unit leap and estimate throwing reach from
@@ -72,7 +72,7 @@ function pounce({ a, b, t, area, roll, strike }) {
       held.lock(x, t)
       held.strike(x, t)
     }
-    if (damaged && x.hp && canDisplace(x, t)) travel(x, gap(a, x) ? a : origin, -150)
+    if (damaged && x.hp && canDisplace(x, t)) displace(x, gap(a, x) ? a : origin, -150)
   }
 }
 

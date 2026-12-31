@@ -1,3 +1,4 @@
+import { gainCharges, momentumPerHit } from './item-charges.js'
 import { critMultiplier, critPoints, expectedCrit } from './critical.js'
 import {
   bonusHealth,
@@ -42,12 +43,11 @@ export function noxiaMark(a, b, t, slot) {
 function hitRefunds(a, t, onHit, crit, effects) {
   if (has(a, 'ashbringer') && !effects.repeatOnHit)
     refund(a, t, 'Ashbringer refunded cooldowns', ashRefund(Number(crit)) * onHit)
-  if (!(has(a, 'rapid-rapier') || has(a, 'omen') || has(a, 'lightning-hawk') || has(a, 'storm-breaker')))
-    return false
-  const charges = a.momentum ?? a.p.conditions?.momentum ?? 0
+  if (a.momentum == null) return false
+  const charges = a.momentum
   // Reaching 100 on bullet one empowers the next attack.
   const charged = charges === 100 && !effects.followUpBullet
-  a.momentum = Math.min(100, (charged ? 0 : charges) + 12 * onHit)
+  a.momentum = gainCharges(charged ? 0 : charges, momentumPerHit * onHit)
   if (charged) {
     tracked(a, 'Momentum empowered a basic attack')
     if (has(a, 'omen')) refund(a, t, 'Omen shortened cooldowns', 0.2)
@@ -171,6 +171,11 @@ function secondaryHits(a, b, t, strike, ratio) {
 
 function basicEffects(a, b, t, onHit, crit, strike, area, effects) {
   const charged = hitRefunds(a, t, onHit, crit, effects)
+  const tremor = a.tremor
+  if (tremor) {
+    a.tremor = 0
+    tracked(a, 'Gaia Greaves spent Tremor charges')
+  }
   // The next hit spends the charge even if its base damage finishes the target.
   const blade = a.bladeUntil > t
   if (blade) {
@@ -182,15 +187,14 @@ function basicEffects(a, b, t, onHit, crit, strike, area, effects) {
   const heal = (amount) => effects.heal?.(a, amount, t)
   const ad = physical(a)
   const ap = magic(a)
-  if (a.duplicates > 0) a.duplicates--
-  if (has(a, 'gaia-greaves')) {
-    const charges = a.tremor ?? a.p.conditions?.tremor ?? 0
-    if (charges) {
-      strike(((40 + 0.6 * a.base.physicalPower + 0.04 * bonusHealth(a)) * charges) / 100)
-      a.tremor = 0
-      tracked(a, 'Gaia Greaves spent Tremor charges')
-    }
+  // Reserve timed charges before any attached damage can refill them on a takedown.
+  const pendulum = a.pendulum
+  if (pendulum != null) {
+    a.pendulum = 0
+    a.pendulumSince = t
   }
+  if (a.duplicates > 0) a.duplicates--
+  if (tremor) strike(((40 + 0.6 * a.base.physicalPower + 0.04 * bonusHealth(a)) * tremor) / 100)
   if (charged) {
     if (has(a, 'rapid-rapier')) strike(30)
     if (has(a, 'omen')) strike(30 + 0.2 * bonusPower(a))
@@ -235,11 +239,7 @@ function basicEffects(a, b, t, onHit, crit, strike, area, effects) {
     a.bleedReady = t + 15
     b.spiritBleed = { source: a, rate: ((30 + 0.08 * b.stats.mana) * onHit) / 4, until: t + 4 }
   }
-  if (has(a, 'solstice')) {
-    const stacks = a.pendulum ?? 0
-    a.pendulum = 0
-    heal(1.35 * strike((10 + ad * 0.0035 * stacks) * (stacks === 100 ? 2 : 1)))
-  }
+  if (pendulum != null) heal(1.35 * strike((10 + ad * 0.0035 * pendulum) * (pendulum === 100 ? 2 : 1)))
   if (a.razuul === 4) {
     a.razuul = 0
     heal(0.5 * strike(a.max * 0.0375, 'magical'))
@@ -311,6 +311,11 @@ function basicEffects(a, b, t, onHit, crit, strike, area, effects) {
 
 function spellTriggers(a, b, t, slot, strike, area, burn) {
   const ap = magic(a)
+  const malice = a.malice
+  if (malice > 0) {
+    a.malice = 0
+    a.maliceSince = t
+  }
   if (b.spiritBleed?.source === a) b.spiritBleed.until = t + 4
   if (has(a, 'combustion') && !(a.pyroReady > t)) {
     a.pyroReady = t + 15
@@ -333,8 +338,5 @@ function spellTriggers(a, b, t, slot, strike, area, burn) {
   }
   if (has(a, 'dreambinder')) slow(b, t, 0.3, 1)
   if (has(a, 'the-perforator')) slow(b, t, 0.1, 1)
-  if (has(a, 'tainted-scepter') && a.malice > 0) {
-    strike((1.5 + 0.01 * ap) * a.malice, 'magical')
-    a.malice = 0
-  }
+  if (malice > 0) strike((1.5 + 0.01 * ap) * malice, 'magical')
 }

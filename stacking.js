@@ -1,3 +1,4 @@
+import { openingCharges } from './item-charges.js'
 import { choices } from './loadout.js'
 
 const growth = {
@@ -22,6 +23,9 @@ export function growthNote(id) {
 // so the planner's estimate of ordinary kills is not a stack limit.
 const mana = { value: 400, label: 'Maximum 400 bonus mana' }
 const unlimited = { value: 999, label: 'Unlimited stacks' }
+// These counters describe the icon, independently of purchase priority.
+const charges = (value, label = `Maximum ${value} charges`) => ({ type: 'charges', value, label })
+const combat = (value, label = `Maximum ${value} temporary stacks`) => ({ type: 'combat', value, label })
 const limits = {
   malady: unlimited,
   'manta-scythe': unlimited,
@@ -39,6 +43,54 @@ const limits = {
   ortus: unlimited,
   'saphirs-mantle': unlimited,
   hunt: { value: 40, label: 'Evolves at 40 monster kills' },
+
+  ...Object.fromEntries(Object.entries(openingCharges).map(([id, { max }]) => [id, charges(max)])),
+  lifecore: charges(100),
+  lunaria: charges(250, 'Maximum 100–250 charges by level'),
+  'mistmeadow-buckler': charges(100),
+  'refillable-potion': charges(2),
+  'divine-potion': charges(2),
+  'stealth-ward': charges(2),
+  sentry: charges(2),
+  solstone: charges(3),
+  'solstone-drone': charges(3),
+  'guardian-crest': charges(3),
+  'warden-crest': charges(3),
+  'consort-crest': charges(3),
+  'keeper-crest': charges(3),
+
+  'barbed-pauldron': combat(5),
+  basilisk: combat(6),
+  'crystalline-cuirass': combat(5),
+  dawnstar: combat(5),
+  deathstalker: combat(4),
+  draconum: combat(10),
+  'dust-devil': combat(5),
+  earthshaker: combat(10),
+  'fist-of-razuul': combat(4),
+  frostguard: combat(5),
+  'golems-gift': combat(5),
+  infernum: combat(4, 'Ignites at 4 stacks'),
+  magnify: combat(5),
+  painweaver: combat(4),
+  'plasma-blade': combat(5),
+  'ruthless-broadsword': combat(6),
+  typhoon: combat(4, 'Dash unlocks at 4 stacks'),
+  vainglory: combat(10),
+  viper: combat(6),
+  'void-crystal': combat(4),
+  'world-breaker': combat(6),
+
+  // Keep the units on damage caps and describe hit thresholds explicitly.
+  'fire-blossom': combat('40%', 'Up to 40% bonus burn damage'),
+  forticus: combat(999, 'No stated limit while trading hits. Resets after 3s out of combat.'),
+  kingsbane: combat('+80', 'Up to 80 bonus damage per hit'),
+  noxia: combat(2, 'Hit with 2 different abilities within 3s'),
+  orion: combat(8, 'Up to 8 stacks for 16% bonus damage'),
+  shadebinder: combat(3, '3 hits at full on-hit effectiveness'),
+  spectra: combat(3, '3 hits at full on-hit effectiveness'),
+  'syonic-echo': combat(3, 'Empowers 3 attacks per cast'),
+  'vyzar-carapace': combat(3, 'Triggers after 3 hits on one hero'),
 }
 
 export function stackLimit(id) {

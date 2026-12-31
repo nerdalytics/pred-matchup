@@ -38,7 +38,26 @@ The [controlled fight test](../test/ability-on-hit.test.js) holds stats constant
 
 The **Terrain** choice applies to the whole encounter. Spirit of Amir uses magic lifesteal in Jungle and magical power elsewhere, regardless of role. **Evasive jumps** lets Gaussian Greaves release a landing wave. The simulator resolves it on the next tick after the dodge or at the end of a jump-pad lift. The wave uses [1.19 damage and slow values](https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19). It does not model height or projectile trajectories.
 
-Set **Starting Momentum charges** or **Starting Tremor charges** in a hero’s conditions. Blank counts start at zero. [Momentum gains 12 charges per basic hit](https://www.predecessorgame.com/en-US/news/patch-notes/1.13.2_Patch_Notes). A hit at full charge spends the stored effect. Slows and immobilization drain Tremor. A full Tremor attack adds 40 damage plus [60% base physical power](https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes) and [4% bonus health](https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19). The model interpolates partial charges linearly. The reviewed data do not establish movement charge rates. Neither effect gains charges from distance traveled.
+### Starting charges and recovery
+
+The [fight profile](../fight-profile.js) assumes the hero has had time to walk from base. Momentum, Tremor, ZeroG, Malice and Pendulum start full, including in Endgame. Set a different starting count in **Stacks & active effects**. Enter **0** for an empty pool. Lifecore and Lunaria still need hero damage to build their stores.
+
+- **Tainted Scepter** spends up to 15 Malice charges on damaging an enemy hero with an ability. Each adds 1.5 + 1% magical power as magical damage. It earns one charge per second after spending.
+- **Solstice** spends up to 100 Pendulum charges on a basic hit and recovers 25 per second.
+- A takedown fills both pools, even if the bonus damage itself finishes the enemy. [Recharge tests](../test/item-recharge.test.js) check both sequences.
+- **Golem’s Gift** starts with five Stone Skin stacks. Physical hits remove one and casts restore one. Five seconds without dealing or receiving hero damage restores all five. A manually entered Stone Skin count stays fixed.
+
+### Travel and attacks
+
+[Movement charging](../item-charges.js) is an estimate based on a player’s observation that a full [700-unit Blink](movement.json) almost fills Momentum. The simulator uses **1 charge per 10 units** for Momentum, Tremor and ZeroG until their individual rates are measured. A full Blink adds 70. A dash that reaches its target after 350 units adds 35. Walking, kiting, blinks, dashes and leaps count the horizontal distance covered. Forced pulls, knockbacks, initial positions and Endgame regrouping earn nothing. Timed charges continue to recover during the break.
+
+- **Rapid Rapier, Lightning Hawk, Omen and Storm Breaker** share one Momentum pool. [Patch 1.13.2](https://www.predecessorgame.com/en-US/news/patch-notes/1.13.2_Patch_Notes) reduced the gain from 15 to 12 per successful basic attack. Partial on-hit effects scale that gain. The next attack at 100 spends the pool, triggers each equipped effect once and starts charging again.
+- **Gaia Greaves** gains up to 40 movement speed from Tremor. Slows and immobilization drain charges. A full Tremor attack adds 40 damage plus [60% base physical power](https://www.predecessorgame.com/en-US/news/patch-notes/v1-9-tempest-of-shadows-patch-notes) and [4% bonus health](https://www.predecessorgame.com/en-US/news/patch-notes/PatchNotes_1.19). Partial charges scale the damage linearly.
+- **Galaxy Greaves** spends 100 ZeroG charges on an eligible **Evasive jump**. The simulator estimates half a second above melee reach and ground traps. Ranged attacks and hooks can still connect. Exact jump height and airtime remain unverified.
+
+See the [movement tests](../test/travel-charges.test.js) for the assumptions behind these examples.
+
+### Other approximations
 
 [Shadebinder](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.18.2) hits the target and enemies within 250 units of it. Like Orion, it uses the [haste on equipped items and the crest](../stats.js). It excludes other sources such as Wraith’s drone. Whether temporary item buffs count remains unconfirmed.
 

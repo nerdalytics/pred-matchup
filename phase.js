@@ -2,7 +2,7 @@ import { creditAid } from './aid.js'
 import { applyControl, beginChannel, immobilized } from './cc.js'
 import { hitValue } from './fight-profile.js'
 import { basicSlots, refundSlot } from './cooldowns.js'
-import { canDisplace, gap } from './position.js'
+import { canDisplace, elevated, gap } from './position.js'
 
 // See data/phase.md for range sources and the estimated beam tick interval.
 const inFlare = (a, target) => gap(a, target) <= 400
@@ -65,7 +65,7 @@ function engage(a, ally, b, enemies, t) {
   if (a.style === 'protect' || ally.style === 'protect' || ally.support) return false
   if (a.hp < 0.5 * a.max || ally.hp < 0.65 * ally.max || ally.diveExitUntil > t) return false
   if ((a.focus != null && a.focus !== b.index) || (ally.focus != null && ally.focus !== b.index)) return false
-  if (!available(b, t) || b.airborne > t || (ally.melee && b.hoverUntil > t)) return false
+  if (!available(b, t) || b.airborne > t || (ally.melee && elevated(b, t))) return false
   // Auto waits for a vulnerable opponent. Pressure can open a fight.
   if (a.style !== 'pressure' && b.hp > 0.5 * b.max && !immobilized(b, t)) return false
   const landing = gap(a, b)

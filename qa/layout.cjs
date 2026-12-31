@@ -2502,6 +2502,67 @@ test('Icons opens without a hero, searches by owner or effect and preserves the 
   assert.deepEqual(errors,[])
 })
 
+test('starting charges distinguish full defaults, explicit zero and clearing a count',async t=>{
+  const {newMatch,player}=await import('../match.js')
+  const {encodeMatch}=await import('../share.js')
+  const m=newMatch()
+  m.view='Heroes'
+  m.active=0
+  m.players[0]={...player('gideon'),items:['tainted-scepter','lightning-hawk','storm-breaker','solstice','galaxy-greaves','gaia-greaves']}
+  const browser=await driver.launch()
+  t.after(()=>browser.close())
+  const errors=[]
+  const page=await fixturePage(browser,errors,{hasTouch:true,isMobile:true,viewport:{width:320,height:568}})
+  await page.goto(`${base}?m=${await encodeMatch(m)}`)
+  await page.locator('.conditions summary').tap()
+  const field=id=>page.locator(`[data-condition="${id}"]`)
+  const counts=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('pred-matchup-v1')).players[0].conditions)
+  for(const [id,max] of Object.entries({momentum:100,malice:15,pendulum:100,tremor:100,zeroG:100})){
+    assert.equal(await field(id).count(),1)
+    assert.equal(await field(id).getAttribute('placeholder'),String(max))
+    assert.equal(await field(id).inputValue(),'')
+  }
+  for(const value of ['0','7','']){
+    await field('malice').fill(value)
+    await field('malice').blur()
+    assert.equal((await counts()).malice,value===''?undefined:Number(value))
+  }
+  assert.ok(await page.locator('.conditions').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+  assert.deepEqual(errors,[])
+})
+
+test('Icons keeps charge and combat counters legible on a small phone',async t=>{
+  const browser=await driver.launch()
+  t.after(()=>browser.close())
+  const errors=[]
+  const page=await fixturePage(browser,errors,{hasTouch:true,isMobile:true,viewport:{width:320,height:568}})
+  await page.goto(`${base}#icons`)
+  const cards=page.locator('.icon-grid button')
+  await cards.first().waitFor()
+  await page.evaluate(()=>document.fonts.ready)
+  for(const [kind,count,title,value,description] of [
+    ['charges',21,'Tainted Scepter','15','Maximum 15 charges'],
+    ['combat',30,'Golem\'s Gift','5','Maximum 5 temporary stacks'],
+  ]){
+    await page.locator('[data-category]').tap()
+    await page.locator(`[data-option=${kind}]`).tap()
+    assert.ok(await page.locator('[data-category] > span').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    const badges=cards.locator(`.stack-limit.${kind}`)
+    assert.equal(await badges.count(),count)
+    assert.ok(await badges.evaluateAll(nodes=>nodes.every(el=>{
+      const art=el.parentElement.getBoundingClientRect()
+      const badge=el.getBoundingClientRect()
+      return badge.left>=art.left && badge.bottom<=art.bottom && badge.width>0 && badge.height>0
+    })))
+    await page.locator(`.icon-grid button[title="${title}"]`).tap()
+    assert.equal(await page.locator('.icon-title .stack-limit').innerText(),value)
+    assert.equal(await page.locator('.icon-title .icon-counter').innerText(),description)
+    assert.ok(await page.locator('.icon-info').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    await page.locator('.icon-detail [data-back]').tap()
+  }
+  assert.deepEqual(errors,[])
+})
+
 test('Icons groups gear and owners, remembers collapsed tiers and follows the selected sort',async t=>{
   const browser=await driver.launch()
   t.after(()=>browser.close())

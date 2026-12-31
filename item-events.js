@@ -29,11 +29,12 @@ import {
   tracked,
 } from './item-helpers.js'
 import { killBonuses } from './kills.js'
-import { gap } from './position.js'
+import { elevated, gap } from './position.js'
 
 const itemDamageScale = (a) => a.itemFactor ?? 1
 const spellblades = ['augmentation', 'elafrost', 'crescelia', 'spell-slasher', 'solaris', 'oathkeeper']
 const hasAny = (a, choices) => choices.some((id) => has(a, id))
+const dynamicStoneSkin = (a) => has(a, 'golems-gift') && a.p.conditions?.golem == null
 export function itemCast(a, spell, t, enemies, { hit }) {
   if (a.camoAnchor) leaveShadow(a, t)
   const { slot } = spell
@@ -45,7 +46,7 @@ export function itemCast(a, spell, t, enemies, { hit }) {
     a.duplicateUntil = t + 3
     if (a.melee) a.next = t
   }
-  if (has(a, 'golems-gift') && !a.p.conditions?.golem) a.stoneSkin = Math.min(5, (a.stoneSkin ?? 5) + 1)
+  if (dynamicStoneSkin(a)) a.stoneSkin = Math.min(5, (a.stoneSkin ?? 5) + 1)
   if (has(a, 'painweaver')) stack(a, 'splice', t, 4, 4)
   if (has(a, 'volcanica'))
     refund(a, t, 'Volcanica shortened cooldowns', 0, volcanicaRefund(a.p.hero, slot), slot)
@@ -287,8 +288,7 @@ export function itemDamage(a, b, t, kind, slot, lost, { hit, heal }) {
   threshold(b, t)
   if (has(b, 'warp-stream')) b.warpLock = t + 2
   if (has(b, 'hexbound-bracers') && b.stats.mana) b.mana = Math.min(b.stats.mana, b.mana + 0.15 * lost)
-  if (kind === 'physical' && has(b, 'golems-gift') && !b.p.conditions?.golem)
-    b.stoneSkin = Math.max(0, (b.stoneSkin ?? 5) - 1)
+  if (kind === 'physical' && dynamicStoneSkin(b)) b.stoneSkin = Math.max(0, (b.stoneSkin ?? 5) - 1)
   if (kind === 'magical') {
     if (has(b, 'crystalline-cuirass') && !b.p.conditions?.cuirass && !(b.crystalReady > t)) {
       stack(b, 'celestite', t, 5, 5)
@@ -370,7 +370,7 @@ function trading(a, t) {
 }
 
 function powers(a, t) {
-  if (has(a, 'golems-gift') && !a.p.conditions?.golem) a.stoneSkin ??= 5
+  if (dynamicStoneSkin(a) && (a.stoneSkin == null || a.combatEnd <= t)) a.stoneSkin = 5
   let ap = (a.farseerPower ?? 0) + 4 * (a.stoneSkin ?? 0) + (a.tearBuffUntil > t ? 30 : 0)
   let ad = a.lumos ?? 0
   if (has(a, 'lifebinder')) ap += 2.5 * Math.floor(10 * (1 - a.hp / a.max))
@@ -500,27 +500,38 @@ function clocks(a, t, dt, heal) {
       }
     }
   }
-  if (t % 1 === 0) {
-    if (has(a, 'tainted-scepter')) a.malice = Math.min(15, (a.malice ?? 0) + 1)
-    if (has(a, 'solstice')) a.pendulum = Math.min(100, (a.pendulum ?? 0) + 25)
+  // Accrue whole charges from the spend time, including between exchanges.
+  // A partial starting pool is equivalent to time spent charging before arrival.
+  if (a.malice < 15) {
+    a.maliceSince ??= (a.arrival ?? 0) - a.malice
+    a.malice = Math.min(15, Math.floor(t - a.maliceSince))
+  }
+  if (a.pendulum < 100) {
+    a.pendulumSince ??= (a.arrival ?? 0) - a.pendulum / 25
+    a.pendulum = Math.min(100, Math.floor((t - a.pendulumSince) * 25 + 1e-9))
   }
 }
 
 // The simulator supplies an evasive jump event. Resolve the wave on
 // the following simulation step, or when the jump-pad lift ends.
 export function itemJump(a, t) {
-  if (!a.hp || a.debuff?.ground || !has(a, 'gaussian-greaves') || a.gaussianReady > t) return
+  if (!a.hp || a.debuff?.ground || a.ccUntil > t || a.rootUntil > t) return
+  // ZeroG is a jump, not a channel. Estimate half a second above melee
+  // reach without making the wearer untargetable or preventing casts.
+  if (a.zeroG === 100 && !elevated(a, t)) {
+    a.zeroG = 0
+    a.highJumpUntil = t + 0.5
+    tracked(a, 'Galaxy Greaves spent ZeroG on a high jump')
+  }
+  if (!has(a, 'gaussian-greaves') || a.gaussianReady > t) return
   a.gaussianReady = t + 15
   a.systemShock = true
 }
 
 export function itemTick(a, t, dt, enemies, fx) {
-  if (has(a, 'gaia-greaves')) {
-    a.tremor ??= a.p.conditions?.tremor ?? 0
-    if (t > 0 && (a.ccUntil > t || a.rootUntil > t || a.slowUntil > t))
-      a.tremor = Math.max(0, a.tremor - 50 * dt)
-  }
-  if (a.systemShock && !(a.airborne > t)) {
+  if (a.tremor && t > 0 && (a.ccUntil > t || a.rootUntil > t || a.slowUntil > t))
+    a.tremor = Math.max(0, a.tremor - 50 * dt)
+  if (a.systemShock && !elevated(a, t)) {
     a.systemShock = false
     for (const c of near(a, enemies, 350)) {
       fx.hit(a, c, (120 + 0.7 * magic(a)) * itemDamageScale(a), 'magical', t)

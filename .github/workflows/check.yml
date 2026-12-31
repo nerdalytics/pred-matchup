@@ -217,16 +217,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          runs="repos/$GITHUB_REPOSITORY/actions/workflows/check.yml/runs"
-          # A scheduled refresh can contain newer Ranked data than the last push.
-          # Never take an artifact from a pull request or a different commit.
-          ids=$(gh api "$runs?branch=main&status=success&head_sha=$GITHUB_SHA&per_page=30" \
-            --jq '.workflow_runs[] | select(.event == "push" or .event == "schedule" or .event == "workflow_dispatch") | .id')
+          # Each generation adds a workflow run without a staged-site. Find
+          # verified artifacts directly so these refreshes cannot hide the build.
+          artifacts="repos/$GITHUB_REPOSITORY/actions/artifacts?name=staged-site&per_page=100"
+          ids=$(gh api "$artifacts" | jq -r --arg sha "$GITHUB_SHA" '
+            .artifacts[] | select(.name == "staged-site" and .expired == false and
+              .workflow_run.head_branch == "main" and .workflow_run.head_sha == $sha) | .workflow_run.id')
           for id in $ids; do
             [[ "$id" =~ ^[0-9]+$ ]]
-            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts?name=staged-site" \
-              --jq '[.artifacts[] | select(.name == "staged-site" and .expired == false)] | length')
-            if [[ "$count" == 1 ]]; then
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id")
+            if jq -e --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" '
+              .path == ".github/workflows/check.yml" and .head_repository.full_name == $repo and
+              .head_branch == "main" and .head_sha == $sha and .conclusion == "success" and
+              (.event == "push" or .event == "schedule" or .event == "workflow_dispatch")
+            ' <<< "$run" > /dev/null; then
               echo "id=$id" >> "$GITHUB_OUTPUT"
               exit 0
             fi
@@ -267,6 +271,7 @@ jobs:
       ready: ${{ steps.stage.outputs.ready }}
       ranked: ${{ steps.stage.outputs.ranked }}
       status: ${{ steps.restore.outputs.status }}
+      generation_label: ${{ steps.restore.outputs.generation_label }}
       history: ${{ steps.stage.outputs.history }}
       manifest: ${{ steps.stage.outputs.manifest }}
       revision: ${{ steps.stage.outputs.revision }}
@@ -452,12 +457,9 @@ jobs:
       - name: Request only missing background work after Pages is live
         env:
           GH_TOKEN: ${{ github.token }}
-          STATUS: ${{ needs.site.outputs.status }}
+          GENERATION_LABEL: ${{ needs.site.outputs.generation_label }}
         run: |
           head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
           if [[ "$head" != "$GITHUB_SHA" ]]; then exit 0; fi
-          if [[ "$STATUS" == extend ]]; then
-            gh workflow run extend.yml --ref main --repo "$GITHUB_REPOSITORY"
-          else
-            gh workflow run tournament.yml --ref main --repo "$GITHUB_REPOSITORY"
-          fi
+          [[ -n "$GENERATION_LABEL" ]]
+          gh workflow run tournament.yml --ref main --repo "$GITHUB_REPOSITORY" -f generation_label="$GENERATION_LABEL"

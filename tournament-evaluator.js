@@ -13,10 +13,16 @@ export function fightEvaluator(db, profileLimit) {
     if (type === 'configure') {
       const { mode, groups, fight } = config
       const limit = profileLimit ?? (mode === 'all' ? groups.length * 40 : 128)
-      score =
-        mode === 'evolution'
-          ? evolutionFights(db, groups, fight.seconds)
-          : duels(db, fight, createRun(db, config).entrant, limit)
+      if (mode === 'endgame') {
+        // The coordinator has already frozen the whole field in hero order.
+        const entrant = (i) => groups[i % groups.length][Math.floor(i / groups.length)]
+        score = duels(db, fight, entrant, groups.length * 20)
+      } else {
+        score =
+          mode === 'evolution'
+            ? evolutionFights(db, groups, fight.seconds)
+            : duels(db, fight, createRun(db, config).entrant, limit)
+      }
       configured = generation
       return true
     }

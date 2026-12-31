@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { gunzipSync, gzipSync } from 'node:zlib'
 
+import { checkEndgame, endgameIndex, standingsLimit } from '../published-endgame.js'
 import { blockLimit, extensionDepths, sharedBlocks, sharedRounds } from '../tournament-depths.js'
 
 export const snapshotVersion = 1
@@ -123,6 +124,22 @@ function collect(load) {
   take(`${root}rankings.zip`, limit)
 
   const rounds = JSON.parse(take('tournament-results.json', 4096))
+  if (endgameIndex(rounds)) {
+    check(rounds.balance === balance)
+    const digest = rounds.files.all
+    const bytes = take(`rounds/${digest}.bin`, standingsLimit, digest)
+    checkEndgame(rounds, JSON.parse(gunzipSync(bytes, { maxOutputLength: 2 * standingsLimit })))
+    const history = JSON.parse(take('tournament-history.json', 2 * MiB))
+    check(
+      history.version === 1 &&
+        history.balance === balance &&
+        history.seconds === rounds.seconds &&
+        history.generation === rounds.generation &&
+        history.generations === settings.generations,
+    )
+    checkZip(root, names, files)
+    return { files, info: { balance, generation: rounds.generation } }
+  }
   const { extensions = [], through: evolved = rounds.rounds } = rounds
   const through = rounds.continuation?.through ?? evolved
   const modes = ['all', 'profiles', 'fit']
@@ -204,6 +221,7 @@ export function restoreSnapshot(path, site, expected = {}) {
   check(files.size === data.files.length)
   if (expected.balance !== undefined) check(info.balance === expected.balance)
   if (expected.through !== undefined) check(info.through === expected.through)
+  if (expected.generation !== undefined) check(info.generation === expected.generation)
   const targets = Array.from(files, ([name, bytes]) => [asset(site, name), bytes])
   for (const [target, bytes] of targets) {
     mkdirSync(dirname(target), { recursive: true })

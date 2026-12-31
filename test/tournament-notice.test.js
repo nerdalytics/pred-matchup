@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { balanceKey } from '../tournament-balance.js'
-import { watchRounds } from '../tournament-notice.js'
+import { bindRoundNotice, watchRounds } from '../tournament-notice.js'
 
 const db = { heroes: new Map() }
 const balance = await balanceKey(db)
@@ -12,6 +12,18 @@ function publication(through) {
   if (through === 40) return file
   const extensions = Array.from({ length: (through - 40) / 10 }, (_, i) => digest(i + 1))
   return { ...file, through, extensions }
+}
+
+function endgame(generation) {
+  return {
+    version: 4,
+    mode: 'endgame',
+    seconds: 20,
+    generation,
+    target: 200,
+    balance,
+    files: { all: digest(1) },
+  }
 }
 
 function tab(previous, storage = new Map()) {
@@ -96,6 +108,63 @@ test('a returning player can see all ten new generations beyond the old limit', 
   page.reply = () => Response.json(publication(200))
   await resume()
   assert.deepEqual(notices.at(-1), [200, 100])
+})
+
+test('generation zero can be opened or dismissed independently of old rounds, including across tabs', async () => {
+  const storage = new Map()
+  const first = tab(undefined, storage)
+  first.updates.acknowledge(balance, 100)
+  const nodes = {}
+  const root = { closest: () => true, querySelector: (selector) => (nodes[selector] ??= {}) }
+  bindRoundNotice(root, first.updates, () => {})
+  first.page.reply = () => Response.json(endgame(0))
+  await first.resume()
+  assert.equal(root.hidden, false)
+  assert.equal(nodes.span.textContent, 'Endgame · Initial standings')
+  nodes['[data-dismiss-rounds]'].onclick()
+  assert.equal(root.hidden, true)
+  const second = tab(undefined, storage)
+  second.page.reply = () => Response.json(endgame(0))
+  await second.resume()
+  assert.deepEqual(second.notices.at(-1), [0, 0])
+  first.page.reply = () => Response.json(endgame(1))
+  await first.resume()
+  assert.equal(nodes.span.textContent, 'Endgame · Generation 1 of 200 · 1 new generation')
+  second.updates.acknowledgeEndgame(balance, 1)
+  for (const key of storage.keys()) first.events.storage({ key })
+  assert.equal(root.hidden, true)
+  first.page.reply = () => Response.json(endgame(17))
+  await first.resume()
+  assert.equal(nodes.span.textContent, 'Endgame · Generation 17 of 200 · 16 new generations')
+  first.updates.acknowledge(balance, 200)
+  first.page.reply = () => Response.json(publication(200))
+  await first.resume()
+  assert.deepEqual(first.notices.at(-1), [17, 16])
+})
+
+test('only announce compatible endgame generations on visible returns, without prefetching standings', async () => {
+  const { page, notices, requests, resume, updates } = tab(publication(200))
+  for (const generation of [-1, 0.5, 201]) {
+    page.reply = () => Response.json(endgame(generation))
+    await resume()
+  }
+  assert.deepEqual(notices, [[0, 0]])
+  page.reply = () => Response.json(endgame(200))
+  const pending = resume()
+  page.document.visibilityState = 'hidden'
+  await pending
+  assert.deepEqual(notices, [[0, 0]])
+  page.document.visibilityState = 'visible'
+  updates.acknowledgeEndgame(balance, 199)
+  await resume()
+  assert.deepEqual(notices.at(-1), [200, 1])
+  page.reply = () => Response.json({ ...endgame(200), balance: digest(2) })
+  await resume(interval - 1)
+  assert.deepEqual(notices.at(-1), [200, 1])
+  await resume(1)
+  assert.equal(notices.at(-1)[1], 0)
+  assert.equal(requests.length, 6)
+  assert.ok(requests.every(({ url }) => url.endsWith('/data/tournament-results.json')))
 })
 
 test('invalid, incompatible, incomplete and oversized publications cannot announce rounds', async () => {

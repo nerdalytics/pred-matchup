@@ -22,6 +22,7 @@ const profiles = new Map(
 export function buildLabel(name) {
   return name
     .split(' · ')
+    .filter((part) => part !== 'Purchase timing')
     .map((part) => profiles.get(part) ?? part)
     .join(' · ')
 }

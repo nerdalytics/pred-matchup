@@ -1,13 +1,21 @@
-name: Build tournament snapshot
+name: Endgame tournament
+run-name: Endgame · ${{ inputs.generation_label || 'Next generation' }}
 
 on:
   workflow_dispatch:
+    inputs:
+      generation_label:
+        description: Expected generation label from Pages. Leave empty to resume automatically.
+        type: string
+        default: ''
 
 permissions:
   contents: read
 
+# Serialize one generation, including website packaging. Wait for any
+# pre-migration extension still scoring on the same repository.
 concurrency:
-  group: prepare-tournament
+  group: extend-shared-tournament
   cancel-in-progress: false
 
 jobs:
@@ -17,6 +25,7 @@ jobs:
     timeout-minutes: 3
     outputs:
       ready: ${{ steps.snapshot.outputs.ready }}
+      generation: ${{ steps.snapshot.outputs.generation }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -29,18 +38,24 @@ jobs:
         id: snapshot
         env:
           GH_TOKEN: ${{ github.token }}
+          REQUESTED: ${{ inputs.generation_label }}
         run: node scripts/tournament-pages.mjs ready >> "$GITHUB_OUTPUT"
 
   lookup:
+    name: Score endgame and verify goal rankings
     needs: plan
     if: needs.plan.outputs.ready != 'true'
     uses: ./.github/workflows/score.yml
+    with:
+      generation: ${{ needs.plan.outputs.generation }}
 
   snapshot:
-    needs: lookup
+    name: Publish generation ${{ needs.plan.outputs.generation }}
+    needs: [plan, lookup]
     runs-on: ubuntu-24.04
-    # Verify the complete chain in order, replaying each score once.
-    timeout-minutes: 30
+    timeout-minutes: 45
+    env:
+      GENERATION: ${{ needs.plan.outputs.generation }}
     permissions:
       contents: write
     steps:
@@ -54,18 +69,11 @@ jobs:
       - name: Start an empty data directory
         run: mkdir -p "$RUNNER_TEMP/site/data"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: needs.lookup.outputs.rounds_mode == 'generate'
         with:
-          name: generated-rounds
+          name: endgame
           path: ${{ runner.temp }}
-      - name: Reuse the published rounds
-        if: needs.lookup.outputs.rounds_mode == 'reuse'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.lookup.outputs.rounds_tag }}
-        run: |
-          gh release download "$TAG" --pattern shared-rounds.json --dir "$RUNNER_TEMP"
-          echo "Reusing rounds from $TAG." >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify the checkpoint and stage only the endgame standings for Pages
+        run: node scripts/endgame-tournament.mjs stage "$RUNNER_TEMP" "$GENERATION"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: needs.lookup.outputs.rankings_mode == 'generate'
         with:
@@ -79,21 +87,8 @@ jobs:
         run: |
           gh release download "$TAG" --pattern tournament-results.json --dir "$RUNNER_TEMP"
           echo "Reusing rankings from $TAG." >> "$GITHUB_STEP_SUMMARY"
-      - name: Validate the export and rebuild every ranking for Pages
-        run: |
-          node scripts/publish-rankings.mjs stage "$RUNNER_TEMP/tournament-results.json" "$RUNNER_TEMP/site"
-          node --max-old-space-size=6144 scripts/publish-rounds.mjs "$RUNNER_TEMP/shared-rounds.json" "$RUNNER_TEMP/site"
-          jq -e '.rounds == 40' "$RUNNER_TEMP/site/data/tournament-results.json"
-      - name: Stage verified extensions when the matching parent exists
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node --max-old-space-size=6144 scripts/publish-extensions.mjs stage "$RUNNER_TEMP/shared-rounds.json" "$RUNNER_TEMP/site"
-      - name: Retain the validated rounds
-        if: needs.lookup.outputs.rounds_mode == 'generate'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.lookup.outputs.rounds_tag }}
-        run: node scripts/tournament-releases.mjs retain "$TAG" "$RUNNER_TEMP/shared-rounds.json"
+      - name: Stage the goal rankings
+        run: node scripts/publish-rankings.mjs stage "$RUNNER_TEMP/tournament-results.json" "$RUNNER_TEMP/site"
       - name: Retain the validated rankings
         if: needs.lookup.outputs.rankings_mode == 'generate'
         env:
@@ -105,7 +100,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           node scripts/tournament-history.mjs "$RUNNER_TEMP/site"
-          node scripts/tournament-pages.mjs publish "$RUNNER_TEMP/site"
+          node scripts/tournament-pages.mjs publish "$RUNNER_TEMP/site" "$RUNNER_TEMP/endgame.json"
 
   attach:
     needs: [plan, snapshot]

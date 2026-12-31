@@ -1,16 +1,16 @@
-name: Compare or score tournaments
+name: Compare rankings or score an endgame generation
 
 on:
   workflow_call:
+    inputs:
+      generation:
+        type: string
+        default: ''
     outputs:
       rankings_mode:
         value: ${{ jobs.lookup.outputs.rankings_mode }}
-      rounds_mode:
-        value: ${{ jobs.lookup.outputs.rounds_mode }}
       rankings_tag:
         value: ${{ jobs.lookup.outputs.rankings_tag }}
-      rounds_tag:
-        value: ${{ jobs.lookup.outputs.rounds_tag }}
 
 permissions:
   contents: read
@@ -21,18 +21,17 @@ jobs:
       github.repository == 'nerdalytics/pred-matchup' &&
       (github.ref == 'refs/heads/main' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 24
     outputs:
       rankings_mode: ${{ steps.version.outputs.rankings_mode }}
-      rounds_mode: ${{ steps.version.outputs.rounds_mode }}
       rankings_tag: ${{ steps.version.outputs.rankings_tag }}
-      rounds_tag: ${{ steps.version.outputs.rounds_tag }}
-      reuse: ${{ steps.reuse.outputs.digest }}
-      prove_reuse: ${{ steps.version.outputs.prove_reuse }}
+      label: ${{ steps.plan.outputs.label }}
+      shards: ${{ steps.plan.outputs.shards }}
+      digest: ${{ steps.plan.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # A Pages refresh may follow several UI-only commits after a patch.
+          # A previous balance can predate several UI-only changes.
           fetch-depth: 64
           persist-credentials: false
       - &tournament_node
@@ -40,37 +39,34 @@ jobs:
         with:
           node-version-file: .node-version
           package-manager-cache: false
-      - name: Check ranking and shared round releases independently
+      - name: Check the separate goal rankings
         id: version
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/tournament-releases.mjs lookup >> "$GITHUB_OUTPUT"
-      - name: Validate reusable scores against their source catalogue
-        id: reuse
-        if: steps.version.outputs.prove_reuse == 'true' || steps.version.outputs.rounds_mode == 'generate'
+        run: node scripts/tournament-releases.mjs rankings >> "$GITHUB_OUTPUT"
+      - name: Prepare the next endgame field from the previous ten survivors per hero
+        id: plan
+        shell: bash
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
-          MODE: ${{ steps.version.outputs.rounds_mode }}
-        run: node --max-old-space-size=6144 scripts/previous-tournament.mjs "$RUNNER_TEMP/reuse.json" "$MODE" >> "$GITHUB_OUTPUT"
+          GENERATION: ${{ inputs.generation }}
+        run: node scripts/endgame-tournament.mjs prepare "$RUNNER_TEMP" "$GENERATION" | tee -a "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: steps.reuse.outputs.digest
-        continue-on-error: ${{ steps.version.outputs.prove_reuse != 'true' }}
+        if: steps.plan.outputs.shards
         with:
-          name: reusable-scores
-          path: ${{ runner.temp }}/reuse.json
-          retention-days: 3
+          name: endgame-parent
+          path: ${{ runner.temp }}/prepared.json
           if-no-files-found: error
+          retention-days: 3
           overwrite: true
-      - name: Prepare the shared opening once
-        if: steps.version.outputs.rounds_mode == 'generate' || steps.version.outputs.rounds_mode == 'compare'
-        run: node scripts/shared-rounds.mjs prepare "$RUNNER_TEMP/rounds0.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: steps.version.outputs.rounds_mode == 'generate' || steps.version.outputs.rounds_mode == 'compare'
+        if: steps.plan.outputs.shards
         with:
-          name: checkpoint-0
-          path: ${{ runner.temp }}/rounds0.json
-          retention-days: 3
+          name: endgame-scoring
+          path: ${{ runner.temp }}/scoring.json
           if-no-files-found: error
+          retention-days: 3
           overwrite: true
 
   opponents:
@@ -101,147 +97,66 @@ jobs:
           if-no-files-found: error
           overwrite: true
 
-  # Freeze one generation at a time. Shards start at the last verified
-  # checkpoint and only simulate the new portion of the schedule.
-  rounds20:
+  score:
+    name: ${{ needs.lookup.outputs.label }} · part ${{ matrix.part }}
     needs: lookup
-    if: needs.lookup.outputs.rounds_mode == 'generate' || needs.lookup.outputs.rounds_mode == 'compare'
+    if: needs.lookup.outputs.shards
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
+      max-parallel: 16
       matrix:
-        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
-    env: &explore
-      THROUGH: '20'
-      PREVIOUS: '0'
-      MERGED: rounds20.json
-    steps: &score_rounds
-      - *checkout
-      - *tournament_node
-      - &previous_rounds
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: checkpoint-${{ env.PREVIOUS }}
-          path: ${{ runner.temp }}
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: needs.lookup.outputs.reuse
-        continue-on-error: ${{ needs.lookup.outputs.prove_reuse != 'true' }}
-        with:
-          name: reusable-scores
-          path: ${{ runner.temp }}
-      - name: Score new pairings through round ${{ env.THROUGH }}
-        env:
-          PART: ${{ matrix.part }}
-          COUNT: ${{ strategy.job-total }}
-          DIGEST: ${{ needs.lookup.outputs.reuse }}
-          PROVE: ${{ needs.lookup.outputs.prove_reuse }}
-        run: |
-          args=("$PART" "$COUNT" "$RUNNER_TEMP/rounds" "$THROUGH" "$RUNNER_TEMP/rounds$PREVIOUS.json")
-          if [[ -n "$DIGEST" ]]; then
-            args+=("$RUNNER_TEMP/reuse.json" "$DIGEST")
-            if [[ "$PROVE" == true ]]; then args+=(--require-all); fi
-            node scripts/tournament-reuse.mjs run "${args[@]}"
-          else
-            [[ "$PROVE" != true ]]
-            node scripts/shared-rounds.mjs run "${args[@]}"
-          fi
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: rounds-${{ env.THROUGH }}-${{ matrix.part }}
-          path: ${{ runner.temp }}/rounds
-          retention-days: 3
-          if-no-files-found: error
-          overwrite: true
-
-  merge20:
-    needs: rounds20
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    env: *explore
-    steps: &merge_rounds
-      - *checkout
-      - *tournament_node
-      - *previous_rounds
-      - &download_parts
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: rounds-${{ env.THROUGH }}-*
-          path: ${{ runner.temp }}/groups
-      - &merge_parts
-        name: Validate every pairing through round ${{ env.THROUGH }}
-        run: |
-          mkdir "$RUNNER_TEMP/rounds"
-          for file in "$RUNNER_TEMP"/groups/rounds-"$THROUGH"-*/*.json; do
-            ln "$file" "$RUNNER_TEMP/rounds/"
-          done
-          node --max-old-space-size=6144 scripts/shared-rounds.mjs merge "$RUNNER_TEMP/rounds" "$RUNNER_TEMP/$MERGED" "$THROUGH" "$RUNNER_TEMP/rounds$PREVIOUS.json"
-          sha256sum "$RUNNER_TEMP/$MERGED" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: checkpoint-${{ env.THROUGH }}
-          path: ${{ runner.temp }}/${{ env.MERGED }}
-          retention-days: 3
-          if-no-files-found: error
-          overwrite: true
-
-  rounds30:
-    needs: [lookup, merge20]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    strategy: &evolution_shards
-      fail-fast: false
-      matrix:
-        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
-    env: &first_generation
-      THROUGH: '30'
-      PREVIOUS: '20'
-      MERGED: rounds30.json
-    steps: *score_rounds
-
-  merge30:
-    needs: rounds30
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    env: *first_generation
-    steps: *merge_rounds
-
-  rounds40:
-    needs: [lookup, merge30]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    strategy: *evolution_shards
-    env: &second_generation
-      THROUGH: '40'
-      PREVIOUS: '30'
-      MERGED: shared-rounds.json
-    steps: *score_rounds
-
-  assemble_rounds:
-    needs: [lookup, rounds40]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    env: *second_generation
+        part: ${{ fromJSON(needs.lookup.outputs.shards) }}
     steps:
       - *checkout
       - *tournament_node
-      - *previous_rounds
-      - *download_parts
-      - *merge_parts
-      - name: Compare rounds byte for byte with the published result
-        if: needs.lookup.outputs.rounds_mode == 'compare'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.lookup.outputs.rounds_tag }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/expected"
-          gh release download "$TAG" --pattern shared-rounds.json --dir "$RUNNER_TEMP/expected"
-          cmp "$RUNNER_TEMP/expected/shared-rounds.json" "$RUNNER_TEMP/shared-rounds.json"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: needs.lookup.outputs.rounds_mode == 'generate'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: generated-rounds
-          path: ${{ runner.temp }}/shared-rounds.json
+          name: endgame-scoring
+          path: ${{ runner.temp }}
+      - name: Score only the assigned new matchups
+        env:
+          PART: ${{ matrix.part }}
+        run: node scripts/endgame-tournament.mjs score "$RUNNER_TEMP" "$PART"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: block-${{ matrix.part }}
+          path: ${{ runner.temp }}/parts
+          retention-days: 3
+          if-no-files-found: error
+          overwrite: true
+
+  standings:
+    name: Select survivors for ${{ needs.lookup.outputs.label }}
+    needs: [lookup, score]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      DIGEST: ${{ needs.lookup.outputs.digest }}
+    steps:
+      - *checkout
+      - *tournament_node
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: endgame-parent
+          path: ${{ runner.temp }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: block-*
+          path: ${{ runner.temp }}/blocks
+      - name: Verify the field, select ten survivors per hero and compact scores
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/parts"
+          for file in "$RUNNER_TEMP"/blocks/block-*/*.json; do
+            ln "$file" "$RUNNER_TEMP/parts/"
+          done
+          node scripts/endgame-tournament.mjs merge "$RUNNER_TEMP" "$DIGEST" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: endgame
+          path: ${{ runner.temp }}/endgame.json
           retention-days: 3
           if-no-files-found: error
           overwrite: true
@@ -284,7 +199,7 @@ jobs:
           overwrite: true
 
   results:
-    needs: [lookup, assemble_rounds, assemble_rankings]
+    needs: [lookup, standings, assemble_rankings]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 3
@@ -292,16 +207,15 @@ jobs:
       - name: Require each requested comparison or generation
         env:
           LOOKUP: ${{ needs.lookup.result }}
-          ROUNDS: ${{ needs.lookup.outputs.rounds_mode }}
           RANKINGS: ${{ needs.lookup.outputs.rankings_mode }}
-          ROUNDS_RESULT: ${{ needs.assemble_rounds.result }}
+          STANDINGS: ${{ needs.standings.result }}
           RANKINGS_RESULT: ${{ needs.assemble_rankings.result }}
         run: |
           [[ "$LOOKUP" == success ]]
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
-            [[ "$ROUNDS" == skip || ( "$ROUNDS" == compare && "$ROUNDS_RESULT" == success ) ]]
+            [[ "$STANDINGS" == skipped ]]
             [[ "$RANKINGS" == skip || ( "$RANKINGS" == compare && "$RANKINGS_RESULT" == success ) ]]
           else
-            [[ "$ROUNDS" == reuse || ( "$ROUNDS" == generate && "$ROUNDS_RESULT" == success ) ]]
+            [[ "$STANDINGS" == success ]]
             [[ "$RANKINGS" == reuse || ( "$RANKINGS" == generate && "$RANKINGS_RESULT" == success ) ]]
           fi

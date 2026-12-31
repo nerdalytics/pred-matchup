@@ -46,22 +46,24 @@ test('only stacking and evolving purchases keep their exact slots in a six-item 
   }
 })
 
-test('ordering by growth slots preserves the exact set of inventories and all timing variants', () => {
+test('generation counts every legal item set once and always orders growth purchases first', () => {
   const fixture = shop([...ordinary, ...growth.slice(0, 3), 'cursed-ring', 'cursed-scroll'])
   const original = inventories(fixture, 'kira')
   const grouped = inventories(fixture, 'kira', true)
-  assert.equal(grouped.length, original.length)
+  // Choose six of eleven items, excluding sets with both cursed alternatives.
+  assert.equal(grouped.length, 462n - 126n)
   const seen = new Set()
   for (let rank = 0n; rank < grouped.length; rank++) {
     const items = grouped.at(rank)
     const growth = items.filter(isGrowthItem)
-    assert.equal(items.slice(0, growth.length).every(isGrowthItem), rank < grouped.early)
+    assert.deepEqual(items.slice(0, growth.length), growth)
+    assert.equal(grouped.indexOf(items.toReversed()), rank)
     assert.equal(grouped.indexOf(items), rank)
     const old = original.indexOf(items)
     assert.deepEqual(original.at(old), items)
-    seen.add(old)
+    seen.add(items.toSorted().join(','))
   }
-  assert.equal(BigInt(seen.size), original.length)
+  assert.equal(BigInt(seen.size), grouped.length)
 })
 
 test('different item sets and both cursed alternatives remain distinct, with illegal purchases excluded', () => {
@@ -87,7 +89,7 @@ test('different item sets and both cursed alternatives remain distinct, with ill
   assert.equal(index.indexOf([]), -1n)
 })
 
-test('preferred builds reserve each stacking position once even across off-role builds', () => {
+test('the fallback keeps recorded slots and skips all permutations of a reserved build', () => {
   const hero = 'kira'
   const first = [...buildPool(db, 'fit', [hero])][0][0]
   const p = first.player
@@ -104,7 +106,7 @@ test('preferred builds reserve each stacking position once even across off-role 
   const reversed = { player: { ...p, items: ['malady', ...base.toReversed()] }, name: 'Early' }
   const second = { player: { ...p, items: [...base, 'malady'] }, name: 'Late' }
   const all = fullSpace(reduced, hero, [reversed, first, second, { player: { ...p, items: [] } }])
-  assert.equal(all.length, 30n)
+  assert.equal(all.length, 6n)
   assert.equal(all.at(0n).name, 'Early')
   assert.deepEqual(all.at(0n).player.items, p.items)
   assert.equal(all.at(1n).name, 'Late')
@@ -114,13 +116,15 @@ test('preferred builds reserve each stacking position once even across off-role 
   for (let n = 0n; n < all.length; n++) {
     const { player, name } = all.at(n)
     if (n >= 2n) {
-      // Five roles have one early order each. One was reserved above.
-      assert.equal(player.items[0] === 'malady', n < 6n)
-      assert.equal(name.endsWith('Purchase timing'), n >= 6n)
+      assert.equal(player.items[0], 'malady')
+      assert.doesNotMatch(name, /timing/i)
     }
     visited.add([player.role, player.items.indexOf('malady')].join())
   }
-  assert.equal(visited.size, 30)
+  assert.equal(visited.size, 6)
+  const manta = fullSpace({ ...reduced, ...shop(['manta-scythe', ...base, p.crest]) }, hero)
+  assert.equal(manta.length, 4n)
+  for (let n = 0n; n < manta.length; n++) assert.notEqual(manta.at(n).player.role, 'Support')
 })
 
 test('the full schedule uses exact integer totals and starts without materializing the roster product', () => {

@@ -32,7 +32,7 @@ export function previousCatalog(exec = execFileSync, revision = 'HEAD^1') {
 
 // Extensions can start several UI releases after a balance patch. Try the
 // direct parent first, then the states before recent catalogue changes.
-function* revisions(exec) {
+export function* revisions(exec) {
   yield 'HEAD^1'
   const paths = catalogInputs.map((file) => `data/${file}`)
   const commits = exec('git', ['rev-list', '--first-parent', '--max-count=8', 'HEAD^1', '--', ...paths], {

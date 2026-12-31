@@ -16,7 +16,16 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { gunzipSync, gzipSync } from 'node:zlib'
-import { publish, restore as restorePages, snapshotKey } from '../scripts/tournament-pages.mjs'
+import { finishEndgame, prepareEndgame } from '../endgame.js'
+import { db as source } from '../qa/fight-fixture.js'
+import { stageEndgame } from '../scripts/endgame-tournament.mjs'
+import {
+  generationLabel,
+  nextGeneration,
+  publish,
+  restore as restorePages,
+  snapshotKey,
+} from '../scripts/tournament-pages.mjs'
 import { packSnapshot, restoreSnapshot, snapshotVersion } from '../scripts/tournament-snapshot.mjs'
 
 const sha = (bytes) => hash('sha256', bytes)
@@ -104,7 +113,7 @@ test('snapshot copies only referenced static data and preserves every byte throu
   assert.throws(fixture(t, 210).pack, /Invalid tournament snapshot/)
 })
 
-test('a legacy shuffled round 61 remains available as read-only history', (t) => {
+test('read-only history uses the newest publication even when GitHub lists an older snapshot first', (t) => {
   const { site, target, archive, pack } = fixture(t, 61)
   pack()
   const snapshot = readFileSync(archive)
@@ -117,6 +126,7 @@ test('a legacy shuffled round 61 remains available as read-only history', (t) =>
   }
   const exec = (cmd, args) => {
     assert.equal(cmd, 'gh')
+    if (args[1] === '--paginate') return ''
     if (args[1] === '--include')
       throw Object.assign(new Error('Not found'), { status: 1, stdout: 'HTTP/2 404 Not Found\n' })
     if (args[1] === 'download') {
@@ -124,13 +134,21 @@ test('a legacy shuffled round 61 remains available as read-only history', (t) =>
       return writeFileSync(args.at(-1), snapshot)
     }
     assert.equal(args[0], 'api')
-    return JSON.stringify([{ tag_name: tag, draft: false, assets: [asset] }])
+    return JSON.stringify([
+      {
+        tag_name: `${snapshotKey(balance)}-40`,
+        draft: false,
+        published_at: '2026-01-01T00:00:00Z',
+        assets: [asset],
+      },
+      { tag_name: tag, draft: false, published_at: '2026-01-02T00:00:00Z', assets: [asset] },
+    ])
   }
   assert.deepEqual(restorePages(target, `${archive}.history`, '2'.repeat(64), exec), {
     status: 'previous',
     tag,
   })
-  assert.throws(() => publish(site, `${archive}.new`, balance, '1'.repeat(40), exec), /publication depth/)
+  assert.throws(() => publish(site, `${archive}.new`, balance, '1'.repeat(40)), /endgame publication/)
 })
 
 test('packing rejects unsafe manifest paths, missing assets, bad digests and oversized history', (t) => {
@@ -260,22 +278,36 @@ test('checkpoint inflation and snapshot file sizes are bounded', (t) => {
   assert.throws(restore, /Invalid/)
 })
 
-test('a base snapshot can still be published and extended', (t) => checkPublication(t, 40))
-test('round 90 extends and provides a fallback after a broken round 100', (t) => checkPublication(t, 90))
-test('round 200 restores by exact tag and as archived history', (t) => checkPublication(t, 200))
+test('the initial field can be published and resumed', (t) => checkPublication(t, 0))
+test('generation 1 provides a fallback after a broken generation 2', (t) => checkPublication(t, 1))
+test('generation 200 restores by exact tag and as archived history', (t) => checkPublication(t, 200))
 
-function checkPublication(t, through) {
-  const { site, target, archive } = fixture(t, through)
+function checkPublication(t, generation) {
+  const { site, target, archive, write } = fixture(t)
+  const db = { ...source, heroes: new Map([...source.heroes].slice(0, 2)) }
+  let result = null
+  for (let i = 0; i <= generation; i++)
+    result = finishEndgame(db, prepareEndgame(db, balance, result), new Uint8Array(i ? 300 : 400).fill(6))
+  stageEndgame(db, balance, result, site)
+  write(history, JSON.stringify({ version: 1, balance, generation, seconds: 20, generations: 3 }))
+  const checkpoint = join(dirname(archive), 'endgame.json')
+  writeFileSync(checkpoint, JSON.stringify(result))
   const key = snapshotKey(balance)
-  const tag = `${key}-${through}`
+  const tag = `${key}-g${generation}`
   let stored
   let uploads = 0
   let broken = false
-  let history = false
+  let archived = false
   const release = (tag_name, digest) => ({
     tag_name,
     draft: false,
     assets: [
+      {
+        name: 'endgame.json',
+        size: readFileSync(checkpoint).length,
+        state: 'uploaded',
+        digest: `sha256:${sha(readFileSync(checkpoint))}`,
+      },
       {
         name: 'tournament-pages.json.gz',
         size: stored.length,
@@ -286,9 +318,11 @@ function checkPublication(t, through) {
   })
   const exec = (cmd, args) => {
     assert.equal(cmd, 'gh')
+    if (args[1] === '--paginate')
+      return archived ? '' : `refs/tags/${tag}\n${broken ? `refs/tags/${key}-g2` : ''}`
     if (args[1] === '--include') {
       const id = args.at(-1).split('/').at(-1)
-      if (stored && (id === tag || (broken && id === `${key}-100`)))
+      if (stored && (id === tag || (broken && id === `${key}-g2`)))
         return `HTTP/2 200 OK\n\n${JSON.stringify(release(id, id === tag ? sha(stored) : balance))}`
       throw Object.assign(new Error('Not found'), { status: 1, stdout: 'HTTP/2 404 Not Found\n' })
     }
@@ -298,23 +332,78 @@ function checkPublication(t, through) {
     } else if (args[1] === 'download') {
       writeFileSync(args.at(-1), stored)
     } else {
-      assert.ok(history)
+      assert.ok(archived)
       return JSON.stringify([release(tag, sha(stored))])
     }
   }
-  assert.equal(publish(site, archive, balance, '1'.repeat(40), exec), tag)
-  assert.equal(publish(site, `${archive}.retry`, balance, '2'.repeat(40), exec), tag)
+  assert.equal(publish(site, archive, balance, '1'.repeat(40), checkpoint, exec), tag)
+  assert.equal(publish(site, `${archive}.retry`, balance, '2'.repeat(40), checkpoint, exec), tag)
   assert.equal(uploads, 1)
-  const status = through === 200 ? 'current' : 'extend'
+  const status = generation === 200 ? 'current' : 'extend'
   assert.deepEqual(restorePages(target, `${archive}.download`, balance, exec), { status, tag })
-  if (through === 90) {
+  if (generation === 1) {
     broken = true
     assert.deepEqual(restorePages(target, `${archive}.download`, balance, exec), { status: 'fallback', tag })
   }
-  history = true
+  archived = true
   assert.deepEqual(restorePages(target, `${archive}.download`, '2'.repeat(64), exec), {
     status: 'previous',
     tag,
   })
   assert.deepEqual(readFileSync(join(target, 'data', rounds)), readFileSync(join(site, 'data', rounds)))
 }
+
+test('one endgame release serves the website, resumes the next generation and ignores duplicate requests', (t) => {
+  const { site, target, archive, write } = fixture(t)
+  const db = { ...source, heroes: new Map([...source.heroes].slice(0, 2)) }
+  const result = finishEndgame(db, prepareEndgame(db, balance), new Uint8Array(400).fill(6))
+  const index = stageEndgame(db, balance, result, site)
+  const checkpoint = join(dirname(archive), 'endgame.json')
+  writeFileSync(checkpoint, JSON.stringify(result))
+  assert.throws(() => packSnapshot(site, archive), /Invalid/)
+  write(history, JSON.stringify({ version: 1, balance, generation: 0, seconds: 20, generations: 3 }))
+  const key = snapshotKey(balance)
+  const tag = `${key}-g0`
+  let latest, stored, assets
+  const exec = (cmd, args) => {
+    assert.equal(cmd, 'gh')
+    if (args[1] === '--paginate') {
+      assert.ok(args[2].endsWith(`/tags/${key}-g`))
+      const refs = ['01', '-1', '201', '0-extra', ...(stored ? ['0'] : []), ...(latest ? [latest, '2'] : [])]
+      return refs.map((id) => `refs/tags/${key}-g${id}`).join('\n')
+    }
+    if (args[1] === '--include') {
+      if (!stored) throw Object.assign(new Error('missing'), { status: 1, stdout: 'HTTP/2 404 Not Found\n' })
+      const tag_name = args.at(-1).split('/').at(-1)
+      assert.equal(tag_name, latest ? `${key}-g${latest}` : tag)
+      return `HTTP/2 200 OK\n\n${JSON.stringify({ tag_name, draft: false, assets })}`
+    }
+    if (args[1] === 'create') {
+      assert.equal(args[2], tag)
+      assert.equal(args[4], checkpoint)
+      assert.ok(args[args.indexOf('--title') + 1].includes(generationLabel(0)))
+      stored = readFileSync(args[3])
+      assets = ['tournament-pages.json.gz', 'endgame.json'].map((name, i) => {
+        const bytes = readFileSync(args[i + 3])
+        return { name, size: bytes.length, state: 'uploaded', digest: `sha256:${sha(bytes)}` }
+      })
+      return
+    }
+    assert.equal(args[1], 'download')
+    assert.equal(args[4], 'tournament-pages.json.gz')
+    writeFileSync(args.at(-1), stored)
+  }
+  assert.deepEqual(nextGeneration(balance, '', exec), { ready: false, generation: 0 })
+  assert.equal(publish(site, archive, balance, 'a'.repeat(40), checkpoint, exec), tag)
+  assert.deepEqual(nextGeneration(balance, generationLabel(0), exec), { ready: true })
+  assert.deepEqual(nextGeneration(balance, generationLabel(1), exec), { ready: false, generation: 1 })
+  assert.throws(() => restoreSnapshot(archive, target, { generation: 1 }), /Invalid/)
+  assert.deepEqual(restorePages(target, `${archive}.copy`, balance, exec), { status: 'extend', tag })
+  assert.deepEqual(JSON.parse(readFileSync(join(target, 'data', rounds))), index)
+  assert.deepEqual(readdirSync(join(target, 'data', 'rounds')), [`${index.files.all}.bin`])
+  assert.equal(existsSync(join(target, 'data', 'endgame.json')), false)
+  latest = 199
+  assert.deepEqual(nextGeneration(balance, '', exec), { ready: false, generation: 200 })
+  latest = 200
+  assert.deepEqual(nextGeneration(balance, '', exec), { ready: true })
+})

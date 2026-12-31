@@ -4,12 +4,15 @@ import { hash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { gunzipSync } from 'node:zlib'
+import { seedCount } from '../endgame-candidates.js'
 import { readEvolutionResults } from '../evolution.js'
 import { sources } from '../loadout.js'
+import { checkEndgame, endgameIndex, standingsLimit } from '../published-endgame.js'
 import { db as roster } from '../qa/fight-fixture.js'
 import { buildLabel } from '../ranking-labels.js'
 import { appendRounds, restoreRounds } from '../tournament-checkpoint.js'
 import { blockLimit, extensionDepths, sharedBlocks, sharedRounds } from '../tournament-depths.js'
+import { fightsPerPair } from '../tournament-engine.js'
 import { checkHistory, historyLimit } from '../tournament-history.js'
 import { createRun } from '../tournament-run.js'
 import { balanceKey } from '../tournament-store.js'
@@ -41,7 +44,7 @@ export async function stageHistory(
   const rounds = JSON.parse(readFileSync(join(data, 'tournament-results.json')))
   const rankings = JSON.parse(readFileSync(join(data, 'rankings.json')))
   if (
-    rounds.version !== 3 ||
+    (rounds.version !== 3 && !endgameIndex(rounds)) ||
     rankings.version !== 1 ||
     rounds.balance !== balance ||
     rankings.balance !== balance
@@ -54,26 +57,41 @@ export async function stageHistory(
     if (hash('sha256', bytes) !== digest) throw new Error('Tournament file changed.')
     return bytes
   }
-  const block = (digest, depth = sharedRounds) =>
-    JSON.parse(
-      gunzipSync(verified(digest, 'rounds', `${digest}.bin`), { maxOutputLength: 2 * blockLimit(depth) }),
-    )
+  function block(digest, depth = sharedRounds) {
+    const bytes = verified(digest, 'rounds', `${digest}.bin`)
+    const limit = rounds.version === 4 ? standingsLimit : blockLimit(depth)
+    return JSON.parse(gunzipSync(bytes, { maxOutputLength: 2 * limit }))
+  }
   const history = { version: 1, balance, seconds: rounds.seconds }
-  for (const mode of ['all', 'fit', 'profiles']) {
-    let parent = rounds.files[mode]
-    let saved = restoreRounds(db, block(parent), balance, mode)
-    if (mode === 'all') {
-      for (const [i, digest] of sharedBlocks(rounds).entries()) {
-        saved = appendRounds(db, saved, block(digest, extensionDepths[i]), parent, 'preview')
-        parent = digest
-      }
-      history.rounds = Number(saved.state.depth)
-    }
-    const engine = createRun(db, saved.ready)
-    history[mode] = leaders(
+  if (rounds.version === 4) {
+    const { generation, groups, rows } = checkEndgame(rounds, block(rounds.files.all))
+    // The first row per hero scored against all twenty builds of every rival.
+    const games = (groups.length - 1) * seedCount * fightsPerPair
+    history.generation = generation
+    history.all = leaders(
       db,
-      engine.standings(saved.state).map((row) => ({ ...row, ...engine.entrant(row.index) })),
+      groups.map(([champion], h) => ({
+        ...champion,
+        points: (100 * (rows[h][0] + rows[h][1] / 2)) / games,
+      })),
     )
+  } else {
+    for (const mode of ['all', 'fit', 'profiles']) {
+      let parent = rounds.files[mode]
+      let saved = restoreRounds(db, block(parent), balance, mode)
+      if (mode === 'all') {
+        for (const [i, digest] of sharedBlocks(rounds).entries()) {
+          saved = appendRounds(db, saved, block(digest, extensionDepths[i]), parent, 'preview')
+          parent = digest
+        }
+        history.rounds = Number(saved.state.depth)
+      }
+      const engine = createRun(db, saved.ready)
+      history[mode] = leaders(
+        db,
+        engine.standings(saved.state).map((row) => ({ ...row, ...engine.entrant(row.index) })),
+      )
+    }
   }
   const path = 'rankings/overall.json'
   if (!/^[a-f0-9]{64}$/.test(rankings.revision)) throw new Error('Invalid ranking revision.')

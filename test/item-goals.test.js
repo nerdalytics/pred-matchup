@@ -4,10 +4,34 @@ import { suggestItems } from '../advice.js'
 import { buildContext } from '../build-context.js'
 import { goalLabels, itemGoal } from '../item-goals.js'
 import { skirmish } from '../fight.js'
+import { profileFor } from '../fight-profile.js'
 import { fightSettings, newMatch, player } from '../match.js'
 import { close, db, fighter } from '../qa/fight-fixture.js'
 import { decodeMatch, encodeMatch } from '../share.js'
 import { rememberShop, shopFor, shopFilters, sortedPicks } from '../shop.js'
+
+test('Burst uses magic mitigation for shield damage even when the attack is physical', () => {
+  const m = newMatch()
+  m.view = 'In game'
+  m.players[0] = {
+    ...player('murdock'),
+    level: 1,
+    ranks: { primary: 0, secondary: 0, alternative: 0, ultimate: 0 },
+  }
+  m.players[5] = { ...player('kira'), level: 18, items: ['equinox', 'wardens-faith'] }
+  const isolated = { ...db, itemStats: { ...db.itemStats, 'demon-edge': {}, 'astral-catalyst': {} } }
+  const { value } = itemGoal(isolated, m, 0, 'burst')
+  const a = profileFor(isolated, m.players[0])
+  const b = profileFor(isolated, m.players[5])
+  const raw = 3 * a.stats.attackRate * a.basics[0].value
+  for (const [id, rate] of [
+    ['demon-edge', 0.45],
+    ['astral-catalyst', 0.4],
+  ]) {
+    const extra = value({ ...m.players[0], items: [id] }) - value(m.players[0])
+    close(extra, (rate * raw * 100) / (100 + b.stats.magicalArmor))
+  }
+})
 
 function matchup() {
   const m = newMatch()

@@ -51,11 +51,14 @@ import { bounce, hallowedSpeed, yureiCast } from './yurei.js'
 
 const handlers = { ...abilities, ...combos, ...rotations, ...support.supportCasts, wukong }
 
-const itemEffects = { hit, heal, protect, burn }
-const repeatedHit = { ...itemEffects, repeatOnHit: true }
+const itemEffects = { hit, heal, protect, burn, wearerArmor }
+const addedHit = { ...itemEffects, extraOnHit: true }
+const repeatedHit = { ...addedHit, repeatOnHit: true }
 const secondBullet = { ...repeatedHit, followUpBullet: true }
 const heroEffects = { ...itemEffects, immobilize, onHit: extraOnHit }
-function extraOnHit(a, b, t, factor = 1, crit = false, effects = itemEffects) {
+const physicalRiders = (a, b) => (a.buff.onHit ?? 0) + gear.basicItemBonus(a, b)
+
+function extraOnHit(a, b, t, factor = 1, crit = false, effects = addedHit) {
   if (!b.hp) {
     if (!effects.repeatOnHit) {
       mechadrive(a, t, factor)
@@ -63,8 +66,7 @@ function extraOnHit(a, b, t, factor = 1, crit = false, effects = itemEffects) {
     }
     return
   }
-  const raw = (a.buff.onHit ?? 0) + gear.basicItemBonus(a, b)
-  const damage = hit(a, b, raw * factor, 'physical', t)
+  const damage = hit(a, b, physicalRiders(a, b) * factor, 'physical', t)
   onBasic(a, b, t, damage, crit, factor)
   triggerItems(a, b, t, 'basic', hit, burn, factor, crit, effects, a.foes ?? [b])
   stackAttackItems(a, t, crit)
@@ -216,6 +218,13 @@ function targetArmor(a, b, kind, slot, t, critical) {
   return armor
 }
 
+// A wearer's current physical armor includes buffs and debuffs. No
+// attacker's penetration or attack-specific reduction enters this value.
+const neutralSource = { p: { conditions: {}, items: [] } }
+function wearerArmor(actor, t) {
+  return targetArmor(neutralSource, actor, 'physical', 'effect', t, false)
+}
+
 function mitigation(a, b, kind, slot, t, critical) {
   if (kind === 'true' || (a.p.hero === 'murdock' && slot === 'ultimate')) return 1
   const armor = targetArmor(a, b, kind, slot, t, critical)
@@ -230,6 +239,23 @@ function reflect(source, target, amount, t) {
   source.damage += reflected
   contribution(source, target, t, heal)
   crestHit(source, target, t, 'true', 'effect', reflected, hit, heal)
+}
+
+// Resolve shield damage separately from the triggering hit's type. The
+// bonus can consume the shield, but cannot itself spill into health.
+function shieldDamage(a, b, raw, t) {
+  const rate = gear.shieldBonus(a)
+  if (!rate) return 0
+  const shield = b.shields.reduce((total, s) => total + (s.until > t ? s.amount : 0), 0)
+  if (!shield) return 0
+  if (item(a, 'demon-edge')) a.demonicUntil = t + 2
+  const power =
+    raw *
+    rate *
+    blessings.blessingFactor(a, b, t, 'magical', 'effect') *
+    multiplier(a, b, t, 'magical', 'effect')
+  const afterArmor = power * mitigation(a, b, 'magical', 'effect', t, false)
+  return Math.min(shield, gear.itemImpact(a, b, t, 'magical', 'effect', afterArmor))
 }
 
 function hit(a, b, raw, kind, t, slot = 'effect', critical = false, hide) {
@@ -257,6 +283,7 @@ function hit(a, b, raw, kind, t, slot = 'effect', critical = false, hide) {
   // damage and the unused part of each shield earn no absorption credit.
   if (b.absorbed != null) b.absorbed += power - mitigated
   let incoming = gear.itemImpact(a, b, t, kind, slot, mitigated, critical)
+  if (incoming > 0 && b.shields.length) incoming += shieldDamage(a, b, raw, t)
   // Acacia's true damage bypasses physical modifiers. Combine before
   // shields so one swing applies Thorns and damage-triggered items once.
   if (slot === 'basic' && a.p.hero === 'adele')
@@ -349,10 +376,12 @@ function onBasic(a, b, t, damage, crit, onHit) {
   }
   if (minor(a, 'iron-will')) heal(a, damage * (crit ? 0.06 : 0.03), t)
   mechadrive(a, t, onHit)
-  if (item(a, 'tainted-rounds')) b.blight = t + 3
+  if (item(a, 'tainted-rounds')) b.blight = Math.max(b.blight ?? 0, t + 3)
   if (item(b, 'tainted-guard')) {
-    a.blight = t + 3
-    burn(a, b, 'thorns', 30 + 0.3 * b.stats.physicalArmor, t, 3, 'physical')
+    a.blight = Math.max(a.blight ?? 0, t + 3)
+    // Blighted Thorns (86541) deals magic damage. Patch 1.10 specifies bonus armor.
+    const armor = Math.max(0, wearerArmor(b, t) - (b.base.physicalArmor ?? 0))
+    burn(a, b, 'thorns', (30 + 0.3 * armor) * (b.itemFactor ?? 1), t, 3, 'magical')
   }
   if (a.p.hero === 'grux') {
     burn(b, a, 'bleed', hitValue(a.passive, a, b), t, 5, 'physical', 6)
@@ -441,13 +470,11 @@ export function basic(a, b, t, random, enemies = []) {
     a.interactions?.add('Shots Fired charged hit')
     if (a.p.augment === 'justices-reach') pierce(a, b, t, raw, enemies, hit)
   }
-  if (a.buff.onHit) raw += a.buff.onHit * onHit
-  // Snapshot current health before the hit. Pulsefire converts The Inverter,
-  // while Sky Splitter and Resolution still face physical armor.
-  const rider = gear.basicItemBonus(a, b) * onHit
-  if (!grim) raw += rider
+  // Snapshot current health before the hit. Eviscerator, Sky Splitter and
+  // Resolution are physical procs, even on a critical hit or Grim's Inverter.
+  const rider = physicalRiders(a, b) * onHit
   const damage = hit(a, b, raw, grim ? 'magical' : 'physical', t, 'basic', crit)
-  if (grim && rider) hit(a, b, rider, 'physical', t)
+  if (rider) hit(a, b, rider, 'physical', t)
   if (a.libellus?.length) releaseTome(a, b, t, hit)
   if (grim && damage) pulsefire(a, b, t, hit)
   if (a.p.hero === 'skylar' && damage) missile(a, b, t, hit)
@@ -462,8 +489,7 @@ export function basic(a, b, t, random, enemies = []) {
   if (pair && b.hp && a.hp) {
     // The core already includes both bullets. Re-read health and item
     // charges for the second on-hit before granting per-attack stacks.
-    const bonus = (a.buff.onHit ?? 0) + gear.basicItemBonus(a, b)
-    hit(a, b, bonus * onHit, 'physical', t)
+    hit(a, b, physicalRiders(a, b) * onHit, 'physical', t)
     mechadrive(a, t, onHit)
     triggerItems(a, b, t, 'basic', hit, burn, onHit, crit, secondBullet, enemies)
     blessings.blessingBasic(a, b, t, raw, onHit, random, hit, heal, 0)
@@ -691,7 +717,7 @@ function castEffects(minute) {
   let first = true
   // Keep the first on-hit separate from the first spell hit. One cast
   // can land on several heroes or keep firing after another cast starts.
-  let riders = itemEffects
+  let riders = addedHit
   let targets
   // Resolve Energy Shield at first hostile contact. Reuse that decision
   // for marks, control, follow-up hits and delayed phases on the same target.

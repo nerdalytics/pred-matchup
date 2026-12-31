@@ -77,7 +77,8 @@ export function triggerItems(
   if (source === 'basic') basicEffects(a, b, t, onHit, crit, strike, area, effects)
   else spellTriggers(a, b, t, slot, strike, area, burn)
   if (!b.hp) return
-  if (!effects.followUpBullet && has(a, 'vyzar-carapace') && !(a.smashReady > t)) {
+  // A cast or attack with several on-hit applications still adds just one Scorn.
+  if (!effects.extraOnHit && has(a, 'vyzar-carapace') && !(a.smashReady > t)) {
     a.scorn ??= new Map()
     const n = (a.scorn.get(b) ?? 0) + 1
     a.scorn.set(b, n)
@@ -136,7 +137,15 @@ export {
   itemMovement,
   itemSpeed,
   itemWard,
+  shieldBonus,
 } from './item-stats-combat.js'
+
+// Curse of Pain (86396) is physical on both sides. Resolve the wearer's
+// share directly so self-damage cannot trigger the hit or lifesteal again.
+export const scrollPain = (a) => 20 + 0.02 * a.max
+export function scrollCost(a, raw, armor) {
+  return Math.min(Math.max(0, a.hp - a.max * 0.35), (raw * 100) / (100 + Math.max(0, armor)))
+}
 
 // Damage-only riders are safe to copy. Secondary projectiles cannot
 // recursively fire other projectiles or spend a charged strike twice.
@@ -203,12 +212,16 @@ function basicEffects(a, b, t, onHit, crit, strike, area, effects) {
       slow(b, t, 0.2, 0.75)
     }
     if (has(a, 'storm-breaker')) {
-      const targets = area(b, 700)
-        .filter((c) => c !== b)
-        .sort((x, y) => gap(x, b) - gap(y, b))
-      for (const c of [b, ...targets.slice(0, 6)]) {
+      // Since 1.19 each link starts at the last target, up to 500 units away.
+      const seen = new Set()
+      let c = b
+      while (c && seen.size < 7) {
+        seen.add(c)
         strike(70 + 0.2 * ad, 'magical', c)
         secondaryHits(a, c, t, strike, 1)
+        c = area(c, 500)
+          .filter((target) => !seen.has(target))
+          .sort((x, y) => gap(x, c) - gap(y, c))[0]
       }
     }
   }
@@ -226,9 +239,9 @@ function basicEffects(a, b, t, onHit, crit, strike, area, effects) {
     strike(15 + 0.04 * ad * cooldowns, 'true')
   }
   if (has(a, 'cursed-scroll')) {
-    const pain = 20 + 0.02 * a.max
+    const pain = scrollPain(a)
     strike(pain)
-    a.hp -= Math.min(Math.max(0, a.hp - a.max * 0.35), pain * onHit)
+    a.hp -= scrollCost(a, pain * onHit, effects.wearerArmor(a, t))
   }
   if (has(a, 'claw-of-hermes') && b.stats.mana) {
     const drain = Math.min(b.mana, b.stats.mana * (b.melee ? 0.025 : 0.04) * (a.melee ? 1 : 0.5) * onHit)

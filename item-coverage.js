@@ -89,7 +89,8 @@ export const itemCoverage = {
       'ZeroG starts full by default. Travel recharges the next evasive jump. Charge rate and airtime are estimates.',
     'spirit-of-amir': 'The selected terrain sets magic lifesteal or magical power for the fight.',
     alternator: 'Alternate damage applies. Evolution at base stays manual.',
-    'bandits-toll': 'Cooldown-dependent hit. The attack movement penalty falls to 15% for melee and 28% for ranged heroes. Its duration is estimated.',
+    'bandits-toll':
+      'Cooldown-dependent hit. The attack movement penalty falls to 15% for melee and 28% for ranged heroes. Its duration is estimated.',
     'barbaric-cleaver': 'Splash falloff uses an estimated radius.',
     'berserkers-axe': 'Mobility casts prime Blitz. No fog walls.',
     brimstone: 'Nearby burn uses an estimated radius.',
@@ -132,13 +133,15 @@ export const itemCoverage = {
     scattershot: 'Secondary hits share the primary crit and copy selected on-hit damage at half strength.',
     shadebinder:
       'The burst reaches 250 units from the target. It counts haste on items and the crest. Temporary haste is excluded.',
-    solstice: 'Pendulum starts full by default. Basic hits spend charges. Gain 25 per second. Takedowns refill all 100.',
+    solstice:
+      'Pendulum starts full by default. Basic hits spend charges. Gain 25 per second. Takedowns refill all 100.',
     soulbinder:
       'Recorded Farseer stacks add magical power. New stacks from distant ability hits apply on the next simulation tick.',
     stigmata: 'Four burn pulses. Reapplication refreshes duration on the same target.',
-    'storm-breaker': `${momentum} Chains selected on-hit effects.`,
+    'storm-breaker': `${momentum} Chains selected on-hit effects to the nearest new hero within 500 units of each impact.`,
     'syonic-echo': 'Speed charges consumed on landed hits.',
-    'tainted-rounds': 'Blight and damage use linear missing-health scaling.',
+    'tainted-rounds':
+      'Blight reduces healing. The magical hit scales with bonus physical power, crit chance points and missing target health.',
     terminus: 'Excess lifesteal shield. No decay after leaving combat.',
     transference: 'Armor, speed and self-shield recovery. Ally shield conversion omitted.',
     'truesilver-bracelet': 'Immunity and shield burst use an estimated explosion radius.',
@@ -156,22 +159,26 @@ export const itemCoverage = {
     'amulet-of-chaos': 'Takedowns refund basic cooldowns and missing mana.',
     ashbringer:
       'Basic hits and the first eligible on-hit per cast refund basic cooldowns. Crits refund more. The model applies Bringer of Mercy first. The order is unverified.',
-    'astral-catalyst': 'Shield damage and ultimate refund on kills or assists.',
+    'astral-catalyst':
+      'Magical shield damage and ultimate refund on kills or assists. The model uses 40% of the raw hit before magical mitigation.',
     augmentation: 'Cast primes the next basic attack using base power.',
     'azure-core': 'Recorded mana stacks and low-health shield.',
     'barbed-pauldron': 'Incoming basics reduce attacker speed in stacks.',
     basilisk: 'Corrode stacks and speed against eroded targets.',
-    caustica: 'Magical penetration and bonus against healthy armored targets.',
-    'claw-of-hermes': 'Mana drain, true damage and spell amplification.',
+    caustica: 'Magical penetration and extra magical ability damage against healthy armored targets.',
+    'claw-of-hermes':
+      'Mana drain and true damage on hit. The simulator applies Mindflare to magical ability damage.',
     'composite-bow': 'Flat physical damage on hit.',
     crescelia: 'Cast primes the next basic attack with magic damage.',
     'crystal-tear': 'Aid grants both heroes power and faster basic cooldowns.',
     'crystalline-cuirass': 'Magic hits stack armor and unlock movement speed.',
     'cursed-ring': 'Basic damage penalty, speed multiplier and raised attack cap.',
-    'cursed-scroll': 'Paired damage, self-damage floor and missing-health bonuses.',
+    'cursed-scroll':
+      'Self-damage uses the wearer’s physical armor and stops at 35% health. It bypasses shields in the model.',
     dawnstar: 'Basic and control hits weaken enemies. Control grants speed.',
     deathstalker: 'Physical armor shred on hit and attack speed conversion.',
-    'demon-edge': 'Shield damage and movement speed.',
+    'demon-edge':
+      'Magical shield damage and movement speed. The model uses 45% of the raw hit before magical mitigation.',
     draconum: 'Stacking healing and takedown recovery.',
     dread: 'Magic reduction window recharges after avoiding damage.',
     'dust-devil': 'Basics and crits stack attack speed and unlock movement speed.',
@@ -231,7 +238,8 @@ export const itemCoverage = {
     'tainted-bastion': 'Magic attackers suffer blight. Mitigation increases against them.',
     'tainted-blade': 'Physical hits apply blight. Spells expose blighted targets.',
     'tainted-charm': 'Slows and applies blight to enemy heroes within 750 units.',
-    'tainted-guard': 'Attacking the wearer causes bleeding and blight.',
+    'tainted-guard':
+      'Basic attackers receive blight and a magical bleed based on the wearer’s bonus physical armor.',
     'tainted-scepter':
       'Starts with 15 Malice. Ability damage spends charges. Gain one per second. Takedowns refill all 15. Magic damage applies blight.',
     'tainted-totem': 'Aid shares the ability to inflict blight.',

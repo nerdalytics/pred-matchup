@@ -10,27 +10,13 @@ import {
   pinned,
   slow,
 } from './crest-events.js'
-import { blessingPower } from './fight-blessings.js'
+import { bonusHealth, bonusPower, magic as magical, physical } from './item-helpers.js'
 import { gap, travel } from './position.js'
 
 export { crestHit, crestTick }
 
 // Patch 1.19.1. See data/crest-paths.md for power bases, hit assumptions
 // and timing policies. The fight loop owns cooldowns and expiring effects.
-const physical = (actor) =>
-  (actor.stats.physicalPower ?? 0) * (1 + (actor.buff.power ?? 0) + (actor.linkPower ?? 0)) +
-  blessingPower(actor, 'physical') +
-  (actor.itemPower ?? 0) +
-  (actor.ortusPower ?? 0) +
-  (actor.anthem ?? 0) +
-  (actor.mosh ?? 0)
-const magical = (actor) =>
-  (actor.stats.magicalPower ?? 0) * (1 + (actor.linkPower ?? 0)) +
-  (actor.obeliskPower ?? 0) +
-  (actor.itemMagic ?? 0) +
-  blessingPower(actor, 'magical')
-const bonusPower = (actor) => Math.max(0, physical(actor) - (actor.base.physicalPower ?? physical(actor)))
-const bonusHealth = (actor) => Math.max(0, actor.max - (actor.base.health ?? actor.max))
 const low = (actor, fraction) => actor.hp <= actor.max * fraction
 
 function impaired(actor, time) {

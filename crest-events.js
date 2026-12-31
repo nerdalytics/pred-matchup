@@ -1,5 +1,6 @@
 import { applyControl } from './cc.js'
-import { area, blessingPower } from './fight-blessings.js'
+import { area } from './fight-blessings.js'
+import { magic, physical } from './item-helpers.js'
 import { canDisplace, displace, elevated, gap, moveTo, travel } from './position.js'
 export const living = (a, t) => a.hp > 0 && !a.buff.stasis && !(a.hidden > t)
 export const pinned = (a, t) => a.rootUntil > t || a.debuff.ground
@@ -268,9 +269,7 @@ export function crestHit(a, b, t, kind, slot, lost, hit, heal) {
     else if (crest === 'typhoon' && slot === 'basic') {
       a.cyclone = a.cycloneUntil > t ? Math.min(4, a.cyclone + 1) : 1
       a.cycloneUntil = t + 3
-      a.cycloneSpeed =
-        a.cyclone *
-        (3 + 0.03 * ((a.stats.magicalPower ?? 0) + blessingPower(a, 'magical') + (a.itemMagic ?? 0)))
+      a.cycloneSpeed = a.cyclone * (3 + 0.03 * magic(a))
     } else if (crest === 'brutallax' && slot === 'basic') {
       const active = a.buffs.find((buff) => buff.crest === 'brutallax' && buff.until > t)
       if (active) {
@@ -336,6 +335,6 @@ export function crestTick(a, t, dt, _enemies, hit, heal) {
   }
   if (a.recoveryUntil >= t && t > 0) {
     const tank = a.p.crest === 'titan-crest' || a.p.crest === 'goliath-crest'
-    heal(a, dt * (tank ? 0.001 * a.max : 0.008 * (a.stats.physicalPower ?? 0)), t)
+    heal(a, dt * (tank ? 0.001 * a.max : 0.008 * physical(a)), t)
   }
 }

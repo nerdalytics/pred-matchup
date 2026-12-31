@@ -30,6 +30,8 @@ import {
 import { grimSequence, pulsefireCount } from './grim-estimates.js'
 import {
   basicItemBonus,
+  scrollPain,
+  scrollCost,
   repeatableHits,
   solarDamage,
   solarCooldown,
@@ -40,7 +42,7 @@ import {
   megacosmDamage,
   noxiaMark,
 } from './fight-items.js'
-import { itemArmor, itemHealing, itemImpact } from './item-stats-combat.js'
+import { itemArmor, itemHealing, itemImpact, shieldBonus } from './item-stats-combat.js'
 import { thresholdShield } from './item-events.js'
 import { combatMatch, scoreboardMatch } from './lanes.js'
 import { prune } from './loadout.js'
@@ -274,16 +276,27 @@ function rotation(source, target, seconds, targetHp, recovery = false, frontline
   let damage = 0,
     healing = 0,
     magicalHit = false
-  function hit(value, kind, slot, count, critical = false) {
-    if (!(value > 0 && count > 0)) return
+  const shieldRate = shieldBonus(a)
+  let shields = shieldRate ? shieldPool(b) : 0
+  function impact(value, kind, slot, critical = false) {
     const defense = (b.stats[`${kind}Armor`] ?? 0) + blessingArmor(b, kind, 0)
     const base = kind === 'true' ? 0 : itemArmor(a, b, 0, kind, defense, slot, critical)
     const armor = effectiveArmor(attacker, a.build, kind, slot, { [`${kind}Armor`]: base })
     const power = value * blessingFactor(a, b, 0, kind, slot) * (kind === 'true' ? 1 : xyrisFactor(p) * duel)
     const net = Math.max(0, armor - blessingPenetration(a, kind))
-    const amount = itemImpact(a, b, 0, kind, slot, (power * 100) / (100 + net), critical) * count
+    return itemImpact(a, b, 0, kind, slot, (power * 100) / (100 + net), critical)
+  }
+  function hit(value, kind, slot, count, critical = false) {
+    if (!(value > 0 && count > 0)) return
+    const amount = impact(value, kind, slot, critical) * count
     damage += amount
     if (frontline?.mix) frontline.mix[kind] += amount
+    if (shields > 0 && amount > 0) {
+      const extra = Math.min(shields, impact(value * shieldRate, 'magical', 'effect') * count)
+      shields -= extra
+      damage += extra
+      if (frontline?.mix) frontline.mix.magical += extra
+    }
     if (!recovery) return
     if (kind === 'magical' && amount > 0) magicalHit = true
     let drain = drainRatio(a, kind, slot, 0)
@@ -359,12 +372,12 @@ function rotation(source, target, seconds, targetHp, recovery = false, frontline
       hit(combined, kind, 'basic', grim.empowered - grim.crits)
       hit(combined * multiplier, kind, 'basic', grim.crits, true)
     }
-    hit(rider, 'physical', 'effect', shots)
     hit(hitValue(a.passive, a, b), 'true', 'effect', grim.pulses)
   } else {
-    hit(base + rider, kind, 'basic', shots * (1 - rate))
-    hit(base * multiplier + rider, kind, 'basic', shots * rate, true)
+    hit(base, kind, 'basic', shots * (1 - rate))
+    hit(base * multiplier, kind, 'basic', shots * rate, true)
   }
+  hit(rider, 'physical', 'effect', shots)
   if (followUp) hit(hitValue(followUp.row, a, b), 'magical', 'effect', Math.min(casts, shots))
   if (p.hero === 'murdock') hit(hitValue(a.passive, a, b), kind, 'basic', Math.floor(shots / 6))
   if (p.hero === 'adele') {
@@ -397,13 +410,10 @@ function rotation(source, target, seconds, targetHp, recovery = false, frontline
     hit(solarDamage(a, 1) * a.itemFactor, 'physical', 'effect', charges * rate, true)
     healing += 0.5 * (damage - before)
   }
-  const pain = has('cursed-scroll') ? 20 + 0.02 * a.max : 0
+  const pain = has('cursed-scroll') ? scrollPain(a) : 0
   if (pain) hit(pain * a.itemFactor, 'physical', 'effect', procs)
-  const strain = Math.min(Math.max(0, a.hp - a.max * 0.35), pain * procs)
-  const shields = shieldPool(b)
-  if (has('demon-edge') || has('astral-catalyst'))
-    damage += Math.min(shields, damage * (has('demon-edge') ? 0.45 : 0.4))
   if (!recovery) return { damage }
+  const strain = pain ? scrollCost(a, pain * procs, stats.physicalArmor + blessingArmor(a, 'physical', 0)) : 0
   const regen = (stats.healthRegen ?? 0) + blessingRegen(a)
   // Assume repeated attacks keep a known source of Blight active.
   const blight =

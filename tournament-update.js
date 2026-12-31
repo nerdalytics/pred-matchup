@@ -48,7 +48,7 @@ export function updateDepth(manifest, progress, engine) {
     state.depth !== BigInt(depth) ||
     state.done !== engine.through(state.depth) ||
     Number(state.done) !== reused ||
-    state.done > pairLimit(progress)
+    (!progress.retained && state.done > pairLimit(progress))
   )
     return
   return depth
@@ -69,6 +69,7 @@ export async function sharedUpdate(manifest, progress, next, store = tournamentS
       (key) => manifest[key] === prior.ready[key],
     ) ||
     !['groups', 'fight'].every((key) => JSON.stringify(manifest[key]) === JSON.stringify(prior.ready[key])) ||
+    JSON.stringify(progress.retained) !== JSON.stringify(prior.retained) ||
     !['parents', 'improvements', 'rows'].every(
       (key) => JSON.stringify(state[key]) === JSON.stringify(prior.state[key]),
     )
@@ -79,8 +80,18 @@ export async function sharedUpdate(manifest, progress, next, store = tournamentS
   let offset = 0
   for (const chunk of chunks) {
     if (!(chunk instanceof Uint8Array)) return
-    for (let i = 0; i < chunk.length; i++) if (chunk[i] !== next.pairs[offset++]) return
+    for (let i = 0; i < chunk.length; i++) if (chunk[i] !== prior.pairs[offset++]) return
   }
-  if (offset !== Number(state.done)) return
+  if (offset !== prior.pairs.length) return
+  if (next.retained)
+    return {
+      ready: next.ready,
+      state: next.state,
+      pairs: next.pairs,
+      retained: next.retained,
+      reused: next.reused,
+    }
+  if (progress.retained || offset !== Number(state.done)) return
+  for (let i = 0; i < offset; i++) if (prior.pairs[i] !== next.pairs[i]) return
   return { ready: next.ready, state: next.state, pairs: next.pairs.slice(offset), reused: next.reused }
 }

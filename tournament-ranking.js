@@ -20,9 +20,12 @@ export function showRanking(db, root, report, preview, trial) {
     rank.push(i && row.points === rows[i - 1].points ? rank[i - 1] : i + 1)
   }
 
+  const summary = report.processed
+    ? `${quantity(rows.length, 'build')} shown · ${quantity(report.pairs, 'pairing')} available to compare. Scores include all ${quantity(report.processed.builds, 'build')} and ${quantity(report.processed.pairs, 'pairing')} tested.`
+    : `${quantity(rows.length, 'build')} · ${quantity(report.pairs, 'pairing')}.`
   root.innerHTML = `<div class="build-ranking">
     <strong data-rank-status>${report.complete ? 'Complete' : 'Partial results'} · ${esc(pool[report.mode])} · ${report.seconds}s duels</strong>
-    <p class="save-meta">${quantity(rows.length, 'build')} · ${quantity(report.pairs, 'pairing')}. Wins earn one point, draws half. Each opposing hero counts equally.${report.complete ? '' : ' Only tested builds appear. They may have faced different opponents.'}</p>
+    <p class="save-meta">${summary} Wins earn one point, draws half. Each opposing hero counts equally.${report.complete ? '' : ' Only tested builds appear. They may have faced different opponents.'}</p>
     <div data-rank-match aria-live="polite" tabindex="-1"></div>
     <label class="search"><input type="search" data-rank-filter aria-label="Filter rankings by hero" placeholder="Find a hero"></label>
     <div data-rank-list></div>

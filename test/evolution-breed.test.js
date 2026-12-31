@@ -5,17 +5,18 @@ import { growthFirst, isGrowthItem } from '../item-growth.js'
 import { player } from '../match.js'
 import { db } from '../qa/fight-fixture.js'
 import { loadouts } from '../tournament-loadouts.js'
-import { inventories } from '../tournament-space.js'
+import { heroSeed, inventories } from '../tournament-space.js'
+import { buildPool } from '../tournament-pool.js'
 
 const first = ['soulbinder', 'lifebinder', 'oblivion-crown', 'orion', 'megacosm', 'spellbreaker']
 const second = ['imperator', 'nuclear-rounds', 'plasma-blade', 'prophecy', 'sky-splitter', 'tainted-rounds']
 
 function parents(hero, role) {
   const gear = inventories(db, hero)
-  const draft = loadouts(db, hero)
+  const draft = loadouts(db, hero, role)
   return [first, second].map((items, i) => ({
     name: i ? 'Runner-up' : 'Leader',
-    player: { ...draft.at(i ? draft.length - 1 : 0), role, items: gear.at(gear.indexOf(items)) },
+    player: { ...draft.at(i ? draft.length - 1 : 0), items: gear.at(gear.indexOf(items)) },
   }))
 }
 
@@ -38,6 +39,27 @@ function check(children, hero, role) {
   }
   assert.equal(seen.size, populationSize)
 }
+
+test('Murdock G4 draws Crest and Exploration directly from his selected role', () => {
+  const hero = 'murdock'
+  const support = db.crestPaths
+    .filter((path) => ['consort-crest', 'guardian-crest'].includes(path.start))
+    .flatMap((path) => path.finals)
+  for (const role of ['Carry', 'Support']) {
+    const [ranked] = buildPool(db, 'fit', [hero], role)
+    // This seed previously gave Carry Pygmy Dust on the Crest mutation and
+    // Reclamation on a whole-shop explorer.
+    const children = breed(db, ranked, 4, heroSeed(hero))
+    check(children, hero, role)
+    const crest = children.find((c) => c.name === 'G4 · Crest').player.crest
+    assert.ok(children.some((c) => c.name === 'G4 · Exploration'))
+    if (role === 'Support') assert.equal(crest, 'pygmy-dust')
+    else {
+      assert.notEqual(crest, ranked[0].player.crest)
+      assert.ok(children.every(({ player }) => !support.includes(player.crest)))
+    }
+  }
+})
 
 test('repeating a generation from checkpoint data preserves both elites and every candidate', () => {
   const ranked = parents('gadget', 'Midlane')

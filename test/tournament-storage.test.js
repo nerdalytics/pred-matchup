@@ -5,10 +5,12 @@ import { db as source } from '../qa/fight-fixture.js'
 import { unpackPairs } from '../tournament-checkpoint.js'
 import { sharedSeconds } from '../tournament-depths.js'
 import { buildPool } from '../tournament-pool.js'
-import { maxBuilds, maxLegacyPairs, maxPairs } from '../tournament-results.js'
+import { maxLegacyPairs } from '../tournament-results.js'
+import { browserBuilds, browserPairs, detailDepth, retainBest } from '../tournament-retention.js'
+import { roundOffset } from '../tournament-ranges.js'
 import { createRun } from '../tournament-run.js'
 import { balanceKey, checkpoint, pairingChunks, pairLimit } from '../tournament-store.js'
-import { updateDepth } from '../tournament-update.js'
+import { sharedUpdate, updateDepth } from '../tournament-update.js'
 
 test('resuming a local run appends packed scores after existing rows in schedule order', async (t) => {
   const ids = ['kira', 'steel', 'grux']
@@ -77,11 +79,11 @@ test('only uninterrupted logs can extend past the old score limit', () => {
       pairs: new Uint8Array(stored),
     })
   const complete = old(maxLegacyPairs)
-  assert.equal(pairLimit(complete), maxPairs)
+  assert.equal(pairLimit(complete), browserPairs)
   assert.throws(() => advance(complete, 2, 1), /cover/)
   const resumed = advance(complete, 2, 2)
   assert.equal(resumed.savedPairs, maxLegacyPairs + 2)
-  assert.equal(pairLimit(structuredClone(resumed)), maxPairs)
+  assert.equal(pairLimit(structuredClone(resumed)), browserPairs)
 
   const truncated = old(maxLegacyPairs + 2)
   assert.equal(pairLimit(truncated), maxLegacyPairs)
@@ -91,10 +93,11 @@ test('only uninterrupted logs can extend past the old score limit', () => {
   assert.equal(standings.state.done, BigInt(maxLegacyPairs + 5))
   assert.equal(pairLimit(standings), maxLegacyPairs)
 
-  for (const savedPairs of [6_000_000, 11_000_000]) {
+  for (const savedPairs of [6_000_000, browserPairs]) {
     const complete = { ...old(savedPairs), savedPairs }
-    assert.equal(pairLimit(complete), maxPairs)
-    assert.equal(advance(complete, 2, 2).savedPairs, savedPairs + 2)
+    assert.equal(pairLimit(complete), browserPairs)
+    const append = Math.min(2, browserPairs - savedPairs)
+    assert.equal(advance(complete, 2, append).savedPairs, savedPairs + append)
     const missing = { ...old(savedPairs + 1), savedPairs }
     assert.equal(pairLimit(missing), savedPairs)
     assert.throws(() => advance(missing, 1, 1), /cover/)
@@ -103,42 +106,74 @@ test('only uninterrupted logs can extend past the old score limit', () => {
     assert.equal(pairLimit(resumed), savedPairs)
   }
 
-  const nearLimit = { ...old(maxPairs - 1), savedPairs: maxPairs - 1 }
+  const nearLimit = { ...old(browserPairs - 1), savedPairs: browserPairs - 1 }
   const stopped = advance(nearLimit, 8, 1)
-  assert.equal(stopped.savedPairs, maxPairs)
-  assert.equal(advance(stopped, 8, 0).savedPairs, maxPairs)
+  assert.equal(stopped.savedPairs, browserPairs)
+  assert.equal(advance(stopped, 8, 0).savedPairs, browserPairs)
 })
 
-test('the full roster retains a contiguous shared score log from round 80 through 100', () => {
+test('the browser keeps each hero’s strongest detailed scores without losing the shared cursor', async () => {
   const heroes = source.heroes.size
   const opponents = BigInt((heroes * (heroes - 1)) / 2)
   const engine = { through: (depth) => opponents * depth ** 2n }
-  const chunks = []
-  const offsets = []
-  let previous
+  assert.equal(detailDepth(heroes), 83)
+  let prior
+  let progress
   for (const rounds of [80, 90, 100]) {
     const depth = BigInt(rounds)
     const done = engine.through(depth)
     const groups = Array.from({ length: heroes }, () => Array(rounds))
-    const manifest = { mode: 'all', shared: true, groups, fight: { seconds: sharedSeconds } }
-    const offset = previous?.savedPairs ?? 0
-    const pairs = new Uint8Array(Number(done) - offset)
-    const progress = checkpoint(previous, {
-      expected: previous?.revision ?? null,
-      progress: { state: { depth, done }, reused: Number(done) },
-      pairs,
+    const ready = { mode: 'all', shared: true, groups, fight: { seconds: sharedSeconds } }
+    // Alternate heroes favor old and new builds. Neighbors can trade
+    // numerical order in the compact schedule, reversing the win byte.
+    const rows = Array.from({ length: heroes * rounds }, (_, id) => {
+      const row = Array(heroes + 2).fill(0)
+      const round = Math.floor(id / heroes)
+      row[0] = (id % heroes) % 2 ? round : rounds - round
+      return row
     })
-    offsets.push(offset)
-    chunks.push(pairs)
-    assert.ok(heroes * rounds <= maxBuilds)
-    assert.equal(progress.savedPairs, Number(done))
-    assert.equal(pairLimit(progress), maxPairs)
-    assert.equal(updateDepth(manifest, progress, engine), rounds < 100 ? rounds : undefined)
-    if (rounds === 90) {
-      const truncated = { ...progress, savedPairs: 11_000_000 }
-      assert.equal(updateDepth(manifest, truncated, engine), undefined)
+    const state = { depth, done, rows }
+    const extra = new Uint8Array(Number(done) - (prior?.reused ?? 0)).fill(17)
+    const details = prior ? retainBest(heroes, state, prior, extra) : { pairs: extra }
+    const next = { ready, state, reused: Number(done), ...details }
+    const change = prior
+      ? await sharedUpdate(prior.ready, progress, { ...next, prior }, () => [prior.pairs])
+      : next
+    assert.ok(change)
+    if (prior) {
+      assert.equal(
+        await sharedUpdate(prior.ready, progress, { ...next, prior }, () => [prior.pairs.with(0, 0)]),
+        undefined,
+      )
     }
-    previous = progress
+    const save = {
+      expected: progress?.revision ?? null,
+      manifest: ready,
+      progress: { state, reused: Number(done) },
+      retained: change.retained,
+      replaceScores: Boolean(change.retained),
+      pairs: change.pairs,
+    }
+    progress = checkpoint(progress, save)
+    assert.equal(progress.state.done, done)
+    assert.equal(progress.state.rows.length, heroes * rounds)
+    assert.equal(progress.savedPairs, details.pairs.length)
+    assert.ok(progress.savedPairs <= browserPairs)
+    assert.equal(updateDepth(ready, progress, engine), rounds < 100 ? rounds : undefined)
+    if (rounds > 80) {
+      assert.equal(pairLimit(progress), 0)
+      assert.equal(progress.retained.length, 83 * heroes)
+      assert.ok(progress.retained.length <= browserBuilds)
+      assert.equal(progress.savedPairs, 10_994_844)
+      assert.deepEqual(progress.retained.slice(0, 3), [0, (rounds - 83) * heroes + 1, 2])
+      assert.equal(details.pairs[roundOffset(heroes, 2, 1)], 25)
+      assert.equal(details.pairs[roundOffset(heroes, 1, 0)], 17)
+      assert.throws(() => checkpoint(progress, save), /Another tab/)
+      assert.throws(
+        () => checkpoint(null, { ...save, expected: null, pairs: change.pairs.subarray(1) }),
+        /cover/,
+      )
+    }
+    prior = next
   }
-  assert.equal(pairingChunks(offsets, chunks, previous.state.done).length, 3)
 })

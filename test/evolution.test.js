@@ -124,6 +124,9 @@ test('interrupted populations resume across generation boundaries and reject cor
       f.rows[0].player.role = 'Carry'
     },
     (f) => {
+      f.rows[0].player.crest = 'rift-walkers'
+    },
+    (f) => {
       f.rows[0].opponents[0] = ['terra', 0]
     },
     (f) => {

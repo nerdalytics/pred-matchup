@@ -1,12 +1,17 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { selectBuild } from '../build-selection.js'
 import { progress } from '../loadout.js'
-import { player, roles } from '../match.js'
+import { player, roles, simulationMatch } from '../match-rules.js'
 import { db } from '../qa/fight-fixture.js'
 import { loadouts } from '../tournament-loadouts.js'
 
-test('all scoreboard roles can use every final crest, including off-role support quests', () => {
+test('only Support drafts include Consort and Guardian finals, regardless of the hero', () => {
   const finals = db.crestPaths.flatMap((path) => path.finals)
+  const support = db.crestPaths
+    .filter((path) => ['consort-crest', 'guardian-crest'].includes(path.start))
+    .flatMap((path) => path.finals)
+  assert.equal(support.length, 8)
   const pairs = [...db.eternals.keys()].reduce((sum, id) => {
     const [a, b] = db.blessings.eternals[id].minor
     return sum + a.length * b.length
@@ -14,7 +19,7 @@ test('all scoreboard roles can use every final crest, including off-role support
   for (const id of db.heroes.keys()) {
     const options = loadouts(db, id)
     const perCrest = pairs * db.augments[id].length
-    assert.equal(options.length, roles.length * finals.length * perCrest)
+    assert.equal(options.length, (4 * 24 + 32) * perCrest)
     for (const index of [0, perCrest - 1, perCrest, options.length - 1]) {
       const p = options.at(index)
       assert.equal(p.hero, id)
@@ -29,12 +34,39 @@ test('all scoreboard roles can use every final crest, including off-role support
   }
   const options = loadouts(db, 'murdock')
   const p = options.at(0)
+  let index = 0
+  const perCrest = pairs * db.augments.murdock.length
   for (const role of roles) {
+    const fixed = loadouts(db, 'murdock', role)
+    let offset = 0
     for (const crest of finals) {
       const variant = { ...p, role, crest }
-      assert.deepEqual(options.at(options.indexOf(variant)), variant)
+      if (role !== 'Support' && support.includes(crest)) {
+        assert.equal(options.indexOf(variant), -1)
+        assert.equal(fixed.indexOf(variant), -1)
+        continue
+      }
+      assert.equal(options.indexOf(variant), index)
+      assert.deepEqual(options.at(index), variant)
+      assert.equal(fixed.indexOf(variant), offset)
+      assert.deepEqual(fixed.at(offset), variant)
+      offset += perCrest
+      index += perCrest
     }
+    assert.equal(fixed.length, offset)
   }
+  assert.equal(options.length, index)
+  assert.equal(loadouts(db, 'murdock', 'unknown').length, 0)
+})
+
+test('a manually recorded Pygmy Dust stays on Carry while tournament drafts require Support', () => {
+  const match = simulationMatch('Carry')
+  match.players[0] = { ...player('murdock'), role: match.role, level: 18, crest: 'pygmy-dust' }
+  const { player: p } = selectBuild(db, match, 0, 'fit')
+  assert.equal(p.crest, 'pygmy-dust')
+  const choices = loadouts(db, p.hero)
+  assert.equal(choices.indexOf(p), -1)
+  assert.ok(choices.indexOf({ ...p, role: 'Support' }) >= 0)
 })
 
 test('direct indexing matches an independent small enumeration with unequal minor groups', () => {

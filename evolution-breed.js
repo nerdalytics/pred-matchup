@@ -1,7 +1,7 @@
 import { sequence } from './fight.js'
 import { growthFirst, isGrowthItem } from './item-growth.js'
 import { conflicts } from './match-rules.js'
-import { loadouts } from './tournament-loadouts.js'
+import { crestChoices, loadouts } from './tournament-loadouts.js'
 import { inventories } from './tournament-space.js'
 
 export const populationSize = 12
@@ -51,7 +51,7 @@ export function breed(db, ranked, generation, seed, stackingFirst = true) {
   }
   const best = mutationOrder(leader)
   const gear = inventories(db, best.hero)
-  const drafts = loadouts(db, best.hero)
+  const drafts = loadouts(db, best.hero, best.role)
   const seen = new Set()
   const next = []
   function add(name, p, previous) {
@@ -80,8 +80,7 @@ export function breed(db, ranked, generation, seed, stackingFirst = true) {
     offer(count === 1 ? 'One item' : 'Two items', replace(db, best, removed, purchases, rng))
   }
 
-  const crests = db.crestPaths.flatMap((path) => path.finals)
-  shuffle(crests, rng).some((crest) => offer('Crest', { ...best, crest }))
+  shuffle(crestChoices(db, best.role), rng).some((crest) => offer('Crest', { ...best, crest }))
   const blessings = (eternal) => db.blessings.eternals[eternal].minor
   shuffle(db.eternals.keys(), rng).some((eternal) => {
     if (eternal === best.eternal) return false
@@ -125,7 +124,6 @@ export function breed(db, ranked, generation, seed, stackingFirst = true) {
   // parents. Fill duplicate or unavailable mutation slots the same way.
   for (let i = 0; next.length < populationSize && i < 64; i++) {
     const explorer = drafts.at(Math.floor(rng() * drafts.length))
-    explorer.role = best.role
     offer('Exploration', replace(db, explorer, slots, purchases, rng))
   }
   if (next.length !== populationSize) throw new Error('Could not generate twelve distinct legal builds.')

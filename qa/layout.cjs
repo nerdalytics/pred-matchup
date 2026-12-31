@@ -3340,6 +3340,81 @@ test('build trials finish exactly one round on request and load published result
   assert.deepEqual(errors,[])
 })
 
+test('IndexedDB retains the strongest duel details across a partial round, reload and append',async t=>{
+  const {page,dialog,tap,open,status,done,prepare,errors}=await trialPage(t)
+  await page.route('**/data/tournament-results.json*',r=>r.fulfill({json:null}))
+  await page.goto(base)
+  await open()
+  await prepare('all')
+  // Use two slots per hero so the third round must replace a multi-chunk log.
+  // Scores are fixed, including a duel whose compact indices reverse its seats.
+  const advance=end=>page.evaluate(async end=>{
+    const {tournamentStore}=await import(new URL('tournament-store.js',document.baseURI))
+    const {retainBatch}=await import(new URL('tournament-retention.js',document.baseURI))
+    const {streamTournament}=await import(new URL('tournament-stream.js',document.baseURI))
+    const {roundImprovements}=await import(new URL('tournament-improvements.js',document.baseURI))
+    const {progress,manifest}=await tournamentStore()
+    const state=structuredClone(progress.state)
+    const slots=manifest.groups.map(()=>({length:4n}))
+    const engine=streamTournament(null,slots,manifest.fight,null,s=>s.improvements.push(roundImprovements(s.rows,3)))
+    const strength=[1,5,4,6,2,3,7,8,9]
+    const size=end-Number(state.done)
+    const scores=Array.from(engine.schedule(state,size),({i,j})=>({
+      wins:strength[i]>strength[j]?4:1,draws:1
+    }))
+    engine.batch(state,size,undefined,scores)
+    const pairs=Uint8Array.from(scores,({wins,draws})=>8*wins+draws)
+    const batch=await retainBatch(3,progress,{state,pairs},tournamentStore,2)
+    const saved=await tournamentStore({
+      expected:progress.revision,
+      progress:{state,reused:0},
+      pairs:batch.pairs,retained:batch.retained,replaceScores:batch.replaceScores
+    })
+    const chunks=await tournamentStore(undefined,saved.revision)
+    return {revision:saved.revision,retained:saved.retained,lengths:chunks.map(c=>c.length)}
+  },end)
+  await advance(3)
+  const before=await advance(12)
+  assert.deepEqual(before.lengths,[3,9])
+  const partial=await advance(15)
+  assert.deepEqual(partial.retained,[3,1,2,6,7,8])
+  assert.deepEqual(partial.lengths,[5])
+  await assert.rejects(page.evaluate(async expected=>{
+    const {tournamentStore}=await import(new URL('tournament-store.js',document.baseURI))
+    await tournamentStore({expected,discard:true})
+  },before.revision),/Another tab/)
+  await page.reload()
+  await open()
+  await status('Paused')
+  assert.equal(await done(),'15')
+  const complete=await advance(27)
+  assert.deepEqual(complete.retained,partial.retained)
+  assert.deepEqual(complete.lengths,[5,7])
+  await page.reload()
+  await open()
+  await status('Paused')
+  assert.equal(await done(),'27')
+  await dialog.locator('[data-export-standings]').waitFor()
+  assert.equal(await dialog.locator('[data-export-results]').count(),0)
+  await tap('[data-local-ranks]')
+  await dialog.locator('[data-rank-status]').waitFor()
+  assert.match(await dialog.innerText(),/6 builds shown · 12 pairings available to compare. Scores include all 9 builds and 27 pairings tested/)
+  const ids=await dialog.locator('[data-rank-compare]').evaluateAll(nodes=>nodes.map(n=>+n.dataset.rankCompare))
+  assert.deepEqual(ids.sort(),[1,2,3,6,7,8])
+  const compare=id=>tap(`[data-rank-compare="${id}"]`)
+  await compare(3)
+  await compare(1)
+  const duel=dialog.locator('[data-rank-duel]')
+  assert.equal(await duel.innerText(),'4 wins · 1 draw · 1 loss')
+  await tap('[data-rank-swap]')
+  assert.equal(await duel.innerText(),'1 win · 1 draw · 4 losses')
+  await tap('[data-rank-clear]')
+  await compare(8)
+  await compare(7)
+  assert.equal(await duel.innerText(),'4 wins · 1 draw · 1 loss')
+  assert.deepEqual(errors,[])
+})
+
 test('shared rounds show new leaders, continue from round 41 and survive a reload and export',async t=>{
   const {page,dialog,tap,open,status,done,fits,download,errors,heroes}=await trialPage(t)
   const {mkdtempSync,rmSync}=require('node:fs')

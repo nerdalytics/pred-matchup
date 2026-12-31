@@ -5,6 +5,7 @@ import { fightSettings } from '../match.js'
 import { db } from '../qa/fight-fixture.js'
 import { isGrowthItem } from '../item-growth.js'
 import { rulesVersion } from '../scripts/tournament-version.mjs'
+import { loadouts } from '../tournament-loadouts.js'
 import { buildPool } from '../tournament-pool.js'
 import { createRun } from '../tournament-run.js'
 import { fullSpace, inventories } from '../tournament-space.js'
@@ -123,7 +124,7 @@ test('preferred builds reserve each stacking position once even across off-role 
 })
 
 test('the full schedule uses exact integer totals and starts without materializing the roster product', () => {
-  const groups = Array.from(db.heroes.keys(), (hero) => [{ player: { hero, items: [] } }])
+  const groups = Array.from(db.heroes.keys(), (hero) => [{ player: loadouts(db, hero).at(0) }])
   const run = createRun(db, { groups, mode: 'all', fight: fightSettings() })
   const lengths = groups.map(([e]) => fullSpace(db, e.player.hero).length)
   let pairs = 0n

@@ -48,9 +48,10 @@ function setup(t) {
     return cache.get(mode)
   }
   const load = (mode = 'all', seconds = 20, version = balance, signal, onMismatch, afterDepth) =>
-    openRounds(db, version, mode, seconds, signal, storage, onMismatch, afterDepth)
+    openRounds(db, version, mode, seconds, signal, { cache: storage, onMismatch, afterDepth })
   const requests = []
-  const server = { index, cache, requests, read, dir, load }
+  const preview = () => openRounds(db, balance, 'all', 20, undefined, { cache: storage, preview: true })
+  const server = { index, cache, requests, read, dir, load, preview }
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     requests.push(url)
     assert.equal(options.cache, 'no-cache')
@@ -222,6 +223,11 @@ test('Pages placeholders only restore a compatible verified round checkpoint', a
 
 test('reject incomplete or reordered data before publication and invalid checkpoints before restore', (t) => {
   const { read, index, dir } = setup(t)
+  for (const mode of ['fit', 'profiles', 'all']) {
+    const checkpoint = JSON.parse(gunzipSync(read(index.files[mode])))
+    checkpoint.groups[ids.indexOf('kira')][0].player.crest = 'pygmy-dust'
+    assert.throws(() => restoreRounds(db, checkpoint, balance, mode), /Invalid tournament crest/)
+  }
   const raw = JSON.parse(gunzipSync(read(index.files.all)))
   for (const change of [
     { mode: 'fit' },
@@ -371,7 +377,7 @@ test('shared extensions append only verified scores, resume offline and fall bac
     throw new Error('needless cache lookup')
   })
   assert.equal(
-    await openRounds(db, balance, 'all', 20, undefined, noCache, undefined, evolvedThrough),
+    await openRounds(db, balance, 'all', 20, undefined, { cache: noCache, afterDepth: evolvedThrough }),
     undefined,
   )
   assert.equal(noCache.mock.callCount(), 0)
@@ -379,6 +385,10 @@ test('shared extensions append only verified scores, resume offline and fall bac
   assert.equal(original.state.depth, 40n)
   assert.deepEqual(original.pairs, previous.pairs.slice(0, original.pairs.length))
   server.offline = true
+  const preview = await server.preview()
+  assert.equal(preview.pairs, undefined)
+  assert.deepEqual(preview.state, previous.state)
+  assert.deepEqual(preview.ready, previous.ready)
   assert.deepEqual(await server.load(), previous)
   server.offline = false
   for (const [index, depth] of [

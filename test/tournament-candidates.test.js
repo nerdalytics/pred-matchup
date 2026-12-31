@@ -106,7 +106,7 @@ test('later generations keep scored slots and rank eligible parents by original 
   const mixed = groups.map((group, i) => {
     const tail = group
       .slice(0, 14)
-      .map(({ name, player }) => ({ name, player: { ...player, role: 'Jungle' } }))
+      .map(({ name, player }) => ({ name, player: { ...player, role: 'Jungle', crest: 'pacifier' } }))
     const p = group[0].player
     if (p.role === 'Support') tail[0].player = { ...p, items: p.items.with(0, 'manta-scythe') }
     return group.concat(tail, fifth[i][60])
@@ -130,7 +130,7 @@ test('later generations keep scored slots and rank eligible parents by original 
 
 test('new suggestions move stackers forward while previous schedules keep their original slots', () => {
   const votes = Array(20 * ids.length).fill([0, 0])
-  votes[10 * ids.length + 1] = [2, 0]
+  votes[ids.length + 1] = [2, 0]
   const old = evolve(db, explore(db, profiles, false), votes, false)
   const current = evolve(db, explore(db, profiles), votes)
   // Phase's synergy purchase and Kira's crossover both arrived in late slots.
@@ -140,7 +140,7 @@ test('new suggestions move stackers forward while previous schedules keep their 
   assert.equal(current[1][28].player.items[0], 'manta-scythe')
   assert.deepEqual(current[1][27], old[1][27])
   assert.match(current[1][27].name, /Purchase timing/)
-  assert.equal(current[1][27].player.items[4], 'manta-scythe')
+  assert.equal(current[1][27].player.items[1], 'manta-scythe')
   for (const { name, player } of current.flat()) {
     if (name.endsWith('Purchase timing')) continue
     const growth = player.items.filter(isGrowthItem)

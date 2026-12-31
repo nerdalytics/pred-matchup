@@ -12,15 +12,25 @@ function blessingPairs(db) {
   return pairs
 }
 
-// Enumerate equipable final choices, including off-role builds. Keep this
-// order stable for resumable indices. The hero's augment varies fastest.
-export function loadouts(db, heroId) {
-  const crests = db.crestPaths
+// Consort and Guardian both earn gold from charges spent near an ally.
+// Tournament eligibility depends on the selected role, even for off-role heroes.
+export function crestChoices(db, role) {
+  if (!roles.includes(role)) return []
+  return db.crestPaths
+    .filter((path) => role === 'Support' || path.resource !== 'gold')
     .flatMap((path) => path.finals)
     .filter((id) => db.items.get(id)?.tier === 'crest')
+}
+
+// Index legal (role, crest) pairs together because the roles have different
+// numbers of choices. The hero's augment varies fastest.
+export function loadouts(db, heroId, fixedRole) {
+  const choices = (fixedRole === undefined ? roles : [fixedRole]).flatMap((role) =>
+    crestChoices(db, role).map((crest) => ({ role, crest })),
+  )
   const blessings = blessingPairs(db)
   const augments = db.heroes.has(heroId) ? (db.augments[heroId] ?? []).map((entry) => entry.id) : []
-  const length = roles.length * crests.length * blessings.length * augments.length
+  const length = choices.length * blessings.length * augments.length
 
   function at(index) {
     if (!Number.isSafeInteger(index) || index < 0 || index >= length) return
@@ -28,21 +38,19 @@ export function loadouts(db, heroId) {
     index = Math.floor(index / augments.length)
     const { eternal, first, second } = blessings[index % blessings.length]
     index = Math.floor(index / blessings.length)
-    const crest = crests[index % crests.length]
-    const role = roles[Math.floor(index / crests.length)]
+    const { role, crest } = choices[index]
     return { ...player(heroId), level: 18, role, crest, eternal, minors: [first, second], augment }
   }
 
   function indexOf(p) {
     if (p?.hero !== heroId) return -1
-    const role = roles.indexOf(p.role)
-    const crest = crests.indexOf(p.crest)
+    const choice = choices.findIndex((c) => c.role === p.role && c.crest === p.crest)
     const blessing = blessings.findIndex(
       (b) => b.eternal === p.eternal && b.first === p.minors?.[0] && b.second === p.minors?.[1],
     )
     const augment = augments.indexOf(p.augment)
-    if (role < 0 || crest < 0 || blessing < 0 || augment < 0) return -1
-    return ((role * crests.length + crest) * blessings.length + blessing) * augments.length + augment
+    if (choice < 0 || blessing < 0 || augment < 0) return -1
+    return (choice * blessings.length + blessing) * augments.length + augment
   }
 
   return { length, at, indexOf }

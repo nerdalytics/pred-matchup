@@ -1,11 +1,10 @@
-import { previousDepth, sharedRounds } from './tournament-depths.js'
+import { previousDepth, sharedRounds, sharedSeconds } from './tournament-depths.js'
 import { fightSettings } from './match-rules.js'
 import { createRun } from './tournament-run.js'
 import { maxBuilds, maxPairs, PackedPairs } from './tournament-results.js'
 import { checkScores, decodeScores } from './tournament-ranges.js'
 
-export { sharedRounds, previousDepth, extensionDepths } from './tournament-depths.js'
-export const sharedSeconds = 20
+export { sharedRounds, sharedSeconds, previousDepth, extensionDepths } from './tournament-depths.js'
 
 // Locally started runs can have legacy rows before the first packed chunk.
 // A shared run can have both a packed prefix and a packed local continuation.

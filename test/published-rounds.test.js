@@ -12,6 +12,7 @@ import { stageBlock } from '../scripts/publish-extensions.mjs'
 import { stageRounds } from '../scripts/publish-rounds.mjs'
 import { evolve } from '../tournament-candidates.js'
 import { appendRounds, restoreRounds, sharedRounds, unpackPairs } from '../tournament-checkpoint.js'
+import { evolvedThrough, extensionDepths } from '../tournament-depths.js'
 import { buildPool } from '../tournament-pool.js'
 import { makeResults, readResults, resultsBlob } from '../tournament-results.js'
 import { createRun } from '../tournament-run.js'
@@ -285,9 +286,11 @@ test('shared extensions append only verified scores, resume offline and fall bac
   const original = await server.load()
   let previous = original
   let parent = server.index.files.all
+  let cached80
   const digests = []
   const votes = []
-  for (const rounds of [50, 60, 70, 80]) {
+  assert.deepEqual(extensionDepths, [50, 60, 70, 80, 90, 100])
+  for (const rounds of extensionDepths) {
     const { state, ready } = previous
     const config = { ...ready, groups: evolve(db, ready.groups, state.rows) }
     const engine = createRun(db, config)
@@ -337,6 +340,7 @@ test('shared extensions append only verified scores, resume offline and fall bac
     assert.equal(previous.reused, total)
     const resumed = createRun(db, previous.ready)
     assert.deepEqual(resumed.tasks(previous.state, 1), engine.tasks(next, 1))
+    if (rounds === 80) cached80 = server.cache.get('all')
     if (rounds === 60) {
       // Old sites also have one shuffled round. Do not fetch it or append
       // it to the prefix needed for the next generation.
@@ -348,11 +352,28 @@ test('shared extensions append only verified scores, resume offline and fall bac
     }
     parent = digest
   }
-  assert.equal(server.requests.filter((path) => path.endsWith('.bin')).length, 5)
+  assert.equal(server.requests.filter((path) => path.endsWith('.bin')).length, 1 + extensionDepths.length)
+  // A browser returning after both publications should only download
+  // the two missing blocks and keep round 80 available for comparison.
+  server.cache.set('all', cached80)
+  const start = server.requests.length
+  const { prior, ...latest } = await server.load('all', 20, balance, undefined, undefined, 80)
+  assert.equal(prior.state.depth, 80n)
+  assert.deepEqual(latest, previous)
+  assert.deepEqual(
+    server.requests
+      .slice(start)
+      .filter((path) => path.endsWith('.bin'))
+      .map((path) => path.split('/').pop()),
+    digests.slice(-2).map((digest) => `${digest}.bin`),
+  )
   const noCache = t.mock.fn(async () => {
     throw new Error('needless cache lookup')
   })
-  assert.equal(await openRounds(db, balance, 'all', 20, undefined, noCache, undefined, 80), undefined)
+  assert.equal(
+    await openRounds(db, balance, 'all', 20, undefined, noCache, undefined, evolvedThrough),
+    undefined,
+  )
   assert.equal(noCache.mock.callCount(), 0)
   assert.equal((await server.load('all', 20, balance, undefined, undefined, 40)).prior.state.depth, 40n)
   assert.equal(original.state.depth, 40n)
@@ -360,6 +381,13 @@ test('shared extensions append only verified scores, resume offline and fall bac
   server.offline = true
   assert.deepEqual(await server.load(), previous)
   server.offline = false
+  for (const [index, depth] of [
+    [4, 80n],
+    [5, 90n],
+  ]) {
+    server.index.extensions = digests.with(index, '0'.repeat(64))
+    assert.equal((await server.load()).state.depth, depth)
+  }
   server.index.extensions = digests.toReversed()
   assert.deepEqual(await server.load(), original)
   server.index.extensions = digests.with(1, '0'.repeat(64))

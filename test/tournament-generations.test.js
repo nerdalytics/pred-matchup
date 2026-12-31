@@ -121,7 +121,7 @@ test('generation 5 pauses at 70, resumes the same children mid-block, then selec
   assert.match(g6.groups[0][70].name, /Round 71 · G6/)
 })
 
-test('the CLI freezes and persists new candidates before a resume into generation 6', async (t) => {
+test('the CLI freezes and persists new candidates before a resume into generation 8', async (t) => {
   const temp = mkdtempDisposableSync(join(tmpdir(), 'pred-generation-'))
   t.after(() => temp.remove())
   const cached = join(temp.path, 'cached.json')
@@ -130,7 +130,7 @@ test('the CLI freezes and persists new candidates before a resume into generatio
   const full = structuredClone(state)
   let config = manifest
   let engine = createRun(db, config)
-  for (const end of [70, 80]) {
+  for (const end of [70, 80, 90, 100]) {
     config = nextGeneration(db, config, engine, full)
     engine = createRun(db, config)
     advance(engine, full, end ** 2 - allPairs.length, allPairs)
@@ -138,9 +138,21 @@ test('the CLI freezes and persists new candidates before a resume into generatio
   const expected = makeResults(config, engine, full, allPairs)
   writeFileSync(cached, JSON.stringify(expected))
   const controller = new AbortController()
-  const args = ['--run', '--mode', 'all', '--rounds', '80', '--reuse', cached, '--out', out, '--workers', '1']
+  const args = [
+    '--run',
+    '--mode',
+    'all',
+    '--rounds',
+    '100',
+    '--reuse',
+    cached,
+    '--out',
+    out,
+    '--workers',
+    '1',
+  ]
   const log = (line) => {
-    if (line === '4900 / 6400 pairings saved') controller.abort()
+    if (line === '8100 / 10000 pairings saved') controller.abort()
   }
   await runTournament(args, { db, signal: controller.signal, log })
   assert.equal(controller.signal.aborted, true)
@@ -160,6 +172,6 @@ test('the CLI freezes and persists new candidates before a resume into generatio
   assert.deepEqual(readFileSync(path), before)
   const messages = []
   await runTournament([...args, '--resume'], { db, log: (line) => messages.push(line) })
-  assert.ok(messages.includes('Reused 1500 published pairings.'))
+  assert.ok(messages.includes('Reused 1900 published pairings.'))
   assert.deepEqual(JSON.parse(readFileSync(out)), expected)
 })

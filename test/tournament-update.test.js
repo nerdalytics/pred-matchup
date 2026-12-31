@@ -4,6 +4,7 @@ import { growthFirst } from '../item-growth.js'
 import { fightSettings } from '../match-rules.js'
 import { db } from '../qa/fight-fixture.js'
 import { adaptiveRun } from '../tournament-adaptive.js'
+import { extensionDepths, sharedRounds } from '../tournament-depths.js'
 import { buildPool } from '../tournament-pool.js'
 import { createRun } from '../tournament-run.js'
 import { checkpoint } from '../tournament-store.js'
@@ -72,14 +73,14 @@ function saved(prior) {
   return { manifest, progress: { state, reused, revision: 'original' } }
 }
 
-test('every untouched shared prefix appends only the new bytes through round 80', async () => {
-  for (const start of [40, 50, 60, 70]) {
+test('every untouched shared prefix appends only the new bytes through round 100', async () => {
+  for (const start of [sharedRounds, ...extensionDepths.slice(0, -1)]) {
     const prior = shared(start)
     const { manifest, progress } = saved(prior)
     delete manifest.sharedDepth
     assert.equal(updateDepth(manifest, progress, engine), start)
     const chunks = [prior.pairs.slice(0, 4800), prior.pairs.slice(4800)].filter((chunk) => chunk.length)
-    for (const end of [50, 60, 70, 80].filter((depth) => depth > start)) {
+    for (const end of extensionDepths.filter((depth) => depth > start)) {
       const next = { ...shared(end), prior }
       const change = await sharedUpdate(manifest, progress, next, async (write, revision) => {
         assert.equal(write, undefined)
@@ -118,7 +119,7 @@ test('skip locally played, incompatible and already current runs before checking
     { state: shared(50).state, reused: 7500 },
   ])
     assert.equal(updateDepth(manifest, { ...progress, ...edit }, engine), undefined)
-  for (const depth of [61, 80]) {
+  for (const depth of [61, 100, 110]) {
     const current = saved(shared(depth))
     assert.equal(updateDepth(current.manifest, current.progress, engine), undefined)
   }
@@ -126,7 +127,7 @@ test('skip locally played, incompatible and already current runs before checking
 
 test('conflicting build identities, standings or score bytes cannot replace a save', async () => {
   const prior = shared(50)
-  const next = { ...shared(80), prior }
+  const next = { ...shared(100), prior }
   for (const edit of [
     ({ manifest: m }) => {
       m.groups[0][0].player.items[0] = 'other'

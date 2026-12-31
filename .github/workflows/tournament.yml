@@ -39,7 +39,8 @@ jobs:
   snapshot:
     needs: lookup
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Packaging replays the saved score prefix for each of six extensions.
+    timeout-minutes: 30
     permissions:
       contents: write
     steps:

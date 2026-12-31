@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { gunzipSync, gzipSync } from 'node:zlib'
 
-import { extensionDepths, sharedBlocks, evolvedThrough } from '../tournament-depths.js'
+import { extensionDepths, sharedBlocks, sharedRounds } from '../tournament-depths.js'
 
 export const snapshotVersion = 1
 const MiB = 1024 * 1024
@@ -129,12 +129,11 @@ function collect(load) {
   check(
     rounds.version === 3 &&
       rounds.balance === balance &&
-      rounds.rounds === 40 &&
+      rounds.rounds === sharedRounds &&
       Number.isInteger(rounds.seconds) &&
       Object.keys(rounds.files).length === modes.length &&
       Array.isArray(extensions) &&
-      evolved <= evolvedThrough &&
-      evolved === rounds.rounds + 10 * extensions.length,
+      evolved === (extensions.length ? extensionDepths[extensions.length - 1] : sharedRounds),
   )
   function block(digest, depth, mode, parent) {
     check(hex(digest))

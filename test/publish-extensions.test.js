@@ -88,9 +88,9 @@ test('planning downloads only a missing generation’s parent and checks its dig
   assert.deepEqual(plan(), {})
   assert.deepEqual(downloads, [])
   releases.delete(second)
-  assert.deepEqual(plan(79), {})
+  assert.deepEqual(plan(95), {})
   assert.deepEqual(downloads, [])
-  assert.equal(plan(78).through, 60)
+  assert.equal(plan(94).through, 60)
   assert.deepEqual(downloads.splice(0), [first])
   releases.set(first, 'changed')
   assert.throws(() => plan(), /digest mismatch/)
@@ -105,12 +105,12 @@ test('staging stops before the next ten rounds would exceed the phone budget', (
   writeFileSync(base, 'base')
   releases.set(first, 'extension')
   releases.set(second, 'final')
-  assert.equal(nextGeneration(base, dir.path, exec, 79, 60).files.length, 1)
-  assert.equal(nextGeneration(base, dir.path, exec, 95, 60).files.length, 0)
+  assert.equal(nextGeneration(base, dir.path, exec, 95, 60).files.length, 1)
+  assert.equal(nextGeneration(base, dir.path, exec, 114, 60).files.length, 0)
   assert.deepEqual(downloads, [first])
 })
 
-test('rounds 70 and 80 require the exact matching parents and skip the old shuffled round 61', (t) => {
+test('extensions through round 100 require the exact matching parents and skip the shuffled round 61', (t) => {
   const { dir, base, tag, first, second, releases, exec } = fixture(t)
   writeFileSync(base, 'base')
   releases.set(first, 'extension')
@@ -119,22 +119,50 @@ test('rounds 70 and 80 require the exact matching parents and skip the old shuff
   assert.throws(() => tag('sixty', 61))
   releases.set(`tournament-extension-v1-61-${hash('sha256', 'sixty')}`, 'sixty-one')
   assert.equal(after(57).through, 70)
-  assert.equal(after(68).through, undefined)
-  assert.equal(after(68).files.at(-1).through, 60)
+  assert.equal(after(82).through, undefined)
+  assert.equal(after(82).files.at(-1).through, 60)
   releases.set(tag('sixty', 70), 'seventy')
   assert.equal(after(57).through, 80)
-  assert.equal(after(60).files.at(-1).through, 70)
-  assert.equal(after(60).through, undefined)
+  assert.equal(after(72).files.at(-1).through, 70)
+  assert.equal(after(72).through, undefined)
   releases.set(tag('seventy', 80), 'eighty')
+  assert.equal(after(57).through, 90)
+  assert.equal(after(64).through, undefined)
+  releases.set(tag('eighty', 90), 'ninety')
+  assert.equal(after(57).through, 100)
+  assert.equal(after(58).through, undefined)
+  releases.set(tag('ninety', 100), 'hundred')
   const loaded = after(57)
   assert.deepEqual(
     loaded.files.map((f) => f.through),
-    [50, 60, 70, 80],
+    [50, 60, 70, 80, 90, 100],
   )
-  assert.equal(loaded.files[2].prior, loaded.files[1].path)
-  assert.equal(loaded.files[3].prior, loaded.files[2].path)
+  for (const [i, file] of loaded.files.entries())
+    assert.equal(file.prior, i ? loaded.files[i - 1].path : base)
   assert.equal(loaded.through, undefined)
+  releases.set(tag('eighty', 90), 'other')
+  assert.equal(after(57).through, 100)
   releases.set(second, 'other')
   assert.equal(after(57).through, 70)
-  assert.throws(() => tag('eighty', 90))
+  assert.throws(() => tag('hundred', 110))
+})
+
+test('planning rounds 90 and 100 downloads only the last complete parent and stops at 100', (t) => {
+  const { dir, tag, releases, digests, downloads, exec } = fixture(t)
+  const plan = () => planGeneration('base-tag', dir.path, exec)
+  const add = (depth) => {
+    const key = depth === 40 ? 'base-tag' : tag(String(depth - 10), depth)
+    releases.set(key, String(depth))
+    digests.set(key, `sha256:${hash('sha256', String(depth))}`)
+    return key
+  }
+  for (const through of [40, 50, 60, 70]) add(through)
+  for (const depth of [80, 90]) {
+    const parent = add(depth)
+    assert.deepEqual(plan(), { prior: join(dir.path, `rounds-${depth}.json`), through: depth + 10 })
+    assert.deepEqual(downloads.splice(0), [parent])
+  }
+  add(100)
+  assert.deepEqual(plan(), {})
+  assert.deepEqual(downloads, [])
 })

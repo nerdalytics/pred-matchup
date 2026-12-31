@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { db } from '../qa/fight-fixture.js'
-import { sharedRounds, extensionDepths } from '../tournament-depths.js'
+import { extensionDepths, sharedRounds } from '../tournament-depths.js'
 import { balanceKey } from '../tournament-store.js'
 import { supportsExtension } from './extend-rounds.mjs'
 import { targetRounds } from './publish-extensions.mjs'
@@ -74,34 +74,33 @@ function* candidates(key, exec) {
   for (const through of depths()) {
     const tag = `${key}-${through}`
     const assets = published(tag, exec)
-    if (assets) yield { tag, assets }
+    if (assets) yield { tag, assets, through }
   }
   const list = exec('gh', ['api', 'repos/{owner}/{repo}/releases?per_page=100'], {
     encoding: 'utf8',
     maxBuffer: 8 * 1024 * 1024,
   })
+  // Historical deployments can also include the old shuffled round 61.
+  const archived = [sharedRounds, ...extensionDepths, 61]
   for (const { draft, tag_name: tag, assets } of JSON.parse(list)) {
-    if (
-      draft === false &&
-      tag.startsWith(prefix) &&
-      !tag.startsWith(`${key}-`) &&
-      /^[a-f0-9]{64}-(40|50|60|61|70|80)$/.test(tag.slice(prefix.length))
-    )
-      yield { tag, assets }
+    if (draft !== false || !tag.startsWith(prefix) || tag.startsWith(`${key}-`)) continue
+    const match = /^[a-f0-9]{64}-([1-9]\d*)$/.exec(tag.slice(prefix.length))
+    const through = Number(match?.[1])
+    if (archived.includes(through)) yield { tag, assets, through }
   }
 }
 
 export function restore(site, path, balance, exec = execFileSync) {
   const key = snapshotKey(balance)
   let failure
-  for (const { tag, assets } of candidates(key, exec)) {
+  for (const { tag, assets, through } of candidates(key, exec)) {
     try {
       const expected = fingerprint(assets)
       rmSync(path, { force: true })
       exec('gh', ['release', 'download', tag, '--pattern', asset, '--output', path])
       if (sha(readFileSync(path)) !== expected) throw new Error('Tournament snapshot digest mismatch.')
       const info = restoreSnapshot(path, site, {
-        through: Number(tag.slice(-2)),
+        through,
         balance: tag.startsWith(`${key}-`) ? balance : undefined,
       })
       if (failure) return { status: 'fallback', tag }

@@ -5,6 +5,7 @@ import { chooseEvolution, showEvolution } from './evolution-view.js'
 import { openRounds } from './published-rounds.js'
 import { openRankings } from './published-rankings.js'
 import { offerHistory } from './tournament-history.js'
+import { bindRoundNotice } from './tournament-notice.js'
 import { showRanking } from './tournament-ranking.js'
 import { fightsPerPair } from './tournament-engine.js'
 import {
@@ -127,12 +128,14 @@ function results(db, root, engine, progress, preview, trial) {
   }
 }
 
-export function showTournament(db, seconds, dialog, open, head, back, preview, trial) {
+export function showTournament(db, seconds, dialog, open, head, back, preview, trial, updates, viewRounds) {
   open(`${head('Build tournament')}<div class="saves tournament">
     <button class="link" data-trial-back>‹ Saved builds &amp; matches</button>
     <p class="save-meta">Open ground · No minions<br>80% aim · Auto Blink · Both teams kite</p>
     <div data-portable hidden>
+      <div class="round-notice" hidden></div>
       <div class="save-tools">
+        <button class="secondary" data-shared-results>Shared rounds</button>
         <button class="secondary" data-published-results>Published rankings</button>
         <button class="secondary" data-import-button>Open results file</button>
         <input type="file" accept=".json,application/json" hidden data-import-results>
@@ -219,6 +222,12 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     portable.hidden = true
     body.replaceChildren()
     table.replaceChildren()
+    if (viewRounds) {
+      // The page notice opens directly into this preview. The existing
+      // Saved builds & matches link is the way back.
+      ranking.innerHTML = '<div></div>'
+      return ranking.firstElementChild
+    }
     ranking.innerHTML = '<button data-return-tournament class="link">‹ Back to tournament</button><div></div>'
     const back = ranking.querySelector('button')
     back.onclick = leaveRanking
@@ -253,10 +262,32 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
           error.textContent = reason.message
         }
       }
-    view.append(roundHistory(state.improvements, saved.engine.entrant, ready.groups.length, ready.evolved))
+    showScores(view, saved, saved.engine, ready.evolved)
+  }
+  function showScores(view, saved, run, evolved) {
+    view.append(roundHistory(saved.state.improvements, run.entrant, saved.ready.groups.length, evolved))
     const table = document.createElement('div')
     view.append(table)
-    results(db, table, saved.engine, saved, preview, trial)
+    results(db, table, run, saved, preview, trial)
+  }
+
+  // Preview a publication independently of the active run, even while the
+  // user is partway through a different generation or using a custom timer.
+  async function viewShared(signal) {
+    const view = showResults()
+    view.innerHTML = '<p role="status">Loading shared results…</p>'
+    let previous
+    const saved = await openRounds(db, balance, 'all', sharedSeconds, signal, undefined, (key) => {
+      previous = key
+    })
+    if (signal.aborted || !alive()) return
+    if (previous) return offerHistory(view, previous, 'all', signal)
+    if (!saved) throw new Error('Shared results are unavailable. Try again later.')
+    const depth = Number(saved.state.depth)
+    view.innerHTML = `<strong>Shared standings · ${depth} rounds</strong>
+      <p class="save-meta">Every build · ${sharedSeconds}s duels · Read only. Your tournament is unchanged.</p>`
+    showScores(view, saved, createRun(db, saved.ready), depth)
+    updates.acknowledge(balance, depth)
   }
 
   function downloadFile(file, name) {
@@ -282,6 +313,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     error.textContent = ''
     try {
       let file, view
+      if (source === 'shared') return await viewShared(signal)
       if (source === 'published') {
         view = showResults()
         view.innerHTML = '<p role="status">Checking published rankings…</p>'
@@ -330,15 +362,18 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       }
     } catch (reason) {
       if (signal.aborted || !alive()) return
-      if (source === 'published') {
-        ranking.lastElementChild.innerHTML = '<button class="secondary">Retry published rankings</button>'
-        ranking.lastElementChild.querySelector('button').onclick = () => openResults('published')
+      if (source === 'published' || source === 'shared') {
+        const label = source === 'shared' ? 'Retry shared rounds' : 'Retry published rankings'
+        ranking.lastElementChild.innerHTML = `<button class="secondary">${label}</button>`
+        ranking.lastElementChild.querySelector('button').onclick = () => openResults(source)
       }
       error.textContent =
         reason instanceof SyntaxError ? 'Invalid JSON. Open a Pred Matchup results file.' : reason.message
     }
   }
   root.querySelector('[data-published-results]').onclick = () => openResults('published')
+  const viewLatest = () => openResults('shared')
+  root.querySelector('[data-shared-results]').onclick = viewLatest
   root.querySelector('[data-import-button]').onclick = () => fileInput.click()
   fileInput.onchange = () => {
     const file = fileInput.files[0]
@@ -354,6 +389,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     worker = null
   }
   const life = new AbortController()
+  bindRoundNotice(portable.querySelector('.round-notice'), updates, viewLatest, life.signal)
   function dispose() {
     request?.abort()
     stop()
@@ -700,6 +736,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       baseReused = 0
       pending = write = commit(saved)
       await write
+      if (mode === 'all') updates.acknowledge(balance, Number(saved.state.depth))
       if (!controller.signal.aborted && alive()) {
         if (afterDepth)
           note.textContent = `Updated from round ${afterDepth} to ${saved.state.depth} with shared results. Your earlier scores are unchanged.`
@@ -791,8 +828,10 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
   }
 
   async function restore() {
-    const saved = await tournamentStore()
     balance = await balanceKey(db)
+    if (!alive()) return
+    if (viewRounds) return viewLatest()
+    const saved = await tournamentStore()
     if (!alive()) return
     if (!saved) return choose()
     progress = saved.progress
@@ -809,6 +848,10 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     if (manifest.balance === balance) {
       engine = createRun(db, manifest)
       engine.validate(progress.state)
+      if (manifest.shared && manifest.mode === 'all') {
+        const shared = manifest.sharedDepth ?? manifest.groups[0].length
+        updates.acknowledge(balance, shared === 61 ? 60 : shared)
+      }
       const depth = updateDepth(manifest, progress, engine)
       if (depth && !document.hidden) return preparePool(depth)
     }

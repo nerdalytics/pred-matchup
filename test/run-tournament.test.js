@@ -42,8 +42,10 @@ test('all-mode previews allow packed prefixes within both the pairing and build 
   const preview = (rounds) => run(['--mode', 'all', '--rounds', String(rounds)])
   await preview(1001)
   assert.match(log.at(-2), /3006003 pairings · 18036018 fights/)
-  await assert.rejects(preview(1667), /5000 builds/)
-  await assert.rejects(preview(2000), /11000000 pairings/)
+  await preview(2000)
+  assert.match(log.at(-2), /12000000 pairings · 72000000 fights/)
+  await assert.rejects(preview(2001), /6000 builds/)
+  await assert.rejects(preview(2310), /16000000 pairings/)
 })
 
 test('cancellation while preparing heroes leaves no checkpoint or results', async (t) => {

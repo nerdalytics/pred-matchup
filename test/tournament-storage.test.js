@@ -3,10 +3,12 @@ import test from 'node:test'
 import { fightSettings } from '../match-rules.js'
 import { db as source } from '../qa/fight-fixture.js'
 import { unpackPairs } from '../tournament-checkpoint.js'
+import { sharedSeconds } from '../tournament-depths.js'
 import { buildPool } from '../tournament-pool.js'
-import { maxLegacyPairs, maxPairs } from '../tournament-results.js'
+import { maxBuilds, maxLegacyPairs, maxPairs } from '../tournament-results.js'
 import { createRun } from '../tournament-run.js'
 import { balanceKey, checkpoint, pairingChunks, pairLimit } from '../tournament-store.js'
+import { updateDepth } from '../tournament-update.js'
 
 test('resuming a local run appends packed scores after existing rows in schedule order', async (t) => {
   const ids = ['kira', 'steel', 'grux']
@@ -89,14 +91,54 @@ test('only uninterrupted logs can extend past the old score limit', () => {
   assert.equal(standings.state.done, BigInt(maxLegacyPairs + 5))
   assert.equal(pairLimit(standings), maxLegacyPairs)
 
-  const sixMillion = { ...old(6_000_000), savedPairs: 6_000_000 }
-  assert.equal(pairLimit(sixMillion), maxPairs)
-  const missing = { ...old(6_000_001), savedPairs: 6_000_000 }
-  assert.equal(pairLimit(missing), 6_000_000)
-  assert.equal(pairLimit(advance(missing, 100, 0)), 6_000_000)
+  for (const savedPairs of [6_000_000, 11_000_000]) {
+    const complete = { ...old(savedPairs), savedPairs }
+    assert.equal(pairLimit(complete), maxPairs)
+    assert.equal(advance(complete, 2, 2).savedPairs, savedPairs + 2)
+    const missing = { ...old(savedPairs + 1), savedPairs }
+    assert.equal(pairLimit(missing), savedPairs)
+    assert.throws(() => advance(missing, 1, 1), /cover/)
+    const resumed = advance(missing, 100, 0)
+    assert.equal(resumed.savedPairs, savedPairs)
+    assert.equal(pairLimit(resumed), savedPairs)
+  }
 
   const nearLimit = { ...old(maxPairs - 1), savedPairs: maxPairs - 1 }
   const stopped = advance(nearLimit, 8, 1)
   assert.equal(stopped.savedPairs, maxPairs)
   assert.equal(advance(stopped, 8, 0).savedPairs, maxPairs)
+})
+
+test('the full roster retains a contiguous shared score log from round 80 through 100', () => {
+  const heroes = source.heroes.size
+  const opponents = BigInt((heroes * (heroes - 1)) / 2)
+  const engine = { through: (depth) => opponents * depth ** 2n }
+  const chunks = []
+  const offsets = []
+  let previous
+  for (const rounds of [80, 90, 100]) {
+    const depth = BigInt(rounds)
+    const done = engine.through(depth)
+    const groups = Array.from({ length: heroes }, () => Array(rounds))
+    const manifest = { mode: 'all', shared: true, groups, fight: { seconds: sharedSeconds } }
+    const offset = previous?.savedPairs ?? 0
+    const pairs = new Uint8Array(Number(done) - offset)
+    const progress = checkpoint(previous, {
+      expected: previous?.revision ?? null,
+      progress: { state: { depth, done }, reused: Number(done) },
+      pairs,
+    })
+    offsets.push(offset)
+    chunks.push(pairs)
+    assert.ok(heroes * rounds <= maxBuilds)
+    assert.equal(progress.savedPairs, Number(done))
+    assert.equal(pairLimit(progress), maxPairs)
+    assert.equal(updateDepth(manifest, progress, engine), rounds < 100 ? rounds : undefined)
+    if (rounds === 90) {
+      const truncated = { ...progress, savedPairs: 11_000_000 }
+      assert.equal(updateDepth(manifest, truncated, engine), undefined)
+    }
+    previous = progress
+  }
+  assert.equal(pairingChunks(offsets, chunks, previous.state.done).length, 3)
 })

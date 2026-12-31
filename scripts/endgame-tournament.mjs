@@ -7,13 +7,21 @@ import { availableParallelism } from 'node:os'
 import { join, resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { gzipSync } from 'node:zlib'
-import { endgameRange, finishEndgame, generationLimit, prepareEndgame, validateEndgame } from '../endgame.js'
-import { fightSettings } from '../match-rules.js'
+import {
+  endgameRange,
+  generationLimit,
+  leaderScores,
+  prepareEndgame,
+  selectEndgame,
+  validateEndgame,
+} from '../endgame.js'
+import { recoverySeconds } from '../fight.js'
+import { decodeEndgameScores, endgameByte, endgameScore } from '../endgame-scores.js'
 import { checkEndgame, standingsLimit } from '../published-endgame.js'
 import { db as roster } from '../qa/fight-fixture.js'
 import { balanceKey } from '../tournament-balance.js'
 import { fightsPerPair } from '../tournament-engine.js'
-import { decodeScores, roundRange, scoreByte } from '../tournament-ranges.js'
+import { roundRange } from '../tournament-ranges.js'
 import { fightPool } from './fight-pool.mjs'
 import { generationLabel, snapshotKey } from './tournament-pages.mjs'
 import { published, requireAsset } from './tournament-releases.mjs'
@@ -67,13 +75,9 @@ function schedule(field) {
   if (count < 1 || count > 256) throw new Error('Invalid endgame partition count.')
   const input = { balance, generation, groups, reuse: field.reuse }
   const reuse = field.reuse ? Buffer.from(field.reuse, 'base64') : undefined
-  if (
-    reuse &&
-    (reuse.length !== end - start ||
-      reuse.toString('base64') !== field.reuse ||
-      reuse.some((v) => v !== 255 && (v >> 3) + (v & 7) > fightsPerPair))
-  )
+  if (reuse && (reuse.length !== end - start || reuse.toString('base64') !== field.reuse))
     throw new Error('Invalid previous balance scores.')
+  if (reuse) for (const byte of reuse) if (byte !== 255) endgameScore(byte)
   const simulated = reuse ? reuse.reduce((count, v) => count + Number(v === 255), 0) : end - start
   const key = sha(JSON.stringify(input))
   const boundary = (i) => start + Math.floor(((end - start) * i) / count)
@@ -91,6 +95,7 @@ export function planEndgame(field, dir) {
   write(join(dir, 'scoring.json'), input)
   return {
     digest,
+    key: snapshotKey(field.balance),
     generation: field.generation,
     label: generationLabel(field.generation),
     shards: JSON.stringify(Array.from({ length: count }, (_, i) => i)),
@@ -106,11 +111,7 @@ export async function scoreEndgame(db, balance, input, index, out, workers = fig
   const part = range(index)
   const pool = workers(db, Math.min(db.heroes.size, availableParallelism()))
   try {
-    await pool.configure({
-      mode: 'endgame',
-      groups: field.groups,
-      fight: fightSettings({ seconds: 20, minute: 30, peak: true }),
-    })
+    await pool.configure({ mode: 'endgame', groups: field.groups })
     const scores = Buffer.alloc(part.end - part.start)
     for (let at = part.start; at < part.end; at += 4096) {
       const tasks = [],
@@ -127,7 +128,8 @@ export async function scoreEndgame(db, balance, input, index, out, workers = fig
       if (!tasks.length) continue
       const results = await pool.score(tasks)
       if (results.length !== tasks.length) throw new Error('Incomplete endgame partition.')
-      for (const [k, { wins, draws }] of results.entries()) scores[slots[k]] = scoreByte(wins, draws)
+      for (const [k, { wins, draws, doubleKOs }] of results.entries())
+        scores[slots[k]] = endgameByte(wins, draws, doubleKOs)
     }
     const block = { ...part, scores: scores.toString('base64') }
     mkdirSync(out, { recursive: true })
@@ -137,7 +139,7 @@ export async function scoreEndgame(db, balance, input, index, out, workers = fig
   }
 }
 
-export function mergeEndgame(db, balance, dir, expected) {
+export async function mergeEndgame(db, balance, dir, expected, workers = fightPool) {
   const path = join(dir, 'prepared.json')
   const field = read(path)
   if (sha(readFileSync(path)) !== expected || field.balance !== balance)
@@ -151,10 +153,21 @@ export function mergeEndgame(db, balance, dir, expected) {
     const { scores, ...part } = block
     if (!isDeepStrictEqual(part, range(i)) || digest !== sha(JSON.stringify(block)))
       throw new Error('Wrong endgame partition or digest.')
-    bytes.set(decodeScores(scores, part.end - part.start), part.start - start)
+    bytes.set(decodeEndgameScores(scores, part.end - part.start), part.start - start)
   }
   if (reuse?.some((v, i) => v !== 255 && bytes[i] !== v)) throw new Error('Previous balance score changed.')
-  const result = finishEndgame(db, field, bytes)
+  const { tasks, finish } = selectEndgame(db, field, bytes)
+  let replays = []
+  if (tasks.length) {
+    const pool = workers(db, Math.min(availableParallelism(), db.heroes.size))
+    try {
+      await pool.configure({ mode: 'endgame', groups: field.groups })
+      replays = await pool.score(tasks)
+    } finally {
+      await pool.close()
+    }
+  }
+  const result = finish(replays)
   validateEndgame(db, balance, result)
   write(join(dir, asset), result)
   return result
@@ -162,8 +175,18 @@ export function mergeEndgame(db, balance, dir, expected) {
 
 export function stageEndgame(db, balance, result, site) {
   validateEndgame(db, balance, result)
-  const { generation, groups, rows, history } = result
-  const view = { version: 1, balance, generation, groups, rows, history }
+  const { generation, groups, rows, history, doubleKOs, validation } = result
+  const view = {
+    version: 2,
+    balance,
+    generation,
+    groups,
+    rows,
+    history,
+    doubleKOs,
+    leaders: leaderScores(result),
+    validation,
+  }
   const raw = JSON.stringify(view)
   const bytes = gzipSync(raw, { level: 9 })
   if (Buffer.byteLength(raw) > 2 * standingsLimit || bytes.length > standingsLimit)
@@ -173,6 +196,7 @@ export function stageEndgame(db, balance, result, site) {
     version: 4,
     mode: 'endgame',
     seconds: 20,
+    recoverySeconds,
     generation,
     target: generationLimit,
     balance,
@@ -203,10 +227,12 @@ if (import.meta.main) {
   } else if (command === 'score') {
     await scoreEndgame(roster, balance, join(dir, 'scoring.json'), Number(arg), join(dir, 'parts'))
   } else if (command === 'merge') {
-    const result = mergeEndgame(roster, balance, dir, arg)
+    const result = await mergeEndgame(roster, balance, dir, arg)
     const { end, simulated } = schedule(read(join(dir, 'prepared.json')))
+    const challenged = result.validation.filter(Boolean).length
+    const replayFights = challenged * 2 * (result.groups.length - 1) * fightsPerPair
     console.log(
-      `${generationLabel(result.generation)} · ${end - simulated} pairings reused · ${simulated * fightsPerPair} new fights · ${result.history.at(-1).improved} heroes improved`,
+      `${generationLabel(result.generation)} · ${end - simulated} pairings reused · ${simulated * fightsPerPair} new fights · ${replayFights} validation fights · ${result.history.at(-1).improved} of ${challenged} new leaders confirmed`,
     )
   } else if (command === 'stage') {
     const result = read(join(dir, asset))

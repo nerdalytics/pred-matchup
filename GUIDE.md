@@ -78,9 +78,19 @@ The working match still saves automatically. **Reset** keeps named saves. Cleari
 
 Open **Builds → Build tournament → View shared endgame standings**. You can start with an empty draft. Heroes rank by their best score. Search for a hero, expand its top ten builds and choose **Try in Heroes** to try one in your lineup. Opening the standings leaves your local run alone.
 
-[Endgame](docs/builds.md#endgame) starts at generation 0 with 20 distinct builds per hero. Each of the next 200 generations keeps the best ten for each hero and adds ten new challengers. **Generation 7 of 200** means the initial field and seven generations have finished. The second number is the target.
+[Endgame](docs/builds.md#endgame) starts at generation 0 with 20 distinct builds per hero. Each of the next 200 generations keeps the best ten for each hero and adds ten new challengers. The top three builds take turns supplying item and draft variations. At least two challengers come from fresh shop draws. **Generation 7 of 200** means the initial field and seven generations have finished. The second number is the target.
 
-Each level 18 build faces all 20 builds of every other hero in 20-second duels. With 57 heroes, that’s 6,720 fights per build. A win earns one point and a draw earns half. Scores cover the current generation, so even a returning build’s score can change as opponents improve. **Improvements by generation** counts heroes whose best new build beat their best returning build against the same opponents.
+Each level 18 build faces all 20 builds of every other hero in six duels per pairing. With 57 heroes, that’s 6,720 fights per build.
+
+In Endgame, if both heroes survive the first 20 seconds, they take a 10-second break, then fight for up to 20 more seconds. Health and resources carry over. Regeneration, ongoing effects and cooldowns continue during the break. The sole survivor earns one point. If both survive or both fall, each earns half. Remaining health never breaks a tie.
+
+Scores cover the current generation, so even a returning build’s score can change as opponents improve. Expand a hero to see three more measures on each build.
+
+- **Eliminations** shows how often the opponent fell, including double knockouts.
+- **Survival** shows how often your hero lived, including draws where both survived.
+- **Score vs #1 builds** counts only the duels against each other hero’s top build. With 57 heroes, that’s 336 of the 6,720 fights.
+
+When a challenger takes first place, it and the best returning build face the same opposing leaders in fresh duels. The new leader’s card shows both scores. **Improvements by generation** counts only challengers that also win this comparison. The extra duels leave the rankings unchanged.
 
 When you return to the tab, Pred Matchup checks a small index at most once every ten minutes. The first notice shows the latest generation. Later notices count new generations since you last viewed or dismissed an update. **View results** loads the latest standings on demand. The browser keeps one verified copy when storage is available. You can skip generations without downloading the ones in between.
 

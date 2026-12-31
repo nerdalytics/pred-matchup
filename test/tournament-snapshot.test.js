@@ -289,7 +289,10 @@ function checkPublication(t, generation) {
   for (let i = 0; i <= generation; i++)
     result = finishEndgame(db, prepareEndgame(db, balance, result), new Uint8Array(i ? 300 : 400).fill(6))
   stageEndgame(db, balance, result, site)
-  write(history, JSON.stringify({ version: 1, balance, generation, seconds: 20, generations: 3 }))
+  write(
+    history,
+    JSON.stringify({ version: 1, balance, generation, seconds: 20, recoverySeconds: 10, generations: 3 }),
+  )
   const checkpoint = join(dirname(archive), 'endgame.json')
   writeFileSync(checkpoint, JSON.stringify(result))
   const key = snapshotKey(balance)
@@ -361,7 +364,10 @@ test('one endgame release serves the website, resumes the next generation and ig
   const checkpoint = join(dirname(archive), 'endgame.json')
   writeFileSync(checkpoint, JSON.stringify(result))
   assert.throws(() => packSnapshot(site, archive), /Invalid/)
-  write(history, JSON.stringify({ version: 1, balance, generation: 0, seconds: 20, generations: 3 }))
+  write(
+    history,
+    JSON.stringify({ version: 1, balance, generation: 0, seconds: 20, recoverySeconds: 10, generations: 3 }),
+  )
   const key = snapshotKey(balance)
   const tag = `${key}-g0`
   let latest, stored, assets

@@ -3436,17 +3436,18 @@ test('shared endgame standings show each survivor against the entire field witho
   const {db:full}=await import('./fight-fixture.js')
   const {simulationVersion}=await import(join(root,'tournament-version.js'))
   const {balanceKey}=await import('../tournament-store.js')
-  const {endgameRange,prepareEndgame,finishEndgame}=await import('../endgame.js')
+  const {endgameRange,prepareEndgame,leaderScores,selectEndgame}=await import('../endgame.js')
   const db={...full,heroes:new Map(heroes.map(h=>[h.id,h]))}
   const balance=await balanceKey(db,simulationVersion)
   let result,index,bytes,downloads=0
   function publish(generation) {
     const field=prepareEndgame(db,balance,result)
     const {start,end}=endgameRange(heroes.length,generation)
-    result=finishEndgame(db,field,Uint8Array.from({length:end-start},(_,i)=>(i%6)*8+i%2))
-    const {groups,rows,history}=result
-    bytes=gzipSync(JSON.stringify({version:1,balance,generation,groups,rows,history}))
-    index={version:4,mode:'endgame',seconds:20,generation,target:200,balance,files:{all:hash('sha256',bytes)}}
+    const {tasks,finish}=selectEndgame(db,field,Uint8Array.from({length:end-start},(_,i)=>(i%6)*8+i%2))
+    result=finish(tasks.map((_,i)=>({wins:i%2 ? 1 : 3,draws:2})))
+    const {groups,rows,history,doubleKOs,validation}=result
+    bytes=gzipSync(JSON.stringify({version:2,balance,generation,groups,rows,history,doubleKOs,validation,leaders:leaderScores(result)}))
+    index={version:4,mode:'endgame',seconds:20,recoverySeconds:10,generation,target:200,balance,files:{all:hash('sha256',bytes)}}
   }
   publish(0)
   await page.route('**/data/tournament-results.json*',r=>r.fulfill({json:index}))
@@ -3480,6 +3481,9 @@ test('shared endgame standings show each survivor against the entire field witho
   assert.equal(downloads,2)
   assert.equal(await revision(),before)
   assert.match(await dialog.innerText(),/240 fights per build/)
+  await tap('.endgame-rules > summary')
+  assert.match(await dialog.innerText(),/10s break/)
+  await tap('.endgame-rules > summary')
   await tap('.round-history > summary')
   assert.equal(await dialog.locator('.round-history li').count(),2)
   await tap('.round-history > summary')
@@ -3493,6 +3497,10 @@ test('shared endgame standings show each survivor against the entire field witho
   assert.equal(await cards.count(),10)
   const hero=heroes.findIndex(h=>h.id==='kira')
   const [wins,draws]=result.rows[9*heroes.length+hero]
+  const stats=cards.last().locator('.endgame-stats')
+  assert.match(await stats.innerText(),/Eliminations/)
+  assert.match(await stats.innerText(),/Survival/)
+  assert.match(await stats.innerText(),/Score vs #1 builds/)
   const points=(100*(wins+draws/2)/240).toFixed(1)
   assert.ok((await cards.last().innerText()).includes(`#10 · ${points}%`))
   assert.equal(await cards.last().locator('.saved-gear .save-tile').count(),6)

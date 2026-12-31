@@ -29,8 +29,8 @@ const sha = (value) => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)
 // Review the projection adapter and the inputs consumed by skirmish before
 // updating these pins. The cache also requires an unchanged full rule graph.
 const audited = {
-  'tournament-engine.js': '3e66b6449dcaa79807220616acbc771ec00623cd999a5190fd176de49cee656c',
-  'fight.js': '193a067700ef08859423ccc4ff99addd3c850cc19ab12f84ef504b8a88b69961',
+  'tournament-engine.js': '0990bef647e63c9b4359c826ec122c0cad007d0a1a8f7f0b003041cd73b74eb2',
+  'fight.js': 'a07f89bea8e55dd4bda72f5c6fa503edd83fee22cffda95a7bbf239834a05879',
 }
 
 export function contract(db, rounds) {

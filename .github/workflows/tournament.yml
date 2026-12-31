@@ -12,8 +12,8 @@ on:
 permissions:
   contents: read
 
-# Serialize one generation, including website packaging. Wait for any
-# pre-migration extension still scoring on the same repository.
+# A second request can be for the same field. Only a verified key change
+# on main should interrupt an active generation (see check.yml).
 concurrency:
   group: extend-shared-tournament
   cancel-in-progress: false
@@ -39,7 +39,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REQUESTED: ${{ inputs.generation_label }}
-        run: node scripts/tournament-pages.mjs ready >> "$GITHUB_OUTPUT"
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo "Main advanced while queued. The latest deployment will request any missing work." >> "$GITHUB_STEP_SUMMARY"
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node scripts/tournament-pages.mjs ready >> "$GITHUB_OUTPUT"
 
   lookup:
     name: Score endgame and verify goal rankings

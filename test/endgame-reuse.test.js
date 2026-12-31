@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import test from 'node:test'
+import { endgameByte } from '../endgame-scores.js'
 import { finishEndgame, prepareEndgame } from '../endgame.js'
 import { db as source } from '../qa/fight-fixture.js'
 import { previousScores } from '../scripts/endgame-reuse.mjs'
@@ -18,7 +19,7 @@ prior.heroStats.kira.base.health++
 const previous = await balanceKey(prior, rules)
 const current = prepareEndgame(db, balance)
 const opening = prepareEndgame(prior, previous)
-const bytes = new Uint8Array(1200).fill(scoreByte(4, 1))
+const bytes = new Uint8Array(1200).fill(endgameByte(4, 1, 1))
 const saved = finishEndgame(prior, opening, bytes)
 
 // Model first-parent history without executing any old source or contacting GitHub.
@@ -57,12 +58,12 @@ test('only previous survivors with unchanged projected profiles match, even acro
   assert.equal(cache.length, 1200)
   // Later entrants won more often, so previous rank 19 became survivor slot zero.
   // The compacted Grux-Steel score was stored from Steel's perspective.
-  assert.equal(Buffer.from(saved.scores, 'base64')[roundOffset(3, 29, 1)], scoreByte(1, 1))
-  assert.equal(cache[roundOffset(3, 58, 32)], scoreByte(4, 1))
+  assert.equal(Buffer.from(saved.scores, 'base64')[roundOffset(3, 29, 1)], endgameByte(1, 1, 1))
+  assert.equal(cache[roundOffset(3, 58, 32)], endgameByte(4, 1, 1))
   let at = 0
   for (const [i, j] of roundRange(3, 0, 1200)) {
     const hit = j >= 30 && i % 3 !== 0 && j % 3 !== 0
-    assert.equal(cache[at++], hit ? scoreByte(4, 1) : 255)
+    assert.equal(cache[at++], hit ? endgameByte(4, 1, 1) : 255)
   }
   assert.equal(cache.filter((byte) => byte !== 255).length, 100)
   const zero = roundOffset(3, 58, 32)

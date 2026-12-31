@@ -1,4 +1,4 @@
-import { breed, shuffle, usable } from './evolution-breed.js'
+import { shuffle, usable, variants } from './evolution-breed.js'
 import { sequence } from './fight.js'
 import { deferManta } from './item-growth.js'
 import { isCandidate } from './item-priority.js'
@@ -46,6 +46,24 @@ export function endgameKey(db, entry, strict = false) {
   return key
 }
 
+// Rotate the three leaders through a one-item swap, a two-item swap and a
+// stacking purchase. Each also tries a different change to its draft.
+function challenge(db, hero, generation, survivors, offer) {
+  const rng = sequence(heroSeed(`${hero}/parents/${generation}`))
+  const moves = survivors.slice(0, 3).map(({ player }) => variants(db, player, generation, rng, offer))
+  const parent = (i) => moves[(generation - 1 + i) % moves.length]
+  parent(0).swap(1)
+  parent(1).swap(2)
+  parent(2).stacking()
+  for (const [i, { draft }] of moves.entries()) draft[(generation - 1 + i) % draft.length]()
+
+  // Two different parents cross with suitable mates drawn first from the
+  // top five. Six mutations and two crosses leave at least two shop draws.
+  for (const move of [parent(0), parent(1)]) {
+    move.crossover([...shuffle(survivors.slice(0, 5), rng), ...survivors.slice(5)])
+  }
+}
+
 function field(db, hero, generation, survivors, history) {
   const seen = new Set(history)
   const group = survivors.slice()
@@ -58,16 +76,12 @@ function field(db, hero, generation, survivors, history) {
   }
   function offer(name, player) {
     const { key, clean } = candidate(db, player)
-    if (seen.has(key)) return
+    if (seen.has(key)) return false
     seen.add(key)
     group.push({ name, player: clean })
+    return true
   }
-  if (generation) {
-    for (const { name, player } of breed(db, group, generation, heroSeed(hero))) {
-      offer(name, player)
-      if (group.length === seedCount) break
-    }
-  }
+  if (generation) challenge(db, hero, generation, survivors, offer)
 
   // Draw from the full shop without a predefined build or goal. The same
   // draw fills slots left by mutations that were tested in earlier rounds.

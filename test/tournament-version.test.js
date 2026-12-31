@@ -152,6 +152,7 @@ test('rendering edits preserve browser and release keys while new fight dependen
     'fight.js',
     'endgame.js',
     'endgame-candidates.js',
+    'endgame-scores.js',
     'tournament-candidates.js',
     'targets.js',
     'objectives.js',

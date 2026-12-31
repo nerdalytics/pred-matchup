@@ -29,6 +29,7 @@ jobs:
       actions: read
     outputs:
       scope: ${{ steps.scope.outputs.scope }}
+      obsolete: ${{ steps.tournaments.outputs.obsolete }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -107,6 +108,14 @@ jobs:
             grep -Fq "<meta name=\"build\" content=\"$build\">" "$page"
           done
           printf '{"build":"%s"}\n' "$build" > version.json
+      - name: Identify active Endgame runs with incompatible scoring inputs
+        id: tournaments
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'nerdalytics/pred-matchup'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/obsolete-tournaments.mjs >> "$GITHUB_OUTPUT" ||
+            echo "::warning::Could not verify the active tournament key. Leaving it running."
       - name: Share one staged site with both browsers and Pages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -115,6 +124,32 @@ jobs:
           retention-days: 3
           if-no-files-found: error
           overwrite: true
+
+  retire:
+    needs: stage
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'nerdalytics/pred-matchup' && needs.stage.outputs.obsolete != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Cancel only obsolete Endgame scoring on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OBSOLETE: ${{ needs.stage.outputs.obsolete }}
+        run: |
+          for id in $OBSOLETE; do
+            [[ "$id" =~ ^[0-9]+$ ]]
+            head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+            if [[ "$head" != "$GITHUB_SHA" ]]; then exit 0; fi
+            if gh run cancel "$id" --repo "$GITHUB_REPOSITORY"; then
+              echo "Requested cancellation of obsolete Endgame run $id." >> "$GITHUB_STEP_SUMMARY"
+            elif [[ $(gh run view "$id" --repo "$GITHUB_REPOSITORY" --json status --jq .status) != completed ]]; then
+              echo "::error::Failed to cancel obsolete Endgame run $id."
+              exit 1
+            fi
+          done
 
   tests:
     needs: stage

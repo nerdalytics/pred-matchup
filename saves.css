@@ -21,6 +21,11 @@
 .endgame-standings .round-history ul { max-height:15rem; overflow:auto; list-style:none; margin:0; padding:0 }
 .endgame-standings .round-history li { display:flex; justify-content:space-between; gap:.5rem; border-top:1px solid var(--line); padding-block:.45rem }
 .endgame-standings .round-history b { color:#7de6bd; font-variant-numeric:tabular-nums }
+.endgame-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.4rem; margin:0; font-variant-numeric:tabular-nums }
+.endgame-stats > div { background:#13293a; padding:.45rem; border-radius:.4rem }
+.endgame-stats > div:last-child { grid-column:1/-1 }
+.endgame-stats dt { font-size:.8rem; color:#b7eaff }
+.endgame-stats dd { margin:0; font-weight:700 }
 .tournament [data-hero-scores] > details > summary::after { content:'+'; color:var(--gold) }
 .tournament [data-hero-scores] > details[open] > summary::after { content:'−' }
 #round-notice {
@@ -130,8 +135,8 @@ body:has(dialog[open], #status:not(:empty)) #round-notice { display:none }
 .tournament .save-title { flex-wrap:wrap }
 .tournament [data-trial-body] { display:grid; gap:.65rem; min-width:0 }
 .tournament [data-trial-results]:empty, .tournament [role=alert]:empty { display:none }
-.tournament .round-history > summary { display:list-item; color:var(--gold); min-height:0; line-height:var(--tap) }
-.round-history > .save-meta { padding-block:.45rem; line-height:1.4 }
+.tournament :is(.round-history, .endgame-rules) > summary { display:list-item; color:var(--gold); min-height:0; line-height:var(--tap) }
+:is(.round-history, .endgame-rules) > .save-meta { padding-block:.45rem; line-height:1.4 }
 .round-history > div { border-top:1px solid var(--line) }
 .round-history > details > summary::before, .round-history > details > details > summary::before { content:'+'; color:var(--gold) }
 .round-history > details[open] > summary::before, .round-history > details > details[open] > summary::before { content:'−' }

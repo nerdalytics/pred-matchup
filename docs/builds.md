@@ -151,18 +151,32 @@ The search covers a limited set of combinations. Missing gear, [partial effects]
 
 GitHub publishes one complete [generation](../endgame.js) at a time. Generation 0 starts with 20 distinct legal builds for each hero in their first listed role. The [generator](../endgame-candidates.js) draws items from the shop and selects a crest, Eternal, two blessings and an augment. Fixed seeds make the selection repeatable. The opening field uses no predefined profiles.
 
-For generations 1 through 200, each hero keeps its ten highest-scoring builds and adds ten new challengers. [Mutations and crossovers](../evolution-breed.js) vary one or two items, combine builds or change draft choices. Fresh shop draws fill open slots. Each hero keeps a record of every tested item set and draft, including eliminated builds. Reordering the same six purchases cannot earn another trial. By generation 200 each hero has tested 2,020 distinct builds.
+For generations 1 through 200, each hero keeps its ten highest-scoring builds and adds ten new challengers. The top three builds rotate through a one-item swap, a two-item swap and a stacking item change. Each also tries a different draft change. Two of these builds can [combine items and draft choices](../evolution-breed.js) with other survivors, looking first among the top five. At least two challengers come from fresh shop draws. Extra draws fill any slots left by unavailable or duplicate changes.
 
-Each build faces all 20 builds of every other hero. A [pairing](../tournament-engine.js) runs six 20-second duels at level 18, minute 30. Both sides use the same farming rate for each of three projections, with both initiative orders at each rate. Both sides kite on open ground with 80% aim and automatic Blink. A win earns one point and a draw earns half. A lead at the time limit counts. The simulation leaves out minions and teammate synergies, and [partial or missing effects](../data/combat.md) can skew the rankings.
+Each hero keeps a record of every tested item set and draft, including eliminated builds. Reordering the same six purchases cannot earn another trial. By generation 200 each hero has tested 2,020 distinct builds.
+
+Each build faces all 20 builds of every other hero. A [pairing](../tournament-engine.js) runs six duels at level 18, minute 30. Both sides use the same farming rate for each of three projections, with both initiative orders at each rate. Both sides kite on open ground with 80% aim and automatic Blink. The simulation leaves out minions and teammate synergies, and [partial or missing effects](../data/combat.md) can skew the rankings.
+
+Only Endgame extends a duel when both heroes survive 20 seconds. They disengage for 10 seconds. Health and mana regenerate, cooldowns advance and ongoing effects keep ticking. In Endgame, Raiment of Renewal restores 3% of missing health per second once the wearer has gone five seconds without dealing or taking hero damage. A lingering burn can delay that recovery or finish the duel. Timed bonuses from augments and crests keep their original expiry times.
+
+If both heroes are still alive after the break, they re-engage with their current health and resources for up to 20 more seconds. The entire duel counts as one fight. The sole survivor earns one point. If both survive or both fall, each earns half. Remaining health never breaks a tie.
 
 With 57 heroes, one build faces 56 × 20 opponents in 6,720 fights. Each pair of heroes contributes 20 × 20 build pairings. Ten returning builds on each side already have exact results against one another, so later generations simulate only 300 of those 400 pairings.
 
-| Generation | Pairings scored | Pairings reused | New fights |
+| Generation | Pairings scored | Pairings reused | New fights for standings |
 | --- | ---: | ---: | ---: |
 | 0, initial field | 638,400 | 0 | 3,830,400 |
 | Each of 1–200 | 638,400 | 159,600 | 2,872,800 |
 
-[Standings](../endgame-view.js) show the top ten builds per hero. Their scores include all opponents from the current generation, even those eliminated at the end. Earlier generations contribute no extra weight. Ties preserve the original order, so a challenger must beat a returning build to displace it. **Improvements by generation** counts a hero once when a new build beats its best returning build against this same field. Comparing headline percentages between generations can be misleading because half the opposing builds change.
+[Standings](../endgame-view.js) show the top ten builds per hero. Their scores include all opponents from the current generation, even those eliminated at the end. Earlier generations contribute no extra weight. Ties preserve the original order, so a challenger must beat a returning build to displace it.
+
+| Build statistic | What counts | With 57 heroes |
+| --- | --- | --- |
+| Eliminations | Wins plus double knockouts | All 6,720 fights |
+| Survival | Wins plus draws where both heroes survived | All 6,720 fights |
+| Score vs #1 builds | Wins plus half the draws against each other hero’s top build this generation | 56 × 6 = 336 fights |
+
+**Improvements by generation** needs a separate check because half the opposing builds change each generation. When a challenger takes first place, it and the highest-scoring returning build each face every other hero’s current #1 build in six fresh duels. Both finalists use the same new random seeds for each opponent. With 57 heroes, that adds 336 fights per finalist, or 672 per new leader. The new leader’s card shows both scores. Only a higher score for the challenger confirms an improvement. Ties and losses leave it unconfirmed. These extra fights never affect the standings, build statistics or selection of survivors.
 
 ### Purchase and role rules
 
@@ -277,7 +291,9 @@ Open your finished JSON in **Builds → Build tournament → Open results file**
 
 [Verify Pred Matchup](../.github/workflows/check.yml) deploys the site with the latest verified tournament snapshot available. Routine page updates and daily Ranked refreshes can ship while duels run. Once the live checks pass on the current main commit, Pages requests the next missing [Endgame generation](../.github/workflows/tournament.yml). Each workflow publishes one generation and requests a snapshot refresh. The next verified deployment repeats this process through generation 200.
 
-The workflow title identifies the initial field or the generation being scored. GitHub assigns a run number to each new workflow run. Retrying a job keeps that number. A job labeled **part** handles a slice of the same generation. Check **Select survivors** in the run summary for the number of reused pairings, new fights and heroes that improved. A queued request checks the newest publication before starting, so an already published generation needs no new fights.
+A push to main checks the [active tournament](../scripts/obsolete-tournaments.mjs) against the same snapshot key used to publish results. The coordinator records that key in the name of its prepared field artifact. A different simulation, gameplay balance or search configuration cancels incompatible work. A change to the website alone leaves scoring in progress. Pull requests cannot cancel a tournament. Missing or ambiguous keys leave the run alone. Queued requests check main again before they start scoring.
+
+The workflow title identifies the initial field or the generation being scored. GitHub assigns a run number to each new workflow run. Retrying a job keeps that number. A job labeled **part** handles a slice of the same generation. Check **Select survivors** in the run summary for reused pairings, new fights, extra validation fights and the number of new leaders whose improvements were confirmed. A queued request checks the newest publication before starting, so an already published generation needs no new fights.
 
 The [scoring jobs](../.github/workflows/score.yml) use the same [runner](../scripts/endgame-tournament.mjs) for every generation. Run `node scripts/endgame-tournament.mjs` with the following arguments. Use an existing working directory for `DIR`.
 
@@ -285,12 +301,12 @@ The [scoring jobs](../.github/workflows/score.yml) use the same [runner](../scri
 | --- | --- |
 | `prepare DIR GENERATION` | Verify the previous generation’s checkpoint against its GitHub asset digest, or start generation 0. Write the field to `prepared.json` and the workers’ input to `scoring.json`. Report the field digest and partition indices. |
 | `score DIR INDEX` | Score one partition of the new pairings. Write `parts/part-INDEX.json`. With 57 heroes the initial field uses 11 partitions and each later generation uses eight. |
-| `merge DIR DIGEST` | Verify the prepared field and every partition. Combine the exact survivor scores with the new results. Rank the field and write `endgame.json`. |
+| `merge DIR DIGEST` | Verify the prepared field and every partition. Combine the exact survivor scores with the new results. Rank the field, check new leaders in fresh duels and write `endgame.json`. |
 | `stage DIR GENERATION` | Validate that checkpoint and write the public index and compressed standings to `DIR/site/data`. |
 
 The [publisher](../scripts/tournament-pages.mjs) creates a GitHub prerelease tagged `tournament-pages-v1-<key>-g<generation>`. The key depends on the balance, simulator and search settings. Both assets are public on GitHub.
 
-- `endgame.json` lets the coordinator resume. It includes the ten survivors per hero, their aggregate standings, the improvement history, the tested build IDs and one score byte per pairing between survivors. It stays off Pages.
+- `endgame.json` lets the coordinator resume. It includes the ten survivors per hero, their aggregate standings, double knockouts, fresh duel scores, the improvement history, the tested build IDs and one score byte per pairing between survivors. It stays off Pages.
 - `tournament-pages.json.gz` contains the [website snapshot](#website-snapshots-and-older-results). Ordinary deployments can restore this archive without running the simulator.
 
 To retry missing work, run **Endgame tournament** on main with the generation field empty. If the verified site artifact has expired, run **Verify Pred Matchup** with its default inputs to test and deploy a fresh site.
@@ -315,11 +331,11 @@ After changing a simulator dependency, regenerate the local fingerprint with `no
 
 ### Website snapshots and older results
 
-The [website snapshot](../scripts/tournament-snapshot.mjs) includes the version 4 Endgame index, the latest standings, the version 1 goal rankings index, ranking files, their ZIP and a [read-only summary](../scripts/tournament-history.mjs). Version 1 in the snapshot tag describes the archive format. The site looks for the newest compatible snapshot and can fall back to an earlier complete copy. Ordinary page updates can ship even if no snapshot is available. If the balance changed, **View previous standings** can show historical leaders and their original scores. Those results stay separate from the current search.
+The [website snapshot](../scripts/tournament-snapshot.mjs) includes the version 4 Endgame index, the latest standings, the version 1 goal rankings index, ranking files, their ZIP and a [read-only summary](../scripts/tournament-history.mjs). Version 1 in the snapshot tag describes the archive format. The site looks for the newest compatible snapshot and can fall back to an earlier complete copy. Ordinary page updates can ship even if no snapshot is available. If the balance changed, **View previous standings** can show historical leaders and their original scores. Those results stay separate from the current search. Older Endgame summaries retain their original 20-second timer. Summaries with `recoverySeconds` show the break and second exchange.
 
 [Tournament notices](../tournament-notice.js) check `data/tournament-results.json` when the tab becomes visible or returns from the back/forward cache, at most once every ten minutes per tab. There is no timer. The browser revalidates up to 4 KiB of metadata with the HTTP cache. The first notice identifies the latest available generation, including generation 0. Later notices count generations since the last one viewed or dismissed. Local storage keeps this marker by page and balance. Playing locally leaves the marker unchanged.
 
-**View results** and **View shared endgame standings** open the [latest standings](../published-endgame.js) on demand. The browser checks the index, then loads one compressed file from `data/rounds/<digest>.bin` if it lacks a verified copy. The HTTP ETag can change during an ordinary deployment. The SHA-256 digest identifies the actual file across deployments. The browser verifies the digest, balance, generation and data shape before caching a single compressed copy in IndexedDB when permitted. A missing index can fall back to a compatible cached copy. The file is limited to 1 MiB compressed and 2 MiB expanded. It contains the top ten builds per hero, their scores and the generation history. Opening it needs no earlier downloads or local simulation.
+**View results** and **View shared endgame standings** open the [latest standings](../published-endgame.js) on demand. The browser checks the index, then loads one compressed file from `data/rounds/<digest>.bin` if it lacks a verified copy. The HTTP ETag can change during an ordinary deployment. The SHA-256 digest identifies the actual file across deployments. The browser verifies the digest, balance, generation and data shape before caching a single compressed copy in IndexedDB when permitted. A missing index can fall back to a compatible cached copy. The file is limited to 1 MiB compressed and 2 MiB expanded. It contains the top ten builds per hero, their scores and the generation history. Version 2 of this file also includes double knockouts, results against each hero’s top build and the fresh comparison scores for new leaders. Opening it needs no earlier downloads or local simulation.
 
 **Goal rankings** revalidates its own index on opening. The browser requests one ranking at a time, verifies its digest and balance, then stores it in Cache Storage when permitted. Selecting Counter waits for an opponent. A changed revision retires older cached rankings. If the connection drops while the app stays open, previously loaded rankings for the same balance remain available in browsers that retained the cache.
 

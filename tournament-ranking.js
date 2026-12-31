@@ -6,6 +6,7 @@ const pool = { all: 'Every build', fit: 'Hero fit', profiles: 'Nine profiles' }
 const pageSize = 30
 const quantity = (n, noun, plural = `${noun}s`) => `${n.toLocaleString('en')} ${n === 1 ? noun : plural}`
 const record = ({ wins, draws }) => `${quantity(wins, 'win')} · ${quantity(draws, 'draw')}`
+export const fightRecord = (row) => `${record(row)} · ${quantity(row.played, 'fight')}`
 
 // Keep the overall rank while filtering. Only expanded builds need all
 // their gear and picks, even when the file contains many rounds of builds.
@@ -64,7 +65,7 @@ export function showRanking(db, root, report, preview, trial) {
       details.ontoggle = () => {
         if (!details.open || details.querySelector('button')) return
         details.querySelector('div').innerHTML = `<div class="save-card">
-          <span>${record(row)} · ${quantity(row.played, 'fight')} · ${quantity(row.opponents, 'opponent')}</span>
+          <span>${fightRecord(row)} · ${quantity(row.opponents, 'opponent')}</span>
           ${preview(row.player)}
           <button class="primary" data-rank-open>Try in Heroes</button>
           </div>`
@@ -144,7 +145,7 @@ export function showRanking(db, root, report, preview, trial) {
 
 // Both local and shared standings use the best build to rank each hero.
 // Keep the full set of cards lazy, especially for large saved tournaments.
-export function showHeroScores(root, groups, preview, trial) {
+export function showHeroScores(root, groups, preview, trial, extraStats) {
   const score = (n) => `${n.toFixed(1)}%`
   root.insertAdjacentHTML(
     'beforeend',
@@ -174,7 +175,8 @@ export function showHeroScores(root, groups, preview, trial) {
           (row) => `
         <div class="save-card">
           <span class="save-title">${row.rank ? `#${row.rank} · ` : ''}${score(row.points)} · ${buildTitle(row.name)}</span>
-          <span>${record(row)} · ${quantity(row.played, 'fight')}${row.opponents ? ` · ${quantity(row.opponents, 'opponent')}` : ''}</span>
+          <span>${fightRecord(row)}${row.opponents ? ` · ${quantity(row.opponents, 'opponent')}` : ''}</span>
+          ${extraStats?.(row) ?? ''}
           ${preview(row.player)}
           <button class="primary" data-trial-build="${row.index}">Try in Heroes</button>
         </div>`,

@@ -1,6 +1,7 @@
 import { seedCount, survivorCount } from './endgame-candidates.js'
 import { fightsPerPair } from './tournament-engine.js'
-import { generationLimit } from './endgame.js'
+import { generationLimit, validConfirmations } from './endgame.js'
+import { recoverySeconds } from './fight.js'
 import { bounded, hex, readBody, readIndex, roundCache, roundsFolder } from './tournament-index.js'
 
 export const standingsLimit = 1024 * 1024
@@ -10,12 +11,48 @@ export function endgameIndex(file) {
     file?.version === 4 &&
     file.mode === 'endgame' &&
     file.seconds === 20 &&
+    (file.recoverySeconds === undefined || file.recoverySeconds === recoverySeconds) &&
     hex(file.balance) &&
     file.target === generationLimit &&
     Number.isInteger(file.generation) &&
     file.generation >= 0 &&
     file.generation <= generationLimit &&
     hex(file.files?.all)
+  )
+}
+
+// v1 snapshots can still be restored to serve their historical standings.
+// Current snapshots add full-field knockouts, champion matchups and replays.
+function validStats(index, file, n, games) {
+  const { leaders, doubleKOs, validation, rows } = file
+  if (index.recoverySeconds === undefined)
+    return file.version === 1 && leaders === undefined && doubleKOs === undefined && validation === undefined
+  const trials = (n - 1) * fightsPerPair
+  return (
+    file.version === 2 &&
+    validConfirmations(file, n) &&
+    Array.isArray(doubleKOs) &&
+    doubleKOs.length === rows.length &&
+    Array.isArray(leaders) &&
+    leaders.length === rows.length &&
+    leaders.every((pair, i) => {
+      const [wins, draws] = rows[i]
+      const both = doubleKOs[i]
+      if (
+        !Number.isSafeInteger(both) ||
+        both < 0 ||
+        both > draws ||
+        !Array.isArray(pair) ||
+        pair.length !== 2 ||
+        !pair.every((v) => Number.isSafeInteger(v) && v >= 0)
+      )
+        return false
+      const [won, tied] = pair
+      const losses = trials - won - tied
+      return won <= wins && tied <= draws && losses >= 0 && losses <= games - wins - draws
+    }) &&
+    // The top n builds played one another. Each duel awards one point in total.
+    leaders.slice(0, n).reduce((sum, [won, tied]) => sum + 2 * won + tied, 0) === n * trials
   )
 }
 
@@ -29,7 +66,6 @@ export function checkEndgame(index, file) {
   const points = (row) => 2 * row[0] + row[1]
   if (
     !endgameIndex(index) ||
-    file.version !== 1 ||
     file.generation !== index.generation ||
     file.balance !== index.balance ||
     !Array.isArray(groups) ||
@@ -69,6 +105,7 @@ export function checkEndgame(index, file) {
     ) ||
     !Array.isArray(history) ||
     history.length !== index.generation + 1 ||
+    !validStats(index, file, n, games) ||
     !history.every(
       ({ generation, improved }, i) =>
         generation === i && Number.isInteger(improved) && improved >= 0 && improved <= (i ? n : 0),

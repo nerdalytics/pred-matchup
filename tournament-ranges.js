@@ -75,7 +75,7 @@ export function checkScores(bytes) {
 
 // Check the expected length before decoding. A byte loop avoids the temporary
 // per-character array that Uint8Array.from creates for large strings.
-export function decodeScores(text, count) {
+export function decodeScores(text, count, check = checkScores) {
   if (typeof text !== 'string' || text.length !== Math.ceil(count / 3) * 4)
     throw new Error('Invalid tournament score count.')
   let raw
@@ -87,5 +87,5 @@ export function decodeScores(text, count) {
   if (raw.length !== count || btoa(raw) !== text) throw new Error('Invalid packed tournament scores.')
   const bytes = new Uint8Array(count)
   for (let i = 0; i < count; i++) bytes[i] = raw.charCodeAt(i)
-  return checkScores(bytes)
+  return check(bytes)
 }

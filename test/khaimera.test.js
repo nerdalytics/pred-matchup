@@ -53,15 +53,17 @@ test('Unleash grants extra attacks for magical power but expires after three sec
   close(hp - b.hp, a.basics[0].value)
 })
 
-test('Ambush closes distance on hit, scales from missing health and respects slow immunity', () => {
+test('Ambush closes distance through a ward, scales from missing health and respects slow immunity', () => {
   const a = fighter()
   const b = fighter(1000)
   b.hp = b.max / 2
-  fire(a, b, 'alternative', 0, [b], 0)
-  assert.equal(a.x, 0)
+  const warded = fighter(500, { items: ['mesmer'] })
+  fire(a, warded, 'alternative', 0)
+  assert.equal(a.x, warded.x)
+  assert.equal(warded.veilReady, 60)
   assert.equal(a.damage, 0)
   assert.ok(!a.rage)
-  fire(a, b, 'alternative', 1)
+  fire(a, b, 'alternative', 1, [b], 0)
   close(a.damage, 195 * 1.5)
   assert.equal(a.x, b.x)
   assert.equal(a.rage, 15)

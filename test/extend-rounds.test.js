@@ -12,6 +12,7 @@ import {
   prepareExtension,
   runExtension,
   supportsExtension,
+  validateChain,
   validateExtension,
 } from '../scripts/extend-rounds.mjs'
 import { fightPool } from '../scripts/fight-pool.mjs'
@@ -20,7 +21,8 @@ import { adaptiveRun } from '../tournament-adaptive.js'
 import { evolve } from '../tournament-candidates.js'
 import { buildPool } from '../tournament-pool.js'
 import { roundOffset, scoreByte } from '../tournament-ranges.js'
-import { makeResults, maxBytes, PackedPairs, readResults } from '../tournament-results.js'
+import { extensionDepths, releaseLimits } from '../tournament-depths.js'
+import { makeResults, PackedPairs, readResults } from '../tournament-results.js'
 import { createRun } from '../tournament-run.js'
 import { balanceKey } from '../tournament-store.js'
 
@@ -60,15 +62,16 @@ function setup(t) {
   return { path, base, state, pairs, groups: original.frozen() }
 }
 
-test('all six extensions match a serial search and keep earlier builds and scores', async (t) => {
+test('all sixteen extensions match a serial search and keep earlier builds and scores', async (t) => {
   const { path, base, state, pairs, groups } = setup(t)
   const legacy = readFileSync(base)
   const expected = pairs.map(([, , wins, draws]) => scoreByte(wins, draws))
   const parents = structuredClone(state.parents)
   const votes = []
   let field = groups
+  const files = []
   let prior = base
-  for (const through of [50, 60, 70, 80, 90, 100]) {
+  for (const through of extensionDepths) {
     const prepared = path(`prepare-${through}.json`)
     const parts = path(`parts-${through}`)
     const out = path(`result-${through}.json`)
@@ -78,7 +81,10 @@ test('all six extensions match a serial search and keep earlier builds and score
     let real = 0
     votes.push(state.rows.map(([wins, draws]) => [wins, draws]))
     field = evolve(db, field, state.rows)
-    await prepareExtension(prior, prepared, through, db, profiles)
+    const shard = path(`shard-${through}.json`)
+    await prepareExtension(prior, prepared, through, db, profiles, shard)
+    assert.equal(json(shard).scores, undefined)
+    assert.equal(json(shard).rows, undefined)
     const manifest = json(prepared)
     assert.deepEqual(manifest.groups, JSON.parse(JSON.stringify(field)))
     for (const group of manifest.groups)
@@ -130,7 +136,7 @@ test('all six extensions match a serial search and keep earlier builds and score
       }
     }
     // Uneven parts arrive out of order.
-    for (const index of [2, 0, 1]) await runExtension(index, 3, parts, through, prepared, db, sampled)
+    for (const index of [2, 0, 1]) await runExtension(index, 3, parts, through, shard, db, sampled)
     assert.equal(real, 10)
     assert.equal(seen.size, through ** 2 - start)
     await mergeExtension(parts, out, through, prepared, db)
@@ -149,7 +155,7 @@ test('all six extensions match a serial search and keep earlier builds and score
     assert.deepEqual(verified.state.parents, parents)
     assert.deepEqual(verified.extensionVotes, votes)
     assert.deepEqual(verified.pairs, Uint8Array.from(expected))
-    if (through === 100) {
+    if (through === 200) {
       const resumed = createRun(db, verified.config)
       const end = through * ids.length
       for (let i = end - 4; i < end + 8; i++) assert.deepEqual(resumed.entrant(i), serial.entrant(i))
@@ -160,8 +166,24 @@ test('all six extensions match a serial search and keep earlier builds and score
       const packed = new PackedPairs(serial, [Uint8Array.from(expected)])
       assert.deepEqual(file.builds, makeResults({ ...config, groups: field }, serial, state, packed).builds)
     }
+    files.push({ prior, path: out, through })
     prior = out
   }
+  let prepared = 0
+  const workers = () => {
+    prepared++
+    return profiles()
+  }
+  let index = 0
+  for await (const result of validateChain(files, db, workers, () => {})) {
+    const through = files[index++].through
+    assert.equal(result.state.depth, BigInt(through))
+    assert.deepEqual(result.pairs, Uint8Array.from(expected.slice(0, through ** 2)))
+    assert.deepEqual(result.extensionVotes, votes.slice(0, index))
+  }
+  assert.equal(index, 16)
+  assert.equal(prepared, 1)
+  await assert.rejects(Array.fromAsync(validateChain([files[0], files[2]], db, profiles)), /Nonconsecutive/)
   assert.deepEqual(readFileSync(base), legacy)
 })
 
@@ -209,7 +231,7 @@ test('shards must cover the exact new range of the same frozen field', async (t)
   await assert.rejects(merge(), /score count/)
   alter(path0, first, { scores: `////${first.scores.slice(4)}` })
   await assert.rejects(merge(), /Invalid tournament scores/)
-  truncateSync(path0, maxBytes + 1)
+  truncateSync(path0, releaseLimits.maxBytes + 1)
   await assert.rejects(merge(), /size limit/)
   assert.equal(existsSync(out), false)
 })
@@ -261,12 +283,14 @@ test('held-out comparison selects on earlier opponents only and retains the earl
   assert.deepEqual(heldOut(rows, training, 3), { better: 1, worse: 1, equal: 1, mean: 100 / 12 })
 })
 
-test('rounds 81–100 hold out ten opponent rounds per generation and respect the packed score limit', () => {
+test('rounds 81–200 hold out ten opponent rounds per generation and respect the packed score limit', () => {
   assert.equal(supportsExtension(57, 61), false)
-  assert.equal(supportsExtension(57, 110), false)
+  assert.equal(supportsExtension(57, 210), false)
   for (const [through, limit] of [
     [90, 63],
     [100, 57],
+    [110, 57],
+    [200, 57],
   ]) {
     assert.equal(supportsExtension(limit, through), true)
     assert.equal(supportsExtension(limit + 1, through), false)

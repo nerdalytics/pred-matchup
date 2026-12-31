@@ -8,7 +8,7 @@ Select **Auto**, **Ranged** or **Melee** under **Combat stance**. Auto starts ra
 2. Switch for an available Axiom Strike against a nearby enemy, or close the gap with a ready Talon Drive. A root or ground effect prevents the dash. Eden avoids diving beyond melee reach while protecting allies or below 30% health.
 3. Use ready melee attacks and abilities in reach. If the enemy gets away and Eden cannot dash, return to ranged attacks. Up close, Eden can stay melee below half health to recover while waiting for Tachyon Lance.
 
-These are [simulation decisions](../eden.js). The health thresholds, the 900-unit Sidewind check and the 375-unit claw reach are estimates. [Patch 1.12](https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes) gives Nova Repeater 1,350 units of range and Talon Drive 1,300. Talon Drive moves Eden on a successful hit. Sidewind’s Railshot resolves as one direct hit. The simulator omits its airborne movement, next-shot timing and splash.
+These are [simulation decisions](../eden.js). The health thresholds, the 900-unit Sidewind check and the 375-unit claw reach are estimates. [Patch 1.12](https://www.predecessorgame.com/en-US/news/patch-notes/v1-12-patch-notes) gives Nova Repeater 1,350 units of range and Talon Drive 1,300. Talon Drive locks on to the chosen enemy without an aim roll. A spell ward can block the dash and its damage. Sidewind’s Railshot resolves as one direct hit. The simulator omits its airborne movement, next-shot timing and splash.
 
 ## What carries over
 
@@ -34,7 +34,7 @@ Heat starts at zero. Each damaging hit below earns its base value increased by 1
 | Attack | Base Heat per damaging hit |
 | --- | --- |
 | Tachyon Lance, Talon Drive, Sidewind | [20](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4) |
-| Axiom Strike | [6](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4) for each of four spins and the finisher. The four spins resolve as a group. |
+| Axiom Strike | [6](https://www.predecessorgame.com/en-US/news/patch-notes/Patch_Notes_1.16.4) for each of four spins and the finisher. The model groups the spins against the chosen enemy within an estimated 550 units. Only the lightning finisher checks aim. A miss still allows the spins to deal damage and generate Heat. |
 | Plasma Claws | [10](https://www.predecessorgame.com/en-US/news/patch-notes/v1-10-2-patch-notes) |
 | Nova Repeater | Unknown. The model estimates one Heat per point of health damage from the round, so attack damage and armor can distort the time to Limit Break. |
 

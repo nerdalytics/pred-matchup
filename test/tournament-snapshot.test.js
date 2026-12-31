@@ -84,8 +84,8 @@ function fixture(t, through = 60) {
   return { site, path, target, archive, root, index, shared, write, pack, restore }
 }
 
-test('snapshot copies only referenced static data and preserves every byte through round 100', (t) => {
-  for (const through of [40, 50, 60, 61, 70, 80, 90, 100]) {
+test('snapshot copies only referenced static data and preserves every byte through round 200', (t) => {
+  for (const through of [40, 50, 60, 61, 70, 80, 90, 100, 110, 200]) {
     const { path, target, archive, write, pack, restore } = fixture(t, through)
     write('ranked-form.json', 'unrelated deployment data')
     write('rounds/unreferenced.bin', 'unused checkpoint')
@@ -101,7 +101,7 @@ test('snapshot copies only referenced static data and preserves every byte throu
     assert.equal(existsSync(join(target, 'data/ranked-form.json')), false)
     assert.equal(existsSync(join(target, 'data/rounds/unreferenced.bin')), false)
   }
-  assert.throws(fixture(t, 110).pack, /Invalid tournament snapshot/)
+  assert.throws(fixture(t, 210).pack, /Invalid tournament snapshot/)
 })
 
 test('a legacy shuffled round 61 remains available as read-only history', (t) => {
@@ -256,13 +256,13 @@ test('checkpoint inflation and snapshot file sizes are bounded', (t) => {
   assert.throws(pack, { code: 'ERR_BUFFER_TOO_LARGE' })
   assert.equal(existsSync(archive), false)
   writeFileSync(archive, '')
-  truncateSync(archive, 64 * 1024 * 1024 + 1)
+  truncateSync(archive, 96 * 1024 * 1024 + 1)
   assert.throws(restore, /Invalid/)
 })
 
 test('a base snapshot can still be published and extended', (t) => checkPublication(t, 40))
 test('round 90 extends and provides a fallback after a broken round 100', (t) => checkPublication(t, 90))
-test('round 100 restores by exact tag and as archived history', (t) => checkPublication(t, 100))
+test('round 200 restores by exact tag and as archived history', (t) => checkPublication(t, 200))
 
 function checkPublication(t, through) {
   const { site, target, archive } = fixture(t, through)
@@ -305,7 +305,7 @@ function checkPublication(t, through) {
   assert.equal(publish(site, archive, balance, '1'.repeat(40), exec), tag)
   assert.equal(publish(site, `${archive}.retry`, balance, '2'.repeat(40), exec), tag)
   assert.equal(uploads, 1)
-  const status = through === 100 ? 'current' : 'extend'
+  const status = through === 200 ? 'current' : 'extend'
   assert.deepEqual(restorePages(target, `${archive}.download`, balance, exec), { status, tag })
   if (through === 90) {
     broken = true

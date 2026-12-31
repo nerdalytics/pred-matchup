@@ -78,7 +78,7 @@ The working match still saves automatically. **Reset** keeps named saves. Cleari
 
 Open **Builds → Build tournament** from any tab. You can start with an empty draft. With the default 20-second timer, choose **Every build**, **Nine profiles** or **Hero fit** and tap **Load results**. GitHub has already simulated these matchups. The app downloads only your chosen pool and keeps a copy when your browser allows it.
 
-**Every build** opens paused at the last verified round. With 20-second duels, choose **Load results** to start with the latest shared scores. GitHub publishes ten rounds at a time through round 100. Earlier rounds remain available while new fights run.
+**Every build** opens paused at the last verified round. With 20-second duels, choose **Load results** to start with the latest shared scores. GitHub publishes ten rounds at a time through round 200. Earlier rounds remain available while new fights run.
 
 When you return to the tab, Pred Matchup checks for shared rounds at most once every ten minutes. The notice shows how many rounds GitHub has added since you last viewed or dismissed an update. **View results** opens the shared standings without changing your run. You can also choose **Shared rounds** from the tournament window. The check itself downloads only the small index.
 
@@ -97,7 +97,7 @@ The number in the lower-right corner of a [stacking item](docs/early-items.md) s
 - **[Evolutionary search](docs/builds.md#evolutionary-search)** improves builds for one hero or the roster. Choose a role and a ranking, then **Prepare search**. Use **Tank 1v1** to judge solo durability against physical, magical and hybrid heroes. **Tank 2v2** tests mixed damage with both enemies focusing you. **Support** tests how well you protect a teammate.
 - **Hero fit** gives every hero one build. Start here for a complete comparison.
 - **Nine profiles** compares the distinct builds suggested for each hero’s first listed role.
-- **Every build** starts with nine profiles in each hero’s first listed role. Rounds 10–20 explore hero-specific items and synergies. After that, each generation tests ten variations per hero on the strongest builds so far. Generation 7 covers rounds 81–90 and generation 8 covers rounds 91–100. **Finish one round** adds just one challenger per hero and then pauses.
+- **Every build** starts with nine profiles in each hero’s first listed role. Rounds 10–20 explore hero-specific items and synergies. Mages try up to two distinct magical lifesteal variants in the last two slots. After that, each generation tests ten variations per hero on the strongest builds so far. Generation 8 covers rounds 91–100 and generation 18 covers rounds 191–200. **Finish one round** adds just one challenger per hero and then pauses.
 
 For a [counterbuild](docs/builds.md#counter-by-matchup), choose **Evolutionary search → Counter**. Leave **All opponents** selected to find a separate build against each enemy. Pick one opponent to narrow the search. For example, choose Kira as your hero and Steel as the opponent. The search first finds Steel’s winning builds in the other nine rankings, then tests Kira against those builds. In **All rankings**, the opponent filter applies only to Counter.
 

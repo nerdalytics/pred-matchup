@@ -220,7 +220,7 @@ export function phaseCast(a, b, spell, t, rng, accuracy, allies, enemies, effect
     }
   }
   if (slot === 'secondary') lance(a, b, spell, t, rng, accuracy, effects)
-  if (slot !== 'primary' || rng() >= accuracy) return
+  if (slot !== 'primary') return
   for (const target of enemies) {
     if (!available(target, t)) continue
     const self = inFlare(a, target)

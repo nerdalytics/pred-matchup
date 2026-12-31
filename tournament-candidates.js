@@ -7,6 +7,19 @@ import { deferManta, earlyPurchases, growthFirst } from './item-growth.js'
 import { loadouts } from './tournament-loadouts.js'
 import { heroSeed, inventories } from './tournament-space.js'
 
+// Try magical sustain on the mage's own Hero fit draft. The shop already
+// ranks usable purchases by fit, so keep its strongest existing items first.
+function lifestealSeeds(db, player, shop) {
+  if (db.heroes.get(player.hero)?.build !== 'mage') return []
+  const steal = (id) => db.itemStats[id]?.magicalLifesteal ?? 0
+  const sources = shop
+    .filter((id) => steal(id) > 0)
+    .sort((a, b) => steal(b) - steal(a))
+    .slice(0, 2)
+  const keep = shop.filter((id) => player.items.includes(id))
+  return sources.map((_, i) => [...sources.slice(0, i + 1), ...keep])
+}
+
 // Combine the strongest interactions for this kit with different supporting
 // purchases. Retain the drafts of the opening profiles. Only the six items
 // vary here, so try a different set before spending a round on timing alone.
@@ -26,14 +39,17 @@ export function explore(db, groups, stackingFirst = true) {
     const pairs = synergyPairs(db, group[0].player).filter((pair) => pair.items.every(allowed))
     const key = (items) => items.toSorted().join(',')
     const seen = new Set(group.map(({ player }) => key(player.items)))
+    // Preserve the original exploration order when reconstructing old runs.
+    const seeds = stackingFirst ? lifestealSeeds(db, group[0].player, shop) : []
     for (let i = 0; next.length < 20 && i < 64; i++) {
-      const parent = group[i % group.length].player
-      const pair = i < 8 && pairs[i]
+      const seed = next.length >= 18 ? seeds.shift() : undefined
+      const parent = seed ? group[0].player : group[i % group.length].player
+      const pair = !seed && i < 8 && pairs[i]
       const items = []
       const p = { ...parent, items }
       // Mix profile purchases with the top three inventories' worth of
       // candidates. The interaction itself always claims its slots first.
-      const options = shuffle(new Set([...parent.items, ...shop.slice(0, 18)]), rng)
+      const options = seed ?? shuffle(new Set([...parent.items, ...shop.slice(0, 18)]), rng)
       for (const id of [...(pair?.items ?? []), ...options, ...shop]) {
         if (allowed(id) && isCandidate(db, p, db.items.get(id))) items.push(id)
         if (items.length === 6) break
@@ -43,7 +59,8 @@ export function explore(db, groups, stackingFirst = true) {
       seen.add(combination)
       items.sort((a, b) => early(db.items.get(b)) - early(db.items.get(a)))
       p.items = gear.at(gear.indexOf(stackingFirst ? growthFirst(items) : items))
-      next.push({ name: `Round ${next.length + 1} · ${pair ? 'Synergy' : 'Hero fit'}`, player: p })
+      const label = seed ? 'Magical lifesteal' : pair ? 'Synergy' : 'Hero fit'
+      next.push({ name: `Round ${next.length + 1} · ${label}`, player: p })
     }
     if (next.length !== 20) throw new Error('Insufficient distinct hero builds for exploration.')
     return next

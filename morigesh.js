@@ -1,5 +1,6 @@
 import { beginChannel } from './cc.js'
 import { hitValue } from './fight-profile.js'
+import { active } from './hero-timing.js'
 import { gap, travel } from './position.js'
 
 // See data/morigesh.md for source IDs and the assumed channel and contact radius.
@@ -115,7 +116,6 @@ export function morigeshCast(a, b, spell, t, rng, accuracy, enemies, effects) {
           if (!target.hp || target.buff.stasis || target.hidden > time || target.airborne > time) continue
           if (this.crossed.has(target) || gap(a, target) > touch) continue
           this.crossed.add(target)
-          if (rng() >= accuracy) continue
           const raw = hitValue(rows[0], a, target)
           if (damage(target, time, raw)) {
             this.until = time + swarmDuration
@@ -127,8 +127,8 @@ export function morigeshCast(a, b, spell, t, rng, accuracy, enemies, effects) {
     a.swarm.contact(t)
     return
   }
-  if (rng() >= accuracy) return
   if (slot === 'alternative') {
+    if (!active(b, t)) return
     const stacks = infection(a, b, t)?.stacks ?? 0
     if (!damage(b, t)) return
     a.doll = b.hp ? b : null
@@ -139,6 +139,7 @@ export function morigeshCast(a, b, spell, t, rng, accuracy, enemies, effects) {
     }
     return
   }
+  if (rng() >= accuracy) return
   for (const target of enemies) {
     if (!target.hp || target.buff.stasis || target.hidden > t || gap(target, b) > 320) continue
     if (damage(target, t) && !(target.immuneUntil > t)) {

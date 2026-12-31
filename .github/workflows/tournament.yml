@@ -39,7 +39,7 @@ jobs:
   snapshot:
     needs: lookup
     runs-on: ubuntu-24.04
-    # Packaging replays the saved score prefix for each of six extensions.
+    # Verify the complete chain in order, replaying each score once.
     timeout-minutes: 30
     permissions:
       contents: write

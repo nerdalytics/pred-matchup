@@ -43,6 +43,43 @@ test('exploration uses hero interactions, preserves profiles and adds distinct i
   }
 })
 
+test('mages test magical lifesteal on the Hero fit draft without displacing profiles or synergies', () => {
+  const opening = [...buildPool(db, 'profiles', ['countess', 'gadget'])]
+  const groups = explore(db, opening)
+  const seeded = ({ name }) => name.endsWith(' · Magical lifesteal')
+  assert.deepEqual(explore(db, opening.toReversed()), groups.toReversed())
+  assert.deepEqual(explore(db, groups), groups)
+  assert.ok(!explore(db, opening, false).flat().some(seeded))
+  assert.ok(!explore(db, profiles).flat().some(seeded))
+  for (const [i, group] of groups.entries()) {
+    const fit = opening[i][0].player
+    assert.deepEqual(group.slice(0, opening[i].length), opening[i])
+    assert.equal(group.filter(({ name }) => name.endsWith(' · Synergy')).length, 8)
+    assert.equal(group.length, 20)
+    assert.equal(new Set(group.map(items)).size, 20)
+    assert.equal(fullSpace(db, fit.hero, group).prefix, 20)
+    for (const { player } of group.filter(seeded)) {
+      assert.deepEqual({ ...player, items: fit.items }, fit)
+      const buyer = { ...player, items: [] }
+      for (const id of player.items) {
+        assert.ok(isCandidate(db, buyer, db.items.get(id)), id)
+        buyer.items.push(id)
+      }
+      const growth = player.items.filter(isGrowthItem)
+      assert.deepEqual(player.items.slice(0, growth.length), growth)
+    }
+  }
+  const [countess, gadget] = groups
+  const [single, double] = countess.filter(seeded)
+  const expected = countess[0].player.items.map((id) => (id === 'plasma-blade' ? 'lifebinder' : id))
+  assert.deepEqual(new Set(single.player.items), new Set(expected))
+  for (const id of ['lifebinder', 'overseer']) assert.ok(double.player.items.includes(id))
+  // Gadget's Hero fit already owns Lifebinder. Keep the spare slot for exploration.
+  assert.ok(gadget[0].player.items.includes('lifebinder'))
+  assert.equal(gadget.filter(seeded).length, 1)
+  assert.ok(gadget.find(seeded).player.items.includes('overseer'))
+})
+
 test('two generations select champions by their own scores and never re-enter old challengers', () => {
   const opening = explore(db, profiles)
   const original = structuredClone(opening)

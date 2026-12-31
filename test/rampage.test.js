@@ -141,14 +141,14 @@ test('The Rumbling refunds only on HP damage and the slow cannot reverse movemen
   const a = rampage({ augment: 'the-rumbling' })
   const warded = fighter(5, 200, 'feng-mao')
   const shielded = target(6, 150)
-  const b = target(7, 100)
+  const b = target(7, 501)
   fire(warded, a, 'primary', 0)
   shielded.shields.push({ amount: 500, until: 1 })
-  let rolls = 0
-  fire(a, b, 'secondary', 0, [a], [b, warded, shielded], () => (rolls++ === 0 ? 1 : 0))
+  fire(a, warded, 'secondary', 0, [a], [b, warded, shielded])
   advance(a, 0, 0.25)
   close(a.cd.secondary, 5)
   assert.ok(!b.slowUntil)
+  b.x = 500
   b.buff.slowImmune = true
   advance(a, 0.25, 0.5)
   close(a.cd.secondary, 0.5)

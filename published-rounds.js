@@ -1,4 +1,4 @@
-import { sharedBlocks } from './tournament-depths.js'
+import { blockLimit, extensionDepths, sharedBlocks } from './tournament-depths.js'
 import {
   bounded,
   hex,
@@ -10,15 +10,13 @@ import {
 } from './tournament-index.js'
 import { appendRounds, restoreRounds, sharedRounds, sharedSeconds } from './tournament-checkpoint.js'
 
-const limit = 4 * 1024 * 1024
-
-async function verified(bytes, hash) {
+async function verified(bytes, hash, limit = blockLimit(sharedRounds)) {
   if (!(bytes instanceof ArrayBuffer) || bytes.byteLength > limit) return false
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
   return Array.from(digest, (n) => n.toString(16).padStart(2, '0')).join('') === hash
 }
 
-async function inflate(bytes) {
+async function inflate(bytes, limit = blockLimit(sharedRounds)) {
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
   const blob = await bounded(stream, 2 * limit)
   if (!blob) throw new Error('Tournament checkpoint too large.')
@@ -38,11 +36,11 @@ export async function openRounds(
     const timeout = AbortSignal.timeout(8000)
     return fetch(url, { cache: 'no-cache', signal: signal ? AbortSignal.any([signal, timeout]) : timeout })
   }
-  async function downloadBlock(digest) {
+  async function downloadBlock(digest, limit = blockLimit(sharedRounds)) {
     const blob = await readBody(await download(`${roundsFolder}${digest}.bin`), limit)
     if (!blob) throw new Error('Could not load shared results.')
     const bytes = await blob.arrayBuffer()
-    if (!(await verified(bytes, digest))) throw new Error('Shared results failed verification.')
+    if (!(await verified(bytes, digest, limit))) throw new Error('Shared results failed verification.')
     return bytes
   }
   // Pages may briefly serve a 404 or the JSON null placeholder while the
@@ -76,17 +74,25 @@ export async function openRounds(
   // The original index and base checkpoint stay readable by older clients.
   // Stop at the last verified generation if an optional block is unavailable.
   for (const digest of offered) {
-    if (!hex(digest)) break
+    const depth = extensionDepths[extensions.length]
+    if (!depth || !hex(digest)) break
+    const limit = blockLimit(depth)
     try {
       let block = saved?.extensions?.[extensions.length]
-      if (!(await verified(block, digest))) {
+      if (!(await verified(block, digest, limit))) {
         if (cached) break
-        block = await downloadBlock(digest)
+        block = await downloadBlock(digest, limit)
         changed = true
       }
       signal?.throwIfAborted()
       if (afterDepth && Number(checkpoint.state.depth) === afterDepth) prior = checkpoint
-      checkpoint = appendRounds(db, checkpoint, await inflate(block), parent, preview ? 'preview' : 'browser')
+      checkpoint = appendRounds(
+        db,
+        checkpoint,
+        await inflate(block, limit),
+        parent,
+        preview ? 'preview' : 'browser',
+      )
       parent = digest
       extensions.push(block)
     } catch {

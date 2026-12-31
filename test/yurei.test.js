@@ -94,13 +94,14 @@ test('each of three kunai rolls separately, splashes nearby enemies and triggers
 
 test('Anima Burst heals only on hit, scales with missing health and heals once in a crowd', () => {
   const a = fighter()
-  const b = fighter(230)
+  const b = fighter(551)
   const near = fighter(-400)
   const hidden = fighter(250)
   hidden.hidden = 20
   a.hp = a.max / 2
-  fire(a, b, 'primary', 0, [b], () => 1)
+  fire(a, b, 'primary', 0)
   assert.equal(a.healing, 0)
+  b.x = 230
   fire(a, b, 'primary', 13, [b, near, hidden])
   close(a.healing, 80 * 1.25)
   close(a.damage, 175 * 2)
@@ -221,11 +222,12 @@ test('a revival during the Soulstorm finisher stops the pull on later targets', 
 test('Hallowed Strikes boosts exactly two basics, with bounded bounces and no duplicate on-hits', () => {
   for (const augment of ['', 'hallowed-reverberation']) {
     const a = fighter(0, { augment, eternal: 'knell' })
-    const b = fighter(350)
+    const b = fighter(551)
     const others = [400, 500, 600, 700].map((x) => fighter(x))
     const interval = attackInterval(a, 0)
-    fire(a, b, 'primary', 0, [b], () => 1)
+    fire(a, b, 'primary', 0)
     assert.ok(attackInterval(a, 0) < interval)
+    b.x = 350
     for (const t of [1, 2, 3]) basic(a, b, t, () => 0.99, [b, ...others])
     assert.equal(a.hallowed, 0)
     assert.equal(attackInterval(a, 3), interval)

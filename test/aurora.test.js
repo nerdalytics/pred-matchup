@@ -232,11 +232,11 @@ test('tenacity shortens the freeze while another hero’s longer stun cannot del
   assert.equal(c.ccUntil, 5)
 })
 
-test('Glacial Charge closes distance without a damage event or a guaranteed crystal hit', () => {
+test('Glacial Charge closes distance without hitting enemies beyond the crystal radius', () => {
   for (const augment of ['', 'glacial-thorns']) {
     const a = fighter(0, { augment })
     const b = fighter(650)
-    const c = fighter(100)
+    const c = fighter(151)
     fire(a, b, 'primary', 0, [b, c], () => 1)
     assert.equal(a.x, 650)
     assert.equal(c.hp, c.max)

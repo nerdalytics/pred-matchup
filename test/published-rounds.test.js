@@ -295,7 +295,10 @@ test('shared extensions append only verified scores, resume offline and fall bac
   let cached80
   const digests = []
   const votes = []
-  assert.deepEqual(extensionDepths, [50, 60, 70, 80, 90, 100])
+  assert.deepEqual(
+    extensionDepths,
+    Array.from({ length: 16 }, (_, i) => 50 + 10 * i),
+  )
   for (const rounds of extensionDepths) {
     const { state, ready } = previous
     const config = { ...ready, groups: evolve(db, ready.groups, state.rows) }
@@ -359,8 +362,8 @@ test('shared extensions append only verified scores, resume offline and fall bac
     parent = digest
   }
   assert.equal(server.requests.filter((path) => path.endsWith('.bin')).length, 1 + extensionDepths.length)
-  // A browser returning after both publications should only download
-  // the two missing blocks and keep round 80 available for comparison.
+  // A browser returning after several publications should only download
+  // the missing blocks and keep round 80 available for comparison.
   server.cache.set('all', cached80)
   const start = server.requests.length
   const { prior, ...latest } = await server.load('all', 20, balance, undefined, undefined, 80)
@@ -371,7 +374,7 @@ test('shared extensions append only verified scores, resume offline and fall bac
       .slice(start)
       .filter((path) => path.endsWith('.bin'))
       .map((path) => path.split('/').pop()),
-    digests.slice(-2).map((digest) => `${digest}.bin`),
+    digests.slice(4).map((digest) => `${digest}.bin`),
   )
   const noCache = t.mock.fn(async () => {
     throw new Error('needless cache lookup')

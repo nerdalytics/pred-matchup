@@ -135,8 +135,8 @@ export function narbashCast(a, b, spell, t, rng, accuracy, allies, enemies, effe
     beat++
     for (const target of enemies) {
       if (!target.hp || target.hidden > time || target.buff.stasis || gap(a, target) > 550) continue
-      if (rng() < accuracy) strike(target, time, false)
-      if (beat === 10 && target.hp && rng() < accuracy) strike(target, time, true)
+      strike(target, time, false)
+      if (beat === 10 && target.hp) strike(target, time, true)
     }
     return beat < 10
   }

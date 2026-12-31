@@ -1,5 +1,6 @@
 import { applyControl, cleanse, commitUnstoppable } from './cc.js'
 import { hitValue } from './fight-profile.js'
+import { active } from './hero-timing.js'
 import { gap } from './position.js'
 
 function gain(a, t, amount) {
@@ -109,7 +110,7 @@ export function khaimeraCast(a, b, spell, t, rng, accuracy, enemies, effects) {
     if (rng() < accuracy) cull(a, b, spell, t, enemies, effects)
     return
   }
-  if (rng() >= accuracy) return
+  if (!active(b, t)) return
   a.x = b.x
   a.y = b.y
   if (effects.blocked(b, t)) return

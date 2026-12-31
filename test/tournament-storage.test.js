@@ -119,7 +119,7 @@ test('the browser keeps each hero’s strongest detailed scores without losing t
   assert.equal(detailDepth(heroes), 83)
   let prior
   let progress
-  for (const rounds of [80, 90, 100]) {
+  for (const rounds of [80, 90, 100, 110, 200]) {
     const depth = BigInt(rounds)
     const done = engine.through(depth)
     const groups = Array.from({ length: heroes }, () => Array(rounds))
@@ -159,7 +159,7 @@ test('the browser keeps each hero’s strongest detailed scores without losing t
     assert.equal(progress.state.rows.length, heroes * rounds)
     assert.equal(progress.savedPairs, details.pairs.length)
     assert.ok(progress.savedPairs <= browserPairs)
-    assert.equal(updateDepth(ready, progress, engine), rounds < 100 ? rounds : undefined)
+    assert.equal(updateDepth(ready, progress, engine), rounds < 200 ? rounds : undefined)
     if (rounds > 80) {
       assert.equal(pairLimit(progress), 0)
       assert.equal(progress.retained.length, 83 * heroes)

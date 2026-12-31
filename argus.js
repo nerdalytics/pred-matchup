@@ -53,7 +53,7 @@ export function argusReady(a, spell, b, t, distance) {
   return (volley * 100) / (100 + b.stats.magicalArmor) >= b.hp
 }
 
-function shredder({ a, b, s, t, r, roll, strike, enemies }) {
+function shredder({ a, b, s, t, r, strike, enemies }) {
   const end = r === 5 ? Infinity : t + 3.5
   a.obliteratorUntil = 0
   beginChannel(a, end, (time) => stop(time, 'Particle Shredder interrupted'))
@@ -78,12 +78,12 @@ function shredder({ a, b, s, t, r, roll, strike, enemies }) {
       if (a.shredder?.stop !== stop) return false
       if (!active(b, time) || gap(a, b) > shredderRange) return stop(time)
       if (time < shotAt) return
-      // cast() paid the initial cost. Misses and blocked shots still cost mana.
+      // cast() paid the initial cost. Homing shots still cost mana when blocked.
       if (!first && a.mana < s.cost) return stop(time, 'Particle Shredder ran out of mana')
       if (!first) a.mana -= s.cost
       first = false
       shotAt += shotPeriod
-      if (roll() && !shieldBlocks(a, b, time, enemies, 'projectile')) strike(b, time)
+      if (!shieldBlocks(a, b, time, enemies, 'projectile')) strike(b, time)
       if (!b.hp || time >= end) return stop(time)
     },
     Infinity,

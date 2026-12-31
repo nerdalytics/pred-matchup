@@ -139,15 +139,15 @@ test('extensions through round 100 require the exact matching parents and skip t
   )
   for (const [i, file] of loaded.files.entries())
     assert.equal(file.prior, i ? loaded.files[i - 1].path : base)
-  assert.equal(loaded.through, undefined)
+  assert.equal(loaded.through, 110)
   releases.set(tag('eighty', 90), 'other')
   assert.equal(after(57).through, 100)
   releases.set(second, 'other')
   assert.equal(after(57).through, 70)
-  assert.throws(() => tag('hundred', 110))
+  assert.throws(() => tag('hundred', 210))
 })
 
-test('planning rounds 90 and 100 downloads only the last complete parent and stops at 100', (t) => {
+test('planning through round 200 downloads only the last complete parent and stops at 200', (t) => {
   const { dir, tag, releases, digests, downloads, exec } = fixture(t)
   const plan = () => planGeneration('base-tag', dir.path, exec)
   const add = (depth) => {
@@ -157,12 +157,12 @@ test('planning rounds 90 and 100 downloads only the last complete parent and sto
     return key
   }
   for (const through of [40, 50, 60, 70]) add(through)
-  for (const depth of [80, 90]) {
+  for (let depth = 80; depth < 200; depth += 10) {
     const parent = add(depth)
     assert.deepEqual(plan(), { prior: join(dir.path, `rounds-${depth}.json`), through: depth + 10 })
     assert.deepEqual(downloads.splice(0), [parent])
   }
-  add(100)
+  add(200)
   assert.deepEqual(plan(), {})
   assert.deepEqual(downloads, [])
 })

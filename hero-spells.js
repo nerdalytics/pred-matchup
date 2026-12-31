@@ -77,15 +77,14 @@ function imperialLash(ctx) {
 // Handlers replace the generic cast only for the slots they model. Shared
 // damage, per-target effects, armor, ward checks and healing stay in context.
 function adele(ctx) {
-  const { a, t, s, slot, r, area, roll, strike, lock, repeat, rows, effects, allies } = ctx
+  const { a, t, s, slot, r, area, strike, lock, repeat, rows, effects, allies } = ctx
   if (slot === 'primary') {
-    for (const x of area(a, 550))
-      if (roll()) {
-        lock(x, t)
-        strike(x, t)
-        strike(x, t)
-        strike(x, t, rows[1])
-      }
+    for (const x of area(a, 550)) {
+      lock(x, t)
+      strike(x, t)
+      strike(x, t)
+      strike(x, t, rows[1])
+    }
   } else if (slot === 'ultimate') {
     const slam = { ...s, interrupts: true }
     for (const x of area(a, thornbushRadius)) {
@@ -140,9 +139,10 @@ function akeron({ a, b, t, r, rows, slot, roll, area, repeat, strike, lock, effe
   if (slot === 'primary') {
     const count = hellfireCount(rows[1].value, awakened)
     let hits = 0
-    repeat(count, 0.15, (time) => {
+    repeat(count, 0.15, (time, i) => {
       if (!active(b, time)) return false
-      if (roll() && strike(b, time, rows[0], hellfireFactor(hits))) {
+      // hellfireCount includes one extra homing shot at the acquired target.
+      if ((i === count || roll()) && strike(b, time, rows[0], hellfireFactor(hits))) {
         slow(b, time, 0.07 * Math.min(5, ++hits), 1)
         if (hits === 5) log(a, 'Fireballs reached maximum slow')
       }
@@ -274,7 +274,7 @@ function bayle(ctx) {
     )
   } else if (slot === 'secondary') {
     a.howl = { until: t + 5, loss: 0, ratio: 0.05 + 0.05 * r, power: rows[1].value, vamp: 6 + 2 * r }
-    for (const x of area(a, 550)) if (roll() && strike(x, t)) slow(x, t, 0.4, 1.5)
+    for (const x of area(a, 550)) if (strike(x, t)) slow(x, t, 0.4, 1.5)
   } else if (slot === 'ultimate') grabUltimate(ctx)
   else return false
   return true
@@ -296,31 +296,45 @@ function boris(ctx) {
     a.barrierUntil = t + 2.5
     a.barrierDefense = 0.17 + 0.03 * r
     repeat(1, 2.5, (time) => {
-      for (const x of area(a, 550, time))
-        if (roll()) {
-          lock(x, time, {
-            ...a.spells.find((s) => s.slot === 'secondary'),
-            control: { kind: 'fear', duration: [1.4] },
-          })
-          strike(x, time)
-        }
+      for (const x of area(a, 550, time)) {
+        lock(x, time, {
+          ...a.spells.find((s) => s.slot === 'secondary'),
+          control: { kind: 'fear', duration: [1.4] },
+        })
+        strike(x, time)
+      }
     })
   } else grabUltimate(ctx)
   return true
+}
+
+// Don't swap into a second enemy or close the gap to a fleeing target.
+function saferShadow(a, shadow, enemies, time) {
+  let here = Infinity
+  let there = Infinity
+  for (const x of enemies) {
+    if (!active(x, time)) continue
+    here = Math.min(here, gap(a, x))
+    there = Math.min(there, gap(shadow, x))
+  }
+  return there > here
 }
 
 function countess(ctx) {
   const { a, b, t, slot, rows, roll, strike, lock, repeat, effects, area } = ctx
   if (slot === 'secondary') lineProjectile(ctx, eventideReach, 2500, 125 / 2)
   else if (slot === 'ultimate') {
-    if (roll() && !effects.blocked(b, t)) {
+    if (active(b, t) && !effects.blocked(b, t)) {
+      const hold = { other: b.ccUntil, until: t + 0.75 }
       const enhanced = a.hemorrhage?.get(b) > t
       travel(a, b, gap(a, b))
       lock(b, t)
+      if (b.ccUntil > hold.other) b.feastHold = hold
       repeat(
         1,
         0.75,
         (time) => {
+          if (b.feastHold === hold) b.feastHold = null
           // The scaling row already includes 5% of target max health.
           const lost = strike(b, time, rows[0], enhanced ? 1.5 : 1)
           if (lost && enhanced) {
@@ -329,12 +343,23 @@ function countess(ctx) {
           }
         },
         true,
+        0.75,
+        (time) => {
+          if (b.feastHold !== hold) return
+          b.feastHold = null
+          if (b.ccUntil === hold.until) b.ccUntil = Math.max(time, hold.other)
+        },
       )
     }
   } else if (slot === 'primary') {
     const shadow = { x: a.x, y: a.y }
-    travel(a, b, gap(a, b))
-    for (const x of area(a, 350)) if (roll() && strike(x, t)) slow(x, t, 0.35, 1.5)
+    // Aim the dash once. Model a misplaced long dash as stopping just
+    // short of contact. The landing point determines every hit and slow.
+    const distance = gap(a, b)
+    const radius = 350
+    const travelDistance = distance <= radius || roll() ? distance : Math.max(0, distance - radius - 1)
+    travel(a, b, travelDistance)
+    for (const x of area(a, radius)) if (strike(x, t)) slow(x, t, 0.35, 1.5)
     // Choose the return as an escape. The 35% threshold is a tactical
     // preference, not an activation condition imposed by Shadow Slip.
     repeat(27, 0.125, (time) => {
@@ -349,11 +374,14 @@ function countess(ctx) {
         a.rootUntil > time ||
         a.airborne > time ||
         a.debuff.ground ||
-        !gap(a, shadow)
+        !gap(a, shadow) ||
+        !saferShadow(a, shadow, ctx.enemies, time)
       )
         return
       const departure = { x: a.x, y: a.y }
       travel(a, shadow, gap(a, shadow))
+      // Give the escape time to work while both close-range skills recover.
+      a.shadowRetreat = time + 1.5
       log(a, 'Shadow Slip returned to the starting position')
       if (a.p.augment === 'shadow-echo') {
         for (const x of area(departure, 350, time))
@@ -364,9 +392,8 @@ function countess(ctx) {
   } else if (slot === 'alternative') {
     const targets = area(a, 550)
     const isolated = dynamic(a, 'sanguine-slash') && targets.length === 1
-    for (const x of targets)
-      if (roll() && strike(x, t, rows[0], isolated ? 1.2 : 1))
-        effects.heal(a, 5.5 * rows[1].value * (isolated ? 1.5 : 1), t, a)
+    const healing = 5.5 * hitValue(rows[1], a, a) * (isolated ? 1.5 : 1)
+    for (const x of targets) if (strike(x, t, rows[0], isolated ? 1.2 : 1)) effects.heal(a, healing, t, a)
   } else return false
   return true
 }
@@ -402,12 +429,16 @@ function crunch({ a, b, t, s, slot, roll, strike, lock, effects }) {
     )
     return true
   }
-  if (!roll() || effects.blocked(b, t)) return true
+  // Right Crunch normally jabs forward. Turbo replaces the jab with
+  // an uppercut on nearby enemies, including when Re-Crunch repeats it.
+  const uppercut = enhanced && skill.slot === 'secondary'
+  if (uppercut ? !active(b, t) || gap(a, b) > 550 : !roll()) return true
+  if (effects.blocked(b, t)) return true
   if (skill.slot === 'secondary') {
     slow(b, t, 0.5, 1)
     if (enhanced) control(a, b, t, 'stun', 1, effects.immobilize)
   }
-  const falcon = enhanced && skill.slot === 'secondary' && a.p.augment === 'falcon-crunch'
+  const falcon = uppercut && a.p.augment === 'falcon-crunch'
   if (falcon && a.airborne > t && a.cd.secondary > t) a.cd.secondary += (a.cd.secondary - t) * 0.25
   strike(b, t, enhanced && skill.slot === 'primary' ? field(a, 'Empowered') : skill.rows[0], falcon ? 1.2 : 1)
   if (enhanced) log(a, 'Turbo empowered a cast')
@@ -424,8 +455,8 @@ function drongo({ a, b, t, r, slot, roll, strike, repeat, effects, area, lock, a
     // Patch 1.19 specifies the explosion only. Gas and Smog Therapy
     // still share the estimated lingering radius.
     const gasRadius = 350
-    for (const x of area(center, 375))
-      if (roll()) {
+    if (roll())
+      for (const x of area(center, 375)) {
         lock(x, t)
         strike(x, t)
       }
@@ -452,9 +483,10 @@ function drongo({ a, b, t, r, slot, roll, strike, repeat, effects, area, lock, a
     // Patch 1.19 restores recoil on the ground and gives the 1,550 reach.
     // Estimate a 60-degree cone, a 300-unit push and one tick of immunity.
     const dir = facing(a, b)
+    const aimed = roll()
     a.immuneUntil = Math.max(a.immuneUntil ?? 0, t + 0.125)
     for (const x of area(a, 1550)) {
-      if (projection(a, dir, x) < gap(a, x) * Math.cos(Math.PI / 6) || !roll() || effects.blocked(x, t))
+      if (!aimed || projection(a, dir, x) < gap(a, x) * Math.cos(Math.PI / 6) || effects.blocked(x, t))
         continue
       const movable = canDisplace(x, t)
       strike(x, t)
@@ -490,11 +522,10 @@ function faith({ a, b, t, slot, r, rows, area, allies, roll, strike, lock, repea
       )
   } else if (slot === 'ultimate') {
     speed(a, t, 0.12 + 0.08 * r, 5.5)
-    for (const x of area(a, 550))
-      if (roll()) {
-        lock(x, t)
-        strike(x, t)
-      }
+    for (const x of area(a, 550)) {
+      lock(x, t)
+      strike(x, t)
+    }
     for (const ally of allies) if (gap(a, ally) <= 1000) effects.heal(ally, rows[1].value, t, a)
     repeat(11, 0.5, (time) => {
       for (const ally of allies) if (gap(a, ally) <= 1000) effects.heal(ally, rows[2].value / 11, time, a)
@@ -576,7 +607,7 @@ function feng({ a, b, t, slot, area, enemies, roll, strike, effects, rows }) {
       }
   } else if (slot === 'secondary') {
     for (let i = 0; i < 2; i++) {
-      const hits = area(a, 550).filter((x) => roll() && !effects.blocked(x, t))
+      const hits = area(a, 550).filter((x) => !effects.blocked(x, t))
       for (const x of hits)
         if (strike(x, t, rows[0], 1, hits.length === 1 ? value(a, x, 'Extra when isolated') : 0)) {
           slow(x, t, 0.4, 1.25)
@@ -589,19 +620,19 @@ function feng({ a, b, t, slot, area, enemies, roll, strike, effects, rows }) {
     }
   } else if (slot === 'ultimate') {
     // Use the simulator's estimated cast reach. Patch 1.4 gives 200 width.
+    if (!roll()) return true
     const { along, across } = castLine(a, b)
     for (const x of enemies) {
       const distance = along(x)
-      if (!active(x, t) || distance < 0 || distance > 550 || across(x) > 100) continue
-      if (roll() && !effects.blocked(x, t)) {
-        if (canExecute(a, x)) {
-          // Only a credited kill unlocks the recast. Neural Regenesis can
-          // prevent death even though the strike takes the target to 0 HP.
-          a.shatterTarget = x
-          strike(x, t, rows[0], 0, x.hp, 'true')
-          a.shatterTarget = null
-        } else strike(x, t)
-      }
+      if (!active(x, t) || distance < 0 || distance > 550 || across(x) > 100 || effects.blocked(x, t))
+        continue
+      if (canExecute(a, x)) {
+        // Only a credited kill unlocks the recast. Neural Regenesis can
+        // prevent death even though the strike takes the target to 0 HP.
+        a.shatterTarget = x
+        strike(x, t, rows[0], 0, x.hp, 'true')
+        a.shatterTarget = null
+      } else strike(x, t)
     }
   } else return false
   return true
@@ -626,6 +657,7 @@ function castLine(a, b) {
 
 function securityGate({ a, b, t, allies, enemies, repeat, roll, lock, strike }) {
   const { along, across } = castLine(a, b)
+  const aimed = roll()
   const previous = new Map()
   const hit = new Set()
   // The gate travels for 1.2s, then stays in place. Compare successive
@@ -649,9 +681,8 @@ function securityGate({ a, b, t, allies, enemies, repeat, roll, lock, strike }) 
         if (ally !== a) log(a, 'Security Gate sped up an ally')
       }
       for (const x of enemies) {
-        if (hit.has(x) || !crossed(x)) continue
+        if (!aimed || hit.has(x) || !crossed(x)) continue
         hit.add(x)
-        if (!roll()) continue
         const until = x.rootUntil ?? 0
         lock(x, time)
         strike(x, time)
@@ -793,7 +824,7 @@ function greystone({ a, b, t, r, slot, rows, area, repeat, strike, effects, roll
   else if (slot === 'alternative') {
     travel(a, b, gap(a, b))
     let landed = false
-    for (const x of area(a, 350)) if (roll() && strike(x, t)) landed = true
+    if (roll()) for (const x of area(a, 350)) if (strike(x, t)) landed = true
     if (landed) {
       refund(a, slot, t, 0.3)
       speed(a, t, 0.25, 2.5)

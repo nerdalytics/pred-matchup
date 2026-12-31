@@ -850,7 +850,11 @@ export function cast(a, b, spell, t, rng, accuracy, allies, minute, enemies) {
     const ctx = context(a, b, spell, t, rng, accuracy, allies, enemies ?? [b], effects)
     if (handler({ ...ctx, recipient, healingGem })) return
   }
-  const landed = rng() < accuracy && !healingGem
+  // GTFO and melee Talon Drive lock onto a hero. Axiom Strike's
+  // nearby spins can still connect when the aimed lightning misses.
+  const claws = a.p.hero === 'eden' && a.melee
+  const targeted = (a.p.hero === 'grim-exe' && slot === 'ultimate') || (claws && slot === 'alternative')
+  const landed = targeted || (rng() < accuracy && !healingGem)
   const impact = (time, target = b) =>
     resolveSpell(a, target, spell, time, { landed, recipient, healingGem, waltz }, effects)
   if (slot === 'ultimate' && (a.p.hero === 'murdock' || a.p.hero === 'grim-exe' || a.p.hero === 'eden')) {
@@ -890,8 +894,9 @@ export function cast(a, b, spell, t, rng, accuracy, allies, minute, enemies) {
 
 function resolveSpell(a, b, spell, t, { landed, recipient, healingGem, waltz }, effects) {
   const { slot, cooldown, rows } = spell
+  const spin = a.p.hero === 'eden' && a.melee && slot === 'primary' && gap(a, b) <= 550
   if (
-    landed &&
+    (landed || spin) &&
     (spell.stun ||
       (spell.control && spell.control.kind !== 'cleanse') ||
       rows.some((row) => ['magical', 'physical', 'true'].includes(row.kind))) &&
@@ -924,7 +929,8 @@ function resolveSpell(a, b, spell, t, { landed, recipient, healingGem, waltz }, 
       a.haste = value
       a.hasteUntil = t + (a.p.hero === 'zarus' ? 3.5 : 4)
     }
-    if (landed && ['magical', 'physical', 'true'].includes(row.kind)) {
+    const contact = row.label === 'Melee spin' ? spin : landed
+    if (contact && ['magical', 'physical', 'true'].includes(row.kind)) {
       const buckshot = a.p.hero === 'murdock' && slot === 'alternative'
       const falloff = buckshot ? 1 - 0.5 * Math.min(1, gap(a, b) / buckshotRange) : 1
       const hits = hitsPerCast(a, spell, row)

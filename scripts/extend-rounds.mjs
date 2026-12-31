@@ -9,17 +9,10 @@ import { fightSettings } from '../match-rules.js'
 import { db as roster } from '../qa/fight-fixture.js'
 import { evolve } from '../tournament-candidates.js'
 import { sharedSeconds } from '../tournament-checkpoint.js'
-import { extensionDepths, previousDepth, sharedRounds } from '../tournament-depths.js'
+import { extensionDepths, previousDepth, releaseLimits, sharedRounds } from '../tournament-depths.js'
 import { fightsPerPair } from '../tournament-engine.js'
 import { decodeScores, roundOffset, roundRange, scoreByte } from '../tournament-ranges.js'
-import {
-  makeResults,
-  maxBuilds,
-  maxBytes,
-  maxPairs,
-  PackedPairs,
-  readResults,
-} from '../tournament-results.js'
+import { makeResults, maxBuilds, maxPairs, PackedPairs, readResults } from '../tournament-results.js'
 import { createRun } from '../tournament-run.js'
 import { balanceKey } from '../tournament-store.js'
 import { previous, stacking } from '../tournament-update.js'
@@ -27,6 +20,7 @@ import { fightPool } from './fight-pool.mjs'
 import { originalDigests, originalOpening, originalRelease } from './original-rounds.mjs'
 import { rulesVersion } from './tournament-version.mjs'
 
+const { maxBytes } = releaseLimits
 const root = resolve(import.meta.dirname, '..')
 const digest = (data) => hash('sha256', JSON.stringify(data))
 const filename = (index) => `extension-${index}.json`
@@ -53,8 +47,12 @@ export function supportsExtension(heroes, through) {
     extensionDepths.includes(through) &&
     Number.isSafeInteger(heroes) &&
     heroes >= 2 &&
-    through * heroes <= maxBuilds &&
-    pairCount(heroes, through) <= maxPairs
+    // Every extension must have a supported parent, including the
+    // portable prefix through round 100.
+    Math.min(through, 100) * heroes <= maxBuilds &&
+    pairCount(heroes, Math.min(through, 100)) <= maxPairs &&
+    through * heroes <= releaseLimits.maxBuilds &&
+    pairCount(heroes, through) <= releaseLimits.maxPairs
   )
 }
 
@@ -106,7 +104,7 @@ function challengers(db, groups, state, extensionVotes, frozen) {
 
 function portable(config, engine, state, pairs) {
   // Always use v3, even for small rosters below the automatic packing threshold.
-  const result = makeResults(config, engine, state, new PackedPairs(engine, [pairs]))
+  const result = makeResults(config, engine, state, new PackedPairs(engine, [pairs]), releaseLimits)
   if (result.version === 3) return result
   const { pairs: _, ...header } = result
   return { ...header, version: 3, count: pairs.length, scores: encode(pairs) }
@@ -185,10 +183,16 @@ async function prepare(db, through, prior, workers) {
   return { ...stage, state, extensionVotes, pairs, parent }
 }
 
-export async function prepareExtension(prior, out, through, db = roster, workers = fightPool) {
+// Only the coordinator needs the accumulated scores. Bind every shard
+// to the same parent and exact entrants without copying the full history.
+function scoringInputs({ version, parent, through, balance, seconds, groups }) {
+  return { version, parent, through, balance, seconds, groups }
+}
+
+export async function prepareExtension(prior, out, through, db = roster, workers = fightPool, shard) {
   const { config, state, extensionVotes, pairs, parent } = await prepare(db, through, prior, workers)
   const { rows, parents, improvements } = state
-  write(out, {
+  const data = {
     version: 1,
     parent,
     through,
@@ -200,13 +204,16 @@ export async function prepareExtension(prior, out, through, db = roster, workers
     improvements,
     rows,
     scores: encode(pairs),
-  })
+  }
+  write(out, data)
+  if (shard) write(shard, scoringInputs(data))
 }
 
 async function manifest(db, through, prepared, count) {
   const stage = await settings(db, through)
   const { start, end, config } = stage
-  const { key, data } = read(prepared)
+  const { data } = read(prepared)
+  const key = digest(scoringInputs(data))
   const { groups } = data
   const ids = [...db.heroes.keys()]
   if (
@@ -286,7 +293,17 @@ export function heldOut(rows, training, heroes) {
   return { better, equal: heroes - better - worse, worse, mean }
 }
 
-function finish(db, stage, pairs, log = console.log) {
+function checkStandings(db, file, config, state) {
+  const report = readResults(db, file, config.balance, releaseLimits)
+  if (
+    report.rows.length !== state.rows.length ||
+    report.rows.some(({ wins, draws }, i) => wins !== state.rows[i][0] || draws !== state.rows[i][1]) ||
+    !isDeepStrictEqual(report.improvements, state.improvements)
+  )
+    throw new Error('Inconsistent extension standings or improvements.')
+}
+
+function finish(db, stage, pairs, log = console.log, checkReport = true) {
   const { config, state, depth, through, start, end, heroes, parent } = stage
   const engine = createRun(db, config)
   engine.validate(state)
@@ -300,13 +317,7 @@ function finish(db, stage, pairs, log = console.log) {
   for (const [i, [wins, draws]] of state.rows.entries()) training[i] = 2 * wins + draws
   replay(engine, state, pairs, through, heroes, training)
   const file = { ...portable(config, engine, state, pairs), parent }
-  const report = readResults(db, file, config.balance)
-  if (
-    report.rows.length !== state.rows.length ||
-    report.rows.some(({ wins, draws }, i) => wins !== state.rows[i][0] || draws !== state.rows[i][1]) ||
-    !isDeepStrictEqual(report.improvements, state.improvements)
-  )
-    throw new Error('Inconsistent extension standings or improvements.')
+  if (checkReport) checkStandings(db, file, config, state)
   const { better, equal, worse, mean } = heldOut(state.rows, training, heroes)
   const opponents = `${depth + 1}–${through}`
   log(
@@ -337,29 +348,50 @@ export async function mergeExtension(dir, out, through, prepared, db = roster) {
   write(out, finish(db, { ...stage, state, parent }, pairs))
 }
 
+// A snapshot contains a consecutive chain. Replay the opening once, then
+// extend the validated state by just the new scores. Still verify every
+// release against its parent, builds, complete score prefix and digest.
+// The final independent standings pass covers every score in the chain.
+export async function* validateChain(files, db = roster, workers = fightPool, log) {
+  let stage
+  for (const [index, { prior, path, through }] of files.entries()) {
+    if (!stage) stage = await prepare(db, through, prior, workers)
+    if (stage.through !== through || (index && files[index - 1].path !== prior))
+      throw new Error('Nonconsecutive tournament releases.')
+    const { data: file, key } = read(path)
+    const original = originalRelease(file, key, through, stage.config.balance)
+    if (!original && file.balance !== stage.config.balance) throw new Error('Unexpected extension balance.')
+    if (file.parent !== stage.parent || file.count !== stage.end)
+      throw new Error('Wrong extension parent or depth.')
+    const pairs = decodeScores(file.scores, stage.end)
+    if (!isDeepStrictEqual(stage.pairs, pairs.subarray(0, stage.start)))
+      throw new Error('The extension changed published scores.')
+    const expected = finish(db, stage, pairs, log, index === files.length - 1)
+    if (original) expected.balance = previous
+    if (!isDeepStrictEqual(expected, file)) throw new Error('Unexpected extension builds or settings.')
+    const { config, state, extensionVotes } = stage
+    // Match the exact persisted groups, including the absence of undefined
+    // profile fields such as futureCrest when comparing to a browser checkpoint.
+    config.groups = JSON.parse(JSON.stringify(config.groups))
+    yield { config, state, pairs, extensionVotes }
+    if (index + 1 === files.length) return
+    const next = await settings(db, files[index + 1].through)
+    if (next.depth !== through || next.config.balance !== config.balance)
+      throw new Error('Nonconsecutive tournament releases.')
+    next.config.groups = challengers(db, config.groups, state, extensionVotes, original)
+    stage = { ...next, state, extensionVotes, pairs, parent: key }
+  }
+}
+
 export async function validateExtension(prior, out, through, db = roster, workers = fightPool, log) {
-  const { data: file, key } = read(out)
-  const stage = await prepare(db, through, prior, workers)
-  const original = originalRelease(file, key, through, stage.config.balance)
-  if (!original && file.balance !== stage.config.balance) throw new Error('Unexpected extension balance.')
-  if (file.parent !== stage.parent || file.count !== stage.end)
-    throw new Error('Wrong extension parent or depth.')
-  const pairs = decodeScores(file.scores, stage.end)
-  if (!isDeepStrictEqual(stage.pairs, pairs.subarray(0, stage.start)))
-    throw new Error('The extension changed published scores.')
-  const expected = finish(db, stage, pairs, log)
-  if (original) expected.balance = previous
-  if (!isDeepStrictEqual(expected, file)) throw new Error('Unexpected extension builds or settings.')
-  const { config, state, extensionVotes } = stage
-  // Match the exact persisted groups, including the absence of undefined
-  // profile fields such as futureCrest when comparing to a browser checkpoint.
-  config.groups = JSON.parse(JSON.stringify(config.groups))
-  return { config, state, pairs, extensionVotes }
+  const chain = validateChain([{ prior, path: out, through }], db, workers, log)
+  return (await chain.next()).value
 }
 
 if (import.meta.main) {
   const [command, ...args] = process.argv.slice(2)
-  if (command === 'prepare' && args.length === 3) await prepareExtension(args[0], args[1], Number(args[2]))
+  if (command === 'prepare' && (args.length === 3 || args.length === 4))
+    await prepareExtension(args[0], args[1], Number(args[2]), roster, fightPool, args[3])
   else if (command === 'run' && args.length === 5)
     await runExtension(Number(args[0]), Number(args[1]), args[2], Number(args[3]), args[4])
   else if (command === 'merge' && args.length === 4)
@@ -368,6 +400,6 @@ if (import.meta.main) {
     await validateExtension(args[0], args[1], Number(args[2]))
   else
     throw new Error(
-      'Use prepare PRIOR OUTPUT THROUGH, run INDEX COUNT DIR THROUGH PREPARED, merge DIR OUTPUT THROUGH PREPARED or validate PRIOR OUTPUT THROUGH.',
+      'Use prepare PRIOR OUTPUT THROUGH [SHARD], run INDEX COUNT DIR THROUGH PREPARED, merge DIR OUTPUT THROUGH PREPARED or validate PRIOR OUTPUT THROUGH.',
     )
 }

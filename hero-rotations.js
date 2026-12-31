@@ -2,7 +2,7 @@ import { blessingLifesteal } from './fight-blessings.js'
 import { basicHit, hitsPerCast, hitValue } from './fight-profile.js'
 import { line } from './hero-support.js'
 import { active, field, log, refund, slow, speed } from './hero-timing.js'
-import { canDisplace, gap, travel } from './position.js'
+import { canDisplace, facing, gap, projection, travel } from './position.js'
 import { shieldBlocks } from './steel.js'
 
 const point = (x) => ({ x: x.x ?? 0, y: x.y ?? 0 })
@@ -136,13 +136,17 @@ function terra(ctx) {
     log(a, 'Hersir · empowered ability')
   }
   if (slot === 'primary') {
+    // Ruthless Assault opens with a spin. Estimate a frontal half-circle
+    // for the second slash and empowered third strike.
+    const dir = facing(a, b)
     repeat(
       empowered ? 3 : 2,
       0.375,
       (time, i) => {
+        if (i > 1 && !roll()) return
         let contact = false
         for (const x of area(a, 500, time)) {
-          if (!roll()) continue
+          if (i > 1 && projection(a, dir, x) < 0) continue
           if (strike(x, time, rows[0], 1, i === 3 ? hitValue(rows[1], a, x) : 0)) contact = true
         }
         if (contact) a.cd.primary = Math.max(time, a.cd.primary - 0.1 * s.cooldown)
@@ -523,8 +527,8 @@ function zarus({ a, b, t, slot, rows, area, repeat, roll, strike, lock, effects 
       1,
       1.5,
       (time) => {
+        if (!roll()) return
         for (const x of area(a, 550, time)) {
-          if (!roll()) continue
           strike(x, time, rows[0], 2.5)
           lock(x, time)
         }

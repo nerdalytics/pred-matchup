@@ -7,11 +7,11 @@ import { dirname, join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { gunzipSync, gzipSync } from 'node:zlib'
 
-import { extensionDepths, sharedBlocks, sharedRounds } from '../tournament-depths.js'
+import { blockLimit, extensionDepths, sharedBlocks, sharedRounds } from '../tournament-depths.js'
 
 export const snapshotVersion = 1
 const MiB = 1024 * 1024
-const limit = 64 * MiB
+const limit = 96 * MiB
 const sha = (bytes) => hash('sha256', bytes)
 const hex = (key) => typeof key === 'string' && /^[a-f0-9]{64}$/.test(key)
 
@@ -137,8 +137,8 @@ function collect(load) {
   )
   function block(digest, depth, mode, parent) {
     check(hex(digest))
-    const bytes = take(`rounds/${digest}.bin`, 4 * MiB, digest)
-    const file = JSON.parse(gunzipSync(bytes, { maxOutputLength: 8 * MiB }))
+    const bytes = take(`rounds/${digest}.bin`, blockLimit(depth), digest)
+    const file = JSON.parse(gunzipSync(bytes, { maxOutputLength: 2 * blockLimit(depth) }))
     check(
       file.version === 1 &&
         file.balance === balance &&
@@ -184,7 +184,7 @@ export function packSnapshot(site, path) {
 }
 
 export function restoreSnapshot(path, site, expected = {}) {
-  const data = JSON.parse(gunzipSync(read(path, limit), { maxOutputLength: 96 * MiB }))
+  const data = JSON.parse(gunzipSync(read(path, limit), { maxOutputLength: 144 * MiB }))
   check(
     data.version === snapshotVersion &&
       Array.isArray(data.files) &&

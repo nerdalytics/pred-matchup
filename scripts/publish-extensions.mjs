@@ -9,16 +9,15 @@ import { isDeepStrictEqual } from 'node:util'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { db } from '../qa/fight-fixture.js'
 import { appendRounds, restoreRounds, sharedSeconds } from '../tournament-checkpoint.js'
-import { evolvedThrough, extensionDepths } from '../tournament-depths.js'
+import { blockLimit, evolvedThrough, extensionDepths } from '../tournament-depths.js'
 import { balanceKey } from '../tournament-store.js'
-import { supportsExtension, validateExtension } from './extend-rounds.mjs'
+import { supportsExtension, validateChain, validateExtension } from './extend-rounds.mjs'
 import { extensionTag, lookup, published, releaseTags, requireAsset, retain } from './tournament-releases.mjs'
 import { rulesVersion } from './tournament-version.mjs'
 
 const asset = 'shared-rounds.json'
 export const targetRounds = evolvedThrough
 const sha = (bytes) => hash('sha256', bytes)
-const limit = 4 * 1024 * 1024
 
 export { extensionTag }
 
@@ -125,6 +124,7 @@ export function stageBlock(roster, previous, parent, verified) {
     scores: Buffer.from(pairs.subarray(previous.pairs.length)).toString('base64'),
   }
   const bytes = Buffer.from(JSON.stringify(block))
+  const limit = blockLimit(block.rounds)
   const compressed = gzipSync(bytes, { level: 9 })
   if (bytes.length > 2 * limit || compressed.length > limit)
     throw new Error('Tournament extension exceeds the browser limits.')
@@ -144,8 +144,7 @@ export async function stageExtensions(site, files, roster = db) {
   if (sha(original) !== parent) throw new Error('Invalid tournament base.')
   let previous = restoreRounds(roster, JSON.parse(gunzipSync(original)), manifest.balance, 'all')
   const extensions = []
-  for (const { prior, path, through } of files) {
-    const verified = await validateExtension(prior, path, through, roster)
+  for await (const verified of validateChain(files, roster)) {
     const { next, compressed, digest } = stageBlock(roster, previous, parent, verified)
     writeFileSync(join(data, 'rounds', `${digest}.bin`), compressed)
     extensions.push(digest)

@@ -13,7 +13,7 @@ import { projectBuild } from '../progression-rules.js'
 import { db as roster } from '../qa/fight-fixture.js'
 import { previousDepth, restoreRounds, sharedRounds, sharedSeconds } from '../tournament-checkpoint.js'
 import { decodeScores, roundOffset } from '../tournament-ranges.js'
-import { maxBuilds, maxBytes, maxPairs } from '../tournament-results.js'
+import { releaseLimits } from '../tournament-depths.js'
 import { createRun } from '../tournament-run.js'
 import { balanceKey } from '../tournament-store.js'
 import { runExtension, validateExtension } from './extend-rounds.mjs'
@@ -22,6 +22,7 @@ import { stageRounds } from './publish-rounds.mjs'
 import { runRounds } from './shared-rounds.mjs'
 import { rulesVersion } from './tournament-version.mjs'
 
+const { maxBuilds, maxBytes, maxPairs } = releaseLimits
 const root = resolve(import.meta.dirname, '..')
 const digest = (bytes) => hash('sha256', bytes)
 const sha = (value) => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)
@@ -29,7 +30,7 @@ const sha = (value) => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)
 // updating these pins. The cache also requires an unchanged full rule graph.
 const audited = {
   'tournament-engine.js': '3e66b6449dcaa79807220616acbc771ec00623cd999a5190fd176de49cee656c',
-  'fight.js': '7ea81c7c70680c4bb5a87ebb091fed89ed8c622f5f65f6bb0f6092ddec8715a9',
+  'fight.js': '193a067700ef08859423ccc4ff99addd3c850cc19ab12f84ef504b8a88b69961',
 }
 
 function contract(db, rounds) {

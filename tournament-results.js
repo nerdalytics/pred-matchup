@@ -12,6 +12,7 @@ export const maxLegacyPairs = 3_000_000
 export const maxPairs = 16_000_000
 export const maxBuilds = 6000
 export const maxBytes = 64 * 1024 * 1024
+const portableLimits = { maxPairs, maxBuilds }
 
 // Shared rounds alone can hold millions of duels. Iterate their implicit
 // schedule on demand instead of keeping a second, expanded table on a phone.
@@ -69,7 +70,7 @@ function packScores(heroCount, count, pairs) {
   return btoa(parts.join(''))
 }
 
-function packedPrefix(db, file) {
+function packedPrefix(db, file, limits) {
   const { count, scores, builds } = file
   const roster = [...db.heroes.keys()]
   const n = roster.length
@@ -79,7 +80,7 @@ function packedPrefix(db, file) {
     file.pairs !== undefined ||
     !Number.isSafeInteger(count) ||
     count < 1 ||
-    count > maxPairs ||
+    count > limits.maxPairs ||
     n < 2 ||
     builds.some((parts, i) => parts?.[0] !== roster[i % n])
   )
@@ -131,13 +132,13 @@ function describe(p) {
   return [p.hero, p.role, p.items, p.crest, p.eternal, p.minors, p.augment]
 }
 
-export function makeResults(manifest, engine, state, pairs) {
+export function makeResults(manifest, engine, state, pairs, limits = portableLimits) {
   engine.validate(state)
   const count = Number(state.done)
   if (
     !count ||
-    count > (manifest.mode === 'all' ? maxPairs : maxLegacyPairs) ||
-    state.rows.length > maxBuilds ||
+    count > (manifest.mode === 'all' ? limits.maxPairs : maxLegacyPairs) ||
+    state.rows.length > limits.maxBuilds ||
     (count <= maxLegacyPairs && pairs.length !== count)
   )
     throw new Error('The saved matchups do not cover this checkpoint.')
@@ -162,7 +163,7 @@ function invalid() {
   throw new Error('Invalid tournament results. Choose a results JSON exported by Pred Matchup.')
 }
 
-export function readResults(db, file, balance) {
+export function readResults(db, file, balance, limits = portableLimits) {
   if (file?.version !== 1 && file?.version !== 3) invalid()
   if (!balance || file.balance !== balance)
     throw new Error('Balance or simulation changed. These results are out of date.')
@@ -175,11 +176,11 @@ export function readResults(db, file, balance) {
     typeof complete !== 'boolean' ||
     !Array.isArray(builds) ||
     builds.length < 2 ||
-    builds.length > maxBuilds ||
+    builds.length > limits.maxBuilds ||
     builds.includes(undefined)
   )
     invalid()
-  const packed = file.version === 3 ? packedPrefix(db, file) : null
+  const packed = file.version === 3 ? packedPrefix(db, file, limits) : null
   const pairs = packed ?? file.pairs
   if (
     !packed &&

@@ -226,7 +226,10 @@ function engageDistance(a, t) {
     return 550
   if (a.p.hero === 'countess' || a.p.hero === 'feng-mao') {
     const dash = a.p.hero === 'countess' ? 'primary' : 'alternative'
-    if (ready(dash) && a.spells.find((s) => s.slot === dash)?.cost <= a.mana) return 900
+    if (ready(dash) && a.spells.find((s) => s.slot === dash)?.cost <= a.mana) {
+      // Walk the last step into Shadow Slip range before spending Blink.
+      return a.p.hero === 'countess' ? 900 + step * a.stats.movementSpeed : 900
+    }
   }
   if (a.p.hero === 'steel') return steelEngageDistance(a, t)
   if (a.p.hero === 'grux') return gruxEngageDistance(a, t)
@@ -278,6 +281,7 @@ function approachBlackHole(a, b, t, pace) {
 function move(a, b, t, terrain) {
   if (a.rootUntil > t || a.airborne > t || a.curse || a.rushUntil > t) return
   if (a.dashExitUntil > t && !canExecute(a, b)) return
+  if (a.shadowRetreat > t && a.cd.primary > t && a.cd.alternative > t) return
   if ((a.p.hero === 'gideon' || a.p.hero === 'murdock' || a.p.hero === 'muriel') && a.channelUntil > t) return
   if (a.obliteratorUntil > t && a.channelUntil > t) return
   const engage = a.settings.blink === 'engage' || (a.settings.blink === 'auto' && a.melee)

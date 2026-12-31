@@ -245,7 +245,8 @@ test('a missed spell leaves Energy Shield active, expiry lets the next attack th
   const a = fighter(0, 0, 'morigesh')
   const b = fighter(5, 250, 'grim-exe')
   fire(b, a, 'alternative', 0)
-  fire(a, b, 'alternative', 0, [a], [b], noCrit)
+  // Hive is aimed. Mark targets the hero directly.
+  fire(a, b, 'primary', 0, [a], [b], noCrit)
   assert.ok(b.energyShield)
   fire(a, b, 'alternative', 1.5)
   assert.equal(a.doll, b)

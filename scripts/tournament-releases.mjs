@@ -7,6 +7,7 @@ import { basename, resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { db } from '../qa/fight-fixture.js'
 import { extensionDepths, sharedRounds, sharedSeconds } from '../tournament-checkpoint.js'
+import { releaseLimits } from '../tournament-depths.js'
 import { maxBytes } from '../tournament-results.js'
 import { balanceKey } from '../tournament-store.js'
 import { previous, stacking } from '../tournament-update.js'
@@ -16,6 +17,13 @@ import { rulesVersion } from './tournament-version.mjs'
 
 const original = { hero: 'all', role: 'auto', goal: 'all', opponent: '', generations: 3, seconds: 20 }
 const files = { rankings: 'tournament-results.json', rounds: 'shared-rounds.json' }
+// Only the coordinator reads full shared extensions. Keep the existing
+// ranking import bound and use the snapshot archive budget for Pages.
+function assetLimit(name) {
+  if (name === files.rounds) return releaseLimits.maxBytes
+  if (name === 'tournament-pages.json.gz') return 96 * 1024 * 1024
+  return maxBytes
+}
 const digest = (inputs) => hash('sha256', JSON.stringify(inputs))
 
 export function releaseTags(balance, search = settings, rounds = sharedRounds, seconds = sharedSeconds) {
@@ -84,7 +92,7 @@ export function requireAsset(assets, name) {
     asset.state !== 'uploaded' ||
     !Number.isSafeInteger(asset.size) ||
     asset.size < 1 ||
-    asset.size > maxBytes
+    asset.size > assetLimit(name)
   )
     throw new Error(`Missing or invalid tournament asset: ${name}.`)
 }
@@ -138,7 +146,8 @@ export function retain(tags, tag, file, sha, exec = execFileSync) {
   if (!part || files[part] !== basename(file) || !/^[a-f0-9]{40}$/.test(sha))
     throw new Error('Expected the current split release tag, asset and commit.')
   const info = statSync(file)
-  if (!info.isFile() || !info.size || info.size > maxBytes) throw new Error('Invalid tournament export.')
+  if (!info.isFile() || !info.size || info.size > assetLimit(files[part]))
+    throw new Error('Invalid tournament export.')
   let assets = published(tag, exec)
   if (!assets) {
     try {
@@ -154,7 +163,9 @@ export function retain(tags, tag, file, sha, exec = execFileSync) {
         '--title',
         `Tournament ${part} ${tag.slice(-12)}`,
         '--notes',
-        'Open the JSON in Builds → Build tournament → Open results file.',
+        part === 'rounds'
+          ? 'Use Load results in Build tournament for the verified rounds and compact browser history.'
+          : 'Open the JSON in Builds → Build tournament → Open results file.',
       ])
       return
     } catch (error) {
@@ -166,7 +177,7 @@ export function retain(tags, tag, file, sha, exec = execFileSync) {
   }
   requireAsset(assets, files[part])
   const prior = exec('gh', ['release', 'download', tag, '--pattern', files[part], '--output', '-'], {
-    maxBuffer: maxBytes,
+    maxBuffer: assetLimit(files[part]),
   })
   if (!readFileSync(file).equals(prior)) throw new Error(`Different results already published for ${tag}.`)
 }

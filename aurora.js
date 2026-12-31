@@ -135,8 +135,8 @@ function hoarfrost(a, spell, t, enemies, strike, control) {
 }
 
 export function auroraCast(a, b, spell, t, rng, accuracy, enemies, effects) {
-  const landed = rng() < accuracy
-  if (!landed && spell.slot !== 'primary') return
+  // Only Boreal Sweep aims a cone. The other casts originate at Aurora.
+  if (spell.slot === 'alternative' && rng() >= accuracy) return
   const triggered = new Set()
   function strike(target, time, row) {
     const dealt = effects.hit(a, target, hitValue(row, a, target), 'magical', time, spell.slot)
@@ -158,7 +158,7 @@ export function auroraCast(a, b, spell, t, rng, accuracy, enemies, effects) {
   if (spell.slot === 'ultimate') return cryoseism(a, spell, t, enemies, strike, control, effects.blocked)
   // Only Glacial Thorns can inflict damage at the start of the charge.
   const crystal = spell.rows.find((row) => row.kind === 'magical')
-  if (landed && crystal) {
+  if (crystal) {
     for (const target of enemies) {
       if (!within(a, target, t, 150)) continue
       control(target, t, { control: { kind: 'root', duration: [0.5] }, rank: 1 })

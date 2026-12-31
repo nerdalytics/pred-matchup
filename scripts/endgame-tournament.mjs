@@ -95,6 +95,7 @@ export function planEndgame(field, dir) {
   write(join(dir, 'scoring.json'), input)
   return {
     digest,
+    key: snapshotKey(field.balance),
     generation: field.generation,
     label: generationLabel(field.generation),
     shards: JSON.stringify(Array.from({ length: count }, (_, i) => i)),

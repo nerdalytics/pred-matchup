@@ -28,6 +28,7 @@ jobs:
       label: ${{ steps.plan.outputs.label }}
       shards: ${{ steps.plan.outputs.shards }}
       digest: ${{ steps.plan.outputs.digest }}
+      key: ${{ steps.plan.outputs.key }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -55,7 +56,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.plan.outputs.shards
         with:
-          name: endgame-parent
+          name: endgame-parent-${{ steps.plan.outputs.key }}
           path: ${{ runner.temp }}/prepared.json
           if-no-files-found: error
           retention-days: 3
@@ -139,7 +140,7 @@ jobs:
       - *tournament_node
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: endgame-parent
+          name: endgame-parent-${{ needs.lookup.outputs.key }}
           path: ${{ runner.temp }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:

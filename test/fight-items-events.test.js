@@ -585,6 +585,15 @@ test('Only the critical basic takes the Warden’s Faith penalty, not noncritica
   close(a.damage, (20 * 1.5 * 0.8 + 0.025 * a.stats.mana + 0.035 * b.max) / 2)
 })
 
+test('physical on-hit effects stay separate from the basic attack’s lifesteal', () => {
+  const { a, b } = pair('sky-splitter', 'resolution')
+  a.stats.lifesteal = 25
+  a.hp = a.max / 2
+  strike(a, b, 0)
+  close(a.damage, 20 + 0.025 * a.stats.mana + 0.035 * b.max)
+  close(a.healing, 20 * 0.25)
+})
+
 test('melee Onixian Quiver scales Tainted Rounds and Nuclear Rounds with total crit chance', () => {
   const { a, b } = pair('onixian-quiver', 'tainted-rounds', 'nuclear-rounds')
   a.melee = true

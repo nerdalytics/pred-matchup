@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { rankingGoals } from '../evolution.js'
+import { isGrowthItem } from '../item-growth.js'
 import { itemGoals } from '../goal-score.js'
 import { profileNames } from '../tournament-profiles.js'
 import { buildLabel, goalLabels as rankingLabels } from '../ranking-labels.js'
@@ -48,36 +49,35 @@ test('Profiles represents each goal once and does not repeat identical builds', 
   assert.deepEqual(names.sort(), ['Hero fit', ...Object.values(goalLabels)].sort())
   assert.deepEqual(rows[0].player, fit.player)
   assert.equal(new Set(rows.map(({ player }) => JSON.stringify(player))).size, rows.length)
-  const sustain = rows.find((row) => row.name === profileNames.sustain)
-  assert.equal(sustain.player.items[0], 'manta-scythe')
-  for (const row of rows) complete(row.player)
+  for (const { player } of rows) {
+    complete(player)
+    const stacking = player.items.filter(isGrowthItem)
+    assert.deepEqual(player.items.slice(0, stacking.length), stacking)
+  }
 })
 
-test('profiles merge ordinary item permutations with Soulbinder in the same slot', () => {
-  const available = new Set([
-    'soulbinder',
-    'megacosm',
-    'world-breaker',
-    'oblivion-crown',
-    'lifebinder',
-    'orion',
-  ])
-  const fixture = {
-    ...db,
-    heroes: new Map([['gadget', db.heroes.get('gadget')]]),
-    items: new Map(
-      [...db.items].map(([id, item]) => [
-        id,
-        item.tier !== 'complete' || available.has(id) ? item : { ...item, tier: 'component' },
-      ]),
-    ),
-  }
-  const [rows] = [...buildPool(fixture, 'profiles')]
-  assert.equal(rows.length, 1)
-  assert.equal(rows[0].name.split(' · ').length, 9)
-  assert.equal(rows[0].player.items[0], 'soulbinder')
-  assert.deepEqual(new Set(rows[0].player.items), available)
-  const incomplete = { ...fixture, items: new Map(fixture.items) }
-  incomplete.items.delete('orion')
-  assert.throws(() => buildPool(incomplete, 'fit').next(), /six different legal Tier 3/)
-})
+// Force a particular stacking purchase into the inventory. Balance changes
+// can legitimately change which six items the unrestricted search selects.
+for (const growth of ['soulbinder', 'manta-scythe']) {
+  test(`profiles buy ${growth} first and merge ordinary item permutations`, () => {
+    const available = new Set([growth, 'megacosm', 'world-breaker', 'oblivion-crown', 'lifebinder', 'orion'])
+    const fixture = {
+      ...db,
+      heroes: new Map([['gadget', db.heroes.get('gadget')]]),
+      items: new Map(
+        [...db.items].map(([id, item]) => [
+          id,
+          item.tier !== 'complete' || available.has(id) ? item : { ...item, tier: 'component' },
+        ]),
+      ),
+    }
+    const [rows] = [...buildPool(fixture, 'profiles')]
+    assert.equal(rows.length, 1)
+    assert.equal(rows[0].name.split(' · ').length, 9)
+    assert.equal(rows[0].player.items[0], growth)
+    assert.deepEqual(new Set(rows[0].player.items), available)
+    const incomplete = { ...fixture, items: new Map(fixture.items) }
+    incomplete.items.delete('orion')
+    assert.throws(() => buildPool(incomplete, 'fit').next(), /six different legal Tier 3/)
+  })
+}

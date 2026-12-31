@@ -1,7 +1,8 @@
 // Each extension freezes ten challengers per hero from the preceding scores.
 export const sharedRounds = 40
-export const evolvedThrough = 80
-export const extensionDepths = [50, 60, 70, evolvedThrough]
+export const sharedSeconds = 20
+export const evolvedThrough = 100
+export const extensionDepths = [50, 60, 70, 80, 90, evolvedThrough]
 
 export function previousDepth(through) {
   const index = extensionDepths.indexOf(through)

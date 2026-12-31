@@ -3467,7 +3467,7 @@ test('shared rounds show new leaders, continue from round 41 and survive a reloa
     const extra=total-prior.pairs.length
     extended.batch(updated,extra,(_i,_j,{wins,draws})=>{
       bytes[Number(updated.done)]=8*wins+draws
-    },scores.slice(0,extra))
+    },Array.from({length:extra},(_,i)=>scores[i%scores.length]))
     const block=stageBlock(db,prior,parent,{
       config:next,state:updated,pairs:bytes,extensionVotes:[state.rows.map(([w,d])=>[w,d])]
     })
@@ -3487,13 +3487,34 @@ test('shared rounds show new leaders, continue from round 41 and survive a reloa
   published=newer
   await reopen(5043)
   assert.equal(checks,1,'a local round is never replaced')
+  const revision=()=>page.evaluate(async()=>{
+    const {tournamentStore}=await import(new URL('tournament-store.js',document.baseURI))
+    return (await tournamentStore()).progress.revision
+  })
+  const before=await revision()
+  const resumeTab=()=>page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')))
+  await resumeTab()
+  await dialog.locator('[data-view-rounds]').waitFor()
+  assert.match(await dialog.locator('.round-notice').innerText(),/10 new rounds · 50 total/)
+  await fits()
+  await resumeTab()
+  assert.equal(checks,2,'returning again within ten minutes skips the index')
+  assert.equal(downloads,1,'checking the index does not fetch scores')
+  await tap('[data-view-rounds]')
+  await dialog.getByText('Shared standings · 50 rounds').waitFor()
+  assert.equal(downloads,2,'only the requested extension is new')
+  await tap('[data-return-tournament]')
+  await status('Paused')
+  assert.equal(await revision(),before)
+  assert.equal(await done(),'5043')
+  assert.ok(await dialog.locator('.round-notice').isHidden())
   published=index
   await tap('[data-discard]')
   await tap('[data-confirm-discard]')
   await tap('[data-prepare]')
   await status('Paused')
   assert.equal(await done(),'4800')
-  assert.equal(downloads,1,'reuse the cached rounds after discarding local progress')
+  assert.equal(downloads,2,'reuse the cached rounds after discarding local progress')
   published=null
   await reopen(4800)
 
@@ -3526,7 +3547,7 @@ test('shared rounds show new leaders, continue from round 41 and survive a reloa
   assert.equal(await done(),'4800')
 
   await reopen(7500)
-  assert.equal(downloads,2,'keep the base and only download the extension')
+  assert.equal(downloads,3,'keep the base and only download the extension')
   assert.match(await dialog.innerText(),/First 50 rounds from GitHub/)
   assert.match(await dialog.locator('[data-cache-note]').innerText(),/Updated from round 40 to 50/)
   await tap('.round-history > summary')
@@ -3545,16 +3566,46 @@ test('shared rounds show new leaders, continue from round 41 and survive a reloa
   await tap('.round-history > summary')
   assert.match(await history.innerText(),/Round 61 · Generation 5/)
   assert.match(await history.innerText(),/Round 80 · Generation 6/)
+  published=publish(90)
+  await reopen(24300)
+  const saved90=await revision()
+  await tap('[data-do=close]')
+  published=publish(100)
+  await resumeTab()
+  const notice=page.locator('#round-notice')
+  await notice.waitFor()
+  assert.match(await notice.innerText(),/10 new tournament rounds · 100 total/)
+  await fits()
+  assert.equal(downloads,7)
+  // The notice must still work when the active tournament store is unavailable.
+  await page.evaluate(()=>{
+    const open=IDBFactory.prototype.open
+    IDBFactory.prototype.open=function(name,...args) {
+      if(name==='pred-matchup-tournament') throw new Error('Storage unavailable')
+      return open.call(this,name,...args)
+    }
+    window.restoreTournamentStorage=()=>{IDBFactory.prototype.open=open}
+  })
+  await notice.locator('[data-view-rounds]').tap()
+  await dialog.getByText('Shared standings · 100 rounds').waitFor()
+  await page.evaluate(()=>window.restoreTournamentStorage())
+  assert.equal(await revision(),saved90,'previewing shared results cannot commit a checkpoint')
+  await tap('[data-do=close]')
+  assert.ok(await notice.isHidden())
+  await reopen(30000)
+  await tap('.round-history > summary')
+  assert.match(await history.innerText(),/Round 90 · Generation 7/)
+  assert.match(await history.innerText(),/Round 100 · Generation 8/)
   const lengths=await page.evaluate(async()=>{
     const {tournamentStore}=await import(new URL('tournament-store.js',document.baseURI))
     const {progress}=await tournamentStore()
     return (await tournamentStore(undefined,progress.revision)).map(chunk=>chunk.length)
   })
-  assert.deepEqual(lengths,[4800,2700,3300,3900,4500])
+  assert.deepEqual(lengths,[4800,2700,3300,3900,4500,5100,5700])
   const exported=await download()
   assert.deepEqual(exported.pairs.slice(0,count),pairs)
   assert.deepEqual(Uint8Array.from(exported.pairs,([,,w,d])=>8*w+d),prior.pairs)
-  assert.equal(downloads,5)
+  assert.equal(downloads,8)
   await tap('[data-discard]')
   await tap('[data-confirm-discard]')
   await tap('[data-pool=fit]')
@@ -3562,7 +3613,7 @@ test('shared rounds show new leaders, continue from round 41 and survive a reloa
   await status('Complete')
   assert.equal(await done(),'3')
   assert.match(await dialog.locator('[data-reused]').innerText(),/3 pairings reused/)
-  assert.equal(downloads,6,'only fetch the selected pools')
+  assert.equal(downloads,9,'only fetch the selected pools')
   assert.deepEqual(errors,[])
 })
 

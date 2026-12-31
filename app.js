@@ -21,6 +21,7 @@ import {duelSeats} from './fight-profile.js'
 import {changeObjective} from './objectives-view.js'
 import {encodeMatch,decodeMatch} from './share.js'
 import {watchForUpdates} from './update.js'
+import {bindRoundNotice, watchRounds} from './tournament-notice.js'
 import {refreshFight,changeFight} from './fight-client.js'
 import './choice-sheet.js'
 import {assembly} from './recipes.js'
@@ -43,7 +44,7 @@ const footer = document.querySelector('footer')
 const dialog = document.querySelector('#dialog')
 const status = document.querySelector('#status')
 const storageKey = 'pred-matchup-v1'
-let db, match, target, focusAfterClose, timer
+let db, match, target, focusAfterClose, timer, roundUpdates
 let revision=0,ready=false,stored=false,linkTimer
 const builds = document.querySelector('#builds')
 const share = document.querySelector('#share')
@@ -248,12 +249,12 @@ async function reviewBuild(record, back, backLabel){
   }
 }
 
-function openSaves(){
+function openSaves(viewRounds=false){
   target=null
   focusAfterClose=null
-  showSaves(db,match,dialog,open,dialogHead,loadSaved,startBuildPhoto,reviewBuild)
+  showSaves(db,match,dialog,open,dialogHead,loadSaved,startBuildPhoto,reviewBuild,roundUpdates,viewRounds)
 }
-builds.onclick=openSaves
+builds.onclick=()=>openSaves()
 
 share.onclick=async()=>{
   const number=revision
@@ -1113,6 +1114,8 @@ async function start() {
   builds.disabled=false
   share.disabled=false
   watchForUpdates(()=> (ready || (!revision && value==null)) && !document.querySelector('dialog[open],input:focus'))
+  roundUpdates=watchRounds(db)
+  bindRoundNotice(document.querySelector('#round-notice'),roundUpdates,()=>openSaves(true))
   if (['#stats','#abilities','#movement','#bat'].includes(location.hash)) document.getElementById(location.hash.slice(1))?.scrollIntoView()
 }
 

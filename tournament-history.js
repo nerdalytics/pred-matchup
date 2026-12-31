@@ -1,4 +1,4 @@
-import { readBody } from './published-rounds.js'
+import { readBody } from './tournament-index.js'
 import { buildTitle } from './tournament-labels.js'
 import { esc, selected } from './ui.js'
 

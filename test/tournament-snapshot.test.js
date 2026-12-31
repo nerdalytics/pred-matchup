@@ -84,8 +84,8 @@ function fixture(t, through = 60) {
   return { site, path, target, archive, root, index, shared, write, pack, restore }
 }
 
-test('snapshot copies only referenced static data and preserves every byte through round 80', (t) => {
-  for (const through of [40, 50, 60, 61, 70, 80]) {
+test('snapshot copies only referenced static data and preserves every byte through round 100', (t) => {
+  for (const through of [40, 50, 60, 61, 70, 80, 90, 100]) {
     const { path, target, archive, write, pack, restore } = fixture(t, through)
     write('ranked-form.json', 'unrelated deployment data')
     write('rounds/unreferenced.bin', 'unused checkpoint')
@@ -101,6 +101,7 @@ test('snapshot copies only referenced static data and preserves every byte throu
     assert.equal(existsSync(join(target, 'data/ranked-form.json')), false)
     assert.equal(existsSync(join(target, 'data/rounds/unreferenced.bin')), false)
   }
+  assert.throws(fixture(t, 110).pack, /Invalid tournament snapshot/)
 })
 
 test('a legacy shuffled round 61 remains available as read-only history', (t) => {
@@ -259,10 +260,14 @@ test('checkpoint inflation and snapshot file sizes are bounded', (t) => {
   assert.throws(restore, /Invalid/)
 })
 
-test('restore retained scores without release listing and fall back after a broken extension', (t) => {
-  const { site, target, archive } = fixture(t, 40)
+test('a base snapshot can still be published and extended', (t) => checkPublication(t, 40))
+test('round 90 extends and provides a fallback after a broken round 100', (t) => checkPublication(t, 90))
+test('round 100 restores by exact tag and as archived history', (t) => checkPublication(t, 100))
+
+function checkPublication(t, through) {
+  const { site, target, archive } = fixture(t, through)
   const key = snapshotKey(balance)
-  const tag = `${key}-40`
+  const tag = `${key}-${through}`
   let stored
   let uploads = 0
   let broken = false
@@ -283,7 +288,7 @@ test('restore retained scores without release listing and fall back after a brok
     assert.equal(cmd, 'gh')
     if (args[1] === '--include') {
       const id = args.at(-1).split('/').at(-1)
-      if (stored && (id === tag || (broken && id === `${key}-50`)))
+      if (stored && (id === tag || (broken && id === `${key}-100`)))
         return `HTTP/2 200 OK\n\n${JSON.stringify(release(id, id === tag ? sha(stored) : balance))}`
       throw Object.assign(new Error('Not found'), { status: 1, stdout: 'HTTP/2 404 Not Found\n' })
     }
@@ -300,13 +305,16 @@ test('restore retained scores without release listing and fall back after a brok
   assert.equal(publish(site, archive, balance, '1'.repeat(40), exec), tag)
   assert.equal(publish(site, `${archive}.retry`, balance, '2'.repeat(40), exec), tag)
   assert.equal(uploads, 1)
-  assert.deepEqual(restorePages(target, `${archive}.download`, balance, exec), { status: 'extend', tag })
-  broken = true
-  assert.deepEqual(restorePages(target, `${archive}.download`, balance, exec), { status: 'fallback', tag })
+  const status = through === 100 ? 'current' : 'extend'
+  assert.deepEqual(restorePages(target, `${archive}.download`, balance, exec), { status, tag })
+  if (through === 90) {
+    broken = true
+    assert.deepEqual(restorePages(target, `${archive}.download`, balance, exec), { status: 'fallback', tag })
+  }
   history = true
   assert.deepEqual(restorePages(target, `${archive}.download`, '2'.repeat(64), exec), {
     status: 'previous',
     tag,
   })
   assert.deepEqual(readFileSync(join(target, 'data', rounds)), readFileSync(join(site, 'data', rounds)))
-})
+}

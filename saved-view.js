@@ -147,7 +147,7 @@ function matches(db, record, query) {
   return terms.join(' ').toLowerCase().includes(query.trim().toLowerCase())
 }
 
-export function showSaves(db, match, dialog, open, head, load, scan, rate) {
+export function showSaves(db, match, dialog, open, head, load, scan, rate, updates, viewRounds) {
   const finished = (record) => record?.data.items.every((id) => db.items.get(id)?.tier === 'complete')
   const seat = buildSeat(match)
   const build = buildSource(db, match)
@@ -159,6 +159,30 @@ export function showSaves(db, match, dialog, open, head, load, scan, rate) {
   const show = (title, html) => {
     open(`${head(title)}<div class="saves">${html}</div>`)
     root = dialog.querySelector('.saves')
+  }
+
+  async function openTournament(button) {
+    const current = root
+    if (button) button.disabled = true
+    try {
+      const { showTournament } = await import('./tournament-view.js')
+      if (!dialog.open || !current.isConnected) return
+      showTournament(
+        db,
+        match.fight.seconds,
+        dialog,
+        open,
+        head,
+        () => list(),
+        (p) => preview(db, { kind: 'build', data: p }, true) + purchasePanel(db, p.items),
+        (player) => load(useBuild(match, { data: player }, true), 'Test build loaded'),
+        updates,
+        !button,
+      )
+    } catch {
+      if (button) button.disabled = false
+      report(current, 'Could not load the tournament. Check your connection.', true)
+    }
   }
 
   function list(message = '') {
@@ -190,27 +214,7 @@ export function showSaves(db, match, dialog, open, head, load, scan, rate) {
     )
     report(root, message)
     const tournament = root.querySelector('[data-tournament]')
-    tournament.onclick = async () => {
-      tournament.disabled = true
-      try {
-        const { showTournament } = await import('./tournament-view.js')
-        if (!dialog.open || !tournament.isConnected) return
-        const trial = (player) => load(useBuild(match, { data: player }, true), 'Test build loaded')
-        showTournament(
-          db,
-          match.fight.seconds,
-          dialog,
-          open,
-          head,
-          () => list(),
-          (p) => preview(db, { kind: 'build', data: p }, true) + purchasePanel(db, p.items),
-          trial,
-        )
-      } catch {
-        tournament.disabled = false
-        report(root, 'Could not load the tournament. Check your connection.', true)
-      }
-    }
+    tournament.onclick = () => openTournament(tournament)
     root.querySelector('[data-scan-build]').onclick = scan
     const rating = root.querySelector('[data-rate-current]')
     if (rating)
@@ -355,5 +359,8 @@ export function showSaves(db, match, dialog, open, head, load, scan, rate) {
     if (cancel) cancel.focus()
     else form.elements.name.select()
   }
-  list()
+  if (viewRounds) {
+    show('Build tournament', '<p role="status">Loading shared results…</p>')
+    openTournament()
+  } else list()
 }

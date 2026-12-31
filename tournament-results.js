@@ -8,9 +8,9 @@ import { checkScores, decodeScores, roundOffset, roundRange, scoreByte } from '.
 // A portable file contains build identities and integer matchup counts.
 // Never include user saves, notes, match state or a trusted ranking.
 export const maxLegacyPairs = 3_000_000
-// Eighty rounds with 57 heroes need 10,214,400 packed bytes and 4,560 builds.
-export const maxPairs = 11_000_000
-export const maxBuilds = 5000
+// One hundred rounds with 57 heroes need 15,960,000 packed bytes and 5,700 builds.
+export const maxPairs = 16_000_000
+export const maxBuilds = 6000
 export const maxBytes = 64 * 1024 * 1024
 
 // Shared rounds alone can hold millions of duels. Iterate their implicit

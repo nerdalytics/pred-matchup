@@ -54,6 +54,21 @@ function restore(a, key, t, dt, heal) {
   if (effect.until <= t) a[key] = null
 }
 
+export function tickBlessings(p) {
+  const ids = p.minors ?? []
+  return {
+    brokenWings: ids.includes('broken-wings'),
+    patina: ids.includes('patina'),
+    abyss: ids.includes('from-the-abyss'),
+    masterpiece: ids.includes('masterpiece'),
+    omnipresent: ids.includes('omnipresent'),
+    leech: ids.includes('leech'),
+    resonance: ids.includes('arcane-resonance'),
+    perfection: ids.includes('perfection'),
+    tithe: ids.includes('tithe-of-death'),
+  }
+}
+
 export function blessingAid(source, a, t) {
   if (source?.p.eternal === 'exarch' && a.hp > 0) {
     a.exarchUntil = t + 4
@@ -191,10 +206,12 @@ export function blessingDot(a, b, t) {
 
 export function blessingRegen(a) {
   let n = 0
+  const leech = a.tickBlessings?.leech ?? has(a, 'leech')
   for (const b of foes(a)) {
-    if (!nearby(a, b, 550)) continue
-    if (has(a, 'leech')) n += 2 * (b.base.healthRegen ?? 0)
-    if (has(b, 'leech')) n -= 2 * (a.base.healthRegen ?? 0)
+    const drained = b.tickBlessings?.leech ?? has(b, 'leech')
+    if ((!leech && !drained) || !nearby(a, b, 550)) continue
+    if (leech) n += 2 * (b.base.healthRegen ?? 0)
+    if (drained) n -= 2 * (a.base.healthRegen ?? 0)
   }
   return Math.max(-(a.stats.healthRegen ?? 0), n)
 }
@@ -298,16 +315,15 @@ function doom(a) {
   return (a.doomEarned ?? 0) * scale + start * 0.175 * extra
 }
 
-function cooldowns(a, t, dt) {
+function cooldowns(a, t, dt, effects) {
   let progress = 0
-  if (has(a, 'arcane-resonance')) {
+  if (effects.resonance) {
     const regen = power(a, 'manaRegen') + Math.max(0, (a.aion?.length ?? 0) - count(a, 'aionCasts'))
     progress += Math.min(0.5, regen * 0.006)
   }
   let haste = a.lotusHaste ?? 0
-  if (has(a, 'perfection')) haste += 25 * (Number(fraction(a) > 0.85) - Number(a.p.hp > 85))
-  if (has(a, 'tithe-of-death'))
-    haste += 2 * Math.max(0, Math.min(15 - count(a, 'takedowns'), a.earnedTakedowns ?? 0))
+  if (effects.perfection) haste += 25 * (Number(fraction(a) > 0.85) - Number(a.p.hp > 85))
+  if (effects.tithe) haste += 2 * Math.max(0, Math.min(15 - count(a, 'takedowns'), a.earnedTakedowns ?? 0))
   haste += 2 * frequency(a, t)
   if (a.phylacteryUntil >= t) {
     progress += 0.75
@@ -345,19 +361,19 @@ export function blessingTick(a, t, dt, heal, protect, healthLoss, contribution) 
   }
   if (a.blood) a.blood = a.blood.filter((entry) => entry.until > t)
   if (!a.p.eternal) return
-  if (has(a, 'patina')) patina(a, t, protect)
+  const effects = a.tickBlessings ?? tickBlessings(a.p)
+  if (effects.patina) patina(a, t, protect)
   if (t <= 0) return
   if (a.doomNext <= t && a.doomNext <= a.doomUntil) {
     a.doomEarned = (a.doomEarned ?? 0) + 1
     a.doomNext += 3
     event(a, 'Nihil gained a Doom stack')
   }
-  if (has(a, 'from-the-abyss') && (a.combatEnd > t || a.hidden > t))
-    heal(a, dt * 0.002 * (1 + tier(a)) * a.max, t)
+  if (effects.abyss && (a.combatEnd > t || a.hidden > t)) heal(a, dt * 0.002 * (1 + tier(a)) * a.max, t)
   restore(a, 'mending', t, dt, heal)
   restore(a, 'sacrifice', t, dt, heal)
   restore(a, 'harmonic', t, dt, heal)
-  cooldowns(a, t, Math.min(dt, Math.max(0, t - (a.haltedUntil ?? 0))))
+  cooldowns(a, t, Math.min(dt, Math.max(0, t - (a.haltedUntil ?? 0))), effects)
 }
 
 function masterpiece(a, t) {
@@ -366,16 +382,17 @@ function masterpiece(a, t) {
 }
 
 export function blessingMove(a, t) {
+  const effects = a.tickBlessings ?? tickBlessings(a.p)
   let factor = 1 - 0.03 * stacks(a, 'cold', t)
   factor *= 1 + 0.02 * (stacks(a, 'siphoning', t) - stacks(a, 'siphoned', t))
   if (a.roarUntil > t && !count(a, 'minor-thraex-1-rallying-roar-active')) factor *= 1.25
   if (a.inescapableUntil > t && !(a.immuneUntil > t)) factor *= 0.75
   if (a.lotusSpeed) factor *= 1 + a.lotusSpeed / (1 + 0.0075 * count(a, 'lotusSpeed'))
-  if (has(a, 'masterpiece')) factor *= (1 + 0.05 * masterpiece(a, t)) / (1 + 0.05 * count(a, 'masterpiece'))
+  if (effects.masterpiece) factor *= (1 + 0.05 * masterpiece(a, t)) / (1 + 0.05 * count(a, 'masterpiece'))
   if (a.manaCharges === 400 && count(a, 'manaCharges') < 400) factor *= 1.04
-  if (has(a, 'patina'))
+  if (effects.patina)
     factor *= (a.patina?.amount > 0 ? 1.03 : 1) / (count(a, 'minor-knell-0-patina-active') ? 1.03 : 1)
-  if (has(a, 'omnipresent'))
+  if (effects.omnipresent)
     factor *= (a.combatEnd > t ? 1 : 1.07) / (count(a, 'minor-exarch-1-omnipresent-active') ? 1.07 : 1)
   return factor
 }

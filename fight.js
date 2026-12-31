@@ -26,7 +26,9 @@ import { assassinMovement, canStart } from './hero-events.js'
 import { snipeRange, wraithReady } from './hero-rotations.js'
 import { abductDelay, abductRange, supportFence, supportMove, supportReturn } from './hero-support.js'
 import { itemJump, itemMovement, itemRebirth } from './fight-items.js'
-import { blessingMove, blessingDash } from './fight-blessings.js'
+import { tickItems } from './item-events.js'
+import { armorModifiers } from './targets.js'
+import { blessingMove, blessingDash, tickBlessings } from './fight-blessings.js'
 import { gunRange } from './attack-chains.js'
 import { canChain, trackControl } from './cc.js'
 import {
@@ -68,6 +70,11 @@ function combatant(profile, index, side, settings, plan = {}) {
   const { p, stats } = profile
   return {
     ...profile,
+    // Equipment stays fixed during a fight, including form changes. Snapshot
+    // membership here so editing a reusable profile takes effect next fight.
+    armorMods: armorModifiers(p, profile.build),
+    tickItems: tickItems(p),
+    tickBlessings: tickBlessings(p),
     index,
     arrival: plan.at ?? 0,
     style: plan.style ?? 'auto',
@@ -130,7 +137,7 @@ function attackRange(a, t) {
 
 function closest(a, targets, t, team) {
   let ward = a
-  if (a.support) {
+  if (a.support && targets.length > 1) {
     for (const ally of team) {
       if (ally.hp && ally !== a && (ward === a || ally.hp / ally.max < ward.hp / ward.max)) ward = ally
     }
@@ -150,7 +157,7 @@ function closest(a, targets, t, team) {
       a.p.hero !== 'adele'
     )
       continue
-    if (a.focus === other.index || (t < 3 && a.opening === other.index)) return other
+    if (targets.length === 1 || a.focus === other.index || (t < 3 && a.opening === other.index)) return other
     // A real interrupt can take precedence over a closer target. Finish
     // scanning for explicit orders before switching targets.
     if (
@@ -338,7 +345,7 @@ function move(a, b, t, terrain) {
   if (a.rage >= 50) pace *= 1.08
   if (a.flux || a.lanceSlow) pace *= fluxMovement(a, t)
   pace *= assassinMovement(a, t)
-  if (a.p.minors.includes('broken-wings')) pace = step * a.base.movementSpeed
+  if (a.tickBlessings.brokenWings) pace = step * a.base.movementSpeed
   if (!a.buff.slowImmune && a.slowUntil > t && !(a.immuneUntil > t))
     pace *= 1 - a.slow * (a.slowDuration ? (a.slowUntil - t) / a.slowDuration : 1)
   pace *= attackPace(a, t, step)

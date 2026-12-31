@@ -173,7 +173,8 @@ export async function retainBatch(heroes, progress, data, read, capacity = detai
   )
     invalid()
   let retained = progress.retained
-  let base, previous
+  let base = null,
+    previous = null
   const boundary = count(heroes, depth)
   if (start === boundary || !retained) {
     const chunks = await read(undefined, revision)

@@ -16,12 +16,14 @@ import {
   validateEndgame,
 } from '../endgame.js'
 import { recoverySeconds } from '../fight.js'
-import { decodeEndgameScores, endgameByte, endgameScore } from '../endgame-scores.js'
+import { decodeEndgameScores, endgameByte } from '../endgame-scores.js'
 import { checkEndgame, standingsLimit } from '../published-endgame.js'
 import { db as roster } from '../qa/fight-fixture.js'
 import { balanceKey } from '../tournament-balance.js'
 import { fightsPerPair } from '../tournament-engine.js'
 import { roundRange } from '../tournament-ranges.js'
+import { scoreMeter, scoreSummary, timer } from './endgame-metrics.mjs'
+import { endgamePartitions } from './endgame-partitions.mjs'
 import { fightPool } from './fight-pool.mjs'
 import { generationLabel, snapshotKey } from './tournament-pages.mjs'
 import { published, requireAsset } from './tournament-releases.mjs'
@@ -71,20 +73,16 @@ function downloadCheckpoint(balance, generation, dir, exec = execFileSync) {
 function schedule(field) {
   const { generation, balance, groups } = field
   const { start, end } = endgameRange(groups.length, generation)
-  const count = Math.ceil((end - start) / 60_000)
-  if (count < 1 || count > 256) throw new Error('Invalid endgame partition count.')
   const input = { balance, generation, groups, reuse: field.reuse }
   const reuse = field.reuse ? Buffer.from(field.reuse, 'base64') : undefined
-  if (reuse && (reuse.length !== end - start || reuse.toString('base64') !== field.reuse))
-    throw new Error('Invalid previous balance scores.')
-  if (reuse) for (const byte of reuse) if (byte !== 255) endgameScore(byte)
-  const simulated = reuse ? reuse.reduce((count, v) => count + Number(v === 255), 0) : end - start
+  if (reuse && reuse.toString('base64') !== field.reuse) throw new Error('Invalid previous balance scores.')
+  const { boundaries, simulated } = endgamePartitions(start, end, reuse)
+  const count = boundaries.length - 1
   const key = sha(JSON.stringify(input))
-  const boundary = (i) => start + Math.floor(((end - start) * i) / count)
   const range = (index) => {
     if (!Number.isInteger(index) || index < 0 || index >= count)
       throw new Error('Invalid endgame partition index.')
-    return { key, index, start: boundary(index), end: boundary(index + 1) }
+    return { key, index, start: boundaries[index], end: boundaries[index + 1] }
   }
   return { input, start, end, count, range, reuse, simulated }
 }
@@ -103,13 +101,15 @@ export function planEndgame(field, dir) {
   }
 }
 
-export async function scoreEndgame(db, balance, input, index, out, workers = fightPool) {
+export async function scoreEndgame(db, balance, input, index, out, workers = fightPool, measure = false) {
   const field = read(input)
   if (field.balance !== balance || field.groups.length !== db.heroes.size)
     throw new Error('Invalid endgame field.')
   const { range, start, reuse } = schedule(field)
   const part = range(index)
-  const pool = workers(db, Math.min(db.heroes.size, availableParallelism()))
+  const count = Math.min(db.heroes.size, availableParallelism())
+  const meter = measure && scoreMeter(db.heroes.size, part, count)
+  const pool = workers(db, count, measure)
   try {
     await pool.configure({ mode: 'endgame', groups: field.groups })
     const scores = Buffer.alloc(part.end - part.start)
@@ -128,8 +128,10 @@ export async function scoreEndgame(db, balance, input, index, out, workers = fig
       if (!tasks.length) continue
       const results = await pool.score(tasks)
       if (results.length !== tasks.length) throw new Error('Incomplete endgame partition.')
-      for (const [k, { wins, draws, doubleKOs }] of results.entries())
+      for (const [k, { wins, draws, doubleKOs, cpuMicros }] of results.entries()) {
+        if (meter) meter.record(tasks[k], cpuMicros)
         scores[slots[k]] = endgameByte(wins, draws, doubleKOs)
+      }
     }
     const block = { ...part, scores: scores.toString('base64') }
     mkdirSync(out, { recursive: true })
@@ -137,6 +139,7 @@ export async function scoreEndgame(db, balance, input, index, out, workers = fig
   } finally {
     await pool.close()
   }
+  if (meter) return meter.finish()
 }
 
 export async function mergeEndgame(db, balance, dir, expected, workers = fightPool) {
@@ -210,8 +213,33 @@ export function stageEndgame(db, balance, result, site) {
   return index
 }
 
+// Reports travel alongside the partitions, outside the verified block.
+// Losing a diagnostic must not force a generation to be scored again.
+export function reportMetrics(dir, field, selection, plan = schedule(field)) {
+  const { count, range, simulated } = plan
+  try {
+    const parts = Array.from({ length: count }, (_, i) => {
+      const part = read(join(dir, 'blocks', `block-${i}`, 'metrics.json'))
+      const { key, start, end } = range(i)
+      if (part.key !== key || part.index !== i || part.fights !== (end - start - part.reused) * fightsPerPair)
+        throw new Error('Unmatched metrics.')
+      return part
+    })
+    if (parts.reduce((n, p) => n + p.fights, 0) !== simulated * fightsPerPair)
+      throw new Error('Incomplete metrics.')
+    return scoreSummary(
+      field.groups.map((g) => g[0].player.hero),
+      parts,
+      selection,
+    )
+  } catch {
+    return '\nPerformance metrics unavailable for this generation.'
+  }
+}
+
 if (import.meta.main) {
-  const [command, dir, arg] = process.argv.slice(2)
+  const [command, dir, arg, option] = process.argv.slice(2)
+  const measure = option === '--metrics'
   if (command !== 'merge' && !/^(0|[1-9]\d*)$/.test(arg))
     throw new Error('Expected generation or partition number.')
   const balance = await balanceKey(roster, rulesVersion(resolve(import.meta.dirname, '..')))
@@ -225,15 +253,39 @@ if (import.meta.main) {
     const result = planEndgame(field, dir)
     for (const [key, value] of Object.entries(result)) console.log(`${key}=${value}`)
   } else if (command === 'score') {
-    await scoreEndgame(roster, balance, join(dir, 'scoring.json'), Number(arg), join(dir, 'parts'))
+    const out = join(dir, 'parts')
+    const stats = await scoreEndgame(
+      roster,
+      balance,
+      join(dir, 'scoring.json'),
+      Number(arg),
+      out,
+      fightPool,
+      measure,
+    )
+    if (stats) {
+      console.log(
+        `Scored ${stats.fights} fights with ${stats.workers} workers in ${stats.seconds.toFixed(2)} s (${stats.cpu.toFixed(2)} CPU s).`,
+      )
+      try {
+        write(join(out, 'metrics.json'), stats)
+      } catch {
+        console.warn('Could not write runner metrics.')
+      }
+    }
   } else if (command === 'merge') {
+    const stop = measure && timer()
     const result = await mergeEndgame(roster, balance, dir, arg)
-    const { end, simulated } = schedule(read(join(dir, 'prepared.json')))
+    const selection = measure && stop()
+    const field = read(join(dir, 'prepared.json'))
+    const plan = schedule(field)
+    const { end, simulated } = plan
     const challenged = result.validation.filter(Boolean).length
     const replayFights = challenged * 2 * (result.groups.length - 1) * fightsPerPair
     console.log(
       `${generationLabel(result.generation)} · ${end - simulated} pairings reused · ${simulated * fightsPerPair} new fights · ${replayFights} validation fights · ${result.history.at(-1).improved} of ${challenged} new leaders confirmed`,
     )
+    if (measure) console.log(reportMetrics(dir, field, { ...selection, fights: replayFights }, plan))
   } else if (command === 'stage') {
     const result = read(join(dir, asset))
     if (result.generation !== Number(arg)) throw new Error('Mismatched endgame generation.')

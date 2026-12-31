@@ -33,6 +33,7 @@ export function checkHistory(file, balance) {
     !/^[a-f0-9]{64}$/.test(balance) ||
     file.balance !== balance ||
     !validProgress ||
+    (file.recoverySeconds !== undefined && (file.generation === undefined || file.recoverySeconds !== 10)) ||
     !Number.isSafeInteger(file.seconds) ||
     file.seconds < 1 ||
     !Number.isSafeInteger(file.generations) ||
@@ -58,6 +59,10 @@ function progress(file, mode) {
 function standings(root, file, requested) {
   const modes = historyModes(file)
   const mode = Object.hasOwn(modes, requested) ? requested : 'all'
+  const timer =
+    mode === 'all' && file.recoverySeconds
+      ? `${file.seconds}s duel · ${file.recoverySeconds}s break if both survive · Up to ${file.seconds}s more`
+      : `${file.seconds}s duels`
   root.innerHTML = `<div class="build-ranking">
     <strong data-history-status>Previous standings · Read only</strong>
     <p class="save-meta">These builds used an earlier balance or simulation. Each hero’s best result appears below. Current tournaments and suggestions do not use these scores.</p>
@@ -67,7 +72,7 @@ function standings(root, file, requested) {
           `<button class="secondary" data-history-mode="${id}" ${selected(id === mode)}>${name}</button>`,
       )
       .join('')}</div>
-    <p class="save-meta">${file.seconds}s duels · ${progress(file, mode)}</p>
+    <p class="save-meta">${timer} · ${progress(file, mode)}</p>
     ${file[mode]
       .map(
         (row) => `<details>

@@ -8,8 +8,8 @@ import { seedCount } from '../endgame-candidates.js'
 import { endgameRange, validateEndgame } from '../endgame.js'
 import { balanceKey } from '../tournament-balance.js'
 import { sharedRounds } from '../tournament-depths.js'
-import { fightsPerPair } from '../tournament-engine.js'
-import { decodeScores, roundOffset, roundRange, scoreByte } from '../tournament-ranges.js'
+import { decodeEndgameScores, endgameScore } from '../endgame-scores.js'
+import { roundOffset, roundRange } from '../tournament-ranges.js'
 import { previousCatalog, revisions } from './previous-tournament.mjs'
 import { contract, identity } from './tournament-reuse.mjs'
 
@@ -36,7 +36,7 @@ function reuse(db, field, source, prior, fight) {
       if (key && key === identity(source, old, j, fight)) slots[i] = j
     }
   }
-  const saved = decodeScores(prior.scores, endgameRange(heroes, 1).start)
+  const saved = decodeEndgameScores(prior.scores, endgameRange(heroes, 1).start)
   const bytes = Buffer.alloc(end - start, 255)
   let hits = 0
   let offset = 0
@@ -45,8 +45,7 @@ function reuse(db, field, source, prior, fight) {
     const b = slots[j]
     if (a !== undefined && b !== undefined) {
       const byte = saved[roundOffset(heroes, Math.max(a, b), Math.min(a, b))]
-      const draws = byte & 7
-      bytes[offset] = a > b ? byte : scoreByte(fightsPerPair - (byte >> 3) - draws, draws)
+      bytes[offset] = a > b ? byte : endgameScore(byte).reverse
       hits++
     }
     offset++

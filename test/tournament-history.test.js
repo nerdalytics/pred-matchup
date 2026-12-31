@@ -49,6 +49,7 @@ test('history captures the top original builds without carrying playable entrant
   assert.ok(bytes.length < historyLimit)
   assert.deepEqual(checkHistory(JSON.parse(bytes), balance), file)
   assert.equal(file.rounds, 40)
+  assert.equal(file.recoverySeconds, undefined)
   assert.doesNotMatch(bytes.toString(), /"(player|pairs|state|groups|scores)":/)
   for (const mode of ['all', 'profiles', 'fit', 'overall']) {
     assert.equal(file[mode].length, ids.length)
@@ -70,6 +71,7 @@ test('history captures the top original builds without carrying playable entrant
 
   for (const edit of [
     { version: 2 },
+    { recoverySeconds: 10 },
     { balance: 'b'.repeat(64) },
     { seconds: -1 },
     { all: [] },
@@ -96,6 +98,7 @@ test('endgame history records the champion against the whole field and keeps Ove
   stageEndgame(db, balance, initial, dir.path)
   const first = await stageHistory(dir.path, db, 'endgame')
   assert.equal(first.generation, 0)
+  assert.equal(first.recoverySeconds, 10)
   assert.ok(first.all.every(({ score }) => score === 50))
 
   const next = prepareEndgame(db, balance, initial)
@@ -117,6 +120,7 @@ test('endgame history records the champion against the whole field and keeps Ove
   }
   for (const edit of [
     { generation: -1 },
+    { recoverySeconds: 20 },
     { generation: 1.5 },
     { generation: 201 },
     { generation: undefined },
@@ -155,13 +159,19 @@ test('history switches between Endgame and Overall and still opens local pools i
   }
   assert.match(await show('fit'), /data-history-mode="all" aria-pressed="true">Endgame/)
   assert.match(root.innerHTML, /Initial field · Generation 0/)
+  assert.match(root.innerHTML, /20s duels/)
+  assert.doesNotMatch(root.innerHTML, /break/)
   assert.match(root.innerHTML, /Old &lt;hero&gt;<b>75\.0%/)
   assert.doesNotMatch(root.innerHTML, /Hero fit|Nine profiles|Every build/)
   overall.onclick()
   assert.match(root.innerHTML, /3 generations · Final score out of 100/)
   assert.doesNotMatch(root.innerHTML, /75\.0%/)
-  file = { ...common, generation: 12 }
+  file = { ...common, generation: 12, recoverySeconds: 10 }
   assert.match(await show('profiles'), /Generation 12/)
+  assert.match(root.innerHTML, /20s duel · 10s break if both survive · Up to 20s more/)
+  overall.onclick()
+  assert.match(root.innerHTML, /20s duels/)
+  assert.doesNotMatch(root.innerHTML, /break/)
   file = { ...common, rounds: 40, fit: all, profiles: all }
   assert.match(await show('fit'), /data-history-mode="fit" aria-pressed="true">Hero fit/)
   assert.match(root.innerHTML, /Complete pool/)

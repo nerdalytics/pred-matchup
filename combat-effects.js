@@ -518,6 +518,9 @@ export function upkeep(a, t, dt, enemies = []) {
   gear.itemTick(a, t, dt, enemies, itemEffects)
   if (a.explosions?.length) dissonance(a, t, enemies, hit)
   if (a.heat && a.decayAt <= t) a.heat = Math.max(0, a.heat - dt * 30)
+  // Heal for the interval that just elapsed, including the final tick of
+  // Nyr Warboots. Other buff effects expire before the next action.
+  const crestRegen = a.buff.regen ?? 0
   if (a.buffs.length) {
     a.buff = {}
     a.buffs = a.buffs.filter((buff) => {
@@ -547,7 +550,7 @@ export function upkeep(a, t, dt, enemies = []) {
   if (a.rampageUntil >= t) heal(a, (a.max * 0.03 * dt) / 4, t)
   if (a.repairUntil >= t) heal(a, (a.max * 0.035 * dt) / 4, t)
   thresholdCleanse(a, t)
-  if (t > 0) heal(a, ((a.stats.healthRegen ?? 0) + blessings.blessingRegen(a) + (a.buff.regen ?? 0)) * dt, t)
+  if (t > 0) heal(a, ((a.stats.healthRegen ?? 0) + blessings.blessingRegen(a) + crestRegen) * dt, t)
   if (eternal(a, 'aion')) a.aion = a.aion.filter((until) => until > t)
   a.mana = Math.min(
     a.stats.mana ?? 0,

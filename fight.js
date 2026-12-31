@@ -53,6 +53,7 @@ import { buckshotRange, canDisplace, formation, gap, openingTargets, travel } fr
 // Eighth-second ticks allow a separate chance to hit for every Eden round.
 // The seed makes sharing and comparing small changes reproducible.
 const step = 1 / 8
+export const recoverySeconds = 10
 // Web Shot range from Omeda 1.9.2, distinct from the terrain leap.
 const webRange = 1575
 export function sequence(seed) {
@@ -700,7 +701,36 @@ function readyAt(actor, t, rng) {
   actor.castReady = t + step * Math.floor(rng() * 5)
 }
 
-export function skirmish(profiles, settings, seed, group, { split = false, reverse = false, track } = {}) {
+// Stay clear of proximity effects and deployed traps. An already committed
+// dash or rewind can move a fighter during upkeep, so separate them every tick.
+function disengage(actor) {
+  actor.x = 0
+  actor.y = actor.side ? 10000 : -10000
+}
+
+function regroup(actors, t, rng) {
+  formation(actors, rng)
+  for (const actor of actors) {
+    actor.next = Math.max(actor.next, t)
+    actor.castReady = Math.max(actor.castReady, t)
+    // Neither Wraith's rewind nor Wukong's followers should refer to a
+    // position used only to keep the two sides apart during recovery.
+    if (actor.trail) actor.trail.length = 0
+    if (actor.clones)
+      for (const clone of actor.clones) {
+        clone.x = actor.x
+        clone.y = actor.y
+      }
+  }
+}
+
+export function skirmish(
+  profiles,
+  settings,
+  seed,
+  group,
+  { split = false, reverse = false, track, reengage = false } = {},
+) {
   const rng = sequence(seed)
   const lineup = group?.seats ?? profiles.map((_, i) => i)
   const boundary = group ? 5 : profiles.length / 2
@@ -733,7 +763,17 @@ export function skirmish(profiles, settings, seed, group, { split = false, rever
   const teams = [[], []]
   const actors = []
   const pending = roster.slice().sort((a, b) => a.arrival - b.arrival)
-  for (let t = 0; t < settings.seconds; t += step) {
+  const resumeAt = settings.seconds + recoverySeconds
+  const end = reengage ? resumeAt + settings.seconds : settings.seconds
+  const noEnemies = []
+  let bout = settings
+  for (let t = 0; t < end; t += step) {
+    const recovering = t >= settings.seconds && t < resumeAt
+    if (t === resumeAt) {
+      regroup(actors, t, rng)
+      // Cast decisions use the absolute deadline of the current exchange.
+      bout = { ...settings, seconds: end }
+    }
     while (pending.length && pending[0].arrival <= t) {
       const entrant = pending.shift()
       if (t) {
@@ -756,27 +796,36 @@ export function skirmish(profiles, settings, seed, group, { split = false, rever
     }
     for (const actor of actors) {
       actor.now = t
+      if (recovering) disengage(actor)
+      // A late burn can keep combat active into the second exchange. Restore
+      // out-of-combat item bonuses only after the last damage has expired.
+      if (reengage && actor.itemCombat && !(actor.combatEnd > t)) actor.itemCombat = false
       if (actor.revivalAt) supportReturn(actor, t)
       if (actor.reviveAt) itemRebirth(actor, t)
     }
     for (const actor of actors)
       if (actor.p.hero === 'narbash')
-        narbashAura(actor, teams[actor.side], teams[1 - actor.side], t, step, heal)
-    for (const actor of actors) if (actor.hp > 0) upkeep(actor, t, step, teams[1 - actor.side])
-    // Shuffle initiative every tick so scoreboard position grants no priority.
-    for (let i = actors.length - 1; i > 0; i--) {
-      const j = Math.floor(rng() * (i + 1))
-      const swap = actors[j]
-      actors[j] = actors[i]
-      actors[i] = swap
+        narbashAura(actor, teams[actor.side], recovering ? noEnemies : teams[1 - actor.side], t, step, heal)
+    // Keep the same actors and clock for cooldowns, regeneration, delayed
+    // hits and revivals. Only the two active windows can start new attacks.
+    for (const actor of actors)
+      if (actor.hp > 0) upkeep(actor, t, step, recovering ? noEnemies : teams[1 - actor.side])
+    if (!recovering) {
+      // Shuffle initiative every tick so scoreboard position grants no priority.
+      for (let i = actors.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1))
+        const swap = actors[j]
+        actors[j] = actors[i]
+        actors[i] = swap
+      }
+      for (const actor of actors) act(actor, teams[actor.side], teams[1 - actor.side], t, rng, bout)
+      if (tower) towerTick(tower, actors, t, towerHit)
     }
-    for (const actor of actors) act(actor, teams[actor.side], teams[1 - actor.side], t, rng, settings)
-    if (tower) towerTick(tower, actors, t, towerHit)
     for (const actor of actors) if (actor.hp > 0) trackControl(actor, t, step)
     if (teams.some((team) => team.every((a) => a.hp <= 0 && !a.reviveAt && !a.revivalAt))) break
   }
   const [ours, theirs] = teams.map(summary)
-  const outcome = Math.sign(ours.alive - theirs.alive || ours.health - theirs.health)
+  const outcome = Math.sign(ours.alive - theirs.alive || (reengage ? 0 : ours.health - theirs.health))
   if (group && reverse) roster.sort((a, b) => lineup.indexOf(a.index) - lineup.indexOf(b.index))
   const fighters = group
     ? roster.map((a) => ({

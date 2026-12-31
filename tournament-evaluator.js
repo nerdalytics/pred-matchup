@@ -1,3 +1,4 @@
+import { endgameDuels } from './endgame.js'
 import { evolutionFights } from './evolution-fights.js'
 import { duels } from './tournament-engine.js'
 import { buildPool } from './tournament-pool.js'
@@ -14,9 +15,7 @@ export function fightEvaluator(db, profileLimit) {
       const { mode, groups, fight } = config
       const limit = profileLimit ?? (mode === 'all' ? groups.length * 40 : 128)
       if (mode === 'endgame') {
-        // The coordinator has already frozen the whole field in hero order.
-        const entrant = (i) => groups[i % groups.length][Math.floor(i / groups.length)]
-        score = duels(db, fight, entrant, groups.length * 20)
+        score = endgameDuels(db, groups)
       } else {
         score =
           mode === 'evolution'

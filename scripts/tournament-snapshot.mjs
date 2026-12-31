@@ -134,6 +134,7 @@ function collect(load) {
       history.version === 1 &&
         history.balance === balance &&
         history.seconds === rounds.seconds &&
+        history.recoverySeconds === rounds.recoverySeconds &&
         history.generation === rounds.generation &&
         history.generations === settings.generations,
     )

@@ -122,7 +122,8 @@ export const itemCoverage = {
     'onixian-quiver': 'Melee crit and mitigation. No extra ranged projectile collision.',
     'orb-of-growth': 'Healing on cast. Evolution at base stays manual.',
     overlord: 'Kill stacks and cleave. Splash falloff uses an estimated radius.',
-    'raiment-of-renewal': 'Level regeneration and missing-health recovery before first damage.',
+    'raiment-of-renewal':
+      'Level regeneration and missing-health recovery before first damage. In Endgame, recovery resumes after five seconds out of contact.',
     'rapid-rapier': 'Charges on hits. Movement charge rate unavailable.',
     scattershot: 'Secondary hits share the primary crit and copy selected on-hit damage at half strength.',
     shadebinder:

@@ -68,6 +68,7 @@ export async function stageHistory(
     // The first row per hero scored against all twenty builds of every rival.
     const games = (groups.length - 1) * seedCount * fightsPerPair
     history.generation = generation
+    if (rounds.recoverySeconds) history.recoverySeconds = rounds.recoverySeconds
     history.all = leaders(
       db,
       groups.map(([champion], h) => ({

@@ -145,7 +145,7 @@ jobs:
         with:
           pattern: block-*
           path: ${{ runner.temp }}/blocks
-      - name: Verify the field, select ten survivors per hero and compact scores
+      - name: Select ten survivors per hero and check new leaders in fresh duels
         shell: bash
         run: |
           mkdir "$RUNNER_TEMP/parts"

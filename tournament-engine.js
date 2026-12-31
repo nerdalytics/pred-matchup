@@ -13,7 +13,7 @@ function invalid() {
 
 // Only projected combat profiles are cached. The streaming schedule caps
 // the cache independently of the size of the candidate space.
-export function duels(db, fight, entrant, limit = Infinity) {
+export function duels(db, fight, entrant, limit = Infinity, { reengage = false } = {}) {
   const settings = { ...fight, minute: endMinute(fight.minute) }
   // Pools visit a matchup in different orders. Keep the same physical
   // seats for standard duels even when a caller asks for the other score.
@@ -42,24 +42,32 @@ export function duels(db, fight, entrant, limit = Infinity) {
     return cache.get(key)
   }
 
-  return (i, j) => {
+  return (i, j, trial = 0) => {
     let first = profiles(i, 0)
     let second = profiles(j, 5)
     const swapped = symmetric && first[0].p.hero > second[0].p.hero
     if (swapped) [first, second] = [second, first]
     let wins = 0,
-      draws = 0
+      draws = 0,
+      doubleKOs = 0
     for (let pace = 0; pace < scenarioFactors.length; pace++) {
       // Common random draws across builds and no dependence on batch size.
-      const seed = Math.imul(pace + 1, 2654435761) >>> 0
+      const seed = Math.imul(trial * scenarioFactors.length + pace + 1, 2654435761) >>> 0
       for (const reverse of [false, true]) {
-        const { score } = skirmish([first[pace], second[pace]], settings, seed, undefined, { reverse })
+        const { score, elimination } = skirmish([first[pace], second[pace]], settings, seed, undefined, {
+          reverse,
+          reengage,
+        })
         if (score === 1) wins++
-        else if (score === 0.5) draws++
-        else if (score !== 0) throw new Error('Invalid duel score')
+        else if (score === 0.5) {
+          draws++
+          if (elimination) doubleKOs++
+        } else if (score !== 0) throw new Error('Invalid duel score')
       }
     }
-    return { wins: swapped ? fightsPerPair - wins - draws : wins, draws }
+    const result = { wins: swapped ? fightsPerPair - wins - draws : wins, draws }
+    if (reengage) result.doubleKOs = doubleKOs
+    return result
   }
 }
 

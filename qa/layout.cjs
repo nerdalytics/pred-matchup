@@ -2319,7 +2319,13 @@ test('all four tabs keep the explanation toggle and the same perk art while scro
   await tab('Icons')
   await page.getByRole('button',{name:'Icon category'}).tap()
   const choices=page.locator('.choice-sheet [data-option]')
-  assert.equal(await choices.locator('svg:first-child').count(),10)
+  for(const kind of ['charges','combat']) {
+    assert.equal(await page.locator(`.choice-sheet [data-option=${kind}]`).count(),1)
+  }
+  const missing=await choices.evaluateAll(nodes=>nodes
+    .filter(option=>!option.querySelector('span > svg:first-child'))
+    .map(option=>option.dataset.option))
+  assert.deepEqual(missing,[])
   await page.locator('[data-option=augment]').tap()
   await page.getByRole('searchbox').fill('Murdock')
   await page.getByRole('button',{name:'Names'}).tap()

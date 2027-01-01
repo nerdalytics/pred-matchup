@@ -2660,6 +2660,17 @@ test('Icons groups gear and owners, remembers collapsed tiers and follows the se
   await grid.locator('[data-icon-direction]').tap()
   assert.deepEqual(await costs(),ascending.toReversed())
   assert.equal(await tier3.first().getAttribute('title'),'Oblivion Crown')
+  await grid.locator('[data-item-grouping="class"]').tap()
+  const shots=cards('Sharpshooter')
+  assert.equal(await shots.count(),23)
+  assert.equal(await cards('Tier 3').count(),0)
+  assert.ok((await titles(shots)).includes('Lightning Hawk'))
+  assert.ok(await grid.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+  await shots.first().tap()
+  await page.locator('.icon-detail [data-back]').tap()
+  assert.equal(await grid.locator('[data-item-grouping="class"]').getAttribute('aria-pressed'),'true')
+  await grid.locator('[data-item-grouping="tier"]').tap()
+  assert.deepEqual(await costs(),ascending.toReversed())
   assert.ok(await grid.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
   if(process.env.SNAPSHOTS)await page.screenshot({path:join(process.env.SNAPSHOTS,'icons-prices.png')})
   await tier3.first().tap()
@@ -3057,6 +3068,54 @@ test('named builds and matches survive Reset, reload, and opening another shared
   assert.equal(await dialog.locator('.save-card').count(),0)
   await tap('Matches')
   assert.equal(await dialog.locator('.save-card').count(),1)
+  assert.deepEqual(errors,[])
+})
+
+test('the staged site fetches one Wasm module on the first local duel and scores in a worker',async t=>{
+  const assets=readdirSync(join(root,'assets')).filter(path=>/^duels-[a-f0-9]{64}\.wasm$/.test(path))
+  if(!process.env.PRED_SITE_ROOT && !assets.length)return t.skip('Run against the staged Pages directory.')
+  assert.equal(assets.length,1)
+  const {db}=await import('./fight-fixture.js')
+  const {balanceKey}=await import('../tournament-balance.js')
+  const {rulesVersion}=await import('../scripts/tournament-version.mjs')
+  const {certifiedBalance}=await import('../odin-duels.js')
+  if(await balanceKey(db,rulesVersion(root))!==certifiedBalance)return t.skip('New balance uses JavaScript.')
+  const browser=await driver.launch()
+  t.after(()=>browser.close())
+  const errors=[]
+  const page=await fixturePage(browser,errors,{viewport:{width:375,height:720},hasTouch:true,isMobile:true})
+  const context=page.context()
+  const wasm=[]
+  await context.route('**/*.wasm',route=>{
+    wasm.push(route.request().url())
+    return route.fulfill({path:join(root,'assets',assets[0]),contentType:'application/wasm'})
+  })
+  // Observe the worker's real first successful score. A successful download
+  // alone would also pass if the coordinator silently fell back to JS.
+  await context.route('**/tournament-worker.js',route=>{
+    const source=require('node:fs').readFileSync(join(root,'tournament-worker.js'),'utf8')
+    return route.fulfill({contentType:'text/javascript',body:`${source}
+      const metrics=new BroadcastChannel('duel-test')
+      new PerformanceObserver(list=>{
+        for(const entry of list.getEntries()) metrics.postMessage(entry.name)
+      }).observe({entryTypes:['mark','measure']})
+    `})
+  })
+  await page.goto(base)
+  await page.evaluate(()=>{
+    window.duelMarks=[]
+    const channel=new BroadcastChannel('duel-test')
+    channel.onmessage=event=>window.duelMarks.push(event.data)
+  })
+  const dialog=page.locator('#dialog')
+  await page.locator('#builds').tap()
+  for (const selector of ['[data-tournament]','[data-pool=fit]','[data-prepare]'])await dialog.locator(selector).tap()
+  await dialog.locator('[data-start]').waitFor({timeout:60000})
+  assert.deepEqual(wasm,[])
+  await dialog.locator('[data-start]').tap()
+  await page.waitForFunction(()=>window.duelMarks.includes('duels-first-score'),undefined,{timeout:60000})
+  assert.ok(await page.evaluate(()=>window.duelMarks.includes('duels-loaded')))
+  assert.deepEqual(wasm,[`${base}assets/${assets[0]}`])
   assert.deepEqual(errors,[])
 })
 

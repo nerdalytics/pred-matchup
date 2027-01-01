@@ -2,7 +2,7 @@ import { buildLabel } from './ranking-labels.js'
 import { buildTitle } from './tournament-labels.js'
 import { art, esc, selected } from './ui.js'
 
-const pool = { all: 'Every build', fit: 'Hero fit', profiles: 'Nine profiles' }
+const pool = { all: 'Cumulative duels', fit: 'Hero fit', profiles: 'Nine profiles' }
 const pageSize = 30
 const quantity = (n, noun, plural = `${noun}s`) => `${n.toLocaleString('en')} ${n === 1 ? noun : plural}`
 const record = ({ wins, draws }) => `${quantity(wins, 'win')} · ${quantity(draws, 'draw')}`

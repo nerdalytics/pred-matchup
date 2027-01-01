@@ -30,8 +30,8 @@ import { art, esc, selected } from './ui.js'
 
 const pools = {
   all: [
-    'Every build',
-    'Explore each hero’s item synergies, then test ten challengers per hero each generation. The strongest builds seed the next generation.',
+    'Cumulative duels',
+    'Explore 20 rounds, then create ten challengers per hero at a time. New builds face every earlier build of the other heroes. All rounds count.',
   ],
   profiles: [
     'Nine profiles',
@@ -43,7 +43,7 @@ const num = (n) => n.toLocaleString('en')
 const pauseButton = '<button class="secondary" data-pause>Pause</button>'
 const discardButton = '<button class="secondary" data-discard>Discard run</button>'
 const warning =
-  'Each round adds one build per hero. The local search pauses at round 40 and every ten rounds after that. Choose Finish one round to pause early.'
+  'One round adds one build per hero. Runs pause at round 40 and every ten rounds after that. Choose Finish one round to pause early.'
 
 function phase(round, evolved) {
   if (round <= 9) return 'Profiles'
@@ -82,12 +82,13 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     <div data-portable hidden>
       <div class="round-notice" hidden></div>
       <button class="primary" data-shared-results>View shared endgame standings</button>
-      <p class="save-meta">Level 18 · Six Tier 3 items · Top ten builds per hero from the latest generation.</p>
+      <p class="save-meta">Each hero keeps ten level 18 builds and tests ten challengers. If both heroes survive 20s, they fight again after a 10s break. Scores cover this generation only.</p>
       <div class="save-tools">
         <button class="secondary" data-published-results>Goal rankings</button>
         <button class="secondary" data-import-button>Open results file</button>
         <input type="file" accept=".json,application/json" hidden data-import-results>
       </div>
+      <p class="save-meta">Goal rankings score builds out of 100 for specific tasks, such as burst damage or protecting an ally. This search runs separately from Endgame.</p>
       <p class="save-meta" data-cache-note></p>
     </div>
     <p class="loss" role="alert"></p>
@@ -192,7 +193,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     if (progress) action = '<p class="save-meta">Your saved run is unchanged.</p>'
     else if (rewind)
       action = `<p>These standings include extra rounds. Open the round ${rewind} standings to continue evolving.</p>`
-    view.innerHTML = `<strong>Every build · ${num(state.depth)} full rounds</strong>
+    view.innerHTML = `<strong>Cumulative duels · ${num(state.depth)} full rounds</strong>
       ${partial ? '<p>Next round in progress. Builds may have faced different opponents.</p>' : ''}
       <p class="save-meta">${num(state.done)} pairings · ${ready.fight.seconds}s duels. These standings come from a file. Individual duel scores are unavailable.</p>
       ${action}`
@@ -400,9 +401,10 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
   function choose() {
     portable.hidden = false
     table.replaceChildren()
-    body.innerHTML = `<strong data-local-tools>Local sandbox</strong>
-      <button class="save-card" data-evolve><span class="save-title">Evolutionary search ›</span>Find a build for a specific goal, such as burst, sustain or a counter to one hero.</button>
-      <p>Or choose a pool for local 1v1 duels. Progress stays in this browser.</p>
+    body.innerHTML = `<strong data-local-tools>Run on this device</strong>
+      <p class="save-meta">These runs stay in this browser. Shared Endgame continues independently on GitHub.</p>
+      <button class="save-card" data-evolve><span class="save-title">Custom goal search ›</span>Use the goal ranking rules with your choice of hero, role, goal and generation count.</button>
+      <p>Or compare builds in single 1v1 duels. If both heroes survive, the higher health percentage wins.</p>
       ${Object.entries(pools)
         .map(
           ([id, [label, note]]) =>
@@ -535,8 +537,8 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       const subject = hero === 'all' ? 'All heroes' : (db.heroes.get(hero)?.name ?? hero)
       const ready = current && !worker && progress.state.rows.length
       body.innerHTML = `<div class="save-current">
-        <strong data-trial-status>Local sandbox · ${status}</strong>
-        <p>Evolutionary search · ${esc(subject)} · ${esc(role === 'auto' ? 'First listed role' : role)}</p>
+        <strong data-trial-status>On this device · ${status}</strong>
+        <p>Custom goal search · ${esc(subject)} · ${esc(role === 'auto' ? 'First listed role' : role)}</p>
         <p>${esc(label + versus)} · ${num(generations)} generations · ${fight.seconds}s base</p>
         ${manifest.counterCount ? `<p>${num(manifest.counterCount)} counter matchups · ${num(manifest.rankingCount)} rankings</p><p data-counter-phase></p>` : ''}
         <progress aria-label="Search progress"></progress>
@@ -586,7 +588,7 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
             ? ''
             : `<p>${num(builds)} builds · ${num(total * fightsPerPair)} fights</p>`
       body.innerHTML = `<div class="save-current">
-      <strong data-trial-status>Local sandbox · ${status}</strong>
+      <strong data-trial-status>On this device · ${status}</strong>
       <p>${pools[pool][0]} · ${fight.seconds}s per duel · ${manifest.groups.length} heroes</p>
       <progress aria-label="${rounds ? 'Round' : 'Tournament'} progress"></progress>
       <strong data-trial-done></strong>

@@ -3,7 +3,7 @@ import { readBody } from './tournament-index.js'
 import { buildTitle } from './tournament-labels.js'
 import { esc, selected } from './ui.js'
 
-const rounds = { all: 'Every build', fit: 'Hero fit', profiles: 'Nine profiles', overall: 'Overall' }
+const rounds = { all: 'Cumulative duels', fit: 'Hero fit', profiles: 'Nine profiles', overall: 'Overall' }
 const endgame = { all: 'Endgame', overall: 'Overall' }
 const historyModes = (file) => (file.generation === undefined ? rounds : endgame)
 export const historyLimit = 2 * 1024 * 1024

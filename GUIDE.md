@@ -100,14 +100,23 @@ The [number on an icon](docs/early-items.md) shows a limit or trigger. Gold mark
 
 ### Run a local tournament
 
-Choose a mode in **Local sandbox**. Change the duel timer in **In game** before you prepare a run. **Prepare builds** lets you review the fight count before starting.
+Under **Run on this device**, choose a comparison or start a **Custom goal search**. Your results stay in this browser. You can read the shared standings without running any fights.
+
+| Question | Choose | How it scores |
+| --- | --- | --- |
+| Which builds do best against the current level 18 field? | View shared endgame standings | Wins plus half the draws, with a second exchange if needed |
+| Which build protects a carry or punishes one enemy? | Goal rankings | A separate three-generation search with ten goals. Each has its own formula out of 100 |
+| Can I run one of those goals myself? | Custom goal search | The goal ranking rules with your hero, role and generation settings |
+| How do suggested builds compare in shorter duels? | Hero fit, Nine profiles or Cumulative duels | One exchange. The higher remaining health fraction breaks a survival tie |
+
+Local runs never add a generation to shared Endgame. Change the duel timer in **In game** before you prepare a run. **Prepare builds** lets you review the fight count before starting.
 
 - **Hero fit** gives every hero one build. Start here for the shortest complete comparison.
 - **Nine profiles** compares the distinct builds suggested for each hero’s first listed role.
-- **Every build** adds one build per hero each round and keeps earlier opponents in the field. It starts with profiles and item synergies, then tests ten challengers per hero each generation. **Finish one round** pauses after the next round. **Improvements by round** shows which builds improved and by how much. These local rounds advance independently of Endgame.
-- **[Evolutionary search](docs/builds.md#evolutionary-search)** improves builds for one hero or the roster. Choose a role and a ranking, then **Prepare search**. Use **Tank 1v1** to judge solo durability against physical, magical and hybrid heroes. **Tank 2v2** tests mixed damage with both enemies focusing you. **Support** tests how well you protect a teammate.
+- **Cumulative duels** adds one build per hero each round and keeps earlier opponents in the field. It starts with profiles and item synergies, then tests ten challengers per hero each generation. **Finish one round** pauses after the next round. **Improvements by round** shows which builds improved and by how much. These local rounds advance independently of Endgame.
+- **[Custom goal search](docs/builds.md#evolutionary-search)** improves builds for one hero or the roster. Choose a role and a ranking, then **Prepare search**. Use **Tank 1v1** to judge solo durability against physical, magical and hybrid heroes. **Tank 2v2** tests mixed damage with both enemies focusing you. **Support** tests how well you protect a teammate.
 
-For a [counterbuild](docs/builds.md#counter-by-matchup), choose **Evolutionary search → Counter**. Leave **All opponents** selected to find a separate build against each enemy. Pick one opponent to narrow the search. For example, choose Kira as your hero and Steel as the opponent. The search first finds Steel’s winning builds in the other nine rankings, then tests Kira against those builds. In **All rankings**, the opponent filter applies only to Counter.
+For a [counterbuild](docs/builds.md#counter-by-matchup), choose **Custom goal search → Counter**. Leave **All opponents** selected to find a separate build against each enemy. Pick one opponent to narrow the search. For example, choose Kira as your hero and Steel as the opponent. The search first finds Steel’s winning builds in the other nine rankings, then tests Kira against those builds. In **All rankings**, the opponent filter applies only to Counter.
 
 **Start tournament** and **Resume** run while the tournament stays visible, up to the next scheduled pause. The browser can share the work across CPU cores. **Pause** stops the workers and keeps the last saved batch. Hiding or closing the tournament also pauses it. Reopen it in the same browser to continue. Changes to the game data or simulation rules can make a checkpoint incompatible. **Discard run** asks before deleting the tournament and its results. Clearing site data also deletes the checkpoint.
 
@@ -121,7 +130,7 @@ When a local run is paused or complete, tap **Rank builds** to see it alongside 
 
 Beyond the recording limit, choose **Export standings** to save your builds, scores by opposing hero, improvements and progress. To read the file on another device, choose **Open results file**. If the browser profile has no saved tournament, **Continue from standings** lets you pick up where you left off. With an existing run, you can view the file without replacing that run. Standings files cannot show individual matchups.
 
-Evolutionary search shows finished rankings directly. Choose a ranking, then expand a finalist for its score by opponent. For **Counter**, select the enemy first and search for your hero. Expand a finalist to see how it scored against each of that enemy’s winning builds. Compare the two challengers with Hero fit and tap **Try in Heroes**. The [score guide](docs/builds.md#reading-the-scores) explains what each ranking rewards.
+Custom goal search shows finished rankings directly. Choose a ranking, then expand a finalist for its score by opponent. For **Counter**, select the enemy first and search for your hero. Expand a finalist to see how it scored against each of that enemy’s winning builds. Compare the two challengers with Hero fit and tap **Try in Heroes**. The [score guide](docs/builds.md#reading-the-scores) explains what each ranking rewards.
 
 For the other local pools, filter the ranking by hero and expand a build to see its gear and try it in **Heroes**. Choose **Compare** on two builds to read their six-fight record. **Swap sides** reverses the perspective. After choosing the first build, you can narrow the list to opponents it faced. A missing matchup has no score. The tournament reuses matching results and simulates missing pairs. The [runner instructions](docs/builds.md#export-and-publish-tournament-results) cover longer runs, resuming after Ctrl+C and automatic publication through GitHub.
 
@@ -150,6 +159,8 @@ When you return to an open page, the [update check](update.js) can reload a new 
 ## [Icons](https://nerdalytics.github.io/pred-matchup/#icons)
 
 Open **Icons** next to **Heroes** without selecting a player. Search by name, owner, effect or ingredient. Tap the tag button (**Names**) for captions. Tap a result to inspect it. Use the arrows to move through the filtered list. Switching to your match and back restores your place.
+
+In **Items**, choose **Class** to group finished and evolved gear as Sharpshooter, Mage, Assassin, Fighter, Tank or Support. Components and supplies keep their usual sections. Switch back to **Tier** to compare recipes at the same stage. Class describes how the shop groups an item. Any hero can still try it.
 
 Tap **Filters** to combine properties. **All · AND** requires every selection. **Any · OR** includes an icon if at least one selection matches. The category and search box narrow both modes. With **All icons** selected you can also combine types, such as **Items** or **Crests**. Tap the result count to apply, then remove individual filters or **Clear** the set. You can also type `lightning hawk OR storm breaker` in the search box. Words within each alternative must all match.
 

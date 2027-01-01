@@ -59,6 +59,21 @@ main:has(> .icon-catalog) { display:flex; flex:1; min-height:0; padding-block:va
   float:right; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
   width:clamp(min(100%,23rem), 400svh - 72rem, 100%);
 }
+[data-icon-section="item"] .icon-section-controls {
+  width:clamp(min(100%,26.5rem), 400svh - 72rem, 100%);
+  gap:.3rem .6rem;
+}
+[data-icon-section="item"] .icon-sort { flex:1 1 9rem; max-width:15.5rem; margin-left:auto }
+.item-grouping { display:flex; background:#0b1421; border-radius:.52rem }
+.item-grouping button {
+  flex:1; padding-inline:.65rem; font-size:.82rem; border:1px solid var(--line);
+  background:none; color:var(--muted); border-radius:.52rem 0 0 .52rem;
+}
+.item-grouping button + button { border-radius:0 .52rem .52rem 0 }
+.item-grouping button:hover { color:var(--gold) }
+.item-grouping button[aria-pressed=true] {
+  background:rgb(255 205 119 / .1); color:var(--gold); border-color:var(--gold);
+}
 .icon-results h3 { margin:0 }
 .icon-results h3 button {
   font:700 1.1rem var(--display); text-transform:uppercase; letter-spacing:.025em;

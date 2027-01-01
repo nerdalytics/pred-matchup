@@ -1,4 +1,5 @@
 import { icon } from './icons.js'
+import { itemClasses } from './item-classes.js'
 import { damageScales, damageTriggers, damageTypes } from './item-damage.js'
 import { searchText } from './match.js'
 import { stats } from './stats-view.js'
@@ -19,6 +20,8 @@ function matches(row, filter) {
     case 'kind':
     case 'counter':
       return categoryMatches(row, key)
+    case 'class':
+      return row.itemClass === key
     case 'tier':
       return row.kind === 'item' && row.group === key
     case 'stat':
@@ -66,6 +69,7 @@ export function filterGroups(catalog, categories) {
       'Counters',
       { stacks: 'Stacking', growth: 'Stacking items', charges: 'Charges', combat: 'Combat counters' },
     ],
+    class: ['Item class', Object.fromEntries(itemClasses.map((name) => [name, name]))],
     tier: ['Item tier', { 'Tier 3': 'Tier 3', 'Tier 2': 'Tier 2', 'Tier 1': 'Tier 1', Evolved: 'Evolved' }],
     kind: ['Icon types', categories],
   }

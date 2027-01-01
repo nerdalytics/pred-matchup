@@ -1,6 +1,7 @@
 import { choiceButton } from './choices.js'
 import { ascendingSort, sortIcons, sortValue } from './gallery-sort.js'
 import { categoryIcon, icon } from './icons.js'
+import { itemClasses } from './item-classes.js'
 import { roles } from './match.js'
 import { art, esc, stackDescription } from './ui.js'
 
@@ -8,22 +9,25 @@ const itemOrder = ['Tier 3', 'Tier 2', 'Tier 1', 'Evolved', 'Potions', 'Vision',
 
 // Keep one searchable record for a multi-role hero. Only the displayed
 // list repeats the portrait, so each copy has its own navigation position.
-export function galleryGroups(matches, sorts = {}) {
+export function galleryGroups(matches, sorts = {}, itemGrouping = 'tier') {
   return Object.entries(Object.groupBy(matches, (row) => row.kind)).map(([kind, entries]) => {
     const { key = 'name', reverse = false } = sorts[kind] ?? {}
+    const byClass = kind === 'item' && itemGrouping === 'class'
     const groups = new Map()
     for (const row of sortIcons(entries, key, reverse)) {
-      const labels = kind === 'hero' ? row.entry.roles : [row.group ?? row.owner.name]
+      const group = byClass ? (row.itemClass ?? row.group) : row.group
+      const labels = kind === 'hero' ? row.entry.roles : [group ?? row.owner.name]
       for (const name of labels) {
         if (!groups.has(name)) groups.set(name, { name, id: `${kind}:${name}`, rows: [] })
         groups.get(name).rows.push(row)
       }
     }
-    const order = kind === 'hero' ? roles : kind === 'item' ? itemOrder : []
+    const categories = byClass ? [...itemClasses, ...itemOrder] : itemOrder
+    const order = kind === 'hero' ? roles : kind === 'item' ? categories : []
     const ordered = [...groups.values()].sort(
       (a, b) => order.indexOf(a.name) - order.indexOf(b.name) || a.name.localeCompare(b.name, 'en'),
     )
-    return { kind, count: entries.length, groups: ordered, key, reverse }
+    return { kind, count: entries.length, groups: ordered, key, reverse, itemGrouping }
   })
 }
 
@@ -63,6 +67,14 @@ export function sectionMarkup(section, title, options, hidden, visible) {
       <h3><button data-icon-fold title="${toggle}" aria-label="${toggle}" aria-expanded="${collapse}">
         ${categoryIcon(kind, 17)}${title}<small>${count}</small>${icon('down', 15)}
       </button></h3>
+      ${
+        kind === 'item'
+          ? `<div class="item-grouping" role="group" aria-label="Group items by">
+        <button data-item-grouping="tier" aria-pressed="${section.itemGrouping === 'tier'}">Tier</button>
+        <button data-item-grouping="class" aria-pressed="${section.itemGrouping === 'class'}">Class</button>
+      </div>`
+          : ''
+      }
       <div class="icon-sort">
         ${choiceButton('Sort icons', 'data-icon-sort', options, key)}
         <button data-icon-direction aria-label="${action}" title="${action}">${ascending ? '↑' : '↓'}</button>

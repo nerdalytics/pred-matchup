@@ -145,7 +145,7 @@ The search covers a limited set of combinations. Missing gear, [partial effects]
 
 ## Build tournaments
 
-[Build tournament](../GUIDE.md#compare-builds-across-the-roster) offers shared Endgame standings, separate [goal rankings](#evolutionary-search) and a [local sandbox](#local-sandbox). The tournament generates builds independently of your personal saves, current draft and daily Ranked form.
+[Build tournament](../GUIDE.md#compare-builds-across-the-roster) offers shared Endgame standings, separate [goal rankings](#evolutionary-search) and [runs on this device](#local-sandbox). The tournament generates builds independently of your personal saves, current draft and daily Ranked form.
 
 ### Endgame
 
@@ -186,7 +186,11 @@ Tournament [loadouts](../tournament-loadouts.js) use the selected role for crest
 
 ### Local sandbox
 
-**Hero fit** and **Nine profiles** compare [quick builds](../tournament-pool.js) for each hero’s first listed role. **Every build** uses the [local schedule](../tournament-stream.js). Each round adds one build per hero. Every completed round covers all cross-hero pairings among the builds introduced so far. The field grows with each round and earlier opponents keep counting. With 57 heroes, the first round has 1,596 pairings or 9,576 fights. The second brings the total to 6,384 pairings. These rounds stay on your device.
+Choose **Run on this device** for a separate experiment. The three duel pools use a single exchange with a health-percentage tiebreaker. Changing the timer or the opponents can change which build leads. The device does not contribute matches to shared Endgame.
+
+The browser downloads the [Odin Wasm module](odin.md) when a compatible local duel pool starts. Reading published standings, preparing builds and using custom goals all work without downloading it. The original JavaScript simulation handles unsupported settings and browsers.
+
+**Hero fit** and **Nine profiles** compare [quick builds](../tournament-pool.js) for each hero’s first listed role. **Cumulative duels** uses the [local schedule](../tournament-stream.js). Each round adds one build per hero. Every completed round covers all cross-hero pairings among the builds introduced so far. The field grows with each round and earlier opponents keep counting. With 57 heroes, the first round has 1,596 pairings or 9,576 fights. The second brings the total to 6,384 pairings. These rounds stay on your device.
 
 The local search starts with named profiles, then [explores](../tournament-candidates.js) item synergies through round 20. Mages try up to two magical lifesteal variants. Each subsequent generation adds ten challengers per hero based on the completed standings. **Improvements by round** counts only a new build that beats the strongest earlier build for its hero against the same expanded field. The margin is in percentage points.
 
@@ -194,7 +198,7 @@ A [browser checkpoint](../tournament-store.js) saves the candidates, schedule po
 
 ## Evolutionary search
 
-Choose **Builds → Build tournament → Evolutionary search**. Select one hero or the roster and a role. Auto uses each hero’s first listed role. That role stays fixed as the build changes. Opponents keep their own first roles. Choose a ranking, then **Prepare search** to review the fight count. **Counter** and **All rankings** include every opponent by default. Picking a specific opponent limits only Counter.
+Choose **Builds → Build tournament → Run on this device → Custom goal search**. Select one hero or the roster and a role. Auto uses each hero’s first listed role. That role stays fixed as the build changes. Opponents keep their own first roles. Choose a ranking, then **Prepare search** to review the fight count. **Counter** and **All rankings** include every opponent by default. Picking a specific opponent limits only Counter.
 
 The [search](../evolution.js) starts with distinct builds from the nine profiles. In each generation, all candidates face the same four trials. Most rankings rotate through opposing heroes. Tank 1v1 balances magical and physical threats in training. Counter rotates through one opponent’s winning builds. Each trial runs both initiative orders.
 
@@ -246,7 +250,7 @@ node scripts/run-tournament.mjs --mode fit --run
 | --- | --- | --- |
 | Hero fit | `--mode fit` | 57 builds and 9,576 fights |
 | Nine profiles | `--mode profiles` | Up to 513 builds and 775,656 fights |
-| Every build | `--mode all --rounds 2` | First two builds per hero and 38,304 fights |
+| Cumulative duels | `--mode all --rounds 2` | First two builds per hero and 38,304 fights |
 
 The [worker pool](../scripts/fight-pool.mjs) prepares heroes and scores fights in parallel for every Node mode. The default uses the available logical CPU count minus one, with at least one worker and at most one per hero. Use `--workers 4` to limit the load or `--workers 1` for serial evaluation. Only the main process writes the checkpoint, in schedule order. You can change worker count when you resume. The browser uses the same [scheduler](../tournament-scheduler.js). Each worker has at most one slice in flight. Results return to their original positions before the tournament advances. Only the coordinator resolves imported scores, chooses the next generation and sends a checkpoint to the page.
 
@@ -366,13 +370,13 @@ The [website snapshot](../scripts/tournament-snapshot.mjs) includes the version 
 
 ### Local results and storage
 
-For Hero fit, Nine profiles and Every build, [exported results](../tournament-results.js) contain the rules and catalogue fingerprint, pool, duration, completion flag, builds and pairing records. Version 1 stores two build indices, wins for the first build and draws. Above 3,000,000 pairings, Every build uses version 3. It stores one byte per matchup in schedule order, encoded as base64. The low three bits count draws and the upper bits count wins for the challenger. Losses follow from six fights per pairing. The reader validates build legality and scores, rejects duplicate matchups and calculates the ranking from the records. Treat files as claims by the publisher. Validation cannot prove that someone actually ran the simulator.
+For Hero fit, Nine profiles and Cumulative duels, [exported results](../tournament-results.js) contain the rules and catalogue fingerprint, pool, duration, completion flag, builds and pairing records. Version 1 stores two build indices, wins for the first build and draws. Above 3,000,000 pairings, Every build uses version 3. It stores one byte per matchup in schedule order, encoded as base64. The low three bits count draws and the upper bits count wins for the challenger. Losses follow from six fights per pairing. The reader validates build legality and scores, rejects duplicate matchups and calculates the ranking from the records. Treat files as claims by the publisher. Validation cannot prove that someone actually ran the simulator.
 
 The [tournament worker](../tournament-worker.js) accepts imported pairings for additional local fights. Opening a local results file selects that file for the current tournament window. For a CLI run, supply `--reuse reports/results.json` and use the same file when resuming an earlier checkpoint. The simulator scores any missing pairs. Reuse applies to standard tournament duels under matching rules and duration. Team fights, custom settings and live match progress need their own simulations.
 
 A [lookup](../tournament-results.js) matches both heroes, roles, canonical items, growth positions, crests, Eternals, blessings and augments under the same rules and timer. It accepts both seat orders and reverses the wins when needed. A different enemy build, draft choice or stacking slot needs its own duel.
 
-The portable Every build file format supports up to 16,000,000 pairings, 6,000 builds and 64 MiB. With 57 heroes, these limits cover the first 100 rounds.
+The portable Cumulative duels file format supports up to 16,000,000 pairings, 6,000 builds and 64 MiB. With 57 heroes, these limits cover the first 100 rounds.
 
 The [active browser log](../tournament-retention.js) holds at most 5,000 detailed builds and 11,000,000 individual matchup scores. With 57 heroes it fits 83 builds per hero and 10,994,844 matchups. When another local round starts, each hero makes room for one new challenger. The weakest builds lose their detailed records first. Ties favor earlier entrants.
 

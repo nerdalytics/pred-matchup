@@ -389,7 +389,12 @@ Actor :: struct {
 	fieldNext: f64,
 	fieldDamage: f64,
 	buffUntil: f64,
-	crestExpiry: f64,
+	// Only clear the key a crest actually applied. Arterial Grip can
+	// overlap an exposure effect, or share grounding with a crest.
+	crestGroundUntil: f64,
+	crestExposeUntil: f64,
+	crestMagicExposeUntil: f64,
+	crestWeakenUntil: f64,
 	debuffUntil: f64,
 	fieldExpiry: f64,
 	recastUntil: f64,

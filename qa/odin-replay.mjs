@@ -121,6 +121,9 @@ check({ mode: 'endgame', groups: saved, fight: local(20) }, [
   [2, 4],
   [5, 6],
   [7, 8],
+  // G0. Voidgazer exposure expires independently of Arterial Grip.
+  [9, 10],
+  [11, 10],
 ])
 
 // Exercise the actual Node-API worker environment, including per-pair

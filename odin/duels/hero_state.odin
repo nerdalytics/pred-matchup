@@ -94,7 +94,7 @@ checkGrip :: proc "contextless" (w: ^World, a: ^Actor, b: ^Actor, t: f64) {
 		a.gripUntil = b.gripUntil
 		if b.gripDebuff != 0 {
 			b.gripDebuff = 0
-			if b.crestExpiry == 0 {
+			if b.crestGroundUntil == 0 {
 				b.ground = 0
 			}
 			if b.slowUntil == a.gripEnd {

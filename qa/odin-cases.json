@@ -7,5 +7,8 @@
   {"hero":"grim-exe","role":"Carry","augment":"system-restore","crest":"nyr-warboots","eternal":"nihil","minors":["growing-threat","inescapable"],"items":["xenia","bandits-toll","syonic-echo","dust-devil","imperator","rebirth"]},
   {"hero":"phase","role":"Support","augment":"kindred-surge","crest":"nyr-warboots","eternal":"nihil","minors":["from-the-abyss","inescapable"],"items":["forticus","cursed-scroll","absolution","bandits-toll","demolisher","solstice"]},
   {"hero":"dekker","role":"Support","augment":"polarity-strike","crest":"nyr-warboots","eternal":"lotus","minors":["flawless","prima-donna"],"items":["orb-of-growth","oathkeeper","tainted-scepter","bandits-toll","prophecy","rebirth"]},
-  {"hero":"serath","role":"Offlane","augment":"crushing-descent","crest":"tempest","eternal":"aion","minors":["bottomless-vial","runic-focus"],"items":["xenia","basilisk","lightning-hawk","combustion","vainglory","overseer"]}
+  {"hero":"serath","role":"Offlane","augment":"crushing-descent","crest":"tempest","eternal":"aion","minors":["bottomless-vial","runic-focus"],"items":["xenia","basilisk","lightning-hawk","combustion","vainglory","overseer"]},
+  {"hero":"adele","role":"Support","augment":"court-of-roses","crest":"time-flux-band","eternal":"xyris","minors":["furor","cull-the-weak"],"items":["penumbra","astral-catalyst","kingsbane","prophecy","spear-of-desolation","equinox"]},
+  {"hero":"valmont","role":"Midlane","augment":"sanguine-banquet","crest":"voidgazer","eternal":"demiurge","minors":["bio-mechanical-fusion","bloatware"],"items":["tainted-totem","gaussian-greaves","echelon-cloak","absolution","vyzar-carapace","overseer"]},
+  {"hero":"boris","role":"Jungle","augment":"bolster-bearicade","crest":"iceskorn-talons","eternal":"knell","minors":["dampening","peal"],"items":["overlord","tainted-guard","stonewall","tainted-bastion","world-breaker","salvation"]}
 ]

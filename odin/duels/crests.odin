@@ -85,7 +85,7 @@ crestField :: proc "contextless" (w: ^World, a: ^Actor, b: ^Actor, t: f64) {
 			hit(w, a, b, a.fieldDamage, MAGICAL, t)
 			crestSlow(w, b, t, f64(0.5), f64(2.5), 1)
 			b.magicExpose = f64(0.1)
-			b.crestExpiry = t + 3
+			b.crestMagicExposeUntil = t + 3
 			b.debuffUntil = max(b.debuffUntil, t + 3)
 		}
 		if t >= start + 3 {
@@ -112,7 +112,7 @@ crestField :: proc "contextless" (w: ^World, a: ^Actor, b: ^Actor, t: f64) {
 				hit(w, a, b, a.fieldDamage, MAGICAL, t)
 				if b.immuneUntil <= t {
 					b.ground = 1
-					b.crestExpiry = t + f64(1.5)
+					b.crestGroundUntil = t + f64(1.5)
 					b.debuffUntil = max(b.debuffUntil, t + f64(1.5))
 				}
 			}
@@ -262,7 +262,7 @@ activate :: proc "contextless" (w: ^World, a: ^Actor, b: ^Actor, t: f64) {
 					displace(w, b, a, -350)
 				}
 				b.expose = f64(0.2)
-				b.crestExpiry = t + 1
+				b.crestExposeUntil = t + 1
 				b.debuffUntil = max(b.debuffUntil, t + 1)
 			}
 		}
@@ -325,7 +325,7 @@ activate :: proc "contextless" (w: ^World, a: ^Actor, b: ^Actor, t: f64) {
 			hit(w, a, b, 80 + f64(0.2) * bonusPower(w, a), TRUE_DAMAGE, t)
 			if b.hp != 0 {
 				b.ground = 1
-				b.crestExpiry = t + 2
+				b.crestGroundUntil = t + 2
 				b.debuffUntil = max(b.debuffUntil, t + 2)
 			}
 		}
@@ -342,7 +342,7 @@ activate :: proc "contextless" (w: ^World, a: ^Actor, b: ^Actor, t: f64) {
 			hit(w, a, b, 100 + f64(0.35) * magic(w, a), MAGICAL, t)
 			if b.hp != 0 {
 				b.expose = f64(0.15)
-				b.crestExpiry = t + 3
+				b.crestExposeUntil = t + 3
 				b.debuffUntil = max(b.debuffUntil, t + 3)
 				crestSlow(w, b, t, f64(0.35), 2)
 			}
@@ -372,7 +372,7 @@ activate :: proc "contextless" (w: ^World, a: ^Actor, b: ^Actor, t: f64) {
 	} else if id == id_pygmy_dust {
 		if living(w, b, t) {
 			b.weaken = f64(0.3)
-			b.crestExpiry = t + f64(3.5)
+			b.crestWeakenUntil = t + f64(3.5)
 			b.debuffUntil = max(b.debuffUntil, t + f64(3.5))
 			crestSlow(w, b, t, f64(0.4), f64(3.5))
 		}
@@ -459,11 +459,21 @@ crestHit :: proc "contextless" (w: ^World, a: ^Actor, b: ^Actor, t: f64, kind: f
 }
 
 crestTick :: proc "contextless" (w: ^World, a: ^Actor, b: ^Actor, t: f64) {
-	if a.crestExpiry != 0 && a.crestExpiry <= t {
-		a.crestExpiry = 0
+	if a.crestGroundUntil != 0 && a.crestGroundUntil <= t {
+		a.crestGroundUntil = 0
+		a.ground = 0
+	}
+	if a.crestExposeUntil != 0 && a.crestExposeUntil <= t {
+		a.crestExposeUntil = 0
+		a.expose = 0
+	}
+	if a.crestMagicExposeUntil != 0 && a.crestMagicExposeUntil <= t {
+		a.crestMagicExposeUntil = 0
 		a.magicExpose = 0
-		a.expose = a.magicExpose
-		a.ground = a.expose
+	}
+	if a.crestWeakenUntil != 0 && a.crestWeakenUntil <= t {
+		a.crestWeakenUntil = 0
+		a.weaken = 0
 	}
 	if a.hp != 0 && a.field != 0 {
 		crestField(w, a, b, t)

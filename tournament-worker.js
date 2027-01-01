@@ -1,12 +1,13 @@
 import { alternateRoles } from './evolution.js'
-import { poolMode } from './tournament-pool.js'
-import { createRun } from './tournament-run.js'
-import { generationPlan, nextGeneration, rewindGeneration } from './tournament-generations.js'
-import { browserPool } from './tournament-browser-pool.js'
-import { balanceKey, tournamentStore } from './tournament-store.js'
 import { fightSettings } from './match-rules.js'
+import { loadDuels } from './odin-wasm.js'
+import { browserPool } from './tournament-browser-pool.js'
+import { generationPlan, nextGeneration, rewindGeneration } from './tournament-generations.js'
+import { poolMode } from './tournament-pool.js'
 import { scoreByte } from './tournament-ranges.js'
 import { maxPairs, publishedResults, readResults } from './tournament-results.js'
+import { createRun } from './tournament-run.js'
+import { balanceKey, tournamentStore } from './tournament-store.js'
 
 async function matchingReport(data) {
   try {
@@ -41,7 +42,7 @@ async function prepare({ db, mode, seconds, settings, balance }, queue) {
 // Only the coordinator resolves imported scores and controls parent
 // selection. A generation change replaces the frozen workers' groups
 // before any new entrant index can be scored.
-async function resume(data, queue) {
+async function resume(data, queue, accelerated) {
   const { db, manifest, state, recordUntil = maxPairs } = data
   const { mode, total, fightsPerPair, balance } = manifest
   const report = mode === 'evolution' ? undefined : await matchingReport(data)
@@ -64,7 +65,7 @@ async function resume(data, queue) {
   let reused = 0
   let configured
   async function advance(size, collect) {
-    if (queue.size === 1) return engine.batch(state, size, collect)
+    if (queue.size === 1 && !accelerated) return engine.batch(state, size, collect)
     const tasks = engine.tasks(state, size)
     if (!tasks.length) return engine.batch(state, size, collect, [])
     const groups = engine.frozen?.() ?? manifest.groups
@@ -134,8 +135,9 @@ self.onmessage = async ({ data }) => {
         self.postMessage({ ...result, rewind: true }, [result.pairs.buffer])
         return
       }
-      pool = browserPool(data.db, data.ports)
-      if (!data.prepare) next = await resume(data, pool.queue)
+      const module = data.prepare ? undefined : await loadDuels(data.balance, data.manifest)
+      pool = browserPool(data.db, data.ports, module)
+      if (!data.prepare) next = await resume(data, pool.queue, Boolean(module))
     }
     const reply = data.prepare ? await prepare(data, pool.queue) : await next()
     cursor = reply.state.done

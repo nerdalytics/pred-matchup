@@ -28,7 +28,7 @@ jobs:
   stage:
     if: inputs.refresh_snapshot != true
     runs-on: ubuntu-24.04
-    timeout-minutes: 6
+    timeout-minutes: 10
     permissions:
       contents: read
       actions: read
@@ -82,6 +82,15 @@ jobs:
           path: reports/patch-audit.json
           retention-days: 14
           if-no-files-found: warn
+      - name: Verify the native and WebAssembly duels against JavaScript
+        run: |
+          source odin/install.sh
+          if ! command -v wasm-ld-18 && ! command -v wasm-ld; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends lld-18
+          fi
+          bash odin/build.sh
+          node qa/odin-replay.mjs
       - name: Stage the public site for both browsers and Pages
         run: |
           out="$RUNNER_TEMP/site"
@@ -90,6 +99,7 @@ jobs:
           cp -R assets "$out/"
           cp data/*.json "$out/data/"
           cp scripts/{patch-index,continuity}.mjs "$out/scripts/"
+          node odin/stage.mjs "$out"
           node scripts/tournament-version.mjs "$out"
           echo "PRED_SITE_ROOT=$out" >> "$GITHUB_ENV"
       - name: Refresh Ranked recommendations

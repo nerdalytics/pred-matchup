@@ -70,6 +70,29 @@ jobs:
           retention-days: 3
           overwrite: true
 
+      # Compile once per engine revision. All partitions and leader replays
+      # receive the very same binary from this run, separate from the scores.
+      - name: Restore native duels
+        id: odin
+        if: steps.plan.outputs.shards
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: reports/odin/duels.node
+          key: odin-linux-x64-24.04-${{ hashFiles('odin/**', 'odin-duels.js', 'odin-profile.js', '.node-version') }}
+      - name: Build native duels
+        if: steps.plan.outputs.shards && steps.odin.outputs.cache-hit != 'true'
+        run: |
+          source odin/install.sh
+          bash odin/build.sh native
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.plan.outputs.shards
+        with:
+          name: native-duels
+          path: reports/odin/duels.node
+          if-no-files-found: error
+          retention-days: 3
+          overwrite: true
+
   opponents:
     needs: lookup
     if: needs.lookup.outputs.rankings_mode == 'generate' || needs.lookup.outputs.rankings_mode == 'compare'
@@ -116,8 +139,14 @@ jobs:
         with:
           name: endgame-scoring
           path: ${{ runner.temp }}
+      - &native_duels
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: native-duels
+          path: ${{ runner.temp }}
       - name: Score only the assigned new matchups
         env:
+          ENDGAME_ODIN: ${{ runner.temp }}/duels.node
           PART: ${{ matrix.part }}
         run: node scripts/endgame-tournament.mjs score "$RUNNER_TEMP" "$PART" --metrics
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -146,7 +175,10 @@ jobs:
         with:
           pattern: block-*
           path: ${{ runner.temp }}/blocks
+      - *native_duels
       - name: Select ten survivors per hero and check new leaders in fresh duels
+        env:
+          ENDGAME_ODIN: ${{ runner.temp }}/duels.node
         shell: bash
         run: |
           mkdir "$RUNNER_TEMP/parts"

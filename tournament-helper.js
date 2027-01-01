@@ -1,4 +1,5 @@
-import { scorer } from './tournament-evaluator.js'
+import { browserProfiles, certifiedBalance, duelEvaluator } from './odin-duels.js'
+import { wasmHost } from './odin-wasm.js'
 import { balanceKey } from './tournament-store.js'
 
 self.onmessage = async ({ data: { db, balance, port } }) => {
@@ -6,8 +7,14 @@ self.onmessage = async ({ data: { db, balance, port } }) => {
   // result until this worker has verified its own rules and catalogue.
   try {
     if ((await balanceKey(db)) !== balance) throw new Error('Tournament version changed.')
-    const score = scorer(db, 128)
-    port.onmessage = ({ data }) => port.postMessage(score(data))
+    let evaluate
+    port.onmessage = ({ data }) => {
+      if (!evaluate) {
+        const host = balance === certifiedBalance && wasmHost(data.module)
+        evaluate = duelEvaluator(db, host, browserProfiles)
+      }
+      port.postMessage({ id: data.id, generation: data.generation, result: evaluate(data) })
+    }
   } catch {
     port.postMessage({ failed: true })
   }

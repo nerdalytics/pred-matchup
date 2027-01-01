@@ -15,6 +15,8 @@ npm run dev
 
 Open [localhost:8000](http://127.0.0.1:8000/). GitHub Pages serves the same static files.
 
+The local site works with JavaScript alone. To test the native tournament scorer and enable browser WebAssembly locally, see [Odin builds and replay checks](docs/odin.md).
+
 ## Contribute
 
 [Report a bug](https://github.com/nerdalytics/pred-matchup/issues/new) or open a pull request against `main`.

@@ -1,0 +1,11 @@
+[
+  {"hero":"murdock","role":"Carry","augment":"sting-operation","crest":"razorback","eternal":"nihil","minors":["growing-threat","adaptive-plating"],"items":["legacy","absolution","ruination","bandits-toll","viper","rebirth"]},
+  {"hero":"the-fey","role":"Midlane","augment":"natural-infusion","crest":"obelisk","eternal":"lotus","minors":["flawless","prima-donna"],"items":["orb-of-growth","fist-of-razuul","mutilator","tainted-blade","noxia","rebirth"]},
+  {"hero":"adele","role":"Support","augment":"seeds-of-dominion","crest":"judgement","eternal":"lotus","minors":["flawless","fragrance"],"items":["tainted-trident","volcanica","vyzar-carapace","ruination","sky-splitter","rebirth"]},
+  {"hero":"crunch","role":"Offlane","augment":"falcon-crunch","crest":"ortus","eternal":"nihil","minors":["growing-threat","adaptive-plating"],"items":["orb-of-growth","forticus","cursed-scroll","tainted-blade","ruination","rebirth"]},
+  {"hero":"neon","role":"Midlane","augment":"ghost-in-the-machine","crest":"soulbearer","eternal":"vesh","minors":["tithe-of-death","phylactery"],"items":["azure-core","orb-of-growth","soulbinder","spirit-of-amir","orion","prophecy"]},
+  {"hero":"grim-exe","role":"Carry","augment":"system-restore","crest":"nyr-warboots","eternal":"nihil","minors":["growing-threat","inescapable"],"items":["xenia","bandits-toll","syonic-echo","dust-devil","imperator","rebirth"]},
+  {"hero":"phase","role":"Support","augment":"kindred-surge","crest":"nyr-warboots","eternal":"nihil","minors":["from-the-abyss","inescapable"],"items":["forticus","cursed-scroll","absolution","bandits-toll","demolisher","solstice"]},
+  {"hero":"dekker","role":"Support","augment":"polarity-strike","crest":"nyr-warboots","eternal":"lotus","minors":["flawless","prima-donna"],"items":["orb-of-growth","oathkeeper","tainted-scepter","bandits-toll","prophecy","rebirth"]},
+  {"hero":"serath","role":"Offlane","augment":"crushing-descent","crest":"tempest","eternal":"aion","minors":["bottomless-vial","runic-focus"],"items":["xenia","basilisk","lightning-hawk","combustion","vainglory","overseer"]}
+]

@@ -7,6 +7,9 @@ self.onmessage = async ({ data: { db, balance, port } }) => {
   // result until this worker has verified its own rules and catalogue.
   try {
     if ((await balanceKey(db)) !== balance) throw new Error('Tournament version changed.')
+    // A browser may accept a module at the sender but fail to deserialize
+    // it at the receiving port. Release this slice without a 30s timeout.
+    port.onmessageerror = () => port.postMessage({ failed: true })
     let evaluate
     port.onmessage = ({ data }) => {
       if (!evaluate) {

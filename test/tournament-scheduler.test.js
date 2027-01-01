@@ -212,3 +212,47 @@ test('the browser coordinator dispatches only uncached duels and refreshes worke
   assert.deepEqual(depths, [20, 30, 40])
   assert.deepEqual(messages.at(-1).state.parents, state.parents)
 })
+
+test('a helper lost during startup is retired before the first duel', async (t) => {
+  const local = { ...config, mode: 'fit', groups: groups.map(([entry]) => [entry]) }
+  const engine = createRun(db, local)
+  const manifest = { ...local, total: engine.total, fightsPerPair: engine.fightsPerPair }
+  const messages = []
+  globalThis.self = { postMessage: (data) => messages.push(data) }
+  t.after(() => {
+    delete globalThis.self
+  })
+  await import('../tournament-worker.js?startup')
+  let attempted = 0
+  const port = {
+    postMessage() {
+      attempted++
+      throw new Error('Already terminated.')
+    },
+    close() {},
+  }
+  const pending = self.onmessage({
+    data: { manifest, db, state: engine.start(), balance, imported: {}, ports: [port] },
+  })
+  // Balance checks and Wasm compilation are both asynchronous. The page can
+  // report a failed helper while the coordinator is still waiting for them.
+  await self.onmessage({ data: { failed: 0 } })
+  await pending
+  assert.equal(messages[0].error, undefined)
+  assert.equal(messages[0].state.done, engine.total)
+  assert.equal(attempted, 0)
+})
+
+test('the helper reports a failed module transfer back to the coordinator', async (t) => {
+  globalThis.self = {}
+  t.after(() => {
+    delete globalThis.self
+  })
+  await import('../tournament-helper.js')
+  const replies = []
+  const port = { postMessage: (data) => replies.push(data) }
+  await self.onmessage({ data: { db, balance, port } })
+  assert.deepEqual(replies, [])
+  port.onmessageerror()
+  assert.deepEqual(replies, [{ failed: true }])
+})

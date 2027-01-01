@@ -42,10 +42,9 @@ async function prepare({ db, mode, seconds, settings, balance }, queue) {
 // Only the coordinator resolves imported scores and controls parent
 // selection. A generation change replaces the frozen workers' groups
 // before any new entrant index can be scored.
-async function resume(data, queue, accelerated) {
+function resume(data, queue, accelerated, report) {
   const { db, manifest, state, recordUntil = maxPairs } = data
   const { mode, total, fightsPerPair, balance } = manifest
-  const report = mode === 'evolution' ? undefined : await matchingReport(data)
   let engine = createRun(db, manifest, report)
   if (balance !== data.balance || engine.total !== total || engine.fightsPerPair !== fightsPerPair)
     throw new Error('The saved schedule changed. Prepare new builds.')
@@ -121,8 +120,14 @@ async function resume(data, queue, accelerated) {
 // Each launch owns a new worker and private channels. A page may request
 // another batch only after committing the exact cursor we just sent.
 let pool, next, cursor, busy
+const lostHelpers = new Set()
 self.onmessage = async ({ data }) => {
-  if (data.failed !== undefined) return pool?.fail(data.failed)
+  if (data.failed !== undefined) {
+    // A worker can fail before balance verification or Wasm loading finishes.
+    if (pool) pool.fail(data.failed)
+    else lostHelpers.add(data.failed)
+    return
+  }
   if (busy || (data.next ? !next || data.done !== cursor : pool)) return
   busy = true
   try {
@@ -135,9 +140,18 @@ self.onmessage = async ({ data }) => {
         self.postMessage({ ...result, rewind: true }, [result.pairs.buffer])
         return
       }
-      const module = data.prepare ? undefined : await loadDuels(data.balance, data.manifest)
+      // Overlap compilation and the optional previous results lookup. Both
+      // start only once the player actually runs a verified tournament.
+      const [module, report] = data.prepare
+        ? []
+        : await Promise.all([
+            loadDuels(data.balance, data.manifest),
+            data.manifest.mode === 'evolution' ? undefined : matchingReport(data),
+          ])
       pool = browserPool(data.db, data.ports, module)
-      if (!data.prepare) next = await resume(data, pool.queue, Boolean(module))
+      for (const index of lostHelpers) pool.fail(index)
+      lostHelpers.clear()
+      if (!data.prepare) next = resume(data, pool.queue, Boolean(module), report)
     }
     const reply = data.prepare ? await prepare(data, pool.queue) : await next()
     cursor = reply.state.done

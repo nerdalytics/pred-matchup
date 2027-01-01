@@ -81,14 +81,14 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
     <p class="save-meta">Open ground · No minions<br>80% aim · Auto Blink · Both teams kite</p>
     <div data-portable hidden>
       <div class="round-notice" hidden></div>
-      <button class="primary" data-shared-results>View shared endgame standings</button>
-      <p class="save-meta">Each hero keeps ten level 18 builds and tests ten challengers. If both heroes survive 20s, they fight again after a 10s break. Scores cover this generation only.</p>
+      <button class="primary" data-shared-results>View shared Endgame standings</button>
+      <p class="save-meta" data-mode-summary>Each hero keeps ten level 18 builds and tests ten challengers. If both heroes survive 20s, they fight again after a 10s break. Scores cover this generation only.</p>
       <div class="save-tools">
         <button class="secondary" data-published-results>Goal rankings</button>
         <button class="secondary" data-import-button>Open results file</button>
         <input type="file" accept=".json,application/json" hidden data-import-results>
       </div>
-      <p class="save-meta">Goal rankings score builds out of 100 for specific tasks, such as burst damage or protecting an ally. This search runs separately from Endgame.</p>
+      <p class="save-meta" data-mode-summary>Goal rankings score builds out of 100 for specific tasks, such as burst damage or protecting an ally. This search runs separately from Endgame.</p>
       <p class="save-meta" data-cache-note></p>
     </div>
     <p class="loss" role="alert"></p>
@@ -416,8 +416,14 @@ export function showTournament(db, seconds, dialog, open, head, back, preview, t
       <button class="secondary" data-prepare>Prepare builds</button>
       <p class="save-meta">Review the fight count before starting. Closing or hiding the tournament pauses it.</p>`
     body.querySelector('[data-evolve]').onclick = () => {
+      portable.hidden = true
       body.innerHTML = '<button class="link" data-back-pools>‹ All tournament modes</button><div></div>'
-      body.querySelector('button').onclick = choose
+      const back = body.querySelector('[data-back-pools]')
+      back.onclick = () => {
+        choose()
+        body.querySelector('[data-evolve]').focus()
+      }
+      back.focus()
       chooseEvolution(db, body.lastElementChild, seconds, (options) =>
         launch(true, false, { ...options, seconds }),
       )

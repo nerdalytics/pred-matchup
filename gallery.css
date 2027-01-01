@@ -63,7 +63,10 @@ main:has(> .icon-catalog) { display:flex; flex:1; min-height:0; padding-block:va
   width:clamp(min(100%,26.5rem), 400svh - 72rem, 100%);
   gap:.3rem .6rem;
 }
-[data-icon-section="item"] .icon-sort { flex:1 1 9rem; max-width:15.5rem; margin-left:auto }
+/* Let the sort control fill a wrapped phone row, then cap it beside Class. */
+[data-icon-section="item"] .icon-sort {
+  flex:1 1 9rem; max-width:max(15.5rem, 46rem - 100%); margin-left:auto;
+}
 .item-grouping { display:flex; background:#0b1421; border-radius:.52rem }
 .item-grouping button {
   flex:1; padding-inline:.65rem; font-size:.82rem; border:1px solid var(--line);

@@ -3220,6 +3220,10 @@ test('evolution ranks counter builds, exports finalists and opens the complete i
   await page.goto(base)
   await open()
   await tap('[data-evolve]')
+  assert.ok(await dialog.locator('[data-portable]').isHidden())
+  await tap('[data-back-pools]')
+  assert.ok(await dialog.locator('[data-shared-results]').isVisible())
+  await tap('[data-evolve]')
   const sheet=page.locator('dialog.choice-sheet[open]')
   const choose=async(key,value)=>{
     await tap(`[data-evo-${key}]`)

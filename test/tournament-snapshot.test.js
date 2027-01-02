@@ -113,7 +113,7 @@ test('snapshot copies only referenced static data and preserves every byte throu
   assert.throws(fixture(t, 210).pack, /Invalid tournament snapshot/)
 })
 
-test('read-only history uses the newest publication even when GitHub lists an older snapshot first', (t) => {
+test('read-only history uses the newest publication even when GitHub lists an older snapshot first', async (t) => {
   const { site, target, archive, pack } = fixture(t, 61)
   pack()
   const snapshot = readFileSync(archive)
@@ -148,7 +148,7 @@ test('read-only history uses the newest publication even when GitHub lists an ol
     status: 'previous',
     tag,
   })
-  assert.throws(() => publish(site, `${archive}.new`, balance, '1'.repeat(40)), /endgame publication/)
+  await assert.rejects(publish(site, `${archive}.new`, balance, '1'.repeat(40)), /endgame publication/)
 })
 
 test('packing rejects unsafe manifest paths, missing assets, bad digests and oversized history', (t) => {
@@ -282,7 +282,7 @@ test('the initial field can be published and resumed', (t) => checkPublication(t
 test('generation 1 provides a fallback after a broken generation 2', (t) => checkPublication(t, 1))
 test('generation 200 restores by exact tag and as archived history', (t) => checkPublication(t, 200))
 
-function checkPublication(t, generation) {
+function publicationFixture(t, generation) {
   const { site, target, archive, write } = fixture(t)
   const db = { ...source, heroes: new Map([...source.heroes].slice(0, 2)) }
   let result = null
@@ -295,6 +295,11 @@ function checkPublication(t, generation) {
   )
   const checkpoint = join(dirname(archive), 'endgame.json')
   writeFileSync(checkpoint, JSON.stringify(result))
+  return { site, target, archive, checkpoint }
+}
+
+async function checkPublication(t, generation) {
+  const { site, target, archive, checkpoint } = publicationFixture(t, generation)
   const key = snapshotKey(balance)
   const tag = `${key}-g${generation}`
   let stored
@@ -339,8 +344,8 @@ function checkPublication(t, generation) {
       return JSON.stringify([release(tag, sha(stored))])
     }
   }
-  assert.equal(publish(site, archive, balance, '1'.repeat(40), checkpoint, exec), tag)
-  assert.equal(publish(site, `${archive}.retry`, balance, '2'.repeat(40), checkpoint, exec), tag)
+  assert.equal(await publish(site, archive, balance, '1'.repeat(40), checkpoint, exec), tag)
+  assert.equal(await publish(site, `${archive}.retry`, balance, '2'.repeat(40), checkpoint, exec), tag)
   assert.equal(uploads, 1)
   const status = generation === 200 ? 'current' : 'extend'
   assert.deepEqual(restorePages(target, `${archive}.download`, balance, exec), { status, tag })
@@ -356,7 +361,65 @@ function checkPublication(t, generation) {
   assert.deepEqual(readFileSync(join(target, 'data', rounds)), readFileSync(join(site, 'data', rounds)))
 }
 
-test('one endgame release serves the website, resumes the next generation and ignores duplicate requests', (t) => {
+function uploadedAssets(args) {
+  return ['tournament-pages.json.gz', 'endgame.json'].map((name, i) => {
+    const bytes = readFileSync(args[i + 3])
+    return { name, size: bytes.length, state: 'uploaded', digest: `sha256:${sha(bytes)}` }
+  })
+}
+
+test('publication retries transient release errors without duplicating an accepted upload', async (t) => {
+  const { site, archive, checkpoint } = publicationFixture(t, 1)
+  const tag = `${snapshotKey(balance)}-g1`
+  const delays = []
+  let assets
+  let attempts = 0
+  const exec = (_, args) => {
+    if (args[1] === '--include') {
+      if (!assets) throw Object.assign(new Error('missing'), { status: 1, stdout: 'HTTP/2 404 Not Found\n' })
+      return `HTTP/2 200 OK\n\n${JSON.stringify({ tag_name: tag, draft: false, assets })}`
+    }
+    assert.equal(args[1], 'create')
+    if (++attempts === 2) assets = uploadedAssets(args)
+    throw Object.assign(new Error('failed upload'), {
+      status: 1,
+      stderr: Buffer.from('HTTP 500 (https://api.github.com/repos/example/project/releases)\n'),
+    })
+  }
+  const run = (name) =>
+    publish(site, archive + name, balance, 'a'.repeat(40), checkpoint, exec, (ms) => delays.push(ms))
+  assert.equal(await run(''), tag)
+  assert.equal(attempts, 2)
+  assert.deepEqual(delays, [2000, 8000])
+  assets[1].digest = `sha256:${balance}`
+  await assert.rejects(run('.mismatch'), /checkpoint differs/)
+  assert.deepEqual(delays, [2000, 8000])
+})
+
+test('publication bounds retries for server errors and stops immediately on permission errors', async (t) => {
+  const { site, archive, checkpoint } = publicationFixture(t, 1)
+  for (const [status, count] of [
+    [503, 3],
+    [403, 1],
+  ]) {
+    let calls = 0
+    const exec = () => {
+      calls++
+      throw Object.assign(new Error('lookup failed'), {
+        status: 1,
+        stdout: `HTTP/1.1 ${status} Error\n`,
+        stderr: 'HTTP 500',
+      })
+    }
+    await assert.rejects(
+      publish(site, archive + status, balance, 'a'.repeat(40), checkpoint, exec, () => {}),
+      /lookup failed/,
+    )
+    assert.equal(calls, count)
+  }
+})
+
+test('one endgame release serves the website, resumes the next generation and ignores duplicate requests', async (t) => {
   const { site, target, archive, write } = fixture(t)
   const db = { ...source, heroes: new Map([...source.heroes].slice(0, 2)) }
   const result = finishEndgame(db, prepareEndgame(db, balance), new Uint8Array(400).fill(6))
@@ -389,10 +452,7 @@ test('one endgame release serves the website, resumes the next generation and ig
       assert.equal(args[4], checkpoint)
       assert.ok(args[args.indexOf('--title') + 1].includes(generationLabel(0)))
       stored = readFileSync(args[3])
-      assets = ['tournament-pages.json.gz', 'endgame.json'].map((name, i) => {
-        const bytes = readFileSync(args[i + 3])
-        return { name, size: bytes.length, state: 'uploaded', digest: `sha256:${sha(bytes)}` }
-      })
+      assets = uploadedAssets(args)
       return
     }
     assert.equal(args[1], 'download')
@@ -400,7 +460,7 @@ test('one endgame release serves the website, resumes the next generation and ig
     writeFileSync(args.at(-1), stored)
   }
   assert.deepEqual(nextGeneration(balance, '', exec), { ready: false, generation: 0 })
-  assert.equal(publish(site, archive, balance, 'a'.repeat(40), checkpoint, exec), tag)
+  assert.equal(await publish(site, archive, balance, 'a'.repeat(40), checkpoint, exec), tag)
   assert.deepEqual(nextGeneration(balance, generationLabel(0), exec), { ready: true, published: 0 })
   assert.deepEqual(nextGeneration(balance, generationLabel(1), exec), { ready: false, generation: 1 })
   assert.throws(() => restoreSnapshot(archive, target, { generation: 1 }), /Invalid/)

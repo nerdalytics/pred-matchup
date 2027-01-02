@@ -79,7 +79,7 @@ export function chooseEvolution(db, root, seconds, prepare) {
     const matchups = subjectsPerTarget * (settings.opponent ? 1 : Object.keys(opponents).length)
     const auto = hero === 'all' ? 'First listed role' : `Auto · ${db.heroes.get(hero).roles[0]}`
     const broad = hero === 'all' || goal === 'all' || (against && !settings.opponent)
-    box.innerHTML = `<p>Each generation keeps promising builds and tests changes to items, crests, Eternals, blessings and augments.</p>
+    box.innerHTML = `<p>Evolve builds for one goal or all ten. Your search starts fresh and uses the same scoring rules as published goal rankings.</p>
       <div class="evo-fields">
         ${field('hero', 'Hero', { all: 'All heroes', ...roster }, hero)}
         ${field('role', 'Role', { auto, ...names(roles) }, settings.role)}
@@ -174,7 +174,7 @@ export function showEvolution(db, root, report, preview, trial, signal) {
     root.innerHTML = '<p class="save-meta" data-evo-status>No finalists have finished testing yet.</p>'
     return
   }
-  const status = load ? 'Published' : report.complete ? 'Complete' : 'Partial results'
+  const status = load ? 'Published goals' : report.complete ? 'Goal search complete' : 'Partial results'
   root.innerHTML = `<div class="evo-view">
     <div class="row"><strong data-evo-status>${status} · ${esc(settings.generations)} generations</strong>
       ${load ? `<a class="link" href="${esc(report.archive)}" download>All rankings (ZIP)</a>` : ''}
@@ -184,9 +184,9 @@ export function showEvolution(db, root, report, preview, trial, signal) {
       <div data-evo-target-field hidden></div>
     </div>
     <p data-evo-guide></p>
-    <p class="save-meta">Ranks use the final test score out of 100. Only tested builds appear. Small differences may change in another fight.</p>
+    <p class="save-meta"><strong>Final test · points out of 100</strong><br><span data-evo-weights></span></p>
     <details class="evo-note"><summary>How scoring works</summary>
-      <p class="save-meta" data-evo-weights></p>
+      <p class="save-meta">Each goal has its own search. Two contenders and Hero fit face a separate final test. Only tested builds appear. Endgame standings use a different field and scoring system.</p>
       <p class="save-meta" data-evo-panel></p>
       <p class="save-meta">A win earns full result points and a draw earns half. Expand a build for its gear, draft choices and scores by opponent, lowest first.</p>
       <p class="save-meta">Scores measure the chosen goal. They cannot predict your win rate or guarantee the strongest possible build.</p>

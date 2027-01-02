@@ -2,6 +2,7 @@ import { choiceButton } from './choices.js'
 import { coverageFor, coverageLabels, questionLinks } from './coverage-view.js'
 import { categoryIcon, icon } from './icons.js'
 import { activeFilters, filterGroups, findIcons, openIconFilters } from './gallery-filters.js'
+import { shopClass } from './item-classes.js'
 import { damageTypes, damageTriggers, itemDamage } from './item-damage.js'
 import { galleryGroups, sectionMarkup } from './gallery-groups.js'
 import { sortOptions } from './gallery-sort.js'
@@ -46,7 +47,7 @@ export function galleryEntries(db) {
   const groups = Object.fromEntries(Object.keys(categories).map((kind) => [kind, []]))
   function add(kind, entry, owner, details = '', fields = {}) {
     const { name, hint, text, roles, tags, builds } = entry
-    const type = [owner?.name, label[kind], details].filter(Boolean).join(' · ')
+    const type = [owner?.name, label[kind], details, fields.itemClass].filter(Boolean).join(' · ')
     const description = text || hint || ''
     const counter = kind === 'item' || kind === 'crest' ? stackLimit(entry.id) : undefined
     const damage = kind === 'item' || kind === 'crest' ? itemDamage[entry.id] : undefined
@@ -55,6 +56,7 @@ export function galleryEntries(db) {
       type,
       categories[kind],
       fields.group,
+      fields.itemClass === 'Sharpshooter' && 'marksman',
       entry.aliases,
       description,
       ...(roles ?? []),
@@ -91,6 +93,7 @@ export function galleryEntries(db) {
     const path = paths.get(id)
     add(tier === 'crest' ? 'crest' : 'item', entry, undefined, rank, {
       group: path?.name ?? rank,
+      itemClass: shopClass.get(id),
       portrait: path,
       purchase: purchaseCosts(db, id),
       stats: Object.entries(db.itemStats[id] ?? {}),
@@ -236,6 +239,7 @@ export function createGallery(db) {
     trail: [],
     depth: 0,
     sorts: {},
+    itemGrouping: 'tier',
     hidden: [],
     searchHidden: [],
   })
@@ -258,6 +262,7 @@ export function createGallery(db) {
       view.selectedFilters,
       view.mode,
       view.sorts,
+      view.itemGrouping,
       view.hidden,
       view.searchHidden,
     ])
@@ -270,7 +275,7 @@ export function createGallery(db) {
     category.insertAdjacentHTML('afterbegin', categoryIcon(state.kind, 17))
     browser.querySelector('output').textContent = matches.length.toLocaleString('en')
     rows = []
-    sections = galleryGroups(matches, state.sorts)
+    sections = galleryGroups(matches, state.sorts, state.itemGrouping)
     list.querySelector('.icon-groups').innerHTML =
       sections
         .map((section) =>
@@ -293,7 +298,10 @@ export function createGallery(db) {
     const groupIndex = group && section.groups.findIndex((g) => g.id === group.dataset.iconGroup)
     const hidden = hiddenGroups()
     let focus
-    if (control.matches('summary, [data-icon-fold]')) {
+    if (control.dataset.itemGrouping) {
+      state.itemGrouping = control.dataset.itemGrouping
+      focus = `[data-item-grouping="${state.itemGrouping}"]`
+    } else if (control.matches('summary, [data-icon-fold]')) {
       const ids = group ? [group.dataset.iconGroup] : section.groups.map((g) => g.id)
       const close = ids.some((id) => !state[hidden].includes(id))
       state[hidden] = state[hidden].filter((id) => !ids.includes(id))
@@ -434,7 +442,7 @@ export function createGallery(db) {
   }
   list.onclick = (event) => {
     const control = event.target.closest(
-      '[data-icon-group] > summary, [data-icon-fold], [data-icon-direction]',
+      '[data-icon-group] > summary, [data-icon-fold], [data-icon-direction], [data-item-grouping]',
     )
     if (control) {
       event.preventDefault()

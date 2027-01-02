@@ -70,7 +70,7 @@ export function showEndgame(db, root, publication, preview, trial) {
       <strong data-endgame-status>Endgame · Generation ${generation} of ${generationLimit}</strong>
       <p>${generation ? `${recent.improved} of ${heroes} heroes improved` : 'Initial field'} · ${games} fights per build</p>
     </div>
-    <p class="save-meta">Each level 18 build faced all ${seedCount} builds of every other hero. Scores cover this generation only. Wins count one point, draws half.</p>
+    <p class="save-meta">Each level 18 build faced all ${seedCount} builds of every other hero. Scores show the share of points earned this generation. Wins count one point, draws half. Goal rankings are a separate search.</p>
     ${
       leaders
         ? `<details class="endgame-rules">

@@ -5,6 +5,7 @@ import { hash } from 'node:crypto'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { generationLimit } from '../endgame.js'
 import { db } from '../qa/fight-fixture.js'
 import { extensionDepths, sharedRounds } from '../tournament-depths.js'
@@ -32,7 +33,7 @@ function fingerprint(assets, file = asset) {
   return digest.slice(7)
 }
 
-export function publish(site, path, balance, commit, checkpoint, exec = execFileSync) {
+export async function publish(site, path, balance, commit, checkpoint, exec = execFileSync, wait = delay) {
   const info = packSnapshot(site, path)
   if (info.generation === undefined || !checkpoint) throw new Error('Expected an endgame publication.')
   const state = JSON.parse(readFileSync(checkpoint))
@@ -41,6 +42,23 @@ export function publish(site, path, balance, commit, checkpoint, exec = execFile
   if (info.balance !== balance || !/^[0-9a-f]{40}$/.test(commit))
     throw new Error('Cannot publish a snapshot from another balance or commit.')
   const tag = `${snapshotKey(balance)}-g${info.generation}`
+  for (const ms of [2000, 8000, 0]) {
+    try {
+      return upload(tag, info.generation, path, checkpoint, commit, exec)
+    } catch (error) {
+      // gh api --include prints a status line. gh release create reports errors on stderr.
+      const status =
+        /^HTTP\/\d+(?:\.\d+)? (\d{3})\b/.exec(error.stdout)?.[1] ??
+        /^(?:gh: )?HTTP (\d{3})\b/.exec(error.stderr)?.[1]
+      if (!ms || error.status !== 1 || !['500', '502', '503', '504'].includes(status)) throw error
+      console.warn(`GitHub returned HTTP ${status}. Checking ${tag} again in ${ms / 1000}s.`)
+      await wait(ms)
+    }
+  }
+}
+
+function upload(tag, generation, path, checkpoint, commit, exec) {
+  // A failed response can follow a successful upload. Check the tag and both digests on every attempt.
   const existing = published(tag, exec)
   if (!existing) {
     exec('gh', [
@@ -54,7 +72,7 @@ export function publish(site, path, balance, commit, checkpoint, exec = execFile
       '--prerelease',
       '--latest=false',
       '--title',
-      `Endgame · ${generationLabel(info.generation)} · ${commit.slice(0, 12)}`,
+      `Endgame · ${generationLabel(generation)} · ${commit.slice(0, 12)}`,
       '--notes',
       'Verified rankings, checkpoints and historical standings for the website.',
     ])
@@ -167,7 +185,8 @@ if (import.meta.main) {
   const dir = mkdtempSync(join(tmpdir(), 'tournament-pages-'))
   const path = join(dir, asset)
   try {
-    if (command === 'publish') console.log(publish(site, path, balance, process.env.GITHUB_SHA, checkpoint))
+    if (command === 'publish')
+      console.log(await publish(site, path, balance, process.env.GITHUB_SHA, checkpoint))
     else if (command === 'restore') {
       const result = restore(site, path, balance)
       console.log(`status=${result.status}`)

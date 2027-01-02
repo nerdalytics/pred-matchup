@@ -11,7 +11,7 @@ import { canUpgradePurchases, upgradePurchases } from './tournament-update.js'
 export const standingsFormat = 'pred-matchup-standings-v1'
 
 export function standingsFile(manifest, engine, state) {
-  if (manifest.mode !== 'all') throw new Error('Choose Every build to export standings.')
+  if (manifest.mode !== 'all') throw new Error('Choose Cumulative duels to export standings.')
   engine.validate(state)
   const { done, depth, parents, rows, improvements } = state
   const groups = engine
@@ -39,7 +39,7 @@ export function standingsFile(manifest, engine, state) {
 }
 
 function invalid() {
-  throw new Error('Invalid tournament standings. Choose an exported Every build standings file.')
+  throw new Error('Invalid tournament standings. Choose an exported Cumulative duels standings file.')
 }
 
 // Recreate each player from catalogue IDs only. Never accept player state,

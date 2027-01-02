@@ -16,6 +16,8 @@
 .tournament .round-notice:not([hidden]) + [data-shared-results] { display:none }
 .tournament [data-shared-results] { width:100% }
 .tournament [data-portable] > .save-meta { margin-block:.45rem }
+.tournament [data-portable] .save-tools button { flex:1 1 8rem }
+.tournament:has([data-trial-status]) [data-mode-summary] { display:none }
 .tournament [data-local-tools] { display:block; padding-top:.7rem; border-top:1px solid var(--line); color:var(--gold) }
 .endgame-standings { display:grid; gap:.65rem; min-width:0 }
 .endgame-standings .round-history ul { max-height:15rem; overflow:auto; list-style:none; margin:0; padding:0 }

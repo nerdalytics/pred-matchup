@@ -1,13 +1,15 @@
-import { fightEvaluator } from './tournament-evaluator.js'
+import { browserProfiles, duelEvaluator } from './odin-duels.js'
+import { wasmHost } from './odin-wasm.js'
 import { fightChannel, fightQueue } from './tournament-scheduler.js'
 
 // Helpers each have one slice in flight. If a browser cannot start a
 // helper or drops a channel, the coordinator can finish just that slice.
-export function browserPool(db, ports = []) {
-  const evaluate = fightEvaluator(db, 128)
+export function browserPool(db, ports = [], module) {
+  const evaluate = duelEvaluator(db, wasmHost(module), browserProfiles)
   const helpers = ports.map((port) => {
     const channel = fightChannel(
-      (request) => port.postMessage(request),
+      (request) =>
+        port.postMessage(request.type === 'configure' && module ? { ...request, module } : request),
       () => port.close(),
       30000,
     )

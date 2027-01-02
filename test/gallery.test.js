@@ -256,3 +256,32 @@ test('jungle gear can be found as smite and Hunt is a stacking opportunity outsi
   for (const row of catalog.filter((r) => r.utility))
     assert.doesNotMatch(iconDetails(row), /data-recipe-item/)
 })
+
+test('shop class groups every finished item once without hiding components and supplies', () => {
+  const items = findIcons(catalog, 'item', '')
+  const [section] = galleryGroups(items, {}, 'class')
+  const rows = section.groups.flatMap((group) => group.rows)
+  assert.equal(new Set(rows).size, items.length)
+  assert.equal(rows.length, items.length)
+  assert.deepEqual(
+    section.groups.slice(0, 6).map((group) => [group.name, group.rows.length]),
+    [
+      ['Sharpshooter', 23],
+      ['Mage', 32],
+      ['Assassin', 21],
+      ['Fighter', 23],
+      ['Tank', 21],
+      ['Support', 23],
+    ],
+  )
+  assert.ok(rows.every((row) => Boolean(row.itemClass) === (row.entry.tier === 'complete')))
+  assert.ok(names('item', 'marksman').includes('Lightning Hawk'))
+  const filter = (mode) =>
+    findIcons(items, 'item', '', { selectedFilters: ['class:Sharpshooter', 'tier:Tier 3'], mode })
+  assert.ok(filter('and').every((r) => r.group === 'Tier 3' && r.itemClass === 'Sharpshooter'))
+  assert.ok(filter('and').length > 0 && filter('or').length >= 140)
+  const [gear] = galleryGroups(findIcons(items, 'item', 'Manta Scythe'), {}, 'class')
+  assert.ok(gear.groups.find((g) => g.name === 'Assassin').rows.some((r) => r.entry.id === 'manta-scythe'))
+  const html = sectionMarkup(section, 'Items', {}, [], [])
+  assert.match(html, /data-item-grouping="class" aria-pressed="true"/)
+})
